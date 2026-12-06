@@ -13,7 +13,8 @@ class Graph:
     ``(op_type, input_names, output_names, attrs)`` in execution order, with
     ONNX operator and attribute names (opset 13 to 17). ``initializers`` maps a
     name to a numpy array: a float array stands for the float type of the file,
-    an integer array for int64.
+    an integer array for int64, a bool array for bool. Initializers named
+    ``const_<n>`` are constants; the others are weights and buffers.
     """
 
     inputs: list

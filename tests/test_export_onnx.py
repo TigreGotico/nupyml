@@ -292,3 +292,169 @@ def test_every_row_is_exported_in_the_committed_support_table():
                         / "onnx_support.json").read_text())
     assert {r.name for r in ROWS} == set(table["rows"])
     assert [n for n, r in table["rows"].items() if r["status"] != "exported"] == []
+
+
+# ----------------------------------------------------------------------------
+# load_onnx
+# ----------------------------------------------------------------------------
+
+from nupyml.export import load_onnx  # noqa: E402
+from nupyml.nn.module import Parameter  # noqa: E402
+
+
+@pytest.mark.parametrize("row", ROWS, ids=ROW_IDS)
+def test_load_onnx_reproduces_the_exported_module(row):
+    model, proto = M.export(row, np.float64)
+    loaded = load_onnx(proto)
+    fresh = row.make(np.random.default_rng(300), 5)
+    got = _outputs(loaded, fresh)
+    want = _outputs(model, fresh)
+    assert len(got) == len(want)
+    assert max(np.abs(g - w).max() for g, w in zip(got, want)) < 1e-6
+
+
+def test_loaded_parameter_names_equal_the_original_names(tmp_path):
+    model = nn.Sequential(nn.Linear(4, 6, rng=0), nn.ReLU(), nn.Linear(6, 2, rng=1))
+    to_onnx(model, np.ones((2, 4)), tmp_path / "m.onnx", dtype=np.float64)
+    loaded = load_onnx(tmp_path / "m.onnx")
+    assert [n for n, _ in loaded.named_parameters()] == [n for n, _ in model.named_parameters()]
+    for (_, a), (_, b) in zip(loaded.named_parameters(), model.named_parameters()):
+        assert np.array_equal(a.data, b.data)
+        assert isinstance(a, Parameter)
+
+
+def test_loaded_module_trains():
+    from nupyml.nn.optim import SGD
+
+    model = nn.Sequential(nn.Linear(3, 5, rng=0), nn.Tanh(), nn.Linear(5, 1, rng=1))
+    loaded = load_onnx(to_onnx(model, np.ones((2, 3)), dtype=np.float64,
+                               dynamic_axes={"input_0": {0: "n"}}))
+    rng = np.random.default_rng(0)
+    x = rng.standard_normal((16, 3))
+    y = x[:, :1] * 2.0
+    optimiser = SGD(loaded.parameters(), lr=0.1)
+
+    def loss():
+        return ((loaded(Tensor(x)) - Tensor(y)) ** 2).mean()
+
+    before = loss().item()
+    optimiser.zero_grad()
+    loss().backward()
+    optimiser.step()
+    assert loss().item() < before
+
+
+def test_integer_constants_are_not_parameters():
+    model = nn.Sequential(nn.Linear(4, 4, rng=0), nn.Flatten())
+    proto = to_onnx(model, np.ones((2, 4)), dynamic_axes={"input_0": {0: "n"}})
+    assert any(i.data_type == 7 for i in proto.graph.initializer)
+    loaded = load_onnx(proto)
+    assert {n for n, _ in loaded.named_parameters()} == {"layers.0.weight", "layers.0.bias"}
+    int_names = {i.name for i in proto.graph.initializer if i.data_type == 7}
+    assert int_names.isdisjoint(n for n, _ in loaded.named_parameters())
+    assert all(isinstance(loaded._constants[n], np.ndarray) and loaded._constants[n].dtype.kind == "i"
+               for n in int_names)
+
+
+def test_anonymous_float_constants_are_not_trained():
+    model = nn.LayerNorm(6)
+    loaded = load_onnx(to_onnx(model, np.ones((2, 6)), dtype=np.float64))
+    assert {n for n, _ in loaded.named_parameters()} == {"weight", "bias"}
+
+
+def test_unknown_operator_is_named():
+    from onnx import helper, TensorProto
+
+    node = helper.make_node("Erf", ["x"], ["y"])
+    graph = helper.make_graph([node], "g",
+                              [helper.make_tensor_value_info("x", TensorProto.FLOAT, [1])],
+                              [helper.make_tensor_value_info("y", TensorProto.FLOAT, [1])])
+    with pytest.raises(NotImplementedError, match="'Erf'"):
+        load_onnx(helper.make_model(graph))
+
+
+# ----------------------------------------------------------------------------
+# file round trips: nupyml -> file -> load_onnx -> nupyml
+# ----------------------------------------------------------------------------
+
+def _round_trip(model, tmp_path, example, fresh, atol=1e-6, **kwargs):
+    path = tmp_path / "model.onnx"
+    to_onnx(model, example, path, dtype=np.float64, **kwargs)
+    onnx.checker.check_model(onnx.load(str(path)))
+    loaded = load_onnx(path)
+    (want,), (got,) = _outputs(model, (fresh,)), _outputs(loaded, (fresh,))
+    assert want.shape == got.shape
+    assert np.abs(want - got).max() < atol
+
+
+def _data(seed, *shape):
+    return np.random.default_rng(seed).standard_normal(shape)
+
+
+def test_round_trip_validates_and_mlp_matches(tmp_path):
+    model = nn.Sequential(nn.Linear(8, 16, rng=0), nn.ReLU(), nn.Linear(16, 8, rng=1), nn.Tanh(),
+                          nn.Linear(8, 3, rng=2), nn.Sigmoid())
+    _round_trip(model, tmp_path, _data(0, 3, 8), _data(1, 5, 8))
+
+
+def test_round_trip_gelu(tmp_path):
+    model = nn.Sequential(nn.Linear(6, 7, rng=0), nn.GELU(), nn.Linear(7, 2, rng=1))
+    _round_trip(model, tmp_path, _data(0, 4, 6), _data(1, 4, 6) * 1.7)
+
+
+def test_round_trip_conv(tmp_path):
+    model = nn.Sequential(nn.Conv2d(3, 6, 3, padding=1, rng=0), nn.ReLU(), nn.MaxPool2d(2),
+                          nn.Conv2d(6, 4, 3, padding=1, rng=1), nn.AvgPool2d(2))
+    _round_trip(model, tmp_path, _data(0, 2, 3, 16, 16), _data(1, 2, 3, 16, 16), atol=1e-10)
+
+
+def test_round_trip_layernorm(tmp_path):
+    model = nn.Sequential(nn.Linear(8, 8, rng=0), nn.LayerNorm(8), nn.Linear(8, 4, rng=1))
+    _round_trip(model, tmp_path, _data(0, 3, 8), _data(1, 3, 8), atol=1e-7)
+
+
+def test_round_trip_dynamic_batch(tmp_path):
+    model = nn.Sequential(nn.Linear(4, 6, rng=0), nn.ReLU(), nn.Linear(6, 2, rng=1))
+    _round_trip(model, tmp_path, _data(0, 2, 4), _data(7, 7, 4),
+                dynamic_axes={"input_0": {0: "batch"}})
+
+
+def test_round_trip_softmax_and_leaky_relu(tmp_path):
+    model = nn.Sequential(nn.Linear(5, 6, rng=0), nn.LeakyReLU(0.2), nn.Linear(6, 3, rng=1),
+                          nn.Softmax(axis=-1))
+    _round_trip(model, tmp_path, _data(0, 4, 5), _data(1, 4, 5), atol=1e-8)
+
+
+def test_dropout_in_eval_writes_no_dropout_node():
+    model = nn.Sequential(nn.Linear(4, 8, rng=0), nn.Dropout(0.5), nn.Linear(8, 2, rng=1))
+    proto = to_onnx(model, _data(0, 3, 4))
+    assert "Dropout" not in {n.op_type for n in proto.graph.node}
+
+
+def test_train_mode_model_exports_as_eval_and_stays_in_train_mode():
+    model = nn.Sequential(nn.Linear(4, 4, rng=0), nn.Dropout(0.5), nn.Linear(4, 2, rng=1))
+    model.train()
+    proto = to_onnx(model, _data(0, 2, 4))
+    assert "Dropout" not in {n.op_type for n in proto.graph.node}
+    assert all(m.training for m in model.modules())
+
+
+def test_round_trip_integer_index_on_axis_zero(tmp_path):
+    class Head(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.body = nn.Sequential(nn.Linear(4, 8, rng=0), nn.ReLU())
+            self.head = nn.Linear(8, 2, rng=1)
+
+        def forward(self, x):
+            return self.head(self.body(x)[0])
+
+    _round_trip(Head(), tmp_path, _data(0, 3, 4), _data(1, 3, 4))
+
+
+def test_round_trip_parameters_match(tmp_path):
+    model = nn.Sequential(nn.Linear(4, 6, rng=0), nn.ReLU(), nn.Linear(6, 2, rng=1))
+    to_onnx(model, _data(0, 2, 4), tmp_path / "p.onnx", dtype=np.float64)
+    loaded = dict(load_onnx(tmp_path / "p.onnx").named_parameters())
+    for name, p in model.named_parameters():
+        assert np.array_equal(loaded[name].data, p.data)
