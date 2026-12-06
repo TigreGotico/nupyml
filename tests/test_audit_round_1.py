@@ -119,13 +119,14 @@ def test_two_seeds_give_two_hash_functions():
 
 def test_the_sign_of_a_hashed_feature_does_not_follow_its_column():
     from nupyml.embed import feature_hashing
-    from nupyml.feature_extraction import FeatureHasher
+    from nupyml.feature_extraction import FeatureHasher, HashingVectorizer
     tokens = _tokens(5000)
     dense = feature_hashing([tokens], n_features=256)[0]
     sparse = FeatureHasher(n_features=256).transform([tokens]).toarray()[0]
+    text = HashingVectorizer(n_features=256).transform([" ".join(tokens)]).toarray()[0]
     # 5000 unit features with random signs in 256 columns: the sum of |column|
     # is near 256 * sqrt(2 / pi * 5000 / 256) = 903. With no cancellation it is 5000.
-    for row in (dense, sparse):
+    for row in (dense, sparse, text):
         assert 700 < np.abs(row).sum() < 1100
 
 
@@ -167,3 +168,46 @@ def test_pls_predict_keeps_a_column_target_2d():
     X = rng.normal(size=(300, 8))
     y = (X @ rng.normal(size=8)).reshape(-1, 1)
     assert PLSRegression(n_components=2).fit(X, y).predict(X).shape == SkPLS(n_components=2).fit(X, y).predict(X).shape == (300, 1)
+
+
+def test_a_numpy_integer_is_a_valid_seed_and_distant_seeds_differ():
+    from nupyml.embed import HashEmbedding, feature_hashing
+    from nupyml.feature_extraction._hashing import _hash
+    tokens = _tokens(200)
+    np.testing.assert_array_equal(feature_hashing([tokens], n_features=64, seed=np.int64(3)),
+                                  feature_hashing([tokens], n_features=64, seed=3))
+    assert HashEmbedding(n_hashes=np.int64(2)).fit().get_vector("abc").shape == (16,)
+    assert len({_hash("abc", seed) for seed in (0, 65536, 2 ** 40, -1, 65535)}) == 5
+
+
+def _regression(n_targets):
+    rng = np.random.RandomState(0)
+    X = rng.normal(size=(300, 6))
+    Y = X @ rng.normal(size=(6, n_targets)) + 0.1 * rng.normal(size=(300, n_targets))
+    return X, Y
+
+
+def test_pls_score_of_a_column_fit_equals_scikit_learn():
+    from sklearn.cross_decomposition import PLSRegression as Reference
+    from nupyml.cross_decomposition import PLSRegression
+    X, Y = _regression(1)
+    expected = Reference(n_components=2).fit(X, Y).score(X, Y[:, 0])
+    model = PLSRegression(n_components=2).fit(X, Y)
+    assert model.score(X, Y[:, 0]) == pytest.approx(expected, abs=1e-9)
+    assert model.score(X, Y) == pytest.approx(expected, abs=1e-9)
+
+
+def test_r2_score_equals_scikit_learn_for_each_target_shape():
+    from sklearn.metrics import r2_score as reference
+    from nupyml.metrics import r2_score
+    rng = np.random.RandomState(0)
+    truth = rng.normal(size=(50, 3)) * [1.0, 10.0, 100.0]
+    guess = truth + rng.normal(size=(50, 3))
+    weight = rng.uniform(0.5, 2.0, size=50)
+    assert r2_score(truth, guess) == pytest.approx(reference(truth, guess), abs=1e-12)
+    assert r2_score(truth, guess, weight) == pytest.approx(
+        reference(truth, guess, sample_weight=weight), abs=1e-12)
+    for a, b in ((truth[:, 0], guess[:, :1]), (truth[:, :1], guess[:, 0])):
+        assert r2_score(a, b) == pytest.approx(reference(truth[:, 0], guess[:, 0]), abs=1e-12)
+    with pytest.raises(ValueError, match="y_true has shape"):
+        r2_score(truth, guess[:, :2])

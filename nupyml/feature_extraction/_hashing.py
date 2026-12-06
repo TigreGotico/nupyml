@@ -16,7 +16,7 @@ from ..base import BaseEstimator, TransformerMixin
 def _hash(s, seed=0):
     import hashlib
     h = hashlib.blake2b(str(s).encode("utf-8", "surrogatepass"), digest_size=8,
-                        salt=(seed % 65536).to_bytes(2, "little"))
+                        salt=(int(seed) % 2 ** 64).to_bytes(8, "little"))
     return int.from_bytes(h.digest(), "little")
 
 
