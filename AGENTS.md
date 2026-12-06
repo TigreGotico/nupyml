@@ -3,8 +3,7 @@
 <!-- agent-hint: numpy and scipy only at runtime. Tests are in tests/ and compare with scikit-learn, scipy or a closed form. Run one test file, never the full suite. Never edit nupyml/version.py. -->
 
 nupyml is a machine learning and neural network library. It needs only numpy
-and scipy. The code is written to be read. It trains small models and exports
-them.
+and scipy. The code is written to be read.
 
 ## Repo map
 
@@ -15,7 +14,8 @@ them.
 | `nupyml/cluster/`, `mixture/`, `decomposition/`, `manifold/`, `anomaly/` | Unsupervised models |
 | `nupyml/nn/`, `autograd/`, `optimize/` | Neural networks, automatic differentiation, optimizers |
 | `nupyml/preprocessing/`, `feature_extraction/`, `impute/`, `text/` | Data preparation |
-| `nupyml/model_selection/`, `metrics/`, `pipeline/`, `search/` | Evaluation and tuning |
+| `nupyml/model_selection/`, `metrics/`, `pipeline/` | Evaluation and tuning |
+| `nupyml/search/` | Approximate nearest-neighbour search and sketches |
 | `nupyml/stats/`, `inference/`, `pgm/`, `hmm/`, `timeseries/` | Statistics and probabilistic models |
 | `nupyml/data/` | Packaged `.npz` data sets |
 | `tests/` | One `test_<topic>.py` file per topic |
@@ -30,13 +30,14 @@ uv venv && uv pip install --python .venv/bin/python -e ".[test]" --prerelease=al
 .venv/bin/python -m pytest tests/test_<name>.py -q
 ```
 
-Run only the test files that your change touches. The full suite takes more
-than 12 minutes and runs on CI.
+Run only the test files that your change touches. The full suite takes 10 to
+20 minutes and runs on CI.
 
 ## Rules
 
 - Runtime code imports only numpy, scipy and the standard library. scikit-learn
-  and pandas are for tests only.
+  is for tests only. pandas is imported only inside `set_output`, when the
+  caller asks for pandas output.
 - Each estimator subclasses `BaseEstimator`. Parameters go in `__init__`.
   Learned attributes end in an underscore.
 - Each test compares with an independent source: scikit-learn, scipy or a
