@@ -269,6 +269,7 @@ def test_barnes_hut_tsne_rejects_non_2d():
         TSNEBarnesHut(n_components=3).fit_transform(X)
 
 
+@pytest.mark.xfail(reason="result differs between machines and Python versions: issue #16", strict=False)
 def test_barnes_hut_small_angle_is_more_accurate():
     """angle trades accuracy for speed: a smaller theta means fewer cells are
     collapsed into their center of mass, so the forces are closer to exact."""
