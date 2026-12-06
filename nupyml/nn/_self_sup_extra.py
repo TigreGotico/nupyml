@@ -7,7 +7,7 @@ NEGATIVE examples -- the reason SimCLR needs huge batches.
 import numpy as np
 
 from ..autograd import Tensor
-from .module import Module
+from .module import Module, Sequential
 from .layers import Linear, ReLU
 
 
@@ -17,20 +17,6 @@ def _mlp(dims, rng):
         layers.append(Linear(a, b, rng=rng))
         layers.append(ReLU())
     return layers[:-1]                                # drop trailing ReLU
-
-
-class _Seq(Module):
-    def __init__(self, layers):
-        super().__init__()
-        self.layers = layers
-
-    def parameters(self):
-        return [p for l in self.layers for p in l.parameters()]
-
-    def forward(self, x):
-        for l in self.layers:
-            x = l(x)
-        return x
 
 
 class BarlowTwins(Module):
@@ -56,12 +42,9 @@ class BarlowTwins(Module):
         super().__init__()
         from ..utils import check_random_state
         rng = check_random_state(rng)
-        self.encoder = _Seq(_mlp([n_features, *hidden, embed_dim], rng))
+        self.encoder = Sequential(*_mlp([n_features, *hidden, embed_dim], rng))
         self.lambda_ = lambda_
         self.embed_dim = embed_dim
-
-    def parameters(self):
-        return self.encoder.parameters()
 
     def encode(self, x):
         return self.encoder(Tensor._wrap(x))
@@ -105,12 +88,12 @@ class BYOL(Module):
         super().__init__()
         from ..utils import check_random_state
         rng = check_random_state(rng)
-        self.online_encoder = _Seq(_mlp([n_features, *hidden, embed_dim], rng))
-        self.online_proj = _Seq(_mlp([embed_dim, embed_dim, proj_dim], rng))
-        self.predictor = _Seq(_mlp([proj_dim, proj_dim, proj_dim], rng))
+        self.online_encoder = Sequential(*_mlp([n_features, *hidden, embed_dim], rng))
+        self.online_proj = Sequential(*_mlp([embed_dim, embed_dim, proj_dim], rng))
+        self.predictor = Sequential(*_mlp([proj_dim, proj_dim, proj_dim], rng))
         # target networks: same architecture, weights are EMA copies (no grad)
-        self.target_encoder = _Seq(_mlp([n_features, *hidden, embed_dim], rng))
-        self.target_proj = _Seq(_mlp([embed_dim, embed_dim, proj_dim], rng))
+        self.target_encoder = Sequential(*_mlp([n_features, *hidden, embed_dim], rng))
+        self.target_proj = Sequential(*_mlp([embed_dim, embed_dim, proj_dim], rng))
         self.tau = tau
         self._sync_target(1.0)                        # start target = online
 

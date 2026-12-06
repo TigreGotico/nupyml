@@ -222,6 +222,8 @@ class BatchNorm1d(Module):
     ill-defined. That is what ``LayerNorm`` is for.
     """
 
+    buffers = ('running_mean', 'running_var')
+
     def __init__(self, num_features, eps=1e-5, momentum=0.1):
         super().__init__()
         self.eps = eps
@@ -247,6 +249,8 @@ class BatchNorm1d(Module):
 
 
 class BatchNorm2d(Module):
+    buffers = ('running_mean', 'running_var')
+
     def __init__(self, num_features, eps=1e-5, momentum=0.1):
         super().__init__()
         self.eps = eps

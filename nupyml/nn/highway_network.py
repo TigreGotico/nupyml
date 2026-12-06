@@ -28,9 +28,6 @@ class HighwayNetwork(Module):
         # start near the identity
         self.T.bias.data[...] = -4.0
 
-    def parameters(self):
-        return list(self.H.parameters()) + list(self.T.parameters())
-
     def forward(self, x):
         x = Tensor._wrap(x)
         t = self.T(x).sigmoid()

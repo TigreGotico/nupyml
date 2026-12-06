@@ -72,6 +72,8 @@ class AffineCoupling(Module):
     expressiveness that stacking gets back.
     """
 
+    buffers = ('mask',)
+
     def __init__(self, dim, mask, hidden=(64,), rng=None):
         super().__init__()
         rng = check_random_state(rng)

@@ -32,12 +32,6 @@ class DifferentiableNeuralComputer(Module):
         self.erase = Linear(controller_dim, slot_dim, rng=r)
         self.out = Linear(controller_dim + slot_dim, input_dim, rng=r)
 
-    def parameters(self):
-        ps = []
-        for m in (self.controller, self.key, self.write, self.erase, self.out):
-            ps += list(m.parameters())
-        return ps
-
     def forward(self, sequence):
         B = sequence[0].shape[0]
         memory = Tensor(np.full((B, self.n_slots, self.slot_dim), 1e-3))

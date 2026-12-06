@@ -31,10 +31,6 @@ class MixtureDensityNetwork(Module):
         self.mu = Linear(hidden, n_components, rng=rng)
         self.logsigma = Linear(hidden, n_components, rng=rng)
 
-    def parameters(self):
-        return (list(self.fc.parameters()) + list(self.pi.parameters())
-                + list(self.mu.parameters()) + list(self.logsigma.parameters()))
-
     def forward(self, x):
         h = self.act(self.fc(Tensor._wrap(x) if not isinstance(x, Tensor) else x))
         pi = F.softmax(self.pi(h), axis=-1)

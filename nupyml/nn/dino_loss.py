@@ -23,6 +23,8 @@ class DINOLoss(Module):
     teacher mean.
     """
 
+    buffers = ('center',)
+
     def __init__(self, n_dim, student_temp=0.1, teacher_temp=0.04, center_momentum=0.9):
         super().__init__()
         self.student_temp = student_temp

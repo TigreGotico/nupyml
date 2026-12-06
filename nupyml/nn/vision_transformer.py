@@ -33,12 +33,6 @@ class VisionTransformer(Module):
                        for _ in range(depth)]
         self.head = Linear(embed_dim, n_classes, rng=r)
 
-    def parameters(self):
-        ps = list(self.patch_embed.parameters()) + [self.cls_token, self.pos_embed]
-        for l in self.layers:
-            ps += list(l.parameters())
-        return ps + list(self.head.parameters())
-
     def _patchify(self, images):
         images = np.asarray(images, float)
         B = len(images); p, g = self.p, self.grid

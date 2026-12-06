@@ -31,12 +31,6 @@ class NeuralTuringMachine(Module):
         self.add = Linear(controller_dim, slot_dim, rng=r)
         self.out = Linear(controller_dim + slot_dim, input_dim, rng=r)
 
-    def parameters(self):
-        ps = []
-        for m in (self.controller, self.key, self.erase, self.add, self.out):
-            ps += list(m.parameters())
-        return ps
-
     def _address(self, memory, key):
         # content addressing: cosine similarity between the key and every slot,
         # PER EXAMPLE (memory is (B, n_slots, slot_dim), key is (B, slot_dim))

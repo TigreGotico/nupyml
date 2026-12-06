@@ -69,6 +69,8 @@ class MaskedLinear(Linear):
     the layer computes ``x @ W``.
     """
 
+    buffers = ('mask',)
+
     def __init__(self, in_features, out_features, rng=None):
         super().__init__(in_features, out_features, rng=rng)
         self.mask = np.ones((in_features, out_features))

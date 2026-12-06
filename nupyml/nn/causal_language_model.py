@@ -27,12 +27,6 @@ class CausalLanguageModel(Module):
         self.head = Linear(embed_dim, vocab_size, rng=rng)
         self.vocab_size = vocab_size
 
-    def parameters(self):
-        ps = list(self.tok.parameters()) + list(self.pos.parameters())
-        for l in self.layers:
-            ps += list(l.parameters())
-        return ps + list(self.norm.parameters()) + list(self.head.parameters())
-
     def forward(self, tokens):
         tokens = np.asarray(tokens)
         if tokens.ndim == 1:

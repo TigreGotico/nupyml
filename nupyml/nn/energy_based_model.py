@@ -40,9 +40,6 @@ class EnergyBasedModel(Module):
         self.langevin_steps = langevin_steps
         self.langevin_lr = langevin_lr
 
-    def parameters(self):
-        return [p for l in self.net for p in l.parameters()]
-
     def energy(self, x):
         return _run(self.net, Tensor._wrap(x)).reshape(-1)
 
