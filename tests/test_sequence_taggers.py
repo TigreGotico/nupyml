@@ -437,3 +437,151 @@ def test_models_learn_a_known_hmm():
         assert value > floor + 0.10, name
     assert accuracy["LinearChainCRF lbfgs"] > ceiling - 0.03
     assert accuracy["LinearChainCRF lbfgs"] > accuracy["HashedLinearTagger logistic"]
+
+
+def test_a_large_score_next_to_padding_gives_finite_edge_marginals():
+    """A padded position reads the emission of the next sentence. Its
+    exponential must not reach the edge sum."""
+    lengths = np.array([1, 2])
+    emissions = np.zeros((3, 2))
+    emissions[1, 0] = 800.0                    # first token of the long sentence
+    zeros = np.zeros(2)
+    _, _, edge = _chain.forward_backward(emissions, lengths, np.zeros((2, 2)), zeros, zeros)
+    # sentence 2: the first label is 0 with probability 1, the second is uniform
+    np.testing.assert_allclose(edge, [[0.5, 0.5], [0.0, 0.0]], atol=1e-12)
+
+
+def test_logsumexp_of_impossible_scores_is_minus_infinity():
+    values = np.array([[-np.inf, -np.inf], [0.0, -np.inf]])
+    np.testing.assert_array_equal(_chain.logsumexp(values, axis=1), [-np.inf, 0.0])
+
+
+def rare_feature_corpus():
+    rng = np.random.RandomState(0)
+    X, y = [], []
+    for _ in range(24):
+        length = rng.randint(2, 6)
+        X.append(np.column_stack([rng.randint(0, 4, length),
+                                  4 + rng.randint(0, 50, length)]).astype(np.int64))
+        y.append(rng.randint(0, 3, length))
+    return X, y
+
+
+def test_adagrad_in_mini_batches_minimises_the_same_objective_as_lbfgs():
+    """Features that occur in few batches get the whole penalty."""
+    X, y = rare_feature_corpus()
+    options = dict(l2=2.0, n_features=54, n_labels=3)
+    reference = LinearChainCRF(solver="lbfgs", max_iter=2000, tol=1e-12, **options).fit(X, y)
+    model = LinearChainCRF(solver="adagrad", batch_size=4, max_iter=300, tol=0,
+                           random_state=0, **options).fit(X, y)
+    rare = slice(4, None)
+    ratio = np.linalg.norm(model.weights_[rare]) / np.linalg.norm(reference.weights_[rare])
+    assert ratio == pytest.approx(1.0, abs=0.02)        # it was 2.7 with the lazy penalty
+    np.testing.assert_allclose(model.weights_, reference.weights_, atol=0.02)
+
+
+def test_adagrad_skips_a_batch_with_no_weight():
+    X, y = rare_feature_corpus()
+    weights = [np.ones(len(labels)) for labels in y]
+    weights[3][:] = 0.0
+    model = LinearChainCRF(solver="adagrad", batch_size=1, max_iter=3, n_features=54,
+                           n_labels=3, random_state=0).fit(X, y, weights)
+    assert np.isfinite(model.weights_).all() and np.isfinite(model.transitions_).all()
+
+
+EVERY_MODEL = [
+    lambda: LinearChainCRF(max_iter=5), lambda: LinearChainCRF(solver="adagrad", max_iter=2),
+    lambda: StructuredPerceptron(max_iter=2), lambda: MEMM(max_iter=5),
+    lambda: HashedLinearTagger(max_iter=5), lambda: HMMTagger()]
+
+
+@pytest.mark.parametrize("make", EVERY_MODEL)
+@pytest.mark.parametrize("position", [0, 5, 10])
+def test_fit_refuses_an_empty_sentence(make, position):
+    rng = np.random.RandomState(0)
+    X = random_ids(rng, 10, 20)
+    y = random_labels(rng, X, 3)
+    X.insert(position, np.empty((0, X[0].shape[1]), dtype=np.int64))
+    y.insert(position, np.empty(0, dtype=np.int64))
+    with pytest.raises(ValueError, match=f"sentence {position} has no token"):
+        make().fit(X, y)
+
+
+def test_predict_accepts_an_empty_sentence():
+    rng = np.random.RandomState(0)
+    X = random_ids(rng, 6, 20)
+    model = LinearChainCRF(max_iter=5, n_features=20).fit(X, random_labels(rng, X, 3))
+    empty = np.empty((0, X[0].shape[1]), dtype=np.int64)
+    predicted = model.predict([X[0], empty, X[1]])
+    assert [len(p) for p in predicted] == [len(X[0]), 0, len(X[1])]
+    np.testing.assert_array_equal(predicted[2], model.predict([X[1]])[0])
+
+
+@pytest.mark.parametrize("loss", ["perceptron", "passive_aggressive"])
+def test_the_perceptron_loss_does_not_read_l2(loss):
+    rng = np.random.RandomState(0)
+    X = random_ids(rng, 10, 20)
+    y = random_labels(rng, X, 3)
+    if loss == "perceptron":
+        a = HashedLinearTagger(loss=loss, l2=0.0, max_iter=3, random_state=0).fit(X, y)
+        b = HashedLinearTagger(loss=loss, l2=7.0, max_iter=3, random_state=0).fit(X, y)
+        np.testing.assert_array_equal(a.weights_, b.weights_)
+    else:
+        a = HashedLinearTagger(loss=loss, l2=1e-9, max_iter=3, random_state=0).fit(X, y)
+        b = HashedLinearTagger(loss=loss, l2=1e9, max_iter=3, random_state=0).fit(X, y)
+        assert np.abs(b.weights_).max() < 1e-6 < np.abs(a.weights_).max()
+
+
+def test_hmm_token_weight_equals_repeated_sentence():
+    rng = np.random.RandomState(0)
+    X = [np.column_stack([rng.randint(0, 6, n), 6 + rng.randint(0, 4, n)]).astype(np.int64)
+         for n in (3, 4, 2, 5)]
+    y = random_labels(rng, X, 3)
+    weights = [np.ones(len(labels)) for labels in y]
+    weights[1][:] = 2.0
+    weighted = HMMTagger(n_features=10, n_labels=3).fit(X, y, weights)
+    repeated = HMMTagger(n_features=10, n_labels=3).fit(X + [X[1]], y + [y[1]])
+    for name in ("transitions_", "start_", "end_", "word_log_prob_", "slot_log_prob_",
+                 "prior_log_prob_"):
+        np.testing.assert_allclose(getattr(weighted, name), getattr(repeated, name), atol=1e-12)
+
+
+def test_hmm_end_count_uses_the_weight_of_the_last_token():
+    X = [np.array([[0], [1]]), np.array([[1], [0]])]
+    y = [np.array([0, 1]), np.array([1, 0])]
+    weights = [np.array([1.0, 3.0]), np.array([1.0, 1.0])]
+    model = HMMTagger(alpha=1.0, n_features=2, n_labels=2).fit(X, y, weights)
+    # ends: label 1 with weight 3, label 0 with weight 1, add-one smoothing
+    np.testing.assert_allclose(np.exp(model.end_), [2 / 6, 4 / 6], atol=1e-12)
+
+
+def test_hmm_unknown_word_model_counts_only_rare_words():
+    """Word 0 occurs 7 times, so its slot id 3 does not feed the unknown-word model."""
+    alpha = 1.0
+    X = [np.array([[0, 3]])] * 7 + [np.array([[1, 4]]), np.array([[2, 4]])]
+    y = [np.array([0])] * 7 + [np.array([1]), np.array([0])]
+    model = HMMTagger(alpha=alpha, n_features=5, n_labels=2).fit(X, y)
+    # rare tokens: (word 1, slot 4, label 1) and (word 2, slot 4, label 0)
+    # distinct slot ids of rare tokens: {4}, plus 1 for the unseen id
+    slot_4 = np.log([(1 + alpha) / (1 + 2 * alpha), (1 + alpha) / (1 + 2 * alpha)])
+    slot_3 = np.log([alpha / (1 + 2 * alpha), alpha / (1 + 2 * alpha)])
+    np.testing.assert_allclose(model.slot_log_prob_[4], slot_4, atol=1e-12)
+    np.testing.assert_allclose(model.slot_log_prob_[3], slot_3, atol=1e-12)
+
+
+def test_hmm_refuses_a_word_id_outside_the_table():
+    with pytest.raises(ValueError, match="slot 0 is the word id"):
+        HMMTagger(n_features=4).fit([np.array([[7, 1]])], [np.array([0])])
+
+
+def test_memm_token_weight_equals_repeated_sentence():
+    rng = np.random.RandomState(0)
+    X = random_ids(rng, 8, 12)
+    y = random_labels(rng, X, 3)
+    weights = [np.ones(len(labels)) for labels in y]
+    weights[2][:] = 2.0
+    options = dict(l2=1.0, max_iter=2000, tol=1e-12, n_features=12, n_labels=3)
+    weighted = MEMM(**options).fit(X, y, weights)
+    repeated = MEMM(**options).fit(X + [X[2]], y + [y[2]])
+    np.testing.assert_allclose(weighted.weights_, repeated.weights_, atol=1e-4)
+    np.testing.assert_allclose(weighted.transitions_, repeated.transitions_, atol=1e-4)
