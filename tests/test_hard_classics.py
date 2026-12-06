@@ -130,7 +130,8 @@ def test_hmm_multiple_sequences():
 # manifold
 # ---------------------------------------------------------------------------
 
-@pytest.mark.xfail(reason="result differs between machines and Python versions: issue #16", strict=False)
+@pytest.mark.xfail(reason="the result changes between runs of the same code: issue #16",
+                   raises=AssertionError, strict=False)
 def test_tsne_separates_blobs():
     X, y = make_blobs(n_samples=120, centers=3, cluster_std=0.5, random_state=4)
     emb = TSNE(perplexity=15, max_iter=400, random_state=0).fit_transform(X)
