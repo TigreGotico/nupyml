@@ -84,11 +84,86 @@ def test_string_hashing_is_the_same_in_each_process():
     assert len(outputs) == 1
 
 
-def test_feature_hashing_columns_follow_crc32():
-    from zlib import crc32
+def _blake(text, seed):
+    import hashlib
+    digest = hashlib.blake2b(text.encode(), digest_size=8,
+                             salt=seed.to_bytes(2, "little")).digest()
+    return int.from_bytes(digest, "little")
+
+
+def test_feature_hashing_column_and_sign_follow_the_seeded_hash():
     from nupyml.embed import feature_hashing
-    row = feature_hashing([{"alpha": 3.0}], n_features=16, seed=0)[0]
-    h = crc32(b"0\x00alpha")
+    row = feature_hashing([{"alpha": 3.0}], n_features=16, seed=5)[0]
+    h = _blake("alpha", 5)
     expected = np.zeros(16)
-    expected[h % 16] = 3.0 if (h >> 1) % 2 == 0 else -3.0
+    expected[h % 16] = 3.0 if h >> 63 else -3.0
     assert np.array_equal(row, expected)
+
+
+def _tokens(n, length=6):
+    rng = np.random.RandomState(0)
+    return ["".join(row) for row in rng.choice(list("abcdefghijklmnopqrstuvwxyz"), (n, length))]
+
+
+def test_two_seeds_give_two_hash_functions():
+    """With crc32 and a seed prefix, tokens that share a slot under one seed
+    shared a slot under each seed (rate 1.0). Independent functions: 1/64."""
+    from nupyml.embed import HashEmbedding
+    he = HashEmbedding(pool_size=64, n_hashes=2).fit()
+    slots = np.array([he._hashes(t) for t in _tokens(2000)])
+    first, second = np.triu_indices(len(slots), k=1)
+    share_0 = slots[first, 0] == slots[second, 0]
+    rate = (slots[first, 1] == slots[second, 1])[share_0].mean()
+    assert abs(rate - 1 / 64) < 0.005
+
+
+def test_the_sign_of_a_hashed_feature_does_not_follow_its_column():
+    from nupyml.embed import feature_hashing
+    from nupyml.feature_extraction import FeatureHasher
+    tokens = _tokens(5000)
+    dense = feature_hashing([tokens], n_features=256)[0]
+    sparse = FeatureHasher(n_features=256).transform([tokens]).toarray()[0]
+    # 5000 unit features with random signs in 256 columns: the sum of |column|
+    # is near 256 * sqrt(2 / pi * 5000 / 256) = 903. With no cancellation it is 5000.
+    for row in (dense, sparse):
+        assert 700 < np.abs(row).sum() < 1100
+
+
+def test_a_lone_surrogate_is_a_valid_key():
+    from nupyml.embed import FastText, HashEmbedding, feature_hashing
+    key = "a\ud800b"
+    assert feature_hashing([[key]], n_features=8).sum() != 0
+    assert HashEmbedding().fit().get_vector(key).shape == (16,)
+    assert FastText(dim=4, epochs=1, random_state=0).fit([[key, "ab"]] * 3).get_vector(key).shape == (4,)
+
+
+@pytest.mark.parametrize("target", [np.zeros(600), np.zeros((300, 2, 3)), np.zeros((600, 1))])
+def test_a_target_of_the_wrong_length_or_rank_is_refused(target):
+    from nupyml.cross_decomposition import CCA, PLSRegression
+    X = np.random.RandomState(0).normal(size=(300, 8))
+    for model in (PLSRegression(n_components=2), CCA(n_components=1)):
+        with pytest.raises(ValueError):
+            model.fit(X, target)
+
+
+def test_cca_with_a_1d_target_equals_scikit_learn():
+    from sklearn.cross_decomposition import CCA as SkCCA
+    from nupyml.cross_decomposition import CCA
+    rng = np.random.RandomState(0)
+    X = rng.normal(size=(300, 8))
+    y = X @ rng.normal(size=8) + 0.1 * rng.normal(size=300)
+    model = CCA(n_components=1).fit(X, y)
+    xs, ys = model.transform(X, y)
+    assert xs.shape == (300, 1) and ys.shape == (300, 1)
+    sk_x, sk_y = SkCCA(n_components=1).fit(X, y).transform(X, y)
+    expected = abs(np.corrcoef(sk_x[:, 0], sk_y[:, 0])[0, 1])
+    assert abs(np.corrcoef(xs[:, 0], ys[:, 0])[0, 1]) == pytest.approx(expected, abs=1e-8)
+
+
+def test_pls_predict_keeps_a_column_target_2d():
+    from sklearn.cross_decomposition import PLSRegression as SkPLS
+    from nupyml.cross_decomposition import PLSRegression
+    rng = np.random.RandomState(0)
+    X = rng.normal(size=(300, 8))
+    y = (X @ rng.normal(size=8)).reshape(-1, 1)
+    assert PLSRegression(n_components=2).fit(X, y).predict(X).shape == SkPLS(n_components=2).fit(X, y).predict(X).shape == (300, 1)

@@ -40,7 +40,7 @@ class FastText(BaseEstimator):
         for n in range(self.min_n, self.max_n + 1):
             for i in range(len(w) - n + 1):
                 grams.append(w[i:i + n])
-        return [crc32(g.encode()) % self.bucket for g in grams]
+        return [crc32(g.encode("utf-8", "surrogatepass")) % self.bucket for g in grams]
 
     def fit(self, sentences):
         rng = check_random_state(self.random_state)
