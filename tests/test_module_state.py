@@ -244,3 +244,95 @@ def test_report_counts(capsys):
         passed += got == expected
     print(f"classes: {len(TABLE)} passed: {passed}")
     assert passed == len(TABLE)
+
+
+def test_a_container_that_holds_itself_is_walked_once():
+    class Tree(Module):
+        def __init__(self):
+            self.lin = nn.Linear(2, 2, rng=0)
+            self.loop = [nn.Linear(2, 1, rng=1)]
+            self.loop.append(self.loop)
+            root = {"child": {"layer": nn.Linear(1, 1, rng=2)}}
+            root["child"]["parent"] = root
+            self.tree = root
+
+    m = Tree()
+    assert sorted(m.state_dict()) == ["lin.bias", "lin.weight", "loop.0.bias", "loop.0.weight",
+                                     "tree.child.layer.bias", "tree.child.layer.weight"]
+    assert len(m.modules()) == 4
+    m.eval()
+    assert all(not child.training for child in m.modules())
+
+
+def test_load_state_dict_refuses_an_unexpected_key():
+    m = nn.Linear(2, 2, rng=0)
+    state = m.state_dict()
+    state["extra"] = np.zeros(1)
+    with pytest.raises(KeyError, match="unexpected=\\['extra'\\]"):
+        m.load_state_dict(state)
+
+
+def test_state_dict_holds_copies_of_buffers():
+    bn = nn.BatchNorm1d(3)
+    state = bn.state_dict()
+    state["running_mean"] += 5.0
+    assert np.array_equal(bn.running_mean, np.zeros(3))
+
+
+def test_a_mask_buffer_is_not_the_array_of_the_caller():
+    mask = np.array([1.0, 0.0, 1.0, 0.0])
+    first, second = AffineCoupling(4, mask, rng=0), AffineCoupling(4, mask, rng=1)
+    state = first.state_dict()
+    state["mask"] = 1.0 - mask
+    first.load_state_dict(state)
+    assert np.array_equal(mask, [1.0, 0.0, 1.0, 0.0])
+    assert np.array_equal(second.mask, [1.0, 0.0, 1.0, 0.0])
+
+
+def test_an_integer_buffer_keeps_its_dtype_and_value():
+    class Counter(Module):
+        buffers = ("steps",)
+
+        def __init__(self):
+            self.steps = np.array([2**60 + 1], dtype=np.int64)
+
+    a, b = Counter(), Counter()
+    b.steps[0] = 0
+    b.load_state_dict(a.state_dict())
+    assert b.steps.dtype == np.int64 and int(b.steps[0]) == 2**60 + 1
+
+
+@pytest.mark.parametrize("buffer_first", [True, False])
+def test_a_buffer_list_that_another_attribute_holds_is_saved(buffer_first):
+    class Masked(Module):
+        buffers = ("masks",)
+
+        def __init__(self, seed):
+            masks = [np.random.RandomState(seed).rand(3)]
+            if buffer_first:
+                self.masks = masks
+                self.config = {"masks": masks}
+            else:
+                self.config = {"masks": masks}
+                self.masks = masks
+
+    a, b = Masked(0), Masked(1)
+    assert list(a.state_dict()) == ["masks.0"]
+    b.load_state_dict(a.state_dict())
+    assert np.array_equal(b.masks[0], np.random.RandomState(0).rand(3))
+
+
+def test_set_mask_copies_the_array_of_the_caller():
+    mask = np.ones((2, 3))
+    layer = MaskedLinear(2, 3, rng=0)
+    layer.set_mask(mask)
+    layer.mask[0, 0] = 0.0
+    assert mask[0, 0] == 1.0
+
+
+def test_load_state_dict_copies_a_parameter():
+    m = nn.Linear(2, 2, rng=0)
+    state = m.state_dict()
+    m.load_state_dict(state)
+    state["weight"] += 1.0
+    assert not np.array_equal(m.weight.data, state["weight"])

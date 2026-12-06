@@ -76,7 +76,7 @@ class MaskedLinear(Linear):
         self.mask = np.ones((in_features, out_features))
 
     def set_mask(self, mask):
-        self.mask = np.asarray(mask, dtype=np.float64)
+        self.mask = np.array(mask, dtype=np.float64)
 
     def forward(self, x):
         out = Tensor._wrap(x) @ (self.weight * Tensor(self.mask))
