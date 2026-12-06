@@ -1,0 +1,2296 @@
+{
+ "import_failures": [],
+ "records": [
+  {
+   "class": "CalibratedClassifierCV",
+   "module": "nupyml.calibration",
+   "task": "classifier",
+   "status": "nupyml_error",
+   "error": "AttributeError: 'NoneType' object has no attribute 'fit'",
+   "variant": "gauss",
+   "sklearn_time": 0.0238685809999879
+  },
+  {
+   "class": "AgglomerativeClustering",
+   "module": "nupyml.cluster",
+   "task": "clusterer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0016041359995142557,
+   "nupyml_metric": 0.5697841726618705,
+   "sklearn_metric": 0.5697841726618705,
+   "nupyml_time": 0.0012882640003226697,
+   "time_ratio": 0.8030890153408226,
+   "diff": 0.0
+  },
+  {
+   "class": "DBSCAN",
+   "module": "nupyml.cluster",
+   "task": "clusterer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0012762629994540475,
+   "nupyml_metric": 0.0009069240819519274,
+   "sklearn_metric": 0.0009069240819519274,
+   "nupyml_time": 0.0004692270013038069,
+   "time_ratio": 0.3676569809706386,
+   "diff": 0.0
+  },
+  {
+   "class": "KMeans",
+   "module": "nupyml.cluster",
+   "task": "clusterer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.020778934998816112,
+   "nupyml_metric": 0.4658178342252897,
+   "sklearn_metric": 0.4592824816226282,
+   "nupyml_time": 0.007882002002588706,
+   "time_ratio": 0.3793265633218347,
+   "diff": 0.006535352602661526
+  },
+  {
+   "class": "MeanShift",
+   "module": "nupyml.cluster",
+   "task": "clusterer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.29582127400135505,
+   "nupyml_metric": 1.0,
+   "sklearn_metric": 1.0,
+   "nupyml_time": 0.021423705999040976,
+   "time_ratio": 0.0724211132933693,
+   "diff": 0.0
+  },
+  {
+   "class": "MiniBatchKMeans",
+   "module": "nupyml.cluster",
+   "task": "clusterer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.008076549998804694,
+   "nupyml_metric": 0.46230723936534207,
+   "sklearn_metric": 0.46855121050669896,
+   "nupyml_time": 0.01306842499980121,
+   "time_ratio": 1.6180702158391018,
+   "diff": 0.0062439711413568855
+  },
+  {
+   "class": "SpectralClustering",
+   "module": "nupyml.cluster",
+   "task": "clusterer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.12731345900101587,
+   "nupyml_metric": 0.8868056900400528,
+   "sklearn_metric": 0.7375679282211003,
+   "nupyml_time": 0.04079358700255398,
+   "time_ratio": 0.3204184955985563,
+   "diff": 0.14923776181895254
+  },
+  {
+   "class": "BisectingKMeans",
+   "module": "nupyml.cluster._bisecting",
+   "task": "clusterer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.002910721999796806,
+   "nupyml_metric": 0.49109500652340365,
+   "sklearn_metric": 0.4675004181204878,
+   "nupyml_time": 0.007472066998161608,
+   "time_ratio": 2.567083699055844,
+   "diff": 0.02359458840291584
+  },
+  {
+   "class": "FeatureAgglomeration",
+   "module": "nupyml.cluster._bisecting",
+   "task": "clusterer",
+   "status": "sklearn_error",
+   "error": "ValueError: Found input variables with inconsistent numbers of samples: [300, 4]"
+  },
+  {
+   "class": "AffinityPropagation",
+   "module": "nupyml.cluster.affinity_propagation",
+   "task": "clusterer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.027940736999880755,
+   "nupyml_metric": 1.0,
+   "sklearn_metric": 1.0,
+   "nupyml_time": 0.03803259200140019,
+   "time_ratio": 1.3611878599180296,
+   "diff": 0.0
+  },
+  {
+   "class": "Birch",
+   "module": "nupyml.cluster.birch",
+   "task": "clusterer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.00793505999899935,
+   "nupyml_metric": 1.0,
+   "sklearn_metric": 1.0,
+   "nupyml_time": 0.011767783002142096,
+   "time_ratio": 1.4830112190236837,
+   "diff": 0.0
+  },
+  {
+   "class": "HDBSCAN",
+   "module": "nupyml.cluster.hdbscan",
+   "task": "clusterer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0032609860027150717,
+   "nupyml_metric": 1.0,
+   "sklearn_metric": 1.0,
+   "nupyml_time": 0.052684679998492356,
+   "time_ratio": 16.156058307097148,
+   "diff": 0.0
+  },
+  {
+   "class": "OPTICS",
+   "module": "nupyml.cluster.optics",
+   "task": "clusterer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.18608442400000058,
+   "nupyml_metric": 0.8550295541979883,
+   "sklearn_metric": 0.5323714327977078,
+   "nupyml_time": 0.1507527610010584,
+   "time_ratio": 0.8101310026950881,
+   "diff": 0.3226581214002805
+  },
+  {
+   "class": "CCA",
+   "module": "nupyml.cross_decomposition.core",
+   "task": "regressor",
+   "status": "sklearn_error",
+   "error": "ValueError: `n_components` upper bound is 1. Got 2 instead. Reduce `n_components`."
+  },
+  {
+   "class": "PLSCanonical",
+   "module": "nupyml.cross_decomposition.core",
+   "task": "regressor",
+   "status": "sklearn_error",
+   "error": "ValueError: `n_components` upper bound is 1. Got 2 instead. Reduce `n_components`."
+  },
+  {
+   "class": "PLSRegression",
+   "module": "nupyml.cross_decomposition.core",
+   "task": "regressor",
+   "status": "nupyml_error",
+   "error": "ValueError: Expected 2D array, got 1D array instead: array([ 1.83172453e+00,  1.89039670e+00, -2.67588658e+00,  2.21016197e+00,\n        2.12668710e+00,  2.72021400e+00, -3.45898081e-01, -8.31985116e-0",
+   "variant": "gauss",
+   "sklearn_time": 0.0006234020002011675
+  },
+  {
+   "class": "FastICA",
+   "module": "nupyml.decomposition",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.025988773002609378,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 4.423200097315178,
+   "max_abs_diff_of_abs": 3.559000491818559,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 3.559000491818559,
+   "nupyml_time": 0.009741673002281459,
+   "time_ratio": 0.37484159030144887,
+   "diff": 3.559000491818559
+  },
+  {
+   "class": "KernelPCA",
+   "module": "nupyml.decomposition",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.8452509180024208,
+   "shape_nupyml": [
+    300,
+    2
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "nupyml_metric": null,
+   "sklearn_metric": null,
+   "nupyml_time": 2.0251931349994265,
+   "time_ratio": 2.3959667973926133,
+   "diff": null
+  },
+  {
+   "class": "NMF",
+   "module": "nupyml.decomposition",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "nonneg",
+   "sklearn_time": 0.00649266000255011,
+   "shape_nupyml": [
+    300,
+    2
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "nupyml_metric": null,
+   "sklearn_metric": null,
+   "nupyml_time": 0.008704507003130857,
+   "time_ratio": 1.3406688475466146,
+   "diff": null
+  },
+  {
+   "class": "PCA",
+   "module": "nupyml.decomposition",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.00044533999971463345,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 5.3290705182007514e-14,
+   "max_abs_diff_of_abs": 5.3290705182007514e-14,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 5.3290705182007514e-14,
+   "nupyml_time": 0.00012224600141053088,
+   "time_ratio": 0.2745003850740201,
+   "diff": 5.3290705182007514e-14
+  },
+  {
+   "class": "TruncatedSVD",
+   "module": "nupyml.decomposition",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0007928420018288307,
+   "shape_nupyml": [
+    300,
+    2
+   ],
+   "shape_sklearn": [
+    300,
+    2
+   ],
+   "max_abs_diff_aligned": 4.235500838944972e-14,
+   "max_abs_diff_of_abs": 4.235500838944972e-14,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 4.235500838944972e-14,
+   "nupyml_time": 9.810499977902509e-05,
+   "time_ratio": 0.12373839876385019,
+   "diff": 4.235500838944972e-14
+  },
+  {
+   "class": "FactorAnalysis",
+   "module": "nupyml.decomposition._factor",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0009651740001572762,
+   "shape_nupyml": [
+    300,
+    2
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "nupyml_metric": null,
+   "sklearn_metric": null,
+   "nupyml_time": 0.0037272959998517763,
+   "time_ratio": 3.861786578631842,
+   "diff": null
+  },
+  {
+   "class": "IncrementalPCA",
+   "module": "nupyml.decomposition._factor",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0017734780012688134,
+   "shape_nupyml": [
+    300,
+    2
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "nupyml_metric": null,
+   "sklearn_metric": null,
+   "nupyml_time": 0.00027194599897484295,
+   "time_ratio": 0.15334049747461342,
+   "diff": null
+  },
+  {
+   "class": "DictionaryLearning",
+   "module": "nupyml.decomposition._sparse",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 10.320203457999014,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 3.0294563136981463,
+   "max_abs_diff_of_abs": 2.663364239684959,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 2.663364239684959,
+   "nupyml_time": 0.03512459099874832,
+   "time_ratio": 0.0034034785400983395,
+   "diff": 2.663364239684959
+  },
+  {
+   "class": "LatentDirichletAllocation",
+   "module": "nupyml.decomposition._sparse",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "nonneg",
+   "sklearn_time": 0.4159885699991719,
+   "shape_nupyml": [
+    300,
+    10
+   ],
+   "shape_sklearn": [
+    300,
+    10
+   ],
+   "max_abs_diff_aligned": 0.9134501421628668,
+   "max_abs_diff_of_abs": 0.9134501421628668,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.9134501421628668,
+   "nupyml_time": 1.4848800120016676,
+   "time_ratio": 3.569521181807047,
+   "diff": 0.9134501421628668
+  },
+  {
+   "class": "MiniBatchNMF",
+   "module": "nupyml.decomposition._sparse",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "nonneg",
+   "sklearn_time": 0.015755372001876822,
+   "shape_nupyml": [
+    300,
+    2
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "nupyml_metric": null,
+   "sklearn_metric": null,
+   "nupyml_time": 0.020259851997252554,
+   "time_ratio": 1.2859012148262285,
+   "diff": null
+  },
+  {
+   "class": "SparseCoder",
+   "module": "nupyml.decomposition._sparse",
+   "task": "transformer",
+   "status": "sklearn_error",
+   "error": "TypeError: SparseCoder.__init__() missing 1 required positional argument: 'dictionary'"
+  },
+  {
+   "class": "SparsePCA",
+   "module": "nupyml.decomposition._sparse",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.14660041499882936,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 2.388871439749543,
+   "max_abs_diff_of_abs": 2.388871439749543,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 2.388871439749543,
+   "nupyml_time": 0.03990258200065,
+   "time_ratio": 0.27218600984839386,
+   "diff": 2.388871439749543
+  },
+  {
+   "class": "LinearDiscriminantAnalysis",
+   "module": "nupyml.discriminant",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0007456260027538519,
+   "nupyml_metric": 0.9333333333333333,
+   "sklearn_metric": 0.9333333333333333,
+   "nupyml_time": 0.0002157179987989366,
+   "time_ratio": 0.28931126060815504,
+   "diff": 0.0
+  },
+  {
+   "class": "QuadraticDiscriminantAnalysis",
+   "module": "nupyml.discriminant",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0005674960011674557,
+   "nupyml_metric": 0.9222222222222223,
+   "sklearn_metric": 0.9222222222222223,
+   "nupyml_time": 0.00017801699868869036,
+   "time_ratio": 0.31368855167696846,
+   "diff": 0.0
+  },
+  {
+   "class": "DummyClassifier",
+   "module": "nupyml.dummy",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0001053789965226315,
+   "nupyml_metric": 0.2777777777777778,
+   "sklearn_metric": 0.2777777777777778,
+   "nupyml_time": 2.0635001419577748e-05,
+   "time_ratio": 0.19581702332063974,
+   "diff": 0.0
+  },
+  {
+   "class": "DummyRegressor",
+   "module": "nupyml.dummy",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0001247120017069392,
+   "nupyml_metric": -0.0005680512812733518,
+   "sklearn_metric": -0.0005680512812733518,
+   "nupyml_time": 4.449000698514283e-06,
+   "time_ratio": 0.03567419845420325,
+   "diff": 0.0
+  },
+  {
+   "class": "AdaBoostClassifier",
+   "module": "nupyml.ensemble",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.05393601499963552,
+   "nupyml_metric": 0.8666666666666667,
+   "sklearn_metric": 0.8666666666666667,
+   "nupyml_time": 0.05640741000024718,
+   "time_ratio": 1.0458208675711094,
+   "diff": 0.0
+  },
+  {
+   "class": "BaggingClassifier",
+   "module": "nupyml.ensemble",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.013660549000633182,
+   "nupyml_metric": 0.8333333333333334,
+   "sklearn_metric": 0.8444444444444444,
+   "nupyml_time": 0.13400499899944407,
+   "time_ratio": 9.809634956342734,
+   "diff": 0.011111111111111072
+  },
+  {
+   "class": "BaggingRegressor",
+   "module": "nupyml.ensemble",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.013017167002544738,
+   "nupyml_metric": 0.7050737641658176,
+   "sklearn_metric": 0.673544342421899,
+   "nupyml_time": 0.5428063310027937,
+   "time_ratio": 41.69926765913659,
+   "diff": 0.031529421743918595
+  },
+  {
+   "class": "ExtraTreesClassifier",
+   "module": "nupyml.ensemble",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.06661793600142119,
+   "nupyml_metric": 0.8888888888888888,
+   "sklearn_metric": 0.8666666666666667,
+   "nupyml_time": 0.9810145429983095,
+   "time_ratio": 14.725982248645186,
+   "diff": 0.022222222222222143
+  },
+  {
+   "class": "ExtraTreesRegressor",
+   "module": "nupyml.ensemble",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.06592998799897032,
+   "nupyml_metric": 0.257843400220482,
+   "sklearn_metric": 0.7681898208105434,
+   "nupyml_time": 8.275845358002698,
+   "time_ratio": 125.52475147017998,
+   "diff": 0.5103464205900614
+  },
+  {
+   "class": "GradientBoostingClassifier",
+   "module": "nupyml.ensemble",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.15671563999785576,
+   "nupyml_metric": 0.8555555555555555,
+   "sklearn_metric": 0.8555555555555555,
+   "nupyml_time": 1.063466621999396,
+   "time_ratio": 6.785963558033817,
+   "diff": 0.0
+  },
+  {
+   "class": "GradientBoostingRegressor",
+   "module": "nupyml.ensemble",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.052396079001482576,
+   "nupyml_metric": 0.8089854407261939,
+   "sklearn_metric": 0.8094525124946947,
+   "nupyml_time": 0.3559131369984243,
+   "time_ratio": 6.7927437277959966,
+   "diff": 0.0004670717685008041
+  },
+  {
+   "class": "RandomForestClassifier",
+   "module": "nupyml.ensemble",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.08758112700161291,
+   "nupyml_metric": 0.8777777777777778,
+   "sklearn_metric": 0.8777777777777778,
+   "nupyml_time": 0.6645462310007133,
+   "time_ratio": 7.587778939959004,
+   "diff": 0.0
+  },
+  {
+   "class": "RandomForestRegressor",
+   "module": "nupyml.ensemble",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.09405959899959271,
+   "nupyml_metric": 0.7413276778149382,
+   "sklearn_metric": 0.7369648144949517,
+   "nupyml_time": 5.334964256999228,
+   "time_ratio": 56.718977262728174,
+   "diff": 0.004362863319986587
+  },
+  {
+   "class": "StackingClassifier",
+   "module": "nupyml.ensemble",
+   "task": "classifier",
+   "status": "sklearn_error",
+   "error": "TypeError: StackingClassifier.__init__() missing 1 required positional argument: 'estimators'"
+  },
+  {
+   "class": "StackingRegressor",
+   "module": "nupyml.ensemble",
+   "task": "regressor",
+   "status": "sklearn_error",
+   "error": "TypeError: StackingRegressor.__init__() missing 1 required positional argument: 'estimators'"
+  },
+  {
+   "class": "VotingClassifier",
+   "module": "nupyml.ensemble",
+   "task": "classifier",
+   "status": "sklearn_error",
+   "error": "TypeError: VotingClassifier.__init__() missing 1 required positional argument: 'estimators'"
+  },
+  {
+   "class": "VotingRegressor",
+   "module": "nupyml.ensemble",
+   "task": "regressor",
+   "status": "sklearn_error",
+   "error": "TypeError: VotingRegressor.__init__() missing 1 required positional argument: 'estimators'"
+  },
+  {
+   "class": "HistGradientBoostingClassifier",
+   "module": "nupyml.ensemble._hist_gb",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.07977465099975234,
+   "nupyml_metric": 0.8555555555555555,
+   "sklearn_metric": 0.8666666666666667,
+   "nupyml_time": 0.24808274200040614,
+   "time_ratio": 3.109794137503357,
+   "diff": 0.011111111111111183
+  },
+  {
+   "class": "HistGradientBoostingRegressor",
+   "module": "nupyml.ensemble._hist_gb",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.029639085001690546,
+   "nupyml_metric": 0.7646228695834606,
+   "sklearn_metric": 0.7911918845110951,
+   "nupyml_time": 0.09406567699988955,
+   "time_ratio": 3.1737038101724213,
+   "diff": 0.026569014927634527
+  },
+  {
+   "class": "AdaBoostRegressor",
+   "module": "nupyml.ensemble.ada_boost_regressor",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.05105991199889104,
+   "nupyml_metric": 0.6936427122638038,
+   "sklearn_metric": 0.7041519483046293,
+   "nupyml_time": 0.16406482000093092,
+   "time_ratio": 3.2131825844998367,
+   "diff": 0.010509236040825543
+  },
+  {
+   "class": "RandomTreesEmbedding",
+   "module": "nupyml.ensemble.random_trees_embedding",
+   "task": "transformer",
+   "status": "sklearn_error",
+   "error": "ValueError: setting an array element with a sequence."
+  },
+  {
+   "class": "DictVectorizer",
+   "module": "nupyml.feature_extraction._hashing",
+   "task": "transformer",
+   "status": "sklearn_error",
+   "error": "AttributeError: 'numpy.ndarray' object has no attribute 'items'"
+  },
+  {
+   "class": "FeatureHasher",
+   "module": "nupyml.feature_extraction._hashing",
+   "task": "transformer",
+   "status": "sklearn_error",
+   "error": "AttributeError: 'numpy.ndarray' object has no attribute 'items'"
+  },
+  {
+   "class": "HashingVectorizer",
+   "module": "nupyml.feature_extraction._hashing",
+   "task": "transformer",
+   "status": "sklearn_error",
+   "error": "AttributeError: 'numpy.ndarray' object has no attribute 'lower'"
+  },
+  {
+   "class": "RFE",
+   "module": "nupyml.feature_selection",
+   "task": "transformer",
+   "status": "sklearn_error",
+   "error": "TypeError: RFE.__init__() missing 1 required positional argument: 'estimator'"
+  },
+  {
+   "class": "RFECV",
+   "module": "nupyml.feature_selection",
+   "task": "transformer",
+   "status": "sklearn_error",
+   "error": "TypeError: RFECV.__init__() missing 1 required positional argument: 'estimator'"
+  },
+  {
+   "class": "SelectFpr",
+   "module": "nupyml.feature_selection",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.015006279001681833,
+   "shape_nupyml": [
+    300,
+    0
+   ],
+   "shape_sklearn": [
+    300,
+    0
+   ],
+   "nupyml_metric": null,
+   "sklearn_metric": null,
+   "nupyml_time": 0.003106058000412304,
+   "time_ratio": 0.20698388988130847,
+   "diff": null
+  },
+  {
+   "class": "SelectFromModel",
+   "module": "nupyml.feature_selection",
+   "task": "transformer",
+   "status": "sklearn_error",
+   "error": "TypeError: SelectFromModel.__init__() missing 1 required positional argument: 'estimator'"
+  },
+  {
+   "class": "SelectKBest",
+   "module": "nupyml.feature_selection",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.021789959999296116,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 0.0,
+   "max_abs_diff_of_abs": 0.0,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.0,
+   "nupyml_time": 0.005540734000533121,
+   "time_ratio": 0.2542792185351466,
+   "diff": 0.0
+  },
+  {
+   "class": "SelectPercentile",
+   "module": "nupyml.feature_selection",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.016239756001596106,
+   "shape_nupyml": [
+    300,
+    1
+   ],
+   "shape_sklearn": [
+    300,
+    0
+   ],
+   "nupyml_metric": null,
+   "sklearn_metric": null,
+   "nupyml_time": 0.0033111099983216263,
+   "time_ratio": 0.20388914697956037,
+   "diff": null
+  },
+  {
+   "class": "SequentialFeatureSelector",
+   "module": "nupyml.feature_selection",
+   "task": "transformer",
+   "status": "sklearn_error",
+   "error": "TypeError: SequentialFeatureSelector.__init__() missing 1 required positional argument: 'estimator'"
+  },
+  {
+   "class": "VarianceThreshold",
+   "module": "nupyml.feature_selection",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0003530309986672364,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 0.0,
+   "max_abs_diff_of_abs": 0.0,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.0,
+   "nupyml_time": 4.809199890587479e-05,
+   "time_ratio": 0.13622599456543996,
+   "diff": 0.0
+  },
+  {
+   "class": "GaussianProcessClassifier",
+   "module": "nupyml.gaussian_process",
+   "task": "classifier",
+   "status": "nupyml_error",
+   "error": "ValueError: GaussianProcessClassifier is binary only",
+   "variant": "gauss",
+   "sklearn_time": 0.024486302998411702
+  },
+  {
+   "class": "GaussianProcessRegressor",
+   "module": "nupyml.gaussian_process",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.15851945300164516,
+   "nupyml_metric": 0.6213088331165006,
+   "sklearn_metric": 0.5292484235997468,
+   "nupyml_time": 0.028474554997956147,
+   "time_ratio": 0.1796281431633544,
+   "diff": 0.09206040951675387
+  },
+  {
+   "class": "IterativeImputer",
+   "module": "nupyml.impute",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.00918522999927518,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 0.0,
+   "max_abs_diff_of_abs": 0.0,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.0,
+   "nupyml_time": 8.591100049670786e-05,
+   "time_ratio": 0.00935316813008354,
+   "diff": 0.0
+  },
+  {
+   "class": "KNNImputer",
+   "module": "nupyml.impute",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0002702290003071539,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 0.0,
+   "max_abs_diff_of_abs": 0.0,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.0,
+   "nupyml_time": 4.802400144399144e-05,
+   "time_ratio": 0.17771594236519875,
+   "diff": 0.0
+  },
+  {
+   "class": "MissingIndicator",
+   "module": "nupyml.impute",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.00014490900139207952,
+   "shape_nupyml": [
+    300,
+    0
+   ],
+   "shape_sklearn": [
+    300,
+    0
+   ],
+   "nupyml_metric": null,
+   "sklearn_metric": null,
+   "nupyml_time": 2.0645999029511586e-05,
+   "time_ratio": 0.142475614566205,
+   "diff": null
+  },
+  {
+   "class": "SimpleImputer",
+   "module": "nupyml.impute",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0003926110002794303,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 0.0,
+   "max_abs_diff_of_abs": 0.0,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.0,
+   "nupyml_time": 4.9263999244431034e-05,
+   "time_ratio": 0.12547788831532664,
+   "diff": 0.0
+  },
+  {
+   "class": "GaussianProcessRegressor",
+   "module": "nupyml.inference.bayesopt",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.019699526001204504,
+   "nupyml_metric": 0.5241504065761342,
+   "sklearn_metric": 0.5292484235997468,
+   "nupyml_time": 0.0009132060004048981,
+   "time_ratio": 0.04635674992124487,
+   "diff": 0.005098017023612567
+  },
+  {
+   "class": "IsotonicRegression",
+   "module": "nupyml.isotonic",
+   "task": "regressor",
+   "status": "sklearn_error",
+   "error": "ValueError: Isotonic regression input X should be a 1d array or 2d array with 1 feature"
+  },
+  {
+   "class": "AdditiveChi2Sampler",
+   "module": "nupyml.kernel_approximation",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "nonneg",
+   "sklearn_time": 0.0003892999993695412,
+   "shape_nupyml": [
+    300,
+    24
+   ],
+   "shape_sklearn": [
+    300,
+    24
+   ],
+   "max_abs_diff_aligned": 0.0,
+   "max_abs_diff_of_abs": 0.0,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.0,
+   "nupyml_time": 0.0001368729972455185,
+   "time_ratio": 0.35158745817410714,
+   "diff": 0.0
+  },
+  {
+   "class": "Nystroem",
+   "module": "nupyml.kernel_approximation",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.06933721300083562,
+   "shape_nupyml": [
+    300,
+    100
+   ],
+   "shape_sklearn": [
+    300,
+    100
+   ],
+   "max_abs_diff_aligned": 1.2323475573339238e-14,
+   "max_abs_diff_of_abs": 1.2323475573339238e-14,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 1.2323475573339238e-14,
+   "nupyml_time": 0.031825116002437426,
+   "time_ratio": 0.4589904125805271,
+   "diff": 1.2323475573339238e-14
+  },
+  {
+   "class": "RBFSampler",
+   "module": "nupyml.kernel_approximation",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0012651569995796308,
+   "shape_nupyml": [
+    300,
+    100
+   ],
+   "shape_sklearn": [
+    300,
+    100
+   ],
+   "max_abs_diff_aligned": 0.0,
+   "max_abs_diff_of_abs": 0.0,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.0,
+   "nupyml_time": 0.0009439509994990658,
+   "time_ratio": 0.7461137232870775,
+   "diff": 0.0
+  },
+  {
+   "class": "SkewedChi2Sampler",
+   "module": "nupyml.kernel_approximation",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "nonneg",
+   "sklearn_time": 0.0011892580005223863,
+   "shape_nupyml": [
+    300,
+    100
+   ],
+   "shape_sklearn": [
+    300,
+    100
+   ],
+   "max_abs_diff_aligned": 0.282835620986295,
+   "max_abs_diff_of_abs": 0.14134192005586527,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.14134192005586527,
+   "nupyml_time": 0.000943445000302745,
+   "time_ratio": 0.7933055736335876,
+   "diff": 0.14134192005586527
+  },
+  {
+   "class": "ElasticNet",
+   "module": "nupyml.linear_model",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0008040290013013873,
+   "nupyml_metric": 0.377621115060778,
+   "sklearn_metric": 0.3776211150607779,
+   "nupyml_time": 0.00022028799867257476,
+   "time_ratio": 0.2739801652875959,
+   "diff": 1.1102230246251565e-16
+  },
+  {
+   "class": "Lasso",
+   "module": "nupyml.linear_model",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0009062800018000416,
+   "nupyml_metric": 0.02714291642927702,
+   "sklearn_metric": 0.02714291642927702,
+   "nupyml_time": 0.00011386500045773573,
+   "time_ratio": 0.1256399790700209,
+   "diff": 0.0
+  },
+  {
+   "class": "LinearRegression",
+   "module": "nupyml.linear_model",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0006309250020422041,
+   "nupyml_metric": 0.8976356579296949,
+   "sklearn_metric": 0.897635657929695,
+   "nupyml_time": 0.00011502100096549839,
+   "time_ratio": 0.18230534626650338,
+   "diff": 1.1102230246251565e-16
+  },
+  {
+   "class": "LogisticRegression",
+   "module": "nupyml.linear_model",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.005560538000281667,
+   "nupyml_metric": 0.9111111111111111,
+   "sklearn_metric": 0.9111111111111111,
+   "nupyml_time": 0.003217661000235239,
+   "time_ratio": 0.578660014565542,
+   "diff": 0.0
+  },
+  {
+   "class": "Perceptron",
+   "module": "nupyml.linear_model",
+   "task": "classifier",
+   "status": "nupyml_error",
+   "error": "ValueError: Perceptron supports binary classification only",
+   "variant": "gauss",
+   "sklearn_time": 0.003901058000337798
+  },
+  {
+   "class": "Ridge",
+   "module": "nupyml.linear_model",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0009196689970849548,
+   "nupyml_metric": 0.8979142851672217,
+   "sklearn_metric": 0.8979142851672217,
+   "nupyml_time": 9.873700037132949e-05,
+   "time_ratio": 0.10736145361460807,
+   "diff": 0.0
+  },
+  {
+   "class": "SGDClassifier",
+   "module": "nupyml.linear_model",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0035285949998069555,
+   "nupyml_metric": 0.9222222222222223,
+   "sklearn_metric": 0.8,
+   "nupyml_time": 0.022277558000496356,
+   "time_ratio": 6.313435801420999,
+   "diff": 0.12222222222222223
+  },
+  {
+   "class": "SGDRegressor",
+   "module": "nupyml.linear_model",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0007103509997250512,
+   "nupyml_metric": 0.8979329807049401,
+   "sklearn_metric": 0.8976421816507061,
+   "nupyml_time": 0.005824757001391845,
+   "time_ratio": 8.199829385256553,
+   "diff": 0.0002907990542340144
+  },
+  {
+   "class": "ARDRegression",
+   "module": "nupyml.linear_model._bayes_glm",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0012223320009070449,
+   "nupyml_metric": 0.897459755082062,
+   "sklearn_metric": 0.897459755082062,
+   "nupyml_time": 0.00031270600084098987,
+   "time_ratio": 0.2558273861839034,
+   "diff": 0.0
+  },
+  {
+   "class": "BayesianRidge",
+   "module": "nupyml.linear_model._bayes_glm",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0005495039986271877,
+   "nupyml_metric": 0.897863823114059,
+   "sklearn_metric": 0.8978638182557678,
+   "nupyml_time": 0.00016178999794647098,
+   "time_ratio": 0.29442915493002225,
+   "diff": 4.858291213771793e-09
+  },
+  {
+   "class": "ElasticNetCV",
+   "module": "nupyml.linear_model._bayes_glm",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.009975678000046173,
+   "nupyml_metric": 0.897818102222431,
+   "sklearn_metric": 0.8978102067572585,
+   "nupyml_time": 0.018515607000153977,
+   "time_ratio": 1.8560750457330597,
+   "diff": 7.895465172436111e-06
+  },
+  {
+   "class": "GammaRegressor",
+   "module": "nupyml.linear_model._bayes_glm",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "nonneg",
+   "sklearn_time": 0.0037328260004869662,
+   "nupyml_metric": 0.046600104947584375,
+   "sklearn_metric": 0.04659599714712104,
+   "nupyml_time": 0.002719571999477921,
+   "time_ratio": 0.7285557910074402,
+   "diff": 4.107800463337696e-06
+  },
+  {
+   "class": "LassoCV",
+   "module": "nupyml.linear_model._bayes_glm",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.016445294000732247,
+   "nupyml_metric": 0.897806399185544,
+   "sklearn_metric": 0.89781977884559,
+   "nupyml_time": 0.021771050996903796,
+   "time_ratio": 1.3238468704745816,
+   "diff": 1.337966004610891e-05
+  },
+  {
+   "class": "LogisticRegressionCV",
+   "module": "nupyml.linear_model._bayes_glm",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.16510068500065245,
+   "nupyml_metric": 0.9222222222222223,
+   "sklearn_metric": 0.9222222222222223,
+   "nupyml_time": 0.13935535800192156,
+   "time_ratio": 0.8440628698867655,
+   "diff": 0.0
+  },
+  {
+   "class": "OrthogonalMatchingPursuit",
+   "module": "nupyml.linear_model._bayes_glm",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0005485980000230484,
+   "nupyml_metric": 0.2893898879200689,
+   "sklearn_metric": 0.2893898879200689,
+   "nupyml_time": 0.00012652499935938977,
+   "time_ratio": 0.23063335876921542,
+   "diff": 0.0
+  },
+  {
+   "class": "PoissonRegressor",
+   "module": "nupyml.linear_model._bayes_glm",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "nonneg",
+   "sklearn_time": 0.022557550997589715,
+   "nupyml_metric": 0.05312823767267083,
+   "sklearn_metric": 0.053116186011551214,
+   "nupyml_time": 0.004630554001778364,
+   "time_ratio": 0.20527733716630592,
+   "diff": 1.205166111961642e-05
+  },
+  {
+   "class": "RidgeCV",
+   "module": "nupyml.linear_model._bayes_glm",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0011178060012753122,
+   "nupyml_metric": 0.8976652387992504,
+   "sklearn_metric": 0.8979142851672217,
+   "nupyml_time": 0.0016642800001136493,
+   "time_ratio": 1.4888808954459551,
+   "diff": 0.0002490463679712951
+  },
+  {
+   "class": "TweedieRegressor",
+   "module": "nupyml.linear_model._bayes_glm",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.001560346001497237,
+   "nupyml_metric": 0.7160618200214803,
+   "sklearn_metric": 0.7160603796262561,
+   "nupyml_time": 0.0006688809990009759,
+   "time_ratio": 0.42867479287231686,
+   "diff": 1.4403952242059148e-06
+  },
+  {
+   "class": "Lars",
+   "module": "nupyml.linear_model._lars",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0016032329986046534,
+   "nupyml_metric": 0.8976356579296949,
+   "sklearn_metric": 0.8976356579296949,
+   "nupyml_time": 0.0007805109999026172,
+   "time_ratio": 0.4868356630520465,
+   "diff": 0.0
+  },
+  {
+   "class": "LassoLars",
+   "module": "nupyml.linear_model._lars",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0005224119995546062,
+   "nupyml_metric": 0.8976356579296949,
+   "sklearn_metric": 0.02714291642927702,
+   "nupyml_time": 0.0004727279992948752,
+   "time_ratio": 0.9048949865200452,
+   "diff": 0.8704927415004179
+  },
+  {
+   "class": "LinearSVR",
+   "module": "nupyml.linear_model._lars",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.001002085002255626,
+   "nupyml_metric": 0.6139667972131488,
+   "sklearn_metric": 0.8997910522108932,
+   "nupyml_time": 0.0070273519995680545,
+   "time_ratio": 7.0127304407809286,
+   "diff": 0.28582425499774433
+  },
+  {
+   "class": "MultiTaskElasticNet",
+   "module": "nupyml.linear_model._lars",
+   "task": "regressor",
+   "status": "sklearn_error",
+   "error": "ValueError: For mono-task outputs, use ElasticNet"
+  },
+  {
+   "class": "MultiTaskLasso",
+   "module": "nupyml.linear_model._lars",
+   "task": "regressor",
+   "status": "sklearn_error",
+   "error": "ValueError: For mono-task outputs, use ElasticNet"
+  },
+  {
+   "class": "RidgeClassifier",
+   "module": "nupyml.linear_model._lars",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0015020339997136034,
+   "nupyml_metric": 0.9222222222222223,
+   "sklearn_metric": 0.9222222222222223,
+   "nupyml_time": 0.00011418100257287733,
+   "time_ratio": 0.07601758854636347,
+   "diff": 0.0
+  },
+  {
+   "class": "HuberRegressor",
+   "module": "nupyml.linear_model._robust",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0024247970031865407,
+   "nupyml_metric": 0.8977553355417554,
+   "sklearn_metric": 0.8977552366697914,
+   "nupyml_time": 0.0015908639979897998,
+   "time_ratio": 0.6560813115073839,
+   "diff": 9.887196394942066e-08
+  },
+  {
+   "class": "QuantileRegressor",
+   "module": "nupyml.linear_model._robust",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.009842576000664849,
+   "nupyml_metric": -0.0004965174651105908,
+   "sklearn_metric": -0.0004965174651105908,
+   "nupyml_time": 0.011672262000502087,
+   "time_ratio": 1.1858950339538803,
+   "diff": 0.0
+  },
+  {
+   "class": "RANSACRegressor",
+   "module": "nupyml.linear_model._robust",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.014447977999225259,
+   "nupyml_metric": 0.888653987518418,
+   "sklearn_metric": 0.888653987518418,
+   "nupyml_time": 0.0039603779987373855,
+   "time_ratio": 0.2741129588479268,
+   "diff": 0.0
+  },
+  {
+   "class": "TheilSenRegressor",
+   "module": "nupyml.linear_model._robust",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.22161491600127192,
+   "nupyml_metric": 0.8935321526794937,
+   "sklearn_metric": 0.8945875560196577,
+   "nupyml_time": 0.03894236699852627,
+   "time_ratio": 0.17572087520635463,
+   "diff": 0.0010554033401639629
+  },
+  {
+   "class": "Isomap",
+   "module": "nupyml.manifold",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.013136937999661313,
+   "shape_nupyml": [
+    300,
+    2
+   ],
+   "shape_sklearn": [
+    300,
+    2
+   ],
+   "max_abs_diff_aligned": 2.5091040356528538e-14,
+   "max_abs_diff_of_abs": 2.5091040356528538e-14,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 2.5091040356528538e-14,
+   "nupyml_time": 2.6301388059982855,
+   "time_ratio": 200.2094252150763,
+   "diff": 2.5091040356528538e-14
+  },
+  {
+   "class": "LocallyLinearEmbedding",
+   "module": "nupyml.manifold",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.04579636700145784,
+   "shape_nupyml": [
+    300,
+    2
+   ],
+   "shape_sklearn": [
+    300,
+    2
+   ],
+   "max_abs_diff_aligned": 3.1481761642027095e-13,
+   "max_abs_diff_of_abs": 3.1481761642027095e-13,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 3.1481761642027095e-13,
+   "nupyml_time": 1.0590901380019204,
+   "time_ratio": 23.126073253107748,
+   "diff": 3.1481761642027095e-13
+  },
+  {
+   "class": "TSNE",
+   "module": "nupyml.manifold",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.6379513749998296,
+   "shape_nupyml": [
+    300,
+    2
+   ],
+   "shape_sklearn": [
+    300,
+    2
+   ],
+   "max_abs_diff_aligned": 28.807729458063843,
+   "max_abs_diff_of_abs": 16.170883504599704,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 16.170883504599704,
+   "nupyml_time": 0.7638966880003863,
+   "time_ratio": 1.1974214931358842,
+   "diff": 16.170883504599704
+  },
+  {
+   "class": "ClassifierChain",
+   "module": "nupyml.multiclass",
+   "task": "classifier",
+   "status": "sklearn_error",
+   "error": "TypeError: ClassifierChain.__init__() missing 1 required positional argument: 'estimator'"
+  },
+  {
+   "class": "MultiOutputClassifier",
+   "module": "nupyml.multiclass",
+   "task": "classifier",
+   "status": "sklearn_error",
+   "error": "TypeError: MultiOutputClassifier.__init__() missing 1 required positional argument: 'estimator'"
+  },
+  {
+   "class": "MultiOutputRegressor",
+   "module": "nupyml.multiclass",
+   "task": "regressor",
+   "status": "sklearn_error",
+   "error": "TypeError: MultiOutputRegressor.__init__() missing 1 required positional argument: 'estimator'"
+  },
+  {
+   "class": "OneVsOneClassifier",
+   "module": "nupyml.multiclass",
+   "task": "classifier",
+   "status": "sklearn_error",
+   "error": "TypeError: OneVsOneClassifier.__init__() missing 1 required positional argument: 'estimator'"
+  },
+  {
+   "class": "OneVsRestClassifier",
+   "module": "nupyml.multiclass",
+   "task": "classifier",
+   "status": "sklearn_error",
+   "error": "TypeError: OneVsRestClassifier.__init__() missing 1 required positional argument: 'estimator'"
+  },
+  {
+   "class": "OutputCodeClassifier",
+   "module": "nupyml.multiclass",
+   "task": "classifier",
+   "status": "sklearn_error",
+   "error": "TypeError: OutputCodeClassifier.__init__() missing 1 required positional argument: 'estimator'"
+  },
+  {
+   "class": "ClassifierChain",
+   "module": "nupyml.multilabel.classifiers",
+   "task": "classifier",
+   "status": "sklearn_error",
+   "error": "TypeError: ClassifierChain.__init__() missing 1 required positional argument: 'estimator'"
+  },
+  {
+   "class": "BernoulliNB",
+   "module": "nupyml.naive_bayes",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0010468770014995243,
+   "nupyml_metric": 0.5777777777777777,
+   "sklearn_metric": 0.5777777777777777,
+   "nupyml_time": 7.442700007231906e-05,
+   "time_ratio": 0.07109431190647174,
+   "diff": 0.0
+  },
+  {
+   "class": "CategoricalNB",
+   "module": "nupyml.naive_bayes",
+   "task": "classifier",
+   "status": "sklearn_error",
+   "error": "IndexError: index 4 is out of bounds for axis 1 with size 4"
+  },
+  {
+   "class": "ComplementNB",
+   "module": "nupyml.naive_bayes",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "nonneg",
+   "sklearn_time": 0.0009033479982463177,
+   "nupyml_metric": 0.8333333333333334,
+   "sklearn_metric": 0.8333333333333334,
+   "nupyml_time": 6.838099943706766e-05,
+   "time_ratio": 0.0756972944754587,
+   "diff": 0.0
+  },
+  {
+   "class": "GaussianNB",
+   "module": "nupyml.naive_bayes",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0006611889984924346,
+   "nupyml_metric": 0.9,
+   "sklearn_metric": 0.9,
+   "nupyml_time": 0.000252452002314385,
+   "time_ratio": 0.3818151888340495,
+   "diff": 0.0
+  },
+  {
+   "class": "MultinomialNB",
+   "module": "nupyml.naive_bayes",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "nonneg",
+   "sklearn_time": 0.0008872510006767698,
+   "nupyml_metric": 0.8444444444444444,
+   "sklearn_metric": 0.8444444444444444,
+   "nupyml_time": 6.373499854817055e-05,
+   "time_ratio": 0.07183423687271731,
+   "diff": 0.0
+  },
+  {
+   "class": "KNeighborsClassifier",
+   "module": "nupyml.neighbors",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0005137170010129921,
+   "nupyml_metric": 0.8444444444444444,
+   "sklearn_metric": 0.8444444444444444,
+   "nupyml_time": 8.159600110957399e-05,
+   "time_ratio": 0.15883453525710822,
+   "diff": 0.0
+  },
+  {
+   "class": "KNeighborsRegressor",
+   "module": "nupyml.neighbors",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.00028224899870110676,
+   "nupyml_metric": 0.6961130315525232,
+   "sklearn_metric": 0.6961130315525232,
+   "nupyml_time": 5.4822001402499154e-05,
+   "time_ratio": 0.1942327577946663,
+   "diff": 0.0
+  },
+  {
+   "class": "NearestCentroid",
+   "module": "nupyml.neighbors._centroid",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0005646419995173346,
+   "nupyml_metric": 0.9,
+   "sklearn_metric": 0.9,
+   "nupyml_time": 6.425799801945686e-05,
+   "time_ratio": 0.11380307889669147,
+   "diff": 0.0
+  },
+  {
+   "class": "RadiusNeighborsClassifier",
+   "module": "nupyml.neighbors._centroid",
+   "task": "classifier",
+   "status": "sklearn_error",
+   "error": "ValueError: No neighbors found for test samples array([ 2,  3,  4,  5,  6,  9, 12, 13, 18, 19, 20, 21, 23, 24, 26, 29, 30,\n       31, 32, 34, 37, 39, 40, 43, 45, 46, 47, 48, 49, 50, 51, 55, 56, 58,\n  "
+  },
+  {
+   "class": "SplineTransformer",
+   "module": "nupyml.nonparametric._gam",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0009698579997348133,
+   "shape_nupyml": [
+    300,
+    32
+   ],
+   "shape_sklearn": [
+    300,
+    56
+   ],
+   "nupyml_metric": null,
+   "sklearn_metric": null,
+   "nupyml_time": 0.001326041001448175,
+   "time_ratio": 1.3672527337102465,
+   "diff": null
+  },
+  {
+   "class": "KernelRidge",
+   "module": "nupyml.nonparametric._kernel_ridge",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.000886444999196101,
+   "nupyml_metric": 0.1387657442775715,
+   "sklearn_metric": 0.8981344443432531,
+   "nupyml_time": 0.0005905689977225848,
+   "time_ratio": 0.6662218166475752,
+   "diff": 0.7593687000656816
+  },
+  {
+   "class": "EllipticEnvelope",
+   "module": "nupyml.outlier",
+   "task": "outlier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.025564898998709396,
+   "agreement": 0.9666666666666667,
+   "nupyml_metric": 1.0,
+   "sklearn_metric": 0.9666666666666667,
+   "nupyml_time": 1.1017808699980378,
+   "time_ratio": 43.097407506036284,
+   "diff": 0.033333333333333326
+  },
+  {
+   "class": "IsolationForest",
+   "module": "nupyml.outlier",
+   "task": "outlier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.08982215500145685,
+   "agreement": 0.9533333333333334,
+   "nupyml_metric": 1.0,
+   "sklearn_metric": 0.9533333333333334,
+   "nupyml_time": 0.7576265099996817,
+   "time_ratio": 8.434739847729032,
+   "diff": 0.046666666666666634
+  },
+  {
+   "class": "LocalOutlierFactor",
+   "module": "nupyml.outlier",
+   "task": "outlier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0017523079986858647,
+   "agreement": 0.9766666666666667,
+   "nupyml_metric": 1.0,
+   "sklearn_metric": 0.9766666666666667,
+   "nupyml_time": 0.0012247410013515037,
+   "time_ratio": 0.6989302121944273,
+   "diff": 0.023333333333333317
+  },
+  {
+   "class": "OneClassSVM",
+   "module": "nupyml.outlier",
+   "task": "outlier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.002684389997739345,
+   "agreement": 0.99,
+   "nupyml_metric": 1.0,
+   "sklearn_metric": 0.99,
+   "nupyml_time": 1.909127544000512,
+   "time_ratio": 711.1960429029616,
+   "diff": 0.010000000000000009
+  },
+  {
+   "class": "ColumnTransformer",
+   "module": "nupyml.pipeline",
+   "task": "transformer",
+   "status": "sklearn_error",
+   "error": "TypeError: ColumnTransformer.__init__() missing 1 required positional argument: 'transformers'"
+  },
+  {
+   "class": "FeatureUnion",
+   "module": "nupyml.pipeline",
+   "task": "transformer",
+   "status": "sklearn_error",
+   "error": "TypeError: FeatureUnion.__init__() missing 1 required positional argument: 'transformer_list'"
+  },
+  {
+   "class": "Binarizer",
+   "module": "nupyml.preprocessing",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0003174779994878918,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 0.0,
+   "max_abs_diff_of_abs": 0.0,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.0,
+   "nupyml_time": 1.1864998668897897e-05,
+   "time_ratio": 0.037372664209919255,
+   "diff": 0.0
+  },
+  {
+   "class": "KBinsDiscretizer",
+   "module": "nupyml.preprocessing",
+   "task": "transformer",
+   "status": "sklearn_error",
+   "error": "ValueError: setting an array element with a sequence."
+  },
+  {
+   "class": "LabelBinarizer",
+   "module": "nupyml.preprocessing",
+   "task": "transformer",
+   "status": "sklearn_error",
+   "error": "TypeError: LabelBinarizer.fit_transform() takes 2 positional arguments but 3 were given"
+  },
+  {
+   "class": "LabelEncoder",
+   "module": "nupyml.preprocessing",
+   "task": "transformer",
+   "status": "sklearn_error",
+   "error": "TypeError: LabelEncoder.fit_transform() takes 2 positional arguments but 3 were given"
+  },
+  {
+   "class": "MaxAbsScaler",
+   "module": "nupyml.preprocessing",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.000258858002780471,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 0.0,
+   "max_abs_diff_of_abs": 0.0,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.0,
+   "nupyml_time": 4.766500205732882e-05,
+   "time_ratio": 0.1841357097147657,
+   "diff": 0.0
+  },
+  {
+   "class": "MinMaxScaler",
+   "module": "nupyml.preprocessing",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.00026731799880508333,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 0.0,
+   "max_abs_diff_of_abs": 0.0,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.0,
+   "nupyml_time": 4.5430999307427555e-05,
+   "time_ratio": 0.16995114249884036,
+   "diff": 0.0
+  },
+  {
+   "class": "Normalizer",
+   "module": "nupyml.preprocessing",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.000294592999125598,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 2.220446049250313e-16,
+   "max_abs_diff_of_abs": 2.220446049250313e-16,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 2.220446049250313e-16,
+   "nupyml_time": 2.7004000003216788e-05,
+   "time_ratio": 0.09166545058222443,
+   "diff": 2.220446049250313e-16
+  },
+  {
+   "class": "OneHotEncoder",
+   "module": "nupyml.preprocessing",
+   "task": "transformer",
+   "status": "sklearn_error",
+   "error": "ValueError: setting an array element with a sequence."
+  },
+  {
+   "class": "OrdinalEncoder",
+   "module": "nupyml.preprocessing",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0014973709985497408,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 0.0,
+   "max_abs_diff_of_abs": 0.0,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.0,
+   "nupyml_time": 0.0002116050018230453,
+   "time_ratio": 0.141317684146409,
+   "diff": 0.0
+  },
+  {
+   "class": "PolynomialFeatures",
+   "module": "nupyml.preprocessing",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.00036272099896450527,
+   "shape_nupyml": [
+    300,
+    45
+   ],
+   "shape_sklearn": [
+    300,
+    45
+   ],
+   "max_abs_diff_aligned": 0.0,
+   "max_abs_diff_of_abs": 0.0,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.0,
+   "nupyml_time": 0.0002946540007542353,
+   "time_ratio": 0.8123433757499913,
+   "diff": 0.0
+  },
+  {
+   "class": "RobustScaler",
+   "module": "nupyml.preprocessing",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0009481839988438878,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 0.0,
+   "max_abs_diff_of_abs": 0.0,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.0,
+   "nupyml_time": 0.00024022299839998595,
+   "time_ratio": 0.2533506141138088,
+   "diff": 0.0
+  },
+  {
+   "class": "StandardScaler",
+   "module": "nupyml.preprocessing",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0004171510008745827,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 0.0,
+   "max_abs_diff_of_abs": 0.0,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.0,
+   "nupyml_time": 5.277899981592782e-05,
+   "time_ratio": 0.1265225295043603,
+   "diff": 0.0
+  },
+  {
+   "class": "FunctionTransformer",
+   "module": "nupyml.preprocessing._transformers",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 6.882700108690187e-05,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 0.0,
+   "max_abs_diff_of_abs": 0.0,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.0,
+   "nupyml_time": 8.73099997988902e-06,
+   "time_ratio": 0.1268542845396554,
+   "diff": 0.0
+  },
+  {
+   "class": "PowerTransformer",
+   "module": "nupyml.preprocessing._transformers",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.03729819499858422,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 3.4411111262677707e-06,
+   "max_abs_diff_of_abs": 3.4411111262677707e-06,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 3.4411111262677707e-06,
+   "nupyml_time": 0.003022092001629062,
+   "time_ratio": 0.0810251542130598,
+   "diff": 3.4411111262677707e-06
+  },
+  {
+   "class": "QuantileTransformer",
+   "module": "nupyml.preprocessing._transformers",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0023456589988199994,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 0.0016605233996538349,
+   "max_abs_diff_of_abs": 0.0016605233996538349,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.0016605233996538349,
+   "nupyml_time": 0.0008237019974330906,
+   "time_ratio": 0.35116016345404844,
+   "diff": 0.0016605233996538349
+  },
+  {
+   "class": "TargetEncoder",
+   "module": "nupyml.preprocessing._transformers",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0026529499991738703,
+   "shape_nupyml": [
+    300,
+    8
+   ],
+   "shape_sklearn": [
+    300,
+    8
+   ],
+   "max_abs_diff_aligned": 0.2824473792907981,
+   "max_abs_diff_of_abs": 0.2824473792907981,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.2824473792907981,
+   "nupyml_time": 0.024060381001618225,
+   "time_ratio": 9.069293054565913,
+   "diff": 0.2824473792907981
+  },
+  {
+   "class": "GaussianRandomProjection",
+   "module": "nupyml.random_projection",
+   "task": "transformer",
+   "status": "sklearn_error",
+   "error": "ValueError: eps=0.100000 and n_samples=300 lead to a target dimension of 4888 which is larger than the original space with n_features=8"
+  },
+  {
+   "class": "SparseRandomProjection",
+   "module": "nupyml.random_projection",
+   "task": "transformer",
+   "status": "sklearn_error",
+   "error": "ValueError: eps=0.100000 and n_samples=300 lead to a target dimension of 4888 which is larger than the original space with n_features=8"
+  },
+  {
+   "class": "LabelPropagation",
+   "module": "nupyml.semi_supervised",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0013132100029906724,
+   "nupyml_metric": 0.8,
+   "sklearn_metric": 0.8,
+   "nupyml_time": 0.0006385810011124704,
+   "time_ratio": 0.48627485296196465,
+   "diff": 0.0
+  },
+  {
+   "class": "LabelSpreading",
+   "module": "nupyml.semi_supervised",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0013567240021075122,
+   "nupyml_metric": 0.8,
+   "sklearn_metric": 0.8,
+   "nupyml_time": 0.0008255559987446759,
+   "time_ratio": 0.6084922190970832,
+   "diff": 0.0
+  },
+  {
+   "class": "SelfTrainingClassifier",
+   "module": "nupyml.semi_supervised",
+   "task": "classifier",
+   "status": "sklearn_error",
+   "error": "InvalidParameterError: The 'estimator' parameter of SelfTrainingClassifier must be an object implementing 'fit'. Got None instead."
+  },
+  {
+   "class": "LinearSVC",
+   "module": "nupyml.svm",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0010105439978360664,
+   "nupyml_metric": 0.9222222222222223,
+   "sklearn_metric": 0.9222222222222223,
+   "nupyml_time": 0.41432645399981993,
+   "time_ratio": 410.00337925616304,
+   "diff": 0.0
+  },
+  {
+   "class": "NuSVC",
+   "module": "nupyml.svm",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0020107570016989484,
+   "nupyml_metric": 0.9,
+   "sklearn_metric": 0.9,
+   "nupyml_time": 1.9966250170000421,
+   "time_ratio": 992.9718087829779,
+   "diff": 0.0
+  },
+  {
+   "class": "NuSVR",
+   "module": "nupyml.svm",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.009550107002723962,
+   "nupyml_metric": 0.7676272767102342,
+   "sklearn_metric": 0.7694113397131619,
+   "nupyml_time": 0.2788124879989482,
+   "time_ratio": 29.19469781013165,
+   "diff": 0.0017840630029276605
+  },
+  {
+   "class": "SVC",
+   "module": "nupyml.svm",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.002536627001973102,
+   "nupyml_metric": 0.8888888888888888,
+   "sklearn_metric": 0.8888888888888888,
+   "nupyml_time": 0.019199751997803105,
+   "time_ratio": 7.569008759612146,
+   "diff": 0.0
+  },
+  {
+   "class": "SVR",
+   "module": "nupyml.svm",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0031191849993774667,
+   "nupyml_metric": 0.7650139910760865,
+   "sklearn_metric": 0.7652091282231254,
+   "nupyml_time": 0.016993564000586048,
+   "time_ratio": 5.448078265308937,
+   "diff": 0.00019513714703889296
+  },
+  {
+   "class": "LatentDirichletAllocation",
+   "module": "nupyml.topic.lda",
+   "task": "transformer",
+   "status": "ok",
+   "error": null,
+   "variant": "nonneg",
+   "sklearn_time": 0.43067348900149227,
+   "shape_nupyml": [
+    300,
+    10
+   ],
+   "shape_sklearn": [
+    300,
+    10
+   ],
+   "max_abs_diff_aligned": 0.9168636022410646,
+   "max_abs_diff_of_abs": 0.9168636022410646,
+   "nupyml_metric": 0.0,
+   "sklearn_metric": 0.9168636022410646,
+   "nupyml_time": 7.322447360998922,
+   "time_ratio": 17.002317412144098,
+   "diff": 0.9168636022410646
+  },
+  {
+   "class": "DecisionTreeClassifier",
+   "module": "nupyml.tree",
+   "task": "classifier",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.00121947599836858,
+   "nupyml_metric": 0.7888888888888889,
+   "sklearn_metric": 0.7666666666666667,
+   "nupyml_time": 0.01912069500031066,
+   "time_ratio": 15.679435286869449,
+   "diff": 0.022222222222222143
+  },
+  {
+   "class": "DecisionTreeRegressor",
+   "module": "nupyml.tree",
+   "task": "regressor",
+   "status": "ok",
+   "error": null,
+   "variant": "gauss",
+   "sklearn_time": 0.0012195890012662858,
+   "nupyml_metric": 0.2578434002204819,
+   "sklearn_metric": 0.27596992821526267,
+   "nupyml_time": 0.08451964599953499,
+   "time_ratio": 69.30174502375732,
+   "diff": 0.01812652799478076
+  }
+ ]
+}
