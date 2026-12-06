@@ -1,0 +1,217 @@
+{
+ "subpackages": 75,
+ "classes": 807,
+ "areas": [
+  {
+   "area": "Neural networks",
+   "subpackages": [
+    "nn",
+    "autograd",
+    "gnn"
+   ],
+   "summary": "The autograd engine, layers, losses, optimizers, architectures and graph networks",
+   "classes": 212,
+   "functions": 26
+  },
+  {
+   "area": "Linear, kernel and nonparametric models",
+   "subpackages": [
+    "linear_model",
+    "svm",
+    "discriminant",
+    "kernel_approximation",
+    "random_projection",
+    "gaussian_process",
+    "nonparametric",
+    "ordinal",
+    "isotonic"
+   ],
+   "summary": "Regularised, outlier-resistant and Bayesian linear models, margins, kernels, Gaussian processes, GAMs",
+   "classes": 77,
+   "functions": 4
+  },
+  {
+   "area": "Statistics and probabilistic models",
+   "subpackages": [
+    "stats",
+    "inference",
+    "pgm",
+    "hmm",
+    "causal",
+    "survival",
+    "changepoint",
+    "copula"
+   ],
+   "summary": "Regression with inference, MCMC, conformal prediction, graphical models, causal and survival methods",
+   "classes": 73,
+   "functions": 26
+  },
+  {
+   "area": "Unsupervised learning",
+   "subpackages": [
+    "cluster",
+    "mixture",
+    "decomposition",
+    "manifold",
+    "cross_decomposition",
+    "covariance",
+    "matrix",
+    "tensor"
+   ],
+   "summary": "Clustering, mixtures, factorisation, embeddings, covariance estimates and low-rank recovery",
+   "classes": 57,
+   "functions": 12
+  },
+  {
+   "area": "Optimisation and decision making",
+   "subpackages": [
+    "optimize",
+    "evolutionary",
+    "rl"
+   ],
+   "summary": "Numerical optimisation, evolutionary search and reinforcement learning",
+   "classes": 53,
+   "functions": 40
+  },
+  {
+   "area": "Data preparation",
+   "subpackages": [
+    "preprocessing",
+    "feature_extraction",
+    "impute",
+    "feature_selection",
+    "encoders",
+    "datasets"
+   ],
+   "summary": "Scalers, encoders, vectorisers, imputers, feature selectors and data sets",
+   "classes": 48,
+   "functions": 19
+  },
+  {
+   "area": "Other supervised learning",
+   "subpackages": [
+    "neighbors",
+    "naive_bayes",
+    "multiclass",
+    "multilabel",
+    "semi_supervised",
+    "calibration",
+    "active",
+    "imbalance",
+    "meta"
+   ],
+   "summary": "Neighbours, naive Bayes, multi-class and multi-label wrappers, calibration, resampling, active and few-shot learning",
+   "classes": 48,
+   "functions": 8
+  },
+  {
+   "area": "Trees and ensembles",
+   "subpackages": [
+    "tree",
+    "ensemble"
+   ],
+   "summary": "CART, forests, boosting variants, stacking and mixtures",
+   "classes": 47,
+   "functions": 4
+  },
+  {
+   "area": "Text and embeddings",
+   "subpackages": [
+    "text",
+    "topic",
+    "embed"
+   ],
+   "summary": "Language models, taggers, topic models and embeddings",
+   "classes": 43,
+   "functions": 19
+  },
+  {
+   "area": "Time series and signals",
+   "subpackages": [
+    "timeseries",
+    "tsclass",
+    "sequence",
+    "signal"
+   ],
+   "summary": "Forecasting, series classification, sequence distances and signal transforms",
+   "classes": 41,
+   "functions": 30
+  },
+  {
+   "area": "Evaluation and tuning",
+   "subpackages": [
+    "model_selection",
+    "metrics",
+    "pipeline",
+    "explain",
+    "fairness"
+   ],
+   "summary": "Splitters, searches, metrics, pipelines, explanations and fairness measures",
+   "classes": 33,
+   "functions": 65
+  },
+  {
+   "area": "Anomaly and drift",
+   "subpackages": [
+    "anomaly",
+    "outlier",
+    "drift"
+   ],
+   "summary": "Outlier scores, out-of-distribution detection and stream drift detectors",
+   "classes": 24,
+   "functions": 4
+  },
+  {
+   "area": "Search and streaming",
+   "subpackages": [
+    "search",
+    "streaming",
+    "patterns"
+   ],
+   "summary": "Nearest-neighbour indexes, sketches, online learners and pattern mining",
+   "classes": 17,
+   "functions": 8
+  },
+  {
+   "area": "Recommendation and ranking",
+   "subpackages": [
+    "recommend",
+    "ranking"
+   ],
+   "summary": "Matrix factorisation, neural recommenders and learning to rank",
+   "classes": 15,
+   "functions": 7
+  },
+  {
+   "area": "Estimator contract",
+   "subpackages": [
+    "base",
+    "utils",
+    "dummy"
+   ],
+   "summary": "Base classes, input checks and baseline estimators",
+   "classes": 8,
+   "functions": 11
+  },
+  {
+   "area": "Graphs and transport",
+   "subpackages": [
+    "graph",
+    "optimal_transport",
+    "metric_learning"
+   ],
+   "summary": "Graph algorithms, optimal transport and learned distances",
+   "classes": 8,
+   "functions": 29
+  },
+  {
+   "area": "Vision",
+   "subpackages": [
+    "image"
+   ],
+   "summary": "Descriptors, filters, segmentation and geometry",
+   "classes": 3,
+   "functions": 46
+  }
+ ]
+}
