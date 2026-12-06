@@ -36,7 +36,7 @@ class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
 
     def fit(self, X, Y):
         X = check_array(X)
-        Y = check_array(Y).reshape(len(X), -1)
+        Y = check_array(Y, ensure_2d=False).reshape(len(X), -1)
         self._x_mean, self._y_mean = X.mean(axis=0), Y.mean(axis=0)
         self._x_std = X.std(axis=0)
         self._x_std[self._x_std == 0] = 1.0
@@ -133,7 +133,7 @@ class CCA(BaseEstimator, TransformerMixin):
 
     def fit(self, X, Y):
         X = check_array(X)
-        Y = check_array(Y).reshape(len(X), -1)
+        Y = check_array(Y, ensure_2d=False).reshape(len(X), -1)
         self._x_mean, self._y_mean = X.mean(axis=0), Y.mean(axis=0)
         Xc, Yc = X - self._x_mean, Y - self._y_mean
         n = len(X)
@@ -167,7 +167,7 @@ class CCA(BaseEstimator, TransformerMixin):
         Xs = (check_array(X) - self._x_mean) @ self.x_weights_
         if Y is None:
             return Xs
-        Ys = (check_array(Y).reshape(len(X), -1) - self._y_mean) @ self.y_weights_
+        Ys = (check_array(Y, ensure_2d=False).reshape(len(X), -1) - self._y_mean) @ self.y_weights_
         return Xs, Ys
 
 
