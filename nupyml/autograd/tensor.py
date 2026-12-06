@@ -146,7 +146,7 @@ class Tensor:
             data = data.data
         self.data = np.asarray(data, dtype=np.float64)
         self.grad = None
-        self.requires_grad = requires_grad and _grad_enabled
+        self.requires_grad = requires_grad
         self._backward = None
         self._prev = _prev if self.requires_grad or any(
             isinstance(p, Tensor) and p.requires_grad for p in _prev) else ()
