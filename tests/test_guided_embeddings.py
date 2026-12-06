@@ -70,7 +70,7 @@ def test_label_guided_predict_proba_normalised():
     assert p.shape == (10, 3)
 
 
-@pytest.mark.xfail(reason="result differs between machines and Python versions: issue #16", strict=False)
+@pytest.mark.xfail(reason="the result changes between runs of the same code: issue #16", strict=False)
 def test_label_guided_generalises_to_held_out():
     X, y = _fruit_data(seed=1, n=200)
     Xtr, ytr, Xte, yte = X[:140], y[:140], X[140:], y[140:]
