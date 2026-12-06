@@ -1,4 +1,6 @@
 """Word vectors from character n-grams -- OOV-robust (Bojanowski et al., 2017)."""
+from zlib import crc32
+
 import numpy as np
 from ..base import BaseEstimator
 from ..utils import check_random_state
@@ -38,7 +40,7 @@ class FastText(BaseEstimator):
         for n in range(self.min_n, self.max_n + 1):
             for i in range(len(w) - n + 1):
                 grams.append(w[i:i + n])
-        return [hash(g) % self.bucket for g in grams]
+        return [crc32(g.encode("utf-8", "surrogatepass")) % self.bucket for g in grams]
 
     def fit(self, sentences):
         rng = check_random_state(self.random_state)

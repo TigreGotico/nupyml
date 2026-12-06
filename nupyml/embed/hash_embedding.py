@@ -2,6 +2,7 @@
 import numpy as np
 from ..base import BaseEstimator
 from ..utils import check_array, check_random_state
+from ..feature_extraction._hashing import _hash
 
 
 class HashEmbedding(BaseEstimator):
@@ -28,10 +29,10 @@ class HashEmbedding(BaseEstimator):
         return self
 
     def _hashes(self, token):
-        return [hash((h, str(token))) % self.pool_size for h in range(self.n_hashes)]
+        return [_hash(token, h) % self.pool_size for h in range(self.n_hashes)]
 
     def _weights(self, token):
-        w = np.array([((hash((self.n_hashes + h, str(token))) % 1000) / 1000.0)
+        w = np.array([(_hash(token, self.n_hashes + h) % 1000) / 1000.0
                       for h in range(self.n_hashes)])
         return w / (w.sum() + 1e-9)
 

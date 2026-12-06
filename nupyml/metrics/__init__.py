@@ -280,16 +280,24 @@ def r2_score(y_true, y_pred, sample_weight=None):
     Note that it is scale-free, which makes it comparable across problems but
     also means a high R2 says nothing about whether the errors are small enough
     to be useful.
+
+    With several target columns the result is the mean of the column scores.
     """
     y_true = np.asarray(y_true, dtype=np.float64)
     y_pred = np.asarray(y_pred, dtype=np.float64)
+    # A 1-D array is one column, so (n,) against (n, 1) cannot broadcast to (n, n).
+    y_true = y_true.reshape(len(y_true), -1)
+    y_pred = y_pred.reshape(len(y_pred), -1)
+    if y_true.shape != y_pred.shape:
+        raise ValueError(f"y_true has shape {y_true.shape} and y_pred {y_pred.shape}")
     w = np.ones(len(y_true)) if sample_weight is None \
         else np.asarray(sample_weight, dtype=np.float64)
-    ss_res = np.sum(w * (y_true - y_pred) ** 2)
-    ss_tot = np.sum(w * (y_true - np.average(y_true, weights=w)) ** 2)
-    if ss_tot == 0:
-        return 0.0 if ss_res > 0 else 1.0
-    return float(1.0 - ss_res / ss_tot)
+    ss_res = w @ (y_true - y_pred) ** 2
+    ss_tot = w @ (y_true - np.average(y_true, axis=0, weights=w)) ** 2
+    scores = np.where(ss_res > 0, 0.0, 1.0)
+    varies = ss_tot != 0
+    scores[varies] = 1.0 - ss_res[varies] / ss_tot[varies]
+    return float(scores.mean())
 
 
 # --------------------------------------------------------------------------
