@@ -1,116 +1,244 @@
-# Neural networks
+# Neural Networks
 
-The neural stack is a small, PyTorch-shaped API built on a tape-based
-reverse-mode autograd engine. It lives in `nupyml.autograd` (the engine) and
-`nupyml.nn` (layers, losses, optimizers, and the estimator wrappers).
+This page enumerates every public name in nupyml for the subpackages below. Each name is exercised by the project test suite (see the linked test file); the one-liner is a pointer to the class/function docstring.
 
-## Autograd
 
-`nupyml.autograd.Tensor` wraps a numpy array and records the operations applied
-to it on a tape. Calling `.backward()` walks that tape in reverse topological
-order, accumulating gradients into every tensor that requires them. Every op is
-gradient-checked against finite differences in the test suite, so the engine is
-trustworthy to build on.
+## `nupyml.nn` — tested in `test/test_nn_basics.py`
 
-```python
-from nupyml.autograd import Tensor
+- `Parameter` — see `nn.Parameter` docstring for parameters and behaviour.
+- `Module` — see `nn.Module` docstring for parameters and behaviour.
+- `Sequential` — see `nn.Sequential` docstring for parameters and behaviour.
+- `ModuleList` — see `nn.ModuleList` docstring for parameters and behaviour.
+- `Linear` — A fully connected layer: ``y = x @ W + b``.
+- `ReLU` — see `nn.ReLU` docstring for parameters and behaviour.
+- `LeakyReLU` — see `nn.LeakyReLU` docstring for parameters and behaviour.
+- `GELU` — see `nn.GELU` docstring for parameters and behaviour.
+- `Tanh` — see `nn.Tanh` docstring for parameters and behaviour.
+- `Sigmoid` — see `nn.Sigmoid` docstring for parameters and behaviour.
+- `Softmax` — see `nn.Softmax` docstring for parameters and behaviour.
+- `Flatten` — see `nn.Flatten` docstring for parameters and behaviour.
+- `Dropout` — see `nn.Dropout` docstring for parameters and behaviour.
+- `Embedding` — A learned vector per discrete token.
+- `Conv2d` — Slide learned filters over an image.
+- `MaxPool2d` — Downsample by keeping the largest activation per window.
+- `AvgPool2d` — see `nn.AvgPool2d` docstring for parameters and behaviour.
+- `BatchNorm1d` — Normalise each feature across the batch, then re-scale it learnably.
+- `BatchNorm2d` — see `nn.BatchNorm2d` docstring for parameters and behaviour.
+- `LayerNorm` — Normalise each sample across its own features.
+- `MSELoss` — see `nn.MSELoss` docstring for parameters and behaviour.
+- `MAELoss` — see `nn.MAELoss` docstring for parameters and behaviour.
+- `HuberLoss` — Quadratic for small errors, linear for large ones.
+- `CrossEntropyLoss` — Negative log-likelihood over softmax probabilities, from raw logits.
+- `NLLLoss` — Negative log likelihood over log-probabilities.
+- `BCELoss` — Binary cross-entropy over probabilities in (0, 1).
+- `BCEWithLogitsLoss` — Binary cross-entropy from logits, computed the stable way.
+- `FocalLoss` — Cross-entropy that stops easy examples from drowning out hard ones.
+- `LabelSmoothingCrossEntropy` — Cross-entropy against softened targets rather than one-hot ones.
+- `KLDivLoss` — KL divergence between a target distribution and a predicted one.
+- `DistillationLoss` — Train a small model to imitate a big one's soft predictions.
+- `HingeEmbeddingLoss` — ``max(0, 1 - y*z)`` over +/-1 targets: the SVM loss, as an nn module.
+- `MarginRankingLoss` — ``max(0, -y*(s1 - s2) + margin)``: learn an ORDER, not a value.
+- `DiceLoss` — 1 - Dice coefficient: optimise OVERLAP, not per-pixel correctness.
+- `TverskyLoss` — Dice, with false positives and false negatives priced separately.
+- `IoULoss` — 1 - Jaccard index: ``|X and Y| / |X or Y|``.
+- `LogCoshLoss` — ``log(cosh(x))``: MSE near zero, MAE far away, smooth everywhere.
+- `SmoothL1Loss` — Huber with ``delta = beta``, scaled so the quadratic region has slope 1.
+- `QuantileLoss` — Pinball loss: fit a QUANTILE instead of the mean.
+- `TweedieLoss` — Deviance for the Tweedie family, over a log-link prediction.
+- `WassersteinLoss` — The critic loss that made GANs trainable.
+- `gradient_penalty` — Penalise the critic's gradient norm away from 1 (WGAN-GP).
+- `ContrastiveLoss` — Pull matching pairs together; push non-matching pairs past a margin.
+- `TripletLoss` — Require the positive to be closer than the negative, by a margin.
+- `BatchHardTripletLoss` — Triplet loss that mines its own hardest triples inside each batch.
+- `NPairsLoss` — One anchor against many negatives at once, as a softmax.
+- `InfoNCELoss` — Contrastive loss with a temperature. The engine of self-supervised learning.
+- `CosFaceLoss` — Softmax classification with an additive margin on the cosine.
+- `ArcFaceLoss` — CosFace's cousin: the margin goes on the ANGLE, not the cosine.
+- `CenterLoss` — Pull each sample toward a learned centre for its class.
+- `CTCLoss` — CTC loss over log-probabilities, summing across every valid alignment.
+- `ctc_greedy_decode` — Decode by taking the best label per frame, then collapsing.
+- `AutoEncoder` — Encoder and decoder trained to reconstruct the input through a bottleneck.
+- `DenoisingAutoEncoder` — Corrupt the input, reconstruct the original.
+- `SparseAutoEncoder` — Wide bottleneck, but most units must stay off.
+- `VAE` — Variational autoencoder: an autoencoder that is actually a generative model.
+- `ConditionalVAE` — A VAE that is told the class, so generation can be steered.
+- `VAELoss` — Negative ELBO: reconstruction + beta * KL.
+- `kl_divergence_normal` — ``KL(N(mu, sigma^2) || N(0, 1))``, in closed form.
+- `Generator` — Noise in, data out.
+- `Discriminator` — Data in, one logit out: high means real.
+- `GANLoss` — The original minimax objective.
+- `NonSaturatingGANLoss` — The fix everyone actually uses: flip the generator's objective.
+- `WGANLoss` — Wasserstein GAN: replace the classifier with a distance estimate.
+- `GAN` — A generator and a discriminator, plus the alternating training step.
+- `VectorQuantizer` — Snap each input vector to its nearest codebook entry.
+- `VQVAE` — An autoencoder whose bottleneck is a codebook lookup.
+- `AffineCoupling` — One RealNVP layer: copy half, affine-transform the other half.
+- `RealNVP` — A stack of coupling layers, with the masks alternating.
+- `DDPM` — Denoising diffusion probabilistic model.
+- `NoisePredictor` — eps_theta(x_t, t): given a noisy sample and its noise level, name the noise.
+- `linear_beta_schedule` — How fast to destroy the data.
+- `cosine_beta_schedule` — Nichol & Dhariwal (2021): destroy the signal more gently in the middle.
+- `timestep_embedding` — Sinusoidal embedding of the timestep, as in transformer position encoding.
+- `BernoulliRBM` — An RBM over binary units, trained by contrastive divergence.
+- `MADE` — Masked autoencoder for distribution estimation, over binary data.
+- `MaskedLinear` — A Linear layer with a fixed binary mask applied to its weights.
+- `SimCLR` — Contrastive self-supervised learning.
+- `MaskedAutoEncoder` — Hide part of the input; predict what was hidden.
+- `GaussianNoiseAugment` — The simplest augmentation that defines a non-trivial invariance.
+- `MaskingAugment` — Randomly zero a fraction of features.
+- `SGD` — Stochastic gradient descent, optionally with momentum.
+- `Adam` — Adaptive Moment Estimation: momentum and per-parameter scaling together.
+- `AdamW` — Adam with weight decay DECOUPLED from the adaptive scaling.
+- `RMSprop` — see `nn.RMSprop` docstring for parameters and behaviour.
+- `clip_grad_norm` — Rescale all gradients so their combined norm never exceeds ``max_norm``.
+- `StepLR` — see `nn.StepLR` docstring for parameters and behaviour.
+- `CosineAnnealingLR` — Decay the learning rate along a cosine curve from ``lr`` to ``eta_min``.
+- `WarmupLR` — Ramp the learning rate UP, then decay it as ``1/sqrt(step)``.
+- `SiLU` — SiLU / Swish: ``x * sigmoid(x)``. A smooth ReLU that dips below zero.
+- `Mish` — Mish: ``x * tanh(softplus(x))``. Smoother still than SiLU.
+- `ELU` — Exponential Linear Unit: linear for positive x, ``alpha*(e^x - 1)`` below.
+- `SELU` — Scaled ELU: an activation that keeps activations normalised BY ITSELF.
+- `Softplus` — ``log(1 + e^x)``: a smooth ReLU whose output is strictly positive.
+- `GLU` — Gated Linear Unit: split the input, and let one half GATE the other.
+- `SwiGLU` — GLU with a SiLU gate and its own weights -- the modern transformer FFN.
+- `RMSNorm` — Root-mean-square norm: scale by the RMS, skip the mean-centering.
+- `GroupNorm` — Normalise within groups of channels -- batch-independent.
+- `InstanceNorm` — Normalise each channel of each example independently -- for style.
+- `Adagrad` — Per-parameter learning rates from the ACCUMULATED squared gradient.
+- `Nadam` — Adam with Nesterov momentum: look ahead before you step.
+- `RAdam` — Rectified Adam: fix Adam's unreliable, high-variance early steps.
+- `Lion` — Lion: a sign-based optimizer, discovered by program SEARCH.
+- `Lookahead` — Wrap any optimizer: let it explore, then pull back toward a slow average.
+- `RotaryPositionalEmbedding` — RoPE: rotate q and k so their dot product depends on relative position.
+- `ALiBi` — Attention with Linear Biases: penalise distant tokens, no position vectors.
+- `mixup` — Train on BLENDS of pairs of examples, with blended labels.
+- `cutmix` — Paste a PATCH of one image onto another; mix labels by patch area.
+- `StochasticDepth` — Randomly SKIP an entire residual block during training.
+- `drop_path` — Per-EXAMPLE stochastic depth: drop the block for some rows of the batch.
+- `RNN` — The plain recurrent layer: ``h = tanh(x @ W_ih + h @ W_hh + b)``.
+- `GRU` — Gated Recurrent Unit: the LSTM's idea with two gates instead of three.
+- `LSTM` — Long Short-Term Memory: a protected cell state, controlled by gates.
+- `scaled_dot_product_attention` — ``softmax(Q K' / sqrt(d)) V``.
+- `MultiHeadAttention` — Run several attention operations in parallel over slices of the features.
+- `causal_mask` — Lower-triangular mask: position i may see only positions <= i.
+- `TransformerEncoderLayer` — Attention, then a feed-forward network, each wrapped in a residual.
+- `PositionalEncoding` — Add position information, since attention is order-blind.
+- `DataLoader` — Iterate over (X, y) [or just X] in shuffled mini-batches.
+- `MLPClassifier` — see `nn.MLPClassifier` docstring for parameters and behaviour.
+- `MLPRegressor` — see `nn.MLPRegressor` docstring for parameters and behaviour.
+- `init` — see `nn.init` docstring for parameters and behaviour.
+- `ClassBalancedLoss` — Reweight classes by their EFFECTIVE number of samples (Cui et al., 2019).
+- `BalancedSoftmaxLoss` — Correct the softmax for the TRAINING class prior (Ren et al., 2020).
+- `PolyLoss` — Cross-entropy plus a first-order polynomial correction (Leng et al., 2022).
+- `FocalTverskyLoss` — Tversky index, focused on hard regions (Abraham & Khan, 2019).
+- `GHMLoss` — Gradient Harmonizing Mechanism for classification (Li et al., 2019).
+- `WingLoss` — Wing loss for regression of small targets (Feng et al., 2018).
+- `PoissonNLLLoss` — Negative log-likelihood for COUNT targets under a Poisson model.
+- `SupConLoss` — Supervised contrastive loss (Khosla et al., 2020).
+- `Adadelta` — Adagrad's fix that needs NO learning rate (Zeiler, 2012).
+- `AMSGrad` — Adam with a NON-DECREASING second-moment (Reddi et al., 2018).
+- `LAMB` — Layer-wise Adaptive Moments for large-BATCH training (You et al., 2020).
+- `SAM` — Sharpness-Aware Minimisation -- seek FLAT minima (Foret et al., 2021).
+- `SWA` — Stochastic Weight Averaging -- average the weights along the SGD trajectory.
+- `EMA` — Exponential Moving Average of the weights -- a smoothed "shadow" model.
+- `ExponentialLR` — Multiply the LR by ``gamma`` every epoch -- smooth geometric decay.
+- `PolynomialLR` — Decay the LR to zero along a polynomial of the training fraction.
+- `CyclicalLR` — Triangular cycling between a low and high LR (Smith, 2017).
+- `OneCycleLR` — The 1cycle policy: warm up to a peak, then anneal below the start
+- `ResidualBlock` — A pre-norm residual MLP block: ``x + FF(norm(x))``.
+- `TransformerDecoderLayer` — One decoder-only (GPT-style) block: causal self-attention + feed-forward.
+- `CausalLanguageModel` — A decoder-only (GPT-style) language model over token ids.
+- `MixtureDensityNetwork` — Predict a DISTRIBUTION over the target, not a point (Bishop, 1994).
+- `SiameseNetwork` — Twin encoders with SHARED weights, for learning a similarity metric.
+- `BarlowTwins` — Redundancy-reduction self-supervision (Zbontar et al., 2021).
+- `BYOL` — Bootstrap Your Own Latent -- self-supervision with NO negatives at all
+- `magnitude_prune` — Zero the smallest-magnitude weights GLOBALLY (Han et al., 2015).
+- `quantize_weights` — Round each weight tensor to ``2**bits`` uniform levels (post-training).
+- `low_rank_approximation` — Factor a weight matrix ``W (m x n)`` into ``A (m x r) @ B (r x n)`` via SVD.
+- `KnowledgeDistillation` — Train a small STUDENT to mimic a large TEACHER's soft predictions
+- `DeepSets` — Permutation-INVARIANT network over a set (Zaheer et al., 2017).
+- `SetTransformer` — Attention-based set model with pooling-by-attention (Lee et al., 2019).
+- `GIN` — Graph Isomorphism Network -- the maximally-expressive message-passing GNN
+- `LinearAttention` — Attention in LINEAR time via a kernel feature map (Katharopoulos, 2020).
+- `NeuralODE` — Continuous-depth network: the hidden state evolves by an ODE (Chen, 2018).
+- `StateSpaceModel` — A trainable linear state-space (diagonal SSM) for long sequences
+- `KAN` — Kolmogorov-Arnold Network: learnable activations on the EDGES (Liu, 2024).
+- `AdaBelief` — Adam that adapts to the BELIEF in the gradient (Zhuang et al., 2020).
+- `Adamax` — Adam with the INFINITY norm for the second moment (Kingma & Ba, 2015).
+- `Yogi` — Control Adam's second-moment GROWTH additively (Zaheer et al., 2018).
+- `AdaBound` — Adam that TRANSITIONS into SGD via dynamic learning-rate bounds
+- `Adafactor` — Sublinear-memory Adam by FACTORING the second moment (Shazeer & Stern, 2018).
+- `pcgrad` — PCGrad: project away CONFLICTING task gradients (Yu et al., 2020).
+- `NaturalGradient` — Precondition the gradient by the (diagonal) FISHER information.
+- `SymmetricCrossEntropy` — CE + reverse-CE, robust to NOISY labels (Wang et al., 2019).
+- `GeneralizedCrossEntropy` — A noise-robust interpolation between CE and MAE (Zhang & Sabuncu, 2018).
+- `AsymmetricLoss` — Asymmetric loss for long-tailed MULTI-LABEL classification (Ben-Baruch, 2020).
+- `CharbonnierLoss` — A smooth, robust L1 (Charbonnier / pseudo-Huber): ``sqrt((y-p)^2 + eps^2)``.
+- `MSLELoss` — Mean squared error in LOG space -- penalise relative, not absolute, error.
+- `SMAPELoss` — Symmetric mean absolute percentage error -- a bounded relative loss.
+- `ListMLELoss` — Listwise ranking loss: the Plackett-Luce likelihood of the correct order
+- `VICRegLoss` — Variance-Invariance-Covariance regularisation (Bardes et al., 2022).
+- `MAF` — Masked Autoregressive Flow: stack autoregressive transforms (Papamakarios, 2017).
+- `HighwayNetwork` — A layer that LEARNS how much to transform vs pass through (Srivastava, 2015).
+- `SqueezeExcitation` — Channel attention: recalibrate features by their global importance
+- `CausalConv1d` — A dilated CAUSAL 1-D convolution: output t depends only on inputs <= t.
+- `TemporalConvNet` — A stack of dilated causal convolutions with residuals (Bai et al., 2018).
+- `GATv2` — Graph Attention Network v2 -- learn how much each neighbour matters
+- `HyperNetwork` — A network that GENERATES another network's weights (Ha et al., 2017).
+- `Shampoo` — Precondition each gradient by the geometry of its OWN history (Gupta, 2018).
+- `LARS` — Layer-wise Adaptive Rate Scaling -- one trust ratio per layer (You, 2017).
+- `LARC` — LARS with the trust ratio CLIPPED to 1 (Ginsburg, 2018).
+- `NovoGrad` — Adam's adaptivity with ONE second-moment number per layer (Ginsburg, 2019).
+- `Adan` — Adaptive Nesterov Momentum -- look-ahead on the gradient DIFFERENCE
+- `CircleLoss` — Weight each pair by HOW FAR it still has to move (Sun et al., 2020).
+- `MultiSimilarityLoss` — Weight pairs by their similarity RELATIVE to the other pairs (Wang, 2019).
+- `AngularLoss` — Constrain the ANGLE at the negative, not a distance (Wang et al., 2017).
+- `BoxRegressionLoss` — IoU-family losses for bounding boxes: the metric IS the objective
+- `SSIMLoss` — Optimise for perceived STRUCTURE, not per-pixel error (Wang et al., 2004).
+- `TukeyBiweightLoss` — Cap an outlier's influence ENTIRELY once it is far enough (Beaton, 1974).
+- `WaveNet` — Dilated causal convolutions with GATED activations (van den Oord, 2016).
+- `CapsuleLayer` — Vector neurons routed by AGREEMENT, not by pooling (Sabour et al., 2017).
+- `SpatialTransformer` — Let the network WARP its own input before reading it (Jaderberg, 2015).
+- `EchoStateNetwork` — A random recurrent RESERVOIR with only the readout trained (Jaeger, 2001).
+- `PointerNetwork` — An output distribution over the INPUT positions (Vinyals et al., 2015).
+- `soft_dtw` — A DIFFERENTIABLE dynamic time warping distance (Cuturi & Blondel, 2017).
+- `EvidentialLoss` — Make a classifier say how much it does NOT know (Sensoy et al., 2018).
+- `SeesawLoss` — Rebalance the punishment of negative classes for long-tailed data
+- `RankNetLoss` — Learn an ORDER from pairwise preferences (Burges et al., 2005).
+- `BoundaryLoss` — Weight errors by their distance to the true BOUNDARY (Kervadec et al., 2019).
+- `DeepBeliefNetwork` — Stack RBMs and train them ONE LAYER AT A TIME (Hinton et al., 2006).
+- `VisionTransformer` — A plain transformer over image PATCHES (Dosovitskiy et al., 2021).
+- `NeuralTuringMachine` — A controller with an addressable external MEMORY (Graves et al., 2014).
+- `Glow` — A normalizing flow with invertible LINEAR mixing (Kingma & Dhariwal, 2018).
+- `ddim_sample` — Sample a trained diffusion model DETERMINISTICALLY, in few steps
+- `RelativePositionAttention` — Attention scored by the DISTANCE between tokens (Shaw 2018; Dai 2019).
+- `BarronLoss` — ONE robust loss with a tunable shape (Barron, 2019).
+- `lovasz_hinge` — A differentiable surrogate for the IoU (Jaccard) loss (Berman et al., 2018).
+- `crps_ensemble` — A PROPER score for probabilistic forecasts (Gneiting & Raftery, 2007).
+- `ListNetLoss` — Rank a whole LIST at once, not pair by pair (Cao et al., 2007).
+- `ProxyAnchorLoss` — Metric learning against learnable class PROXIES (Kim et al., 2020).
+- `Bidirectional` — Read a sequence BOTH ways and combine (Schuster & Paliwal, 1997).
+- `DifferentiableNeuralComputer` — The NTM's successor: memory it can ALLOCATE and free (Graves et al., 2016).
+- `NeuralSplineFlow` — A normalizing flow with expressive SPLINE couplings (Durkan et al., 2019).
+- `ModernHopfieldNetwork` — Associative memory that IS attention (Ramsauer et al., 2020).
+- `GraphTransformer` — Attention over a GRAPH, with edge features (Dwivedi & Bresson, 2020).
+- `energy_score` — The multivariate CRPS -- a proper score for VECTOR forecasts (Gneiting, 2008).
+- `DINOLoss` — Self-distillation: match a SHARPENED teacher (Caron et al., 2021).
+- `distribution_focal_loss` — Learn a DISTRIBUTION over box offsets, not a point (Li et al., 2020).
+- `region_mutual_information` — Tie a segmentation to its target through MUTUAL INFORMATION (Zhao et al., 2019).
+- `BoxRegressionLoss2` — Refined IoU box-regression losses: EIoU and SIoU (Zhang 2021; Gevorgyan 2022).
+- `SoftTripleLoss` — Give each class SEVERAL centres, not one (Qian et al., 2019).
+- `ActiveContourLoss` — Penalise the BOUNDARY, not just per-pixel overlap (Chen et al., 2019).
+- `ApproxNDCGLoss` — Optimise the RANKING metric directly, smoothly (Qin et al., 2010).
+- `LogitAdjustmentLoss` — Bake the class PRIOR into the loss for long-tailed data (Menon et al., 2020).
+- `MMCELoss` — Make CONFIDENCE match ACCURACY, differentiably (Kumar et al., 2018).
+- `ConditionalNeuralProcess` — Learn to regress a whole FAMILY of functions, with uncertainty
+- `PointNet` — A network invariant to the ORDER of its inputs (Qi et al., 2017).
+- `EnergyBasedModel` — Learn an unnormalised density and SAMPLE it with Langevin (LeCun; Du & Mordatch).
+- `SimSiam` — Self-supervised learning with NO negatives, no collapse (Chen & He, 2021).
+- `VGAE` — Embed a graph by RECONSTRUCTING its edges, probabilistically (Kipf & Welling).
+- `export_onnx` — see `nn.export_onnx` docstring for parameters and behaviour.
+- `load_onnx` — see `nn.load_onnx` docstring for parameters and behaviour.
+- `OnnxModule` — see `nn.OnnxModule` docstring for parameters and behaviour.
 
-x = Tensor([[1.0, 2.0]], requires_grad=True)
-y = (x ** 2).sum()
-y.backward()
-print(x.grad)        # [[2., 4.]]
-```
-
-`autograd/tensor.py` is ~400 lines and is one of the best files to read first:
-it explains why reverse mode (not forward), why a tape, and why topological
-order matters.
-
-## Layers
-
-`nupyml.nn` provides the standard building blocks, all as autograd `Module`s:
-
-- **Dense / conv**: `Linear`, `Conv2d` (im2col), `MaxPool2d` / `AvgPool2d`,
-  `CausalConv1d`, `Flatten`.
-- **Normalization**: `BatchNorm1d` / `BatchNorm2d`, `LayerNorm`, `RMSNorm`,
-  `GroupNorm`, `InstanceNorm`.
-- **Activations / gating**: `ReLU`, `LeakyReLU`, `GELU`, `SiLU`, `Mish`, `ELU`,
-  `SELU`, `Softplus`, `GLU`, `SwiGLU`.
-- **Regularization**: `Dropout`, `StochasticDepth`.
-- **Sequence**: `Embedding`, `RNN`, `GRU`, `LSTM`.
-- **Attention**: `MultiHeadAttention`, `TransformerEncoderLayer` /
-  `TransformerDecoderLayer`, `PositionalEncoding`, rotary embeddings, ALiBi,
-  linear/Performer attention.
-- **Containers**: `Sequential`, `ModuleList`, and any subclass of `Module`.
-
-### Architectures
-
-Beyond the primitives, complete architectures are provided as modules:
-
-- **Sets / graphs**: `DeepSets`, `SetTransformer`, `GIN`, `GATv2`.
-- **Sequence models**: `TemporalConvNet` (dilated causal), `WaveNet` (gated
-  dilated-causal), `StateSpaceModel` (S4), `PointerNetwork`, `EchoStateNetwork`
-  (reservoir computing), `CausalLanguageModel`.
-- **Deep-net building blocks**: `ResidualBlock`, `HighwayNetwork`,
-  `SqueezeExcitation`, `HyperNetwork` (a net that generates another's weights),
-  `SpatialTransformer`, `CapsuleLayer` (dynamic routing), `KAN`, `NeuralODE`,
-  `MixtureDensityNetwork`, `SiameseNetwork`, `DeepBeliefNetwork` (stacked RBMs),
-  `VisionTransformer` (patch tokens), `NeuralTuringMachine` /
-  `DifferentiableNeuralComputer` (addressable external memory), `Bidirectional`
-  (BiLSTM/BiGRU), `ModernHopfieldNetwork` (attention as associative memory),
-  `GraphTransformer` (edge-feature attention), `RelativePositionAttention`.
-- **Generative**: `AutoEncoder` (+ denoising / sparse), `VAE` / `ConditionalVAE`,
-  `VQVAE`, `GAN` / `WGAN`, `DDPM` diffusion (with `ddim_sample` for fast
-  deterministic sampling), normalizing flows (`RealNVP`, `MAF`, `Glow`).
-- **Self-supervised**: `SimCLR`, `BYOL`, `BarlowTwins`, `MaskedAutoEncoder`,
-  plus `KnowledgeDistillation`.
-
-`autograd/functional.py` shows convolution implemented as a matmul (im2col) and
-the numerically stable softmax / log-softmax.
-
-## Losses, optimizers, schedulers
-
-- **Losses** (40+): the base set — MSE, MAE, Huber, cross-entropy (fused
-  log-softmax), BCE, BCE-with-logits — plus:
-  - *segmentation*: Dice, Tversky, focal-Tversky, IoU, boundary;
-  - *imbalance / robustness*: focal, class-balanced, PolyLoss, GHM, seesaw,
-    symmetric/generalized/asymmetric cross-entropy, Tukey biweight;
-  - *metric learning*: contrastive, triplet, N-pairs, InfoNCE, SupCon, ArcFace,
-    CosFace, center, Circle, multi-similarity, angular;
-  - *ranking*: RankNet (pairwise), ListNet (listwise);
-  - *robust / probabilistic*: Barron adaptive (spans L2/Charbonnier/Cauchy/Welsch),
-    Tukey biweight, CRPS and the multivariate energy score (proper scores),
-    distribution focal loss;
-  - *segmentation*: Dice, Tversky, boundary, Lovász-softmax (IoU surrogate),
-    region mutual information; *detection*: IoU/GIoU/DIoU/CIoU/EIoU/SIoU;
-  - *metric / self-supervised*: proxy-anchor, ArcFace/CosFace/SupCon, DINO;
-  - *other*: soft-DTW (differentiable alignment), evidential (Dirichlet
-    uncertainty), SSIM, VICReg, quantile, Tweedie, Wasserstein.
-- **Optimizers**: SGD (momentum / Nesterov), Adam, AdamW, RMSprop, Adagrad,
-  Adadelta, Nadam, RAdam, Adamax, AMSGrad, Lion, Lookahead, AdaBelief, Yogi,
-  AdaBound, Adafactor, LAMB, SAM, SWA, EMA, natural gradient, and **Shampoo,
-  LARS / LARC, NovoGrad, Adan**.
-- **Schedulers**: StepLR, cosine annealing, warmup, exponential, polynomial,
-  cyclical, one-cycle.
-- **Utilities**: gradient clipping, `DataLoader` for minibatching.
-
-## Estimator wrappers
-
-If you want the scikit-learn API for a network, `nn.MLPClassifier` and
-`nn.MLPRegressor` wrap a multilayer perceptron behind `fit` / `predict`, with
-`adam`, `sgd`, and `lbfgs` solvers, `early_stopping`, and `warm_start`. They pass
-`check_estimator` and drop into pipelines like any other estimator.
-
-## Persistence
-
-Any model persists to a single npz file:
-
-```python
-model.save("weights.npz")
-model.load("weights.npz")
-```
-
-## Worth reading
-
-`nn/vqvae.py` implements the straight-through estimator — a deliberate lie about
-a derivative, and a good illustration of when that is the honest engineering
-choice. See the [reading guide](reading-guide.md) for more.
+_Total public names on this page: 235._
