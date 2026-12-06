@@ -66,7 +66,9 @@ class LinearChainCRF(ChainTagger):
         ``learning_rate``).
     l2 : penalty ``0.5 * l2 * ||params||^2`` on the weights and the
         transitions; bias, start and end are free. The objective is divided by
-        the total sentence weight.
+        the total sentence weight. AdaGrad reads only the weight rows of the
+        features of a batch, and gives a row the penalty of the batches it
+        missed when it next reads the row.
     n_features, n_labels : table size and label count; inferred when None.
 
     ``fit(X, y, sample_weight)`` takes one weight per token; the mean weight of
@@ -118,6 +120,8 @@ class LinearChainCRF(ChainTagger):
         total = corpus.sentence_weight.sum()
         penalty = self.l2 / total
         sentences = np.arange(len(corpus.lengths))
+        penalised_at = np.zeros(n_features, dtype=np.intp)
+        step = 0
         previous = np.inf
         for epoch in range(self.max_iter):
             rng.shuffle(sentences)
@@ -127,13 +131,18 @@ class LinearChainCRF(ChainTagger):
                 tokens = token_ranges(corpus.offsets, corpus.lengths, batch)
                 A, columns = compact_rows(corpus.A[tokens])
                 sentence_weight = corpus.sentence_weight[batch]
+                step += 1
                 loss, d_emit, d_trans, d_start, d_end = negative_log_likelihood(
                     A @ weights[columns] + bias, corpus.lengths[batch],
                     corpus.labels[tokens], corpus.token_weight[tokens],
                     sentence_weight, transitions, start, end)
                 epoch_loss += loss
-                scale = 1.0 / sentence_weight.sum()
-                grad = (A.T @ d_emit) * scale + penalty * weights[columns]
+                # The batch stands for the corpus, so a sentence weight counts
+                # against all sentences and not only those of its batch.
+                scale = len(sentences) / (len(batch) * total)
+                missed = (step - penalised_at[columns])[:, None]
+                penalised_at[columns] = step
+                grad = (A.T @ d_emit) * scale + penalty * missed * weights[columns]
                 squares[0][columns] += grad ** 2
                 weights[columns] -= self.learning_rate * grad / (
                     np.sqrt(squares[0][columns]) + ADAGRAD_EPSILON)

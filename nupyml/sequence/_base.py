@@ -9,7 +9,8 @@ and all sentences of one call use the same form:
 * a float array ``(T, n_features)``.
 
 Every form becomes one CSR matrix over all tokens of the call, so emissions are
-one sparse product and no code loops over tokens.
+one sparse product. An integer array is always read as ids: give one-hot or
+count rows as floats.
 """
 from dataclasses import dataclass
 
@@ -97,6 +98,13 @@ class Corpus:
 
 
 
+def refuse_empty_sentences(lengths):
+    empty = np.flatnonzero(np.asarray(lengths) == 0)
+    if len(empty):
+        raise ValueError(f"sentence {empty[0]} has no token; remove empty "
+                         "sentences before fit")
+
+
 class SequenceTagger(BaseEstimator):
     """A tagger over sentences of feature rows; this class has no chain.
 
@@ -112,6 +120,7 @@ class SequenceTagger(BaseEstimator):
         the sentence.
         """
         A, lengths = flatten(X, self.n_features)
+        refuse_empty_sentences(lengths)
         labels = np.concatenate(y).astype(np.intp)
         offsets = np.cumsum(lengths) - lengths
         if sample_weight is None:
