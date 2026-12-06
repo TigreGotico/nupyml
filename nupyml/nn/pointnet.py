@@ -38,9 +38,6 @@ class PointNet(Module):
         self.point_mlp = _mlp([point_dim, hidden, hidden], r)
         self.head = _mlp([hidden, hidden, n_classes], r)
 
-    def parameters(self):
-        return [p for l in (self.point_mlp + self.head) for p in l.parameters()]
-
     def forward(self, clouds):
         x = Tensor._wrap(clouds)
         B, N, D = x.shape

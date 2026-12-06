@@ -1,6 +1,6 @@
 """Continuous-depth network: the hidden state evolves by an ODE (Chen, 2018)."""
 from ..autograd import Tensor
-from .module import Module
+from .module import Module, Sequential
 from .layers import Linear, LayerNorm, ReLU, GELU
 
 
@@ -9,20 +9,6 @@ def _mlp(dims, rng):
     for a, b in zip(dims[:-1], dims[1:]):
         layers += [Linear(a, b, rng=rng), ReLU()]
     return layers[:-1]
-
-
-class _Seq(Module):
-    def __init__(self, layers):
-        super().__init__()
-        self.layers = layers
-
-    def parameters(self):
-        return [p for l in self.layers for p in l.parameters()]
-
-    def forward(self, x):
-        for l in self.layers:
-            x = l(x)
-        return x
 
 
 class NeuralODE(Module):
@@ -38,11 +24,8 @@ class NeuralODE(Module):
 
     def __init__(self, dim, hidden=32, n_steps=10, rng=None):
         super().__init__()
-        self.func = _Seq(_mlp([dim, hidden, dim], rng))
+        self.func = Sequential(*_mlp([dim, hidden, dim], rng))
         self.n_steps = n_steps
-
-    def parameters(self):
-        return self.func.parameters()
 
     def forward(self, x):
         h = Tensor._wrap(x)

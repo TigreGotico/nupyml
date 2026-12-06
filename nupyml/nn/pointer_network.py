@@ -28,11 +28,6 @@ class PointerNetwork(Module):
         self.W2 = Linear(hidden, hidden, rng=r)
         self.v = Parameter(r.randn(hidden) * 0.1)
 
-    def parameters(self):
-        return (list(self.enc.parameters()) + list(self.dec.parameters())
-                + list(self.W1.parameters()) + list(self.W2.parameters())
-                + [self.v])
-
     def _pointer_logits(self, enc, dec_state):
         # score_i = v . tanh(W1 enc_i + W2 dec_state)
         scored = (self.W1(enc) + self.W2(dec_state)).tanh()

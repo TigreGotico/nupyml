@@ -21,7 +21,10 @@ test = [
     "scikit-learn>=1.7",  # cross-validates results, never imported at runtime
     "pandas",             # exercises the optional set_output integration
     "matplotlib>=3.11",   # rebuilds the docs figures
+    "onnx>=1.17",
+    "onnxruntime>=1.20",
 ]
+onnx = ["onnx>=1.17"]
 
 [project.urls]
 Homepage = "https://github.com/TigreGotico/nupyml"

@@ -32,9 +32,6 @@ class KAN(Module):
         self.coef = Parameter(r.randn(out_dim, in_dim, n_basis) * 0.1)
         self.w_base = Parameter(r.randn(out_dim, in_dim) * 0.1)
 
-    def parameters(self):
-        return [self.coef, self.w_base]
-
     def forward(self, x):
         x = Tensor._wrap(x)
         # RBF basis of each input feature: (b, in, n_basis)

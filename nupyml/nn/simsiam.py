@@ -39,10 +39,6 @@ class SimSiam(Module):
         self.projector = _mlp([hidden, proj_dim], r)
         self.predictor = _mlp([proj_dim, proj_dim // 2, proj_dim], r)
 
-    def parameters(self):
-        return [p for l in (self.encoder + self.projector + self.predictor)
-                for p in l.parameters()]
-
     def encode(self, x):
         return _run(self.encoder, Tensor._wrap(x))
 

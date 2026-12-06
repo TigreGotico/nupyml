@@ -54,8 +54,9 @@ class _RecurrentBase(Module):
         self.W_hh = Parameter(init.xavier_uniform((hidden_size, g * hidden_size), rng))
         self.b = Parameter(np.zeros(g * hidden_size))
 
-    def _init_state(self, n):
-        return Tensor(np.zeros((n, self.hidden_size)))
+    def _init_state(self, x):
+        """Zeros of shape (batch, hidden), taken from ``x`` so the tape sees the batch size."""
+        return Tensor._wrap(x)[:, 0, :1] * np.zeros((1, self.hidden_size))
 
 
 class RNN(_RecurrentBase):
@@ -74,8 +75,8 @@ class RNN(_RecurrentBase):
         super().__init__(input_size, hidden_size, n_gates=1, rng=rng)
 
     def forward(self, x, h0=None):
-        n, T, _ = x.shape
-        h = h0 if h0 is not None else self._init_state(n)
+        T = x.shape[1]
+        h = h0 if h0 is not None else self._init_state(x)
         outs = []
         for t in range(T):
             xt = x[:, t, :]
@@ -103,9 +104,9 @@ class GRU(_RecurrentBase):
         super().__init__(input_size, hidden_size, n_gates=3, rng=rng)
 
     def forward(self, x, h0=None):
-        n, T, _ = x.shape
+        T = x.shape[1]
         H = self.hidden_size
-        h = h0 if h0 is not None else self._init_state(n)
+        h = h0 if h0 is not None else self._init_state(x)
         outs = []
         for t in range(T):
             xt = x[:, t, :]
@@ -148,10 +149,10 @@ class LSTM(_RecurrentBase):
         super().__init__(input_size, hidden_size, n_gates=4, rng=rng)
 
     def forward(self, x, state=None):
-        n, T, _ = x.shape
+        T = x.shape[1]
         H = self.hidden_size
         if state is None:
-            h, c = self._init_state(n), self._init_state(n)
+            h, c = self._init_state(x), self._init_state(x)
         else:
             h, c = state
         outs = []

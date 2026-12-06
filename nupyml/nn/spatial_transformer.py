@@ -43,9 +43,6 @@ class SpatialTransformer(Module):
         self.loc.weight.data[...] *= 0.01
         self.loc.bias.data[...] = np.array([1., 0., 0., 0., 1., 0.])
 
-    def parameters(self):
-        return list(self.loc.parameters())
-
     def localize(self, images):
         flat = Tensor(np.asarray(images).reshape(len(images), -1))
         return self.loc(flat).data.reshape(-1, 2, 3)

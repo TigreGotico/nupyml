@@ -27,9 +27,6 @@ class Bidirectional(Module):
         self.bwd = cls(input_size, hidden_size, rng=r)
         self.hidden_size = hidden_size
 
-    def parameters(self):
-        return list(self.fwd.parameters()) + list(self.bwd.parameters())
-
     @staticmethod
     def _out(y):
         return y[0] if isinstance(y, tuple) else y

@@ -16,9 +16,6 @@ class CausalConv1d(Module):
         self.W = Parameter(r.randn(kernel_size, in_ch, out_ch) * 0.1)
         self.b = Parameter(np.zeros(out_ch))
 
-    def parameters(self):
-        return [self.W, self.b]
-
     def forward(self, x):
         # x: (batch, length, in_ch); left-pad so the conv cannot see the future
         x = Tensor._wrap(x)

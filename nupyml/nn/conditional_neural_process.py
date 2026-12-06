@@ -40,9 +40,6 @@ class ConditionalNeuralProcess(Module):
         self.decoder = _mlp([r_dim + x_dim, hidden, 2 * y_dim], r)
         self.y_dim = y_dim
 
-    def parameters(self):
-        return [p for l in (self.encoder + self.decoder) for p in l.parameters()]
-
     def forward(self, cx, cy, tx):
         cx = Tensor._wrap(cx); cy = Tensor._wrap(cy); tx = Tensor._wrap(tx)
         r = _run(self.encoder, Tensor.concatenate([cx, cy], axis=1))

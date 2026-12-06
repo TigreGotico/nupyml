@@ -115,9 +115,9 @@ class GroupNorm(Module):
         xr = x.reshape(N, g, C // g, *spatial)
         # reduce over everything but the batch and group axes
         axes = tuple(range(2, xr.ndim))
-        mean = xr.data.mean(axis=axes, keepdims=True)
-        var = xr.data.var(axis=axes, keepdims=True)
-        normed = (xr - Tensor(mean)) / (Tensor(var) + self.eps).sqrt()
+        mean = xr.mean(axis=axes, keepdims=True)
+        var = xr.var(axis=axes, keepdims=True)
+        normed = (xr - mean) / (var + self.eps).sqrt()
         out = normed.reshape(N, C, *spatial)
         # per-channel affine, broadcast over the spatial dims
         shape = [1, C] + [1] * len(spatial)
@@ -148,9 +148,9 @@ class InstanceNorm(Module):
     def forward(self, x):
         x = Tensor._wrap(x)
         spatial = tuple(range(2, x.ndim))       # normalise over spatial dims only
-        mean = x.data.mean(axis=spatial, keepdims=True)
-        var = x.data.var(axis=spatial, keepdims=True)
-        normed = (x - Tensor(mean)) / (Tensor(var) + self.eps).sqrt()
+        mean = x.mean(axis=spatial, keepdims=True)
+        var = x.var(axis=spatial, keepdims=True)
+        normed = (x - mean) / (var + self.eps).sqrt()
         C = x.shape[1]
         shape = [1, C] + [1] * len(spatial)
         return normed * self.gamma.reshape(*shape) + self.beta.reshape(*shape)

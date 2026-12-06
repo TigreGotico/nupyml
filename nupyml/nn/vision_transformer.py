@@ -33,27 +33,16 @@ class VisionTransformer(Module):
                        for _ in range(depth)]
         self.head = Linear(embed_dim, n_classes, rng=r)
 
-    def parameters(self):
-        ps = list(self.patch_embed.parameters()) + [self.cls_token, self.pos_embed]
-        for l in self.layers:
-            ps += list(l.parameters())
-        return ps + list(self.head.parameters())
-
     def _patchify(self, images):
-        images = np.asarray(images, float)
-        B = len(images); p, g = self.p, self.grid
-        out = np.empty((B, self.n_patches, p * p))
-        for i in range(g):
-            for j in range(g):
-                patch = images[:, i * p:(i + 1) * p, j * p:(j + 1) * p]
-                out[:, i * g + j] = patch.reshape(B, -1)
-        return out
+        """(B, H, W) -> (B, n_patches, p * p), row-major over the patch grid."""
+        B, g, p = images.shape[0], self.grid, self.p
+        grid = images.reshape(B, g, p, g, p).transpose(0, 1, 3, 2, 4)
+        return grid.reshape(B, g * g, p * p)
 
     def forward(self, images):
-        B = len(images)
-        tokens = self.patch_embed(Tensor(self._patchify(images)))   # (B, n, d)
-        cls = self.cls_token.reshape(1, 1, -1)
-        cls = Tensor(np.tile(cls.data, (B, 1, 1)))
+        images = Tensor._wrap(images)
+        tokens = self.patch_embed(self._patchify(images))             # (B, n, d)
+        cls = tokens[:, :1, :] * 0.0 + self.cls_token.reshape(1, 1, -1)
         x = Tensor.concatenate([cls, tokens], axis=1) + self.pos_embed
         for layer in self.layers:
             x = layer(x)

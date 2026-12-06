@@ -33,14 +33,6 @@ class Glow(Module):
                        Linear(dim // 2, hidden, rng=r), Linear(hidden, dim - dim // 2, rng=r)],
             })
 
-    def parameters(self):
-        ps = []
-        for f in self.flows:
-            ps += [f["log_s"], f["b"], f["W"]]
-            for m in f["nn"]:
-                ps += list(m.parameters())
-        return ps
-
     def forward(self, x):
         """Map data -> latent, accumulating the log-determinant of the Jacobian."""
         x = Tensor._wrap(x)

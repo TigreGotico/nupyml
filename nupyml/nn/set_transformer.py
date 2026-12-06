@@ -27,11 +27,6 @@ class SetTransformer(Module):
         self.pma = MultiHeadAttention(embed_dim, num_heads, rng=rng)
         self.out = Linear(embed_dim, out_dim, rng=rng)
 
-    def parameters(self):
-        return (list(self.proj.parameters()) + list(self.sab.parameters())
-                + list(self.norm.parameters()) + list(self.seed.parameters())
-                + list(self.pma.parameters()) + list(self.out.parameters()))
-
     def forward(self, x):
         x = Tensor._wrap(x)
         b = x.shape[0]

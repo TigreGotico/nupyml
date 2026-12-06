@@ -25,9 +25,6 @@ class GATv2(Module):
         self.W = Linear(in_dim, out_dim, rng=r)
         self.a = Parameter(r.randn(2 * out_dim) * 0.1)   # attention vector
 
-    def parameters(self):
-        return list(self.W.parameters()) + [self.a]
-
     def forward(self, X, A):
         h = self.W(Tensor._wrap(X))                      # (n, out)
         n = h.shape[0]

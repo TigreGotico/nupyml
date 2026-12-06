@@ -24,9 +24,6 @@ class LinearAttention(Module):
         self.k = Linear(embed_dim, embed_dim, rng=rng)
         self.v = Linear(embed_dim, embed_dim, rng=rng)
 
-    def parameters(self):
-        return list(self.q.parameters()) + list(self.k.parameters()) + list(self.v.parameters())
-
     def forward(self, x):
         x = Tensor._wrap(x)
         q = self.q(x).relu() + 1.0                     # phi(Q)  (b, n, d)

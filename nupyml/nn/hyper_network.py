@@ -22,9 +22,6 @@ class HyperNetwork(Module):
         self.gen = Linear(context_dim, in_dim * out_dim, rng=rng)
         self.ctx_hidden = Linear(context_dim, hidden, rng=rng)
 
-    def parameters(self):
-        return list(self.gen.parameters())
-
     def generate_weight(self, context):
         w = self.gen(Tensor._wrap(context))              # (batch, in*out)
         return w.reshape(-1, self.in_dim, self.out_dim)

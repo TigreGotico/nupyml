@@ -27,9 +27,6 @@ class ProxyAnchorLoss(Module):
         self.margin = margin
         self.alpha = alpha
 
-    def parameters(self):
-        return [self.proxies]
-
     def forward(self, embeddings, labels):
         x = Tensor._wrap(embeddings)
         x = x / ((x * x).sum(axis=1, keepdims=True) ** 0.5 + 1e-8)

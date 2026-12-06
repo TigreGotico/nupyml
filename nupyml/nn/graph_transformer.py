@@ -29,11 +29,6 @@ class GraphTransformer(Module):
         self.ff = Linear(dim, dim, rng=r)
         self.dim = dim
 
-    def parameters(self):
-        return (list(self.q.parameters()) + list(self.k.parameters())
-                + list(self.v.parameters()) + list(self.edge.parameters())
-                + list(self.ff.parameters()))
-
     def forward(self, X, A, E=None):
         X = Tensor._wrap(X)
         n = X.shape[0]

@@ -5,6 +5,7 @@ from ..base import BaseEstimator
 from ..autograd import Tensor
 from ..nn.module import Module, Parameter
 from ..nn.layers import Linear
+from ..nn.optim import Adam
 from ..utils import check_random_state
 
 
@@ -53,7 +54,7 @@ class SDNE(BaseEstimator):
                 return z, s.d2(s.d1(z).relu())
 
         ae = _AE()
-        params = ae.parameters()
+        optimizer = Adam(ae.parameters(), lr=self.lr)
         X = Tensor(A)
         # up-weight reconstruction on observed edges (B); Laplacian for 1st-order term
         B = Tensor(1.0 + (self.beta - 1.0) * (A > 0))
@@ -65,11 +66,9 @@ class SDNE(BaseEstimator):
             # 1st-order: trace(z^T L z) = sum over edges ||z_i - z_j||^2
             first = (z * (L @ z)).sum()
             loss = recon_err + self.alpha * first
-            for p in params:
-                p.zero_grad()
+            optimizer.zero_grad()
             loss.backward()
-            for p in params:
-                p.data -= self.lr * p.grad / N
+            optimizer.step()
         self.model_ = ae
         self.embedding_ = ae.encode(X).data
         return self

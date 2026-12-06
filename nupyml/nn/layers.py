@@ -222,6 +222,8 @@ class BatchNorm1d(Module):
     ill-defined. That is what ``LayerNorm`` is for.
     """
 
+    buffers = ('running_mean', 'running_var')
+
     def __init__(self, num_features, eps=1e-5, momentum=0.1):
         super().__init__()
         self.eps = eps
@@ -240,13 +242,16 @@ class BatchNorm1d(Module):
             self.running_var = ((1 - self.momentum) * self.running_var
                                 + self.momentum * var.data)
         else:
-            mu = Tensor(self.running_mean)
-            var = Tensor(self.running_var)
+            # requires_grad keeps the statistics on the tape, so an exporter sees them
+            mu = Tensor(self.running_mean, requires_grad=True)
+            var = Tensor(self.running_var, requires_grad=True)
         xhat = (x - mu) / ((var + self.eps) ** 0.5)
         return xhat * self.weight + self.bias
 
 
 class BatchNorm2d(Module):
+    buffers = ('running_mean', 'running_var')
+
     def __init__(self, num_features, eps=1e-5, momentum=0.1):
         super().__init__()
         self.eps = eps
@@ -266,8 +271,8 @@ class BatchNorm2d(Module):
             self.running_var = ((1 - self.momentum) * self.running_var
                                 + self.momentum * var.data.ravel())
         else:
-            mu = Tensor(self.running_mean.reshape(1, -1, 1, 1))
-            var = Tensor(self.running_var.reshape(1, -1, 1, 1))
+            mu = Tensor(self.running_mean.reshape(1, -1, 1, 1), requires_grad=True)
+            var = Tensor(self.running_var.reshape(1, -1, 1, 1), requires_grad=True)
         xhat = (x - mu) / ((var + self.eps) ** 0.5)
         w = self.weight.reshape(1, -1, 1, 1)
         b = self.bias.reshape(1, -1, 1, 1)

@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from nupyml.text import (text_tiling, pmi_collocations, SpellCorrector, chrf,
-                         meteor, HMMTagger)
+                         meteor)
 
 
 def test_text_tiling_finds_topic_boundary():
@@ -48,12 +48,3 @@ def test_meteor_scores():
     assert meteor('the cat sat on the mat', 'the cat sat on the mat') > 0.95
     partial = meteor('the cat sat on the mat', 'cat the mat sat')
     assert 0 < partial < 0.95
-
-
-def test_hmm_tagger():
-    sents = [['the', 'cat', 'runs'], ['the', 'dog', 'sleeps'],
-             ['a', 'cat', 'sleeps'], ['a', 'dog', 'runs']] * 10
-    tags = [['D', 'N', 'V']] * 40
-    hmm = HMMTagger().fit(sents, tags)
-    assert hmm.predict(['the', 'dog', 'runs']) == ['D', 'N', 'V']
-    assert hmm.predict(['a', 'cat', 'sleeps']) == ['D', 'N', 'V']

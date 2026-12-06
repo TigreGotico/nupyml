@@ -40,10 +40,6 @@ class VGAE(Module):
         self.latent = latent
         self._rng = r
 
-    def parameters(self):
-        return (list(self.gc1.parameters()) + list(self.gc_mu.parameters())
-                + list(self.gc_logvar.parameters()))
-
     @staticmethod
     def _norm_adj(A):
         A = np.asarray(A, float) + np.eye(len(A))          # add self-loops
