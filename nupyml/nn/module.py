@@ -36,9 +36,8 @@ class Module:
     training = True
 
     def _members(self):
-        seen = set()
         for name, value in vars(self).items():
-            yield from _leaves(value, name, name in self.buffers, seen)
+            yield from _leaves(value, name, name in self.buffers, set())
 
     def _walk(self, prefix, seen):
         if id(self) in seen:

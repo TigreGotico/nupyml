@@ -300,3 +300,39 @@ def test_an_integer_buffer_keeps_its_dtype_and_value():
     b.steps[0] = 0
     b.load_state_dict(a.state_dict())
     assert b.steps.dtype == np.int64 and int(b.steps[0]) == 2**60 + 1
+
+
+@pytest.mark.parametrize("buffer_first", [True, False])
+def test_a_buffer_list_that_another_attribute_holds_is_saved(buffer_first):
+    class Masked(Module):
+        buffers = ("masks",)
+
+        def __init__(self, seed):
+            masks = [np.random.RandomState(seed).rand(3)]
+            if buffer_first:
+                self.masks = masks
+                self.config = {"masks": masks}
+            else:
+                self.config = {"masks": masks}
+                self.masks = masks
+
+    a, b = Masked(0), Masked(1)
+    assert list(a.state_dict()) == ["masks.0"]
+    b.load_state_dict(a.state_dict())
+    assert np.array_equal(b.masks[0], np.random.RandomState(0).rand(3))
+
+
+def test_set_mask_copies_the_array_of_the_caller():
+    mask = np.ones((2, 3))
+    layer = MaskedLinear(2, 3, rng=0)
+    layer.set_mask(mask)
+    layer.mask[0, 0] = 0.0
+    assert mask[0, 0] == 1.0
+
+
+def test_load_state_dict_copies_a_parameter():
+    m = nn.Linear(2, 2, rng=0)
+    state = m.state_dict()
+    m.load_state_dict(state)
+    state["weight"] += 1.0
+    assert not np.array_equal(m.weight.data, state["weight"])
