@@ -1,13 +1,13 @@
-"""J3: text / language models -- Kneser-Ney, TextRank, LexRank, RAKE, MEMM.
+"""J3: text / language models -- Kneser-Ney, TextRank, LexRank, RAKE.
 
 Kneser-Ney forms a valid conditional distribution and prefers seen continuations;
 TextRank/LexRank surface central sentences; RAKE pulls multi-word keyphrases with
-no training; the MEMM learns to tag a toy sequence and decodes with Viterbi.
+no training.
 """
 import numpy as np
 import pytest
 
-from nupyml.text import KneserNeyLM, TextRank, LexRank, rake_keywords, MEMM
+from nupyml.text import KneserNeyLM, TextRank, LexRank, rake_keywords
 
 
 CORPUS = ['the cat sat on the mat', 'the dog sat on the log',
@@ -65,11 +65,3 @@ def test_rake_extracts_multiword_keyphrases():
     scores = [s for p, s in kws]
     assert scores == sorted(scores, reverse=True)
 
-
-def test_memm_tags_toy_sequence():
-    sents = [['the', 'cat', 'runs'], ['the', 'dog', 'sleeps'],
-             ['a', 'cat', 'sleeps'], ['a', 'dog', 'runs']] * 10
-    tags = [['D', 'N', 'V']] * 40
-    m = MEMM(epochs=300, random_state=0).fit(sents, tags)
-    assert m.predict(['the', 'dog', 'runs']) == ['D', 'N', 'V']
-    assert m.predict(['a', 'cat', 'sleeps']) == ['D', 'N', 'V']

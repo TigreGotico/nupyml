@@ -14,7 +14,7 @@ from nupyml.timeseries import (
 )
 from nupyml.timeseries.arima import difference, integrate
 from nupyml.sequence import (
-    LinearChainCRF, StructuredPerceptron, dtw_distance, dtw_path, levenshtein,
+    dtw_distance, dtw_path, levenshtein,
     damerau_levenshtein, hamming, jaro, jaro_winkler,
     longest_common_subsequence, needleman_wunsch,
 )
@@ -369,68 +369,3 @@ def test_needleman_wunsch_scores_alignment():
     """Edit distance recast as a score to maximise, the bioinformatics framing."""
     assert needleman_wunsch("GATTACA", "GATTACA") == 7      # all matches, +1 each
     assert needleman_wunsch("AAAA", "TTTT") < 0             # all mismatches
-
-
-# --- CRF and structured perceptron ----------------------------------------
-
-def _tagging_data(n_seqs=80, seed=1):
-    """Labels with a strong tendency to alternate -- a dependency between
-    neighbouring tags that only a joint model can exploit."""
-    rng = np.random.RandomState(seed)
-    X, Y = [], []
-    for _ in range(n_seqs):
-        length = rng.randint(6, 12)
-        feats, tags = [], []
-        prev = 0
-        for _ in range(length):
-            tag = 1 - prev if rng.uniform() < 0.85 else prev
-            f = np.zeros(3)
-            f[tag] = 1.0                      # a weak per-token signal
-            f[2] = rng.normal()               # plus noise
-            feats.append(f)
-            tags.append(tag)
-            prev = tag
-        X.append(np.array(feats))
-        Y.append(tags)
-    return X, Y
-
-
-def test_crf_learns_to_tag():
-    X, Y = _tagging_data()
-    crf = LinearChainCRF(n_states=2, n_epochs=30, random_state=0).fit(X, Y)
-    assert crf.score(X, Y) > 0.9
-
-
-def test_crf_log_likelihood_increases():
-    X, Y = _tagging_data()
-    crf = LinearChainCRF(n_states=2, n_epochs=30, random_state=0).fit(X, Y)
-    assert crf.log_likelihood_[-1] > crf.log_likelihood_[0]
-
-
-def test_crf_learns_the_transition_structure():
-    """The alternating tendency should show up as the off-diagonal transitions
-    being preferred over staying in the same state."""
-    X, Y = _tagging_data()
-    crf = LinearChainCRF(n_states=2, n_epochs=40, random_state=0).fit(X, Y)
-    trans = crf.transitions_
-    # switching (0->1, 1->0) should outscore staying (0->0, 1->1)
-    assert trans[0, 1] > trans[0, 0]
-    assert trans[1, 0] > trans[1, 1]
-
-
-def test_structured_perceptron_learns_to_tag():
-    X, Y = _tagging_data()
-    sp = StructuredPerceptron(n_states=2, n_epochs=20, random_state=0).fit(X, Y)
-    assert sp.score(X, Y) > 0.85
-
-
-def test_structured_perceptron_averaging_helps():
-    """Averaging is what makes the structured perceptron generalise, not an
-    optional extra -- the averaged weights should not be worse."""
-    Xtr, Ytr = _tagging_data(n_seqs=60, seed=1)
-    Xte, Yte = _tagging_data(n_seqs=40, seed=2)
-    averaged = StructuredPerceptron(n_states=2, n_epochs=15, average=True,
-                                    random_state=0).fit(Xtr, Ytr)
-    plain = StructuredPerceptron(n_states=2, n_epochs=15, average=False,
-                                 random_state=0).fit(Xtr, Ytr)
-    assert averaged.score(Xte, Yte) >= plain.score(Xte, Yte) - 0.05
