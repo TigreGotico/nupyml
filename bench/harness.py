@@ -21,9 +21,11 @@ USAGE
 -----
     python bench/harness.py                     # run every task, refresh boards
     python bench/harness.py digits_classification   # one task
+    python bench/harness.py --results           # also write bench/results.json
 """
 import ast
 import importlib.util
+import json
 import subprocess
 import sys
 import time
@@ -239,7 +241,17 @@ def _write_aggregate(all_results):
     (BENCH_DIR / "SCOREBOARD.md").write_text("\n".join(lines))
 
 
+def _write_results_json(all_results):
+    rows = [{"task": task_dir.name, "metric": task.METRIC,
+             "submission": r["name"], "score": r["score"],
+             "higher_is_better": task.HIGHER_IS_BETTER}
+            for task_dir, task, results in all_results for r in results]
+    (BENCH_DIR / "results.json").write_text(json.dumps(rows, indent=1) + "\n")
+
+
 def main(argv):
+    write_results = "--results" in argv
+    argv = [a for a in argv if a != "--results"]
     tasks = discover_tasks()
     if argv:
         wanted = set(argv)
@@ -253,6 +265,8 @@ def main(argv):
         results = score_task(task_dir)
         all_results.append((task_dir, load_task(task_dir), results))
     _write_aggregate(all_results)
+    if write_results:
+        _write_results_json(all_results)
     print(f"\nWrote {len(all_results)} scoreboard(s).")
     return 0
 
