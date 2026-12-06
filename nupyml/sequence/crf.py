@@ -131,15 +131,15 @@ class LinearChainCRF(ChainTagger):
                 tokens = token_ranges(corpus.offsets, corpus.lengths, batch)
                 A, columns = compact_rows(corpus.A[tokens])
                 sentence_weight = corpus.sentence_weight[batch]
-                if sentence_weight.sum() == 0:
-                    continue
                 step += 1
                 loss, d_emit, d_trans, d_start, d_end = negative_log_likelihood(
                     A @ weights[columns] + bias, corpus.lengths[batch],
                     corpus.labels[tokens], corpus.token_weight[tokens],
                     sentence_weight, transitions, start, end)
                 epoch_loss += loss
-                scale = 1.0 / sentence_weight.sum()
+                # The batch stands for the corpus, so a sentence weight counts
+                # against all sentences and not only those of its batch.
+                scale = len(sentences) / (len(batch) * total)
                 missed = (step - penalised_at[columns])[:, None]
                 penalised_at[columns] = step
                 grad = (A.T @ d_emit) * scale + penalty * missed * weights[columns]

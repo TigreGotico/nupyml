@@ -480,7 +480,7 @@ def test_adagrad_in_mini_batches_minimises_the_same_objective_as_lbfgs():
     np.testing.assert_allclose(model.weights_, reference.weights_, atol=0.02)
 
 
-def test_adagrad_skips_a_batch_with_no_weight():
+def test_adagrad_accepts_a_batch_with_no_weight():
     X, y = rare_feature_corpus()
     weights = [np.ones(len(labels)) for labels in y]
     weights[3][:] = 0.0
@@ -585,3 +585,37 @@ def test_memm_token_weight_equals_repeated_sentence():
     repeated = MEMM(**options).fit(X + [X[2]], y + [y[2]])
     np.testing.assert_allclose(weighted.weights_, repeated.weights_, atol=1e-4)
     np.testing.assert_allclose(weighted.transitions_, repeated.transitions_, atol=1e-4)
+
+
+@pytest.mark.parametrize("batch_size", [1, 4])
+def test_adagrad_in_mini_batches_applies_the_sentence_weights(batch_size):
+    """A sentence weight counts against the corpus, not against its batch."""
+    X, y = rare_feature_corpus()
+    rng = np.random.RandomState(1)
+    weights = [np.full(len(labels), rng.choice([0.05, 1.0, 4.0])) for labels in y]
+    options = dict(l2=2.0, n_features=54, n_labels=3)
+    weighted = LinearChainCRF(solver="lbfgs", max_iter=2000, tol=1e-12, **options).fit(X, y, weights)
+    plain = LinearChainCRF(solver="lbfgs", max_iter=2000, tol=1e-12, **options).fit(X, y)
+    model = LinearChainCRF(solver="adagrad", batch_size=batch_size, max_iter=600, tol=0,
+                           random_state=0, **options).fit(X, y, weights)
+    to_weighted = np.abs(model.weights_ - weighted.weights_).max()
+    to_plain = np.abs(model.weights_ - plain.weights_).max()
+    assert np.abs(plain.weights_ - weighted.weights_).max() > 0.1
+    assert to_weighted < 0.05 < to_plain
+
+
+@pytest.mark.parametrize("loss, l2, step", [
+    ("perceptron", 1.0, 1.0),
+    ("passive_aggressive", 1.0, 0.25),      # shortfall 1 / (2 * (|x|^2 + 1)), below the cap 1
+    ("passive_aggressive", 10.0, 0.1),      # the cap 1 / l2
+])
+@pytest.mark.parametrize("token_weight", [1.0, 2.0])
+def test_one_online_update_has_the_documented_step(loss, l2, step, token_weight):
+    X, y = [np.array([[2]])], [np.array([1])]
+    model = HashedLinearTagger(loss=loss, l2=l2, max_iter=1, n_features=4, n_labels=3,
+                               random_state=0).fit(X, y, [np.array([token_weight])])
+    # all scores are 0, so label 0 is the best wrong label
+    expected = np.zeros((4, 3))
+    expected[2] = [-step * token_weight, step * token_weight, 0.0]
+    np.testing.assert_allclose(model.weights_, expected, atol=1e-12)
+    np.testing.assert_allclose(model.bias_, expected[2], atol=1e-12)
