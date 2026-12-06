@@ -1,0 +1,107 @@
+# Reading guide
+<!-- agent-hint
+covers: the order in which to read the library, and the files where the engineering is most instructive
+source: nupyml/__init__.py, nupyml/autograd/tensor.py, nupyml/svm/__init__.py, nupyml/ensemble/_hist_gb.py
+generated: no
+verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
+see: 07-contributing.md
+-->
+
+The library is written to be read. Each module docstring explains its family: what the family assumes, when it is the wrong tool, and why its algorithms differ. Read those first. The class docstrings cover each method. The comments cover the implementation.
+
+## Example
+
+```python
+import nupyml.linear_model as lm
+
+print(lm.__doc__.splitlines()[0])
+# Linear models: predictions that are weighted sums of the features.
+```
+
+## A path through the library
+
+| Step | Package | What it teaches |
+| ---: | :--- | :--- |
+| 1 | `linear_model` | The foundation. What a loss is, what a penalty does, and why L1 selects while L2 only shrinks |
+| 2 | `metrics` | How anything is judged, and why accuracy is usually not the answer |
+| 3 | `model_selection` | How not to fool yourself. This is the most important module |
+| 4 | `tree`, `ensemble` | Greedy splitting, then the split between bagging and boosting: cutting variance against cutting bias |
+| 5 | `cluster`, `mixture` | Learning without labels, and EM |
+| 6 | `svm` | Margins, the kernel trick, and a worked constrained optimiser |
+| 7 | `autograd`, `nn` | Backpropagation from first principles, then the layers built on it, up to VAE, GAN, diffusion and flows, and what each trades away |
+| 8 | `evolutionary` | Optimisation with no gradient, which shows how much the rest of the library relies on one |
+| 9 | `nonparametric` | Flexible regression that stays readable: LOESS, GAM, MARS and RuleFit |
+| 10 | `timeseries`, `sequence` | Order as the signal: state-space filters, ARIMA, exponential smoothing and the dynamic programs behind sequence labelling and distance |
+| 11 | `rl`, `inference`, `survival`, `causal` | Learning from consequences, sampling and honest uncertainty, time to event with censoring, and the effect of doing instead of seeing |
+| 12 | `search`, `streaming`, `patterns`, `recommend` | Scale: approximate nearest neighbours and sketches, online learners, association rules and matrix factorisation |
+| 13 | `explain`, `imbalance`, `embed`, `metric_learning` | Interpreting a model after the fact, fixing class imbalance, learning word and subword representations and learning the distance itself |
+| 14 | `gnn` | Message passing on data that is a graph, where connectivity is the signal |
+| 15 | `covariance`, `cross_decomposition`, `dummy` | Shrinkage covariance, latent structure between two blocks of variables, and the baselines that every model must beat |
+| 16 | `stats` | Inference, not only prediction: standard errors, p-values, confidence intervals and the diagnostics that test them |
+| 17 | `pgm` | Bayesian networks, Markov random fields and exact inference by factor elimination |
+| 18 | `anomaly`, `drift` | Anomaly scoring (histogram, CDF, angle and cluster based) and detection of a change in a data stream |
+| 19 | `topic` | Topic models (LDA, LSA), the BM25 ranking function and document embeddings (Doc2Vec) |
+| 20 | `multilabel`, `active` | Predicting a set of labels per example, and choosing which few examples to label |
+| 21 | `optimal_transport` | The earth-mover's distance and its Sinkhorn solver, barycentres, domain adaptation and the MMD and energy distances. `metric_learning` adds ITML, LFDA and RCA |
+| 22 | `graph` | PageRank, HITS, centrality, community detection (Louvain, label propagation), node embeddings (DeepWalk, node2vec) and the Weisfeiler-Lehman kernel |
+| 23 | `changepoint`, `copula` | Where a signal changes behaviour, and the shape of dependence apart from the marginals. `survival` adds RSF, AFT and concordance |
+| 24 | `encoders`, `feature_selection` | Encoding categories without target leakage (WOE, James-Stein, leave-one-out), handling outliers, rare levels and cycles, and all-relevant, redundancy-aware and stable selection (Boruta, mRMR, ReliefF, stability selection) |
+| 25 | `image` | HOG, LBP, GLCM and Gabor descriptors, the integral image, connected components, binary morphology and the Hough line transform |
+
+## Extensions by package
+
+Later parts of the path extend the packages above. Each row lists what a package adds.
+
+| Package | What it adds |
+| :--- | :--- |
+| `ensemble` | Balanced ensembles in `imbalance`. Greedy ensemble selection. `ExplainableBoostingClassifier` (a glass box of plottable shape functions), `RotationForestClassifier`, `CascadeForestClassifier` and `RegularizedGreedyForest`. `MondrianForest`, `KNORA`, `SuperLearner` and `BayesianModelAveraging`. `RandomSubspaceClassifier`, `NegativeCorrelationLearning`, `GrowNet` and `SnapshotEnsemble`. `ProbabilisticRandomForest`, `BayesianCommitteeMachine`, `RegressionViaClassification` and `FeatureWeightedLinearStacking`. `QuantileForest` gives calibrated intervals from a forest |
+| `tree`, `neighbors`, `explain` | Oblivious trees and linear-leaf trees. `KDTree` for exact neighbour queries. `TreeSHAP` for exact attributions. In `explain`, the EBM glass box, ALE plots (the unbiased replacement for PDP under correlation), the H-statistic, global surrogate trees, anchor rules and counterfactual explanations |
+| `inference` | Conformalised quantile regression, Venn-Abers probability intervals and adaptive conformal inference. Mean-field VI (ADVI), sequential Monte Carlo, ABC and the GPLVM. APS, RAPS, jackknife+, CV+, EnbPI and `DeepEnsemble`. `NUTS`, `SVGD`, expectation propagation and `SliceSampler`. `RelevanceVectorMachine`, `BayesianNeuralNetwork`. `EnsembleKalmanFilter`, `MarkovSwitchingModel`, `BayesianPMF` and `RaoBlackwellisedParticleFilter`. `NestedSampling`, `DeterminantalPointProcess`, `BayesianQuadrature` and `SparseVariationalGP` |
+| `model_selection`, `gaussian_process` | `BOHBSearchCV`, `HyperbandSearchCV` and `TPESearchCV`. Sparse and multi-output Gaussian processes. A spectral-mixture kernel, `StudentTProcess` and `DeepKernelGP` |
+| `nn` losses | Class-balanced and balanced-softmax losses, `PolyLoss`, `FocalTverskyLoss`, `GHMLoss`, `WingLoss`, `PoissonNLLLoss` and `SupConLoss`. Losses for noisy labels (symmetric and generalised cross-entropy), `AsymmetricLoss`, `CharbonnierLoss`, `MSLELoss`, `SMAPELoss`, `ListMLELoss` and `VICRegLoss`. `CircleLoss`, `MultiSimilarityLoss`, `AngularLoss`, the IoU family, `SSIMLoss` and `TukeyBiweightLoss`. `soft_dtw`, `EvidentialLoss`, `SeesawLoss`, `RankNetLoss` and `BoundaryLoss`. `BarronLoss`, `lovasz_hinge`, `crps_ensemble`, `ListNetLoss` and `ProxyAnchorLoss`. The energy score, `DINOLoss`, `distribution_focal_loss`, `region_mutual_information` and the EIoU and SIoU losses. `SoftTripleLoss`, `ActiveContourLoss`, `ApproxNDCGLoss`, `LogitAdjustmentLoss` and `MMCELoss` |
+| `nn` optimizers | `Adadelta`, `AMSGrad`, `LAMB`, `SAM`, `SWA`, `EMA`, one-cycle, cyclical, polynomial and exponential schedules. `AdaBelief`, `Adamax`, `Yogi`, `AdaBound`, `Adafactor`, `pcgrad` and `NaturalGradient`. `Shampoo`, `LARS`, `LARC`, `NovoGrad` and `Adan` |
+| `nn` architectures | Residual blocks, a transformer decoder, `CausalLanguageModel`, `MixtureDensityNetwork` and `SiameseNetwork`. `BarlowTwins`, `BYOL` and `SimSiam` next to `SimCLR` and `MaskedAutoEncoder`. `DeepSets`, `SetTransformer`, `GIN`, `LinearAttention`, `NeuralODE`, `StateSpaceModel` and `KAN`. `HighwayNetwork`, `SqueezeExcitation`, `TemporalConvNet`, `GATv2` and `HyperNetwork`. `WaveNet`, `CapsuleLayer`, `SpatialTransformer`, `EchoStateNetwork` and `PointerNetwork`. `DeepBeliefNetwork`. `VisionTransformer`, `NeuralTuringMachine`, `Glow`, `ddim_sample` and `RelativePositionAttention`. `Bidirectional`, `DifferentiableNeuralComputer`, `NeuralSplineFlow`, `ModernHopfieldNetwork` and `GraphTransformer`. `ConditionalNeuralProcess`, `PointNet`, `EnergyBasedModel` and `VGAE`. `MAF`. Compression: `magnitude_prune`, `quantize_weights`, `low_rank_approximation` and `KnowledgeDistillation` |
+| `calibration` | `TemperatureScaling`, `HistogramBinning`, `BetaCalibration` and `expected_calibration_error` |
+| `optimize` | `linprog_simplex`, `quadratic_program`, `fista`, `admm_lasso`, `conjugate_gradient`, `nelder_mead`, `simulated_annealing` and `particle_swarm`. Then `lbfgs`, `levenberg_marquardt`, `frank_wolfe`, `powell` and `cross_entropy_method`. Then `trust_region_newton_cg`, `interior_point_qp`, `spsa`, `owlqn` and `basin_hopping`. Then `slsqp`, `augmented_lagrangian`, `svrg`, `saga`, `mirror_descent` and `proximal_newton`. Then `nonlinear_conjugate_gradient`, `subgradient_method`, `pattern_search`, `douglas_rachford` and `chambolle_pock` |
+| `embed` | `CategoricalVectorizer`, `LabelGuidedEmbeddings` and `EntityEmbeddingEncoder`. `ppmi_svd`, `Item2Vec`, `FastText`, `PoincareEmbedding` and `StarSpace`. `LSHIndex`, `feature_hashing`, `struc2vec` and `metapath2vec`. `GraphWave`, `NetMF`, `HashEmbedding` and `HNSW`. `GraRep`, `HOPE`, `PersonalizedPageRankEmbedding` and `IVFPQIndex`. `LorentzEmbedding`, `SDNE`, `Sent2Vec` and `SphericalTextEmbedding` |
+| `causal` | `InstrumentalVariables`, `DoubleML`, `TLearner`, `XLearner`, `difference_in_differences`, `SyntheticControl` and `notears_linear`. `CausalForest`, `RegressionDiscontinuity` and `RLearner` |
+| `rl` | `DQN` and `PPO`. `DDPG`, `TD3`, `SAC`, `generalized_advantage_estimation` and `MCTS`. `LinearThompsonSampling`, `CombinatorialBandit`, `SleepingBandit` and `DynaQ` |
+| `semi_supervised`, `neighbors`, `nonparametric` | `CoTraining`, `TriTraining` and `PUClassifier`. `KNNDensity`. `ConditionalKDE` |
+| `recommend`, `ranking` | `SlopeOne`, `CoClusteringCF`, `UserBasedCF`, `ItemBasedCF`, `SVDpp`, `SLIM`, `NeuralCF`, `DeepFM` and `GRU4Rec`. `LambdaMART` and `RankNet` with the metrics NDCG, MAP, MRR and hit rate |
+| `feature_extraction`, `streaming` | `DeepFeatureSynthesis`. `OnlineCovariance` (Welford) and `OnlineQuantile` (P squared) |
+| `evolutionary` | `IslandModelGA`, `NoveltySearch` and `MAPElites`. `NEAT`, `MOEAD`, `GrammaticalEvolution` and `AntColonyOptimization`. `UMDA`, `CompactGA`, `SPEA2`, `CartesianGP` and `GreyWolfOptimizer`. `GeneExpressionProgramming`, `HarmonySearch`, `MemeticAlgorithm`, `lexicase_selection` and `SHADE`. `WhaleOptimization`, `CooperativeCoevolution`, `SurrogateAssistedEA` and `AgeFitnessParetoOptimization` |
+| `image` | Harris corners, `canny`, `match_template`, `lucas_kanade`, `chamfer_distance_transform`, `non_max_suppression` and `slic`. Pyramids, `watershed`, `active_contour`, `orb_descriptors`, `BagOfVisualWords` and `seam_carving`. `sift`, `horn_schunck`, `felzenszwalb`, `estimate_homography` and `ViolaJones`. `fast_corners`, `blob_detection`, `hough_circles`, `fundamental_matrix` and `MeanShiftSegmentation`. `bilateral_filter`, `non_local_means`, `total_variation_denoise`, `anisotropic_diffusion`, `graph_cut_segmentation` and `hu_moments` |
+| `timeseries` | `Croston`, `Theta`, `SSA`, `sax`, `dtw_barycenter_averaging` and `fourier_features`. `GARCH`, `VAR`, `AutoETS`, `ProphetForecaster` and `MSTL`. `SARIMA`, `TBATS`, `reconcile_forecasts` and `NBeats`. `VECM`, `DynamicFactorModel`, `CrostonSBA`, `CrostonTSB`, `KalmanEM` and `DeepAR`. `BayesianStructuralTimeSeries`. `KShape`, `convergent_cross_mapping`, `SPOT`, `BayesianVAR` and `block_bootstrap` |
+| `tsclass` | `Rocket`, `ShapeletTransform`, `BOSS`, `KNeighborsTimeSeriesClassifier`, `TSFeatureExtractor` and `matrix_profile` for motifs and discords |
+| `text` | `KneserNeyLM`, `TextRank`, `LexRank`, `rake_keywords` and `MEMM`. `UnigramTokenizer`, `beam_search`, `word_movers_distance`, `AveragedPerceptronTagger`, `bleu` and `rouge_n`. `text_tiling`, `pmi_collocations`, `SpellCorrector`, `chrf`, `meteor` and `HMMTagger`. `PLSA`, `AhoCorasick`, `soundex`, `metaphone`, `yake_keywords`, `LanguageDetector` and `good_turing_smoothing` |
+| `decomposition`, `manifold`, `cluster` | `ProbabilisticPCA`. `DiffusionMap` and `PHATE`. `DPMeans`, `PossibilisticCMeans`, `SparseSubspaceClustering`, `SpectralCoclustering`, `DensityPeakClustering` and `ConsensusClustering` |
+| `hmm`, `pgm` | `HiddenSemiMarkovModel`. `loopy_belief_propagation` and `GaussianBayesianNetwork` |
+| `anomaly`, `meta` | `ExtendedIsolationForest`, `IsolationKernel`, `DeepSVDD` and `energy_score`. `PrototypicalNetwork`, `MatchingNetwork`, `Reptile`, `MAML` and `extract_meta_features`. Also `LODA`, `FeatureBaggingDetector`, `HalfSpaceTrees`, `MahalanobisDetector`, `PCAReconstructionDetector` and the score thresholds |
+| `graph`, `optimal_transport`, `survival`, `signal`, `tensor`, `matrix` | Link prediction, `degree_assortativity`, `girvan_newman`, `max_flow`, `min_cut`, `shortest_path_kernel`, `random_walk_kernel` and `LINE`. `sinkhorn_unbalanced`, `sliced_wasserstein`, `gromov_wasserstein` and `ot_mapping`. `AalenAdditiveHazards`, `AalenJohansen`, `WeibullAFT`, `integrated_brier_score` and `time_dependent_auc`. `dwt`, `wavelet_denoise`, `stft`, `mel_spectrogram`, `mfcc`, `emd`, `find_peaks`, `envelope` and `zero_crossing_rate`. `cp_decomposition`, `tucker_decomposition`, `tensor_train` and `non_negative_cp`. `RobustPCA` and `SoftImpute` |
+| `ordinal`, `linear_model`, `patterns` | `OrdinalLogistic` and `OrdinalRidge`. `MultiTaskElasticNet`. `prefixspan`, `gsp`, `high_utility_itemsets` and `frequent_subgraphs` |
+
+## Where the interesting implementation is
+
+| File | What it teaches |
+| :--- | :--- |
+| `autograd/tensor.py` | Reverse-mode autodiff in about 400 lines: why reverse mode, why a tape and why topological order |
+| `autograd/functional.py` | Convolution as a matrix product (im2col), and the numerically stable softmax and log-softmax |
+| `svm/__init__.py` | SMO with second-order working-set selection: the violating pair, the working set of two variables and the incremental gradient that keeps each step O(n) |
+| `ensemble/_hist_gb.py` | Histogram gradient boosting: why `np.bincount` beats `np.add.at`, and the subtraction trick (`parent - child == sibling`) that halves the work at each tree level |
+| `decomposition/__init__.py` | PCA by three routes to the same eigenvectors (`full`, `covariance_eigh`, `randomized`), their costs, and the precision that `covariance_eigh` loses by squaring the condition number |
+| `cluster/__init__.py` | k-means: why the M-step is a scatter-add instead of a per-cluster mask, and what D^2 seeding gives |
+| `nn/vqvae.py` | The straight-through estimator: a deliberate wrong derivative, and why it is the honest choice |
+| `evolutionary/strategies.py` | CMA-ES: a derivative-free quasi-Newton method that learns the shape of the landscape into a covariance matrix |
+| `pgm/inference.py` | Variable elimination: pushing sums inside products so that exact inference stays tractable |
+| `inference/conformal.py` | Why exchangeability alone gives a finite-sample coverage guarantee, and where the fixed width of split conformal falls short |
+| `inference/_advanced.py` | The recursive tree doubling of the No-U-Turn Sampler, and SVGD that moves particles to the posterior by a deterministic kernel flow |
+| `nn/_losses_extra4.py` | Soft-DTW: replacing the hard `min` of DTW with a `-gamma * logsumexp` soft minimum so that alignment becomes differentiable |
+| `evolutionary/_advanced2.py` | NEAT: why growing a network needs a forward pass in topological order, because a new hidden node can outrank the output that it feeds |
+| `utils/estimator_checks.py` | The estimator contract as a specification. See [Estimators](02-estimators.md) |
+
+## Speed
+
+Pure numpy and scipy means CPU only, one thread and no Cython. scikit-learn keeps a constant-factor lead on the heaviest estimators. The algorithms are complete implementations, and the code explains each optimisation where it lives. The [benchmarks page](05-benchmarks.md) shows the task suite.
+
+---
+[← Benchmarks](05-benchmarks.md) · [Home](index.md) · [Contributing →](07-contributing.md)

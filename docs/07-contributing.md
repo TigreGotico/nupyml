@@ -1,0 +1,92 @@
+# Contributing
+<!-- agent-hint
+covers: how to add an estimator or a layer, how to test it, and the commit and pull request rules
+source: AGENTS.md, nupyml/base.py, nupyml/utils/estimator_checks.py, tests/
+generated: no
+verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
+see: 08-statistics.md
+-->
+
+This page shows how to add an estimator or a layer, how to test it and how to submit the change. The rules come from `AGENTS.md` and from the code that enforces them.
+
+## Example
+
+```python
+import numpy as np
+from nupyml.base import BaseEstimator, RegressorMixin, check_is_fitted
+from nupyml.utils import check_X_y, check_array
+from nupyml.utils.estimator_checks import check_estimator
+
+
+class MeanRegressor(BaseEstimator, RegressorMixin):
+    """Predict the training mean, shifted by an offset."""
+
+    def __init__(self, offset=0.0):
+        self.offset = offset
+
+    def fit(self, X, y):
+        X, y = check_X_y(X, y)
+        self.mean_ = float(y.mean())
+        return self
+
+    def predict(self, X):
+        check_is_fitted(self, "mean_")
+        X = check_array(X)
+        return np.full(len(X), self.mean_ + self.offset)
+
+
+print(len(check_estimator(MeanRegressor())))
+est = MeanRegressor(offset=1.0).fit(np.zeros((3, 2)), np.array([1.0, 2.0, 3.0]))
+print(est.predict(np.zeros((2, 2))))
+# 13
+# [3. 3.]
+```
+
+## Add an estimator
+
+1. Put the class in the subpackage of its family. Subclass `BaseEstimator` and the mixin for its kind.
+2. Store each parameter unchanged in `__init__`. Add no validation there.
+3. Learn in `fit` only. End each learned attribute with an underscore. Return `self`.
+4. Run `check_estimator` on the class. See [Estimators](02-estimators.md).
+5. Export the name in the `__all__` of the subpackage. [The API reference](api/index.md) is built from `__all__`. Run `PYTHONPATH=. python docs/api/generate.py` to rebuild it.
+6. Add a test file `tests/test_<topic>.py`. One file covers one topic.
+
+## Add a layer
+
+1. Subclass `nn.Module`. Store parameters as `nn.Parameter` and child layers as attributes. Assign each child to its own attribute, because the module registers children on assignment only.
+2. Define `forward` with `Tensor` operations. The backward pass follows from the tape.
+3. Check each new primitive with `gradcheck`. See [Neural networks](03-neural-networks.md).
+4. Test that `eval()` and `state_dict()` reach all parameters.
+
+## Test rules
+
+- Run only the test files that your change touches. The full suite takes more than 12 minutes and runs on continuous integration.
+- Each test compares with an independent source: scikit-learn, scipy or a closed form. A test never reads its expected value from the code under test.
+- Test that a method does what it claims. A shrinkage estimator shrinks. A conformal interval covers. Add adversarial cases, malformed input and boundary conditions next to the normal case.
+- Compare numerically with a reference when one exists. Otherwise compare held-out accuracy.
+- Tests need no `importorskip`. A test that needs a package names it in the `test` extra.
+- Runtime code imports only numpy, scipy and the standard library. scikit-learn and pandas are for tests only.
+
+```bash
+uv pip install -e ".[test]"
+python -m pytest tests/test_<name>.py -q
+python -m pytest tests/test_docs.py -q
+```
+
+`tests/test_docs.py` checks the generated API pages, the figure data, the examples on the documentation pages and the links.
+
+## Code style
+
+- Readability comes first and speed second. When you optimise, keep the clear version legible and explain the optimisation where it lives.
+- The library has no compiled extension. Pure numpy and scipy only.
+- A docstring or comment states a fact that the code cannot show, such as a constraint, a unit or a source.
+
+## Commits and pull requests
+
+- Use conventional commits. Mark a breaking change with `!`. Use `feat:` only for a user-visible feature.
+- Never edit `nupyml/version.py` by hand. The release workflow sets it.
+- Open pull requests against `dev`.
+- To add a benchmark entry or task, see [Benchmarks](05-benchmarks.md).
+
+---
+[← Reading guide](06-reading-guide.md) · [Home](index.md) · [Statistics and inference →](08-statistics.md)
