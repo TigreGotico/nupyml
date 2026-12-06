@@ -15,7 +15,7 @@ pip install -e ".[test]"
 pytest tests/
 ```
 
-Python 3.9+ is supported.
+Python 3.10 or later is supported.
 
 ## The two APIs
 

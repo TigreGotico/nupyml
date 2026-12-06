@@ -26,11 +26,23 @@ def test_sdne_separates_communities():
             p = 0.7 if (i < 10) == (j < 10) else 0.05
             if rng.rand() < p:
                 A[i, j] = A[j, i] = 1
-    emb = SDNE(dim=8, hidden=32, epochs=150, lr=0.02, random_state=0).fit(A).embedding_
-    D = cdist(emb, emb)
-    intra = (D[:10, :10].mean() + D[10:, 10:].mean()) / 2
-    inter = D[:10, 10:].mean()
-    assert intra < inter
+    def separation(epochs):
+        emb = SDNE(dim=8, hidden=32, epochs=epochs, lr=0.02, random_state=0).fit(A).embedding_
+        assert np.isfinite(emb).all()
+        D = cdist(emb, emb)
+        intra = (D[:10, :10].mean() + D[10:, 10:].mean()) / 2
+        return intra / D[:10, 10:].mean()
+
+    untrained, trained = separation(0), separation(150)
+    assert trained < 1.0                        # nodes of one community are closer
+    assert trained < untrained - 0.1            # and training improves on the random encoder
+
+
+def test_sdne_default_arguments_give_finite_embeddings():
+    rng = np.random.RandomState(1)
+    A = (rng.rand(30, 30) < 0.2).astype(float)
+    A = np.triu(A, 1); A = A + A.T
+    assert np.isfinite(SDNE(random_state=0).fit(A).embedding_).all()
 
 
 def test_sent2vec_groups_by_topic():
