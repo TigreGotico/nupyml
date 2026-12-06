@@ -4,39 +4,62 @@ import numpy as np
 from ..autograd import Tensor
 from ..autograd import functional as F
 from ..nn.module import Module, Parameter
+from ..sequence._base import SequenceTagger
 from ..version import VERSION_STR
+from .graph import Graph
+from .sequence import sequence_graph
 from .trace import trace
 
 SUPPORTED_OPSETS = range(13, 18)
 
 
+def _element_type(array_dtype, dtype):
+    """The ONNX element type of an array: floats take ``dtype``, int16 and int32 stay."""
+    if array_dtype.kind == "f":
+        return np.dtype(dtype)
+    if array_dtype.kind == "b" or array_dtype in (np.int16, np.int32):
+        return array_dtype
+    return np.dtype(np.int64)
+
+
 def _initializer(name, array, dtype):
     from onnx import numpy_helper
 
-    if array.dtype.kind == "f":
-        array = array.astype(dtype)
-    elif array.dtype.kind in "iu":
-        array = array.astype(np.int64)
-    return numpy_helper.from_array(array, name)
+    return numpy_helper.from_array(array.astype(_element_type(array.dtype, dtype)), name)
 
 
 def _value_info(entry, dtype):
     from onnx import helper
 
     name, array_dtype, shape = entry
-    elem_type = helper.np_dtype_to_tensor_dtype(
-        np.dtype(dtype) if array_dtype.kind == "f" else np.dtype(np.int64))
-    return helper.make_tensor_value_info(name, elem_type, list(shape))
+    return helper.make_tensor_value_info(
+        name, helper.np_dtype_to_tensor_dtype(_element_type(array_dtype, dtype)),
+        list(shape))
 
 
-def to_onnx(module, example_inputs, path=None, *, input_names=None, output_names=None,
-            dynamic_axes=None, dtype=np.float32, opset=17):
-    """Export ``module`` to ONNX, and write the file when ``path`` is given.
+def _graph_proto(graph, name, dtype):
+    """A ``GraphProto``; a ``Graph`` in a node attribute becomes a subgraph."""
+    from onnx import helper
 
-    ``example_inputs`` is an array or a tuple of arrays; see ``trace`` for
-    ``dynamic_axes`` and for the errors that a module can raise. Float weights
-    are written in ``dtype``; integer constants stay int64. Returns the
-    ``ModelProto``.
+    nodes = []
+    for i, (op, inputs, outputs, attrs) in enumerate(graph.nodes):
+        attrs = {key: _graph_proto(value, f"{op}_{i}_{key}", dtype)
+                 if isinstance(value, Graph) else value for key, value in attrs.items()}
+        nodes.append(helper.make_node(op, inputs, outputs, name=f"{op}_{i}", **attrs))
+    return helper.make_graph(
+        nodes, name,
+        [_value_info(i, dtype) for i in graph.inputs],
+        [_value_info(o, dtype) for o in graph.outputs],
+        [_initializer(n, a, dtype) for n, a in graph.initializers.items()])
+
+
+def graph_to_onnx(graph, path=None, *, dtype=np.float32, opset=17, metadata=None):
+    """Build a checked ``ModelProto`` from a ``Graph``, and write it when ``path`` is given.
+
+    Float arrays are written in ``dtype``; int16 and int32 arrays keep their
+    type; other integers are int64. A ``Graph`` in a node attribute is a
+    subgraph (the body of ``Scan``). ``metadata`` is a dict of strings for
+    ``metadata_props``.
     """
     import onnx
     from onnx import helper
@@ -44,22 +67,37 @@ def to_onnx(module, example_inputs, path=None, *, input_names=None, output_names
     if opset not in SUPPORTED_OPSETS:
         raise ValueError(f"opset {opset} is not supported; use one of "
                          f"{SUPPORTED_OPSETS.start} to {SUPPORTED_OPSETS.stop - 1}")
-    graph = trace(module, example_inputs, input_names, output_names, dynamic_axes)
-    nodes = [helper.make_node(op, ins, outs, name=f"{op}_{i}", **attrs)
-             for i, (op, ins, outs, attrs) in enumerate(graph.nodes)]
     proto = helper.make_model(
-        helper.make_graph(
-            nodes, "nupyml",
-            [_value_info(i, dtype) for i in graph.inputs],
-            [_value_info(o, dtype) for o in graph.outputs],
-            [_initializer(n, a, dtype) for n, a in graph.initializers.items()]),
+        _graph_proto(graph, "nupyml", dtype),
         opset_imports=[helper.make_opsetid("", opset)],
         producer_name="nupyml", producer_version=VERSION_STR)
     proto.ir_version = 9
+    for key, value in (metadata or {}).items():
+        entry = proto.metadata_props.add()
+        entry.key, entry.value = key, str(value)
     onnx.checker.check_model(proto, full_check=True)
     if path is not None:
         onnx.save(proto, str(path))
     return proto
+
+
+def to_onnx(obj, example_inputs=None, path=None, *, input_names=None, output_names=None,
+            dynamic_axes=None, dtype=np.float32, opset=17, **options):
+    """Export a module or a fitted sequence tagger to ONNX; returns the ``ModelProto``.
+
+    A ``Module`` needs ``example_inputs`` (an array or a tuple of arrays); see
+    ``trace`` for ``dynamic_axes`` and for the errors that a module can raise.
+    A sequence tagger needs no example input; ``options`` go to
+    ``sequence_graph`` (``weights``, ``decode``) and the file is float32. Writes the file when ``path``
+    is given. Any other object raises ``TypeError``.
+    """
+    if isinstance(obj, Module):
+        graph = trace(obj, example_inputs, input_names, output_names, dynamic_axes)
+        return graph_to_onnx(graph, path, dtype=dtype, opset=opset)
+    if isinstance(obj, SequenceTagger):
+        graph, metadata = sequence_graph(obj, **options)
+        return graph_to_onnx(graph, path, dtype=np.float32, opset=opset, metadata=metadata)
+    raise TypeError(f"cannot export an object of class {type(obj).__name__} to ONNX")
 
 
 # ----------------------------------------------------------------------------
