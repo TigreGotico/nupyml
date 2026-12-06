@@ -1,0 +1,22 @@
+# nupyml.base
+<!-- agent-hint
+covers: public classes and functions of nupyml.base, with signatures
+source: nupyml/base.py
+generated: docs/api/generate.py
+verify: PYTHONPATH=. python docs/api/generate.py --check
+see: index.md
+-->
+
+6 classes and 3 functions. Read the docstring of each name for its parameters.
+
+| Name | Kind | Signature | Summary |
+| :--- | :--- | :--- | :--- |
+| `BaseEstimator` | class | `()` | Base class for all estimators. |
+| `ClassifierMixin` | class | `()` |  |
+| `ClusterMixin` | class | `()` |  |
+| `DensityMixin` | class | `()` |  |
+| `RegressorMixin` | class | `()` |  |
+| `TransformerMixin` | class | `()` | Opt-in pandas output. pandas stays optional: without it, or without |
+| `check_is_fitted` | function | `(estimator, attributes=None)` |  |
+| `clone` | function | `(estimator)` | Return an unfitted copy of ``estimator`` with the same parameters. |
+| `is_fitted` | function | `(estimator)` |  |
