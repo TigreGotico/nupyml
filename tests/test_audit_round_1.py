@@ -6,6 +6,8 @@ from nupyml import nn
 from nupyml.autograd import Tensor, no_grad
 from nupyml.calibration import CalibratedClassifierCV
 from nupyml.cross_decomposition import PLSRegression
+from nupyml.linear_model import Ridge
+from nupyml.model_selection import GridSearchCV, RandomizedSearchCV
 
 
 def test_parameter_made_in_no_grad_keeps_requires_grad():
@@ -39,3 +41,18 @@ def test_pls_regression_matches_sklearn_for_1d_and_2d_target(two_d):
     ref = SkPLS(n_components=2, tol=1e-14, max_iter=5000).fit(X, y).predict(X)
     assert ours.shape == ref.shape
     np.testing.assert_allclose(ours, ref, atol=1e-6)
+
+
+@pytest.mark.parametrize("search", [
+    GridSearchCV(Ridge(), {"alpha": [1.0]}),
+    RandomizedSearchCV(Ridge(), {"alpha": [1.0]}),
+])
+def test_search_set_params_rejects_unknown_name(search):
+    with pytest.raises(ValueError):
+        search.set_params(no_such_parameter=1)
+
+
+def test_search_set_params_nested_estimator_parameter():
+    g = GridSearchCV(Ridge(), {"alpha": [1.0]}).set_params(estimator__alpha=7.0)
+    assert g.estimator.alpha == 7.0
+    assert g.get_params()["estimator__alpha"] == 7.0
