@@ -11,29 +11,34 @@ class Parameter(Tensor):
         super().__init__(data, requires_grad=True)
 
 
-def _leaves(value, path, is_buffer):
+def _leaves(value, path, is_buffer, seen):
     """Yield ``(path, leaf)`` for each Parameter, Module and buffer in ``value``."""
     if isinstance(value, (Parameter, Module)) or (is_buffer and isinstance(value, np.ndarray)):
         yield path, value
-    elif isinstance(value, (list, tuple)):
-        for i, v in enumerate(value):
-            yield from _leaves(v, f"{path}.{i}", is_buffer)
-    elif isinstance(value, dict):
-        for k, v in value.items():
-            yield from _leaves(v, f"{path}.{k}", is_buffer)
+    elif isinstance(value, (list, tuple, dict)) and id(value) not in seen:
+        seen.add(id(value))
+        items = value.items() if isinstance(value, dict) else enumerate(value)
+        for key, item in items:
+            yield from _leaves(item, f"{path}.{key}", is_buffer, seen)
 
 
 class Module:
     """Base class. Parameters, child modules and buffers are found by walking
     the instance attributes, including lists, tuples and dicts of them.
-    ``buffers`` names the ndarray attributes that belong to the saved state."""
+    ``buffers`` names the ndarray attributes that belong to the saved state.
+
+    Each call of ``parameters()``, ``zero_grad()``, ``train()`` or
+    ``state_dict()`` reads every element of those containers, so keep large
+    plain data (a vocabulary, a data set) out of list and dict attributes.
+    ``load_state_dict`` writes a buffer in place and keeps its dtype."""
 
     buffers = ()
     training = True
 
     def _members(self):
+        seen = set()
         for name, value in vars(self).items():
-            yield from _leaves(value, name, name in self.buffers)
+            yield from _leaves(value, name, name in self.buffers, seen)
 
     def _walk(self, prefix, seen):
         if id(self) in seen:
@@ -92,11 +97,10 @@ class Module:
             if shape != state[name].shape:
                 raise ValueError(f"shape mismatch for {name}: "
                                  f"{shape} vs {state[name].shape}")
-            value = np.asarray(state[name], dtype=np.float64)
             if isinstance(v, Parameter):
-                v.data = value.copy()
+                v.data = np.array(state[name], dtype=np.float64)
             else:
-                v[...] = value
+                v[...] = state[name]
 
     def save(self, path):
         np.savez(path, **self.state_dict())
