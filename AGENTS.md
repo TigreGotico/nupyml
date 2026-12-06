@@ -1,0 +1,46 @@
+# nupyml
+
+<!-- agent-hint: numpy and scipy only at runtime. Tests are in tests/ and compare with scikit-learn, scipy or a closed form. Run one test file, never the full suite. Never edit nupyml/version.py. -->
+
+nupyml is a machine learning and neural network library. It needs only numpy
+and scipy. The code is written to be read. It trains small models and exports
+them.
+
+## Repo map
+
+| Path | Content |
+| :--- | :--- |
+| `nupyml/base.py`, `nupyml/utils/` | `BaseEstimator`, `clone`, estimator checks |
+| `nupyml/linear_model/`, `svm/`, `tree/`, `ensemble/`, `neighbors/`, `naive_bayes/` | Supervised models |
+| `nupyml/cluster/`, `mixture/`, `decomposition/`, `manifold/`, `anomaly/` | Unsupervised models |
+| `nupyml/nn/`, `autograd/`, `optimize/` | Neural networks, automatic differentiation, optimizers |
+| `nupyml/preprocessing/`, `feature_extraction/`, `impute/`, `text/` | Data preparation |
+| `nupyml/model_selection/`, `metrics/`, `pipeline/`, `search/` | Evaluation and tuning |
+| `nupyml/stats/`, `inference/`, `pgm/`, `hmm/`, `timeseries/` | Statistics and probabilistic models |
+| `nupyml/data/` | Packaged `.npz` data sets |
+| `tests/` | One `test_<topic>.py` file per topic |
+| `bench/` | Benchmark tasks and scoreboard; `tests/test_bench.py` runs it |
+| `docs/` | Documentation, starting at `docs/index.md` |
+| `examples/` | Runnable example scripts |
+
+## Setup and tests
+
+```bash
+uv venv && uv pip install --python .venv/bin/python -e ".[test]" --prerelease=allow
+.venv/bin/python -m pytest tests/test_<name>.py -q
+```
+
+Run only the test files that your change touches. The full suite takes more
+than 12 minutes and runs on CI.
+
+## Rules
+
+- Runtime code imports only numpy, scipy and the standard library. scikit-learn
+  and pandas are for tests only.
+- Each estimator subclasses `BaseEstimator`. Parameters go in `__init__`.
+  Learned attributes end in an underscore.
+- Each test compares with an independent source: scikit-learn, scipy or a
+  closed form. A test never reads its expected value from the code under test.
+- Use conventional commits. Mark a breaking change with `!`.
+- Never edit `nupyml/version.py` by hand. The release workflow sets it.
+- Open pull requests against `dev`.

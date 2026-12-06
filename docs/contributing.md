@@ -2,17 +2,17 @@
 
 ## Running the tests
 
-scikit-learn and pandas are **dev-only** dependencies, used to cross-validate
+scikit-learn and pandas are **test-only** dependencies, used to cross-validate
 results and to exercise the optional pandas integration, never imported at
 runtime.
 
 ```bash
-pip install -e ".[dev]"
-pytest test/
+pip install -e ".[test]"
+pytest tests/
 ```
 
-All tests live in a single `test/` directory. There is no `importorskip`: a test
-that needs a dependency states that dependency in the dev extras, so the suite
+All tests live in a single `tests/` directory. There is no `importorskip`: a test
+that needs a dependency states that dependency in the test extra, so the suite
 runs whole or not at all.
 
 ## The API contract

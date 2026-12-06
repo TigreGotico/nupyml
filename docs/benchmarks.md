@@ -55,7 +55,7 @@ labels are never handed to the submission.
 
 ## It doubles as QA
 
-`test/test_bench.py` runs every baseline through the harness and fails the build
+`tests/test_bench.py` runs every baseline through the harness and fails the build
 if any drops below its task's `MIN_SCORE` floor. So a change that quietly
 regresses an estimator is caught by the benchmark, not just by the unit tests.
 

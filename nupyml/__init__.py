@@ -421,5 +421,5 @@ Only numpy and scipy are required at runtime.
 """
 from .base import BaseEstimator, clone
 
-__version__ = "0.1.0a1"
+from .version import VERSION_STR as __version__
 __all__ = ["BaseEstimator", "clone", "__version__"]

@@ -4,26 +4,35 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nupyml"
-version = "0.1.0a1"
+dynamic = ["version"]
 description = "A scikit-learn-like machine learning and neural network library with only numpy and scipy as dependencies"
 readme = "README.md"
 license = { text = "Apache-2.0" }
 authors = [{ name = "JarbasAi", email = "jarbasai@mailfence.com" }]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = [
-    "numpy>=1.22",
-    "scipy>=1.8",
+    "numpy>=2.0",
+    "scipy>=1.13",
 ]
 
 [project.optional-dependencies]
-dev = [
+test = [
     "pytest",
-    "scikit-learn",  # test-only: cross-validation of results, never imported at runtime
-    "pandas",        # test-only: exercises the optional set_output integration
+    "scikit-learn>=1.7",  # cross-validates results, never imported at runtime
+    "pandas",             # exercises the optional set_output integration
 ]
+
+[project.urls]
+Homepage = "https://github.com/TigreGotico/nupyml"
+
+[tool.setuptools.dynamic]
+version = { attr = "nupyml.version.VERSION_STR" }
 
 [tool.setuptools.packages.find]
 include = ["nupyml*"]
 
 [tool.setuptools.package-data]
 nupyml = ["data/*.npz"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
