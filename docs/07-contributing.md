@@ -64,7 +64,7 @@ print(est.predict(np.zeros((2, 2))))
 - Each test compares with an independent source: scikit-learn, scipy or a closed form. A test never reads its expected value from the code under test.
 - Test that a method does what it claims. A shrinkage estimator shrinks. A conformal interval covers. Add adversarial cases, malformed input and boundary conditions next to the normal case.
 - Compare numerically with a reference when one exists. Otherwise compare held-out accuracy.
-- Tests need no `importorskip`. A test that needs a package names it in the `test` extra.
+- A test that needs a package names it in the `test` extra. Only the pandas integration test skips itself when pandas is missing, with `pytest.importorskip`.
 - Runtime code imports only numpy, scipy and the standard library. scikit-learn and pandas are for tests only.
 
 ```bash
