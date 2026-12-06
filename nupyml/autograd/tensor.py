@@ -132,11 +132,17 @@ class Tensor:
         appropriate share to each input's ``.grad``.
     _prev : tuple of Tensor
         The inputs this node was computed from -- the graph edges.
+    _op : str
+        The name of the operation that made this node.
+    _attrs :
+        The arguments of the operation besides its tensor inputs (an axis, a
+        shape, an index), so that the tape alone describes the computation.
+        Exporters read it; backward does not.
     """
 
     # __slots__ rather than a dict: a graph holds one of these per intermediate
     # value, so per-object overhead is multiplied by the size of the network.
-    __slots__ = ("data", "grad", "requires_grad", "_backward", "_prev", "_op")
+    __slots__ = ("data", "grad", "requires_grad", "_backward", "_prev", "_op", "_attrs")
     # tells numpy to defer to our __radd__/__rmul__ instead of trying to
     # broadcast a Tensor into an ndarray elementwise
     __array_priority__ = 100
@@ -151,12 +157,13 @@ class Tensor:
         self._prev = _prev if self.requires_grad or any(
             isinstance(p, Tensor) and p.requires_grad for p in _prev) else ()
         self._op = _op
+        self._attrs = None
 
     # ------------------------------------------------------------------
     # graph construction helper
     # ------------------------------------------------------------------
     @staticmethod
-    def _make(data, parents, backward, op=""):
+    def _make(data, parents, backward, op="", attrs=None):
         """Build a result node, recording the graph only if it is needed.
 
         A node joins the graph only when at least one input is tracked. This is
@@ -164,6 +171,10 @@ class Tensor:
         ``no_grad()``, from paying for bookkeeping it will never use: the
         closure and the parent references are simply never stored, and the
         intermediates become garbage immediately.
+
+        ``attrs`` is a dict of the arguments of the operation besides its
+        tensor inputs, for example ``{"axis": 1, "keepdims": False}`` for
+        ``sum``. ``reshape`` stores the resolved ``shape``.
         """
         req = _grad_enabled and any(p.requires_grad for p in parents)
         out = Tensor(data, requires_grad=req)
@@ -171,6 +182,7 @@ class Tensor:
             out._prev = tuple(parents)
             out._backward = backward
             out._op = op
+            out._attrs = attrs
         return out
 
     @property
@@ -305,7 +317,7 @@ class Tensor:
                 self._accumulate(g)
             if other.requires_grad:
                 other._accumulate(g)
-        return Tensor._make(self.data + other.data, (self, other), backward, "+")
+        return Tensor._make(self.data + other.data, (self, other), backward, "add")
 
     __radd__ = __add__
 
@@ -322,7 +334,7 @@ class Tensor:
                 self._accumulate(g)
             if other.requires_grad:
                 other._accumulate(-g)
-        return Tensor._make(self.data - other.data, (self, other), backward, "-")
+        return Tensor._make(self.data - other.data, (self, other), backward, "sub")
 
     def __rsub__(self, other):
         return self._wrap(other) - self
@@ -334,7 +346,7 @@ class Tensor:
                 self._accumulate(g * other.data)
             if other.requires_grad:
                 other._accumulate(g * self.data)
-        return Tensor._make(self.data * other.data, (self, other), backward, "*")
+        return Tensor._make(self.data * other.data, (self, other), backward, "mul")
 
     __rmul__ = __mul__
 
@@ -345,7 +357,7 @@ class Tensor:
                 self._accumulate(g / other.data)
             if other.requires_grad:
                 other._accumulate(-g * self.data / (other.data ** 2))
-        return Tensor._make(self.data / other.data, (self, other), backward, "/")
+        return Tensor._make(self.data / other.data, (self, other), backward, "div")
 
     def __rtruediv__(self, other):
         return self._wrap(other) / self
@@ -355,7 +367,7 @@ class Tensor:
         def backward(g):
             if self.requires_grad:
                 self._accumulate(g * exponent * self.data ** (exponent - 1))
-        return Tensor._make(self.data ** exponent, (self,), backward, "pow")
+        return Tensor._make(self.data ** exponent, (self,), backward, "pow", {"exponent": exponent})
 
     def __matmul__(self, other):
         """Matrix product, the workhorse of every dense layer.
@@ -393,7 +405,7 @@ class Tensor:
                 else:
                     gb = np.swapaxes(a, -1, -2) @ g
                 other._accumulate(gb.reshape(b.shape) if gb.shape != b.shape and gb.size == b.size else gb)
-        return Tensor._make(a @ b, (self, other), backward, "@")
+        return Tensor._make(a @ b, (self, other), backward, "matmul")
 
     def __rmatmul__(self, other):
         return self._wrap(other) @ self
@@ -484,7 +496,7 @@ class Tensor:
         def backward(g):
             if self.requires_grad:
                 self._accumulate(g * mask)
-        return Tensor._make(np.clip(self.data, lo, hi), (self,), backward, "clip")
+        return Tensor._make(np.clip(self.data, lo, hi), (self,), backward, "clip", {"lo": lo, "hi": hi})
 
     # ------------------------------------------------------------------
     # reductions
@@ -507,7 +519,7 @@ class Tensor:
                     g = np.expand_dims(g, axis)
                 self._accumulate(np.broadcast_to(g, self.data.shape))
         return Tensor._make(self.data.sum(axis=axis, keepdims=keepdims),
-                            (self,), backward, "sum")
+                            (self,), backward, "sum", {"axis": axis, "keepdims": keepdims})
 
     def mean(self, axis=None, keepdims=False):
         if axis is None:
@@ -547,7 +559,7 @@ class Tensor:
                 gexp = g if keepdims else np.expand_dims(g, axis)
                 counts = mask.sum(axis=axis, keepdims=True)
                 self._accumulate(mask * gexp / counts)
-        return Tensor._make(out_data, (self,), backward, "max")
+        return Tensor._make(out_data, (self,), backward, "max", {"axis": axis, "keepdims": keepdims})
 
     def min(self, axis=None, keepdims=False):
         return -((-self).max(axis=axis, keepdims=keepdims))
@@ -559,10 +571,11 @@ class Tensor:
         if len(shape) == 1 and isinstance(shape[0], (tuple, list)):
             shape = tuple(shape[0])
         orig = self.data.shape
+        out_data = self.data.reshape(shape)
         def backward(g):
             if self.requires_grad:
                 self._accumulate(g.reshape(orig))
-        return Tensor._make(self.data.reshape(shape), (self,), backward, "reshape")
+        return Tensor._make(out_data, (self,), backward, "reshape", {"shape": out_data.shape})
 
     def transpose(self, *axes):
         if not axes:
@@ -573,7 +586,7 @@ class Tensor:
         def backward(g):
             if self.requires_grad:
                 self._accumulate(g.transpose(inv))
-        return Tensor._make(self.data.transpose(axes), (self,), backward, "transpose")
+        return Tensor._make(self.data.transpose(axes), (self,), backward, "transpose", {"axes": axes})
 
     def swapaxes(self, a, b):
         axes = list(range(self.data.ndim))
@@ -586,7 +599,7 @@ class Tensor:
                 full = np.zeros_like(self.data)
                 np.add.at(full, idx, g)
                 self._accumulate(full)
-        return Tensor._make(self.data[idx], (self,), backward, "getitem")
+        return Tensor._make(self.data[idx], (self,), backward, "getitem", {"idx": idx})
 
     def pad(self, pad_width, value=0.0):
         slices = tuple(slice(lo, s + lo) for (lo, hi), s in zip(pad_width, self.data.shape))
@@ -594,7 +607,7 @@ class Tensor:
             if self.requires_grad:
                 self._accumulate(g[slices])
         return Tensor._make(np.pad(self.data, pad_width, constant_values=value),
-                            (self,), backward, "pad")
+                            (self,), backward, "pad", {"pad_width": pad_width, "value": value})
 
     @staticmethod
     def concatenate(tensors, axis=0):
@@ -608,7 +621,7 @@ class Tensor:
                     sl[axis] = slice(lo, hi)
                     t._accumulate(g[tuple(sl)])
         return Tensor._make(np.concatenate([t.data for t in tensors], axis=axis),
-                            tensors, backward, "concat")
+                            tensors, backward, "concatenate", {"axis": axis})
 
     @staticmethod
     def stack(tensors, axis=0):
@@ -619,7 +632,7 @@ class Tensor:
                 if t.requires_grad:
                     t._accumulate(gi)
         return Tensor._make(np.stack([t.data for t in tensors], axis=axis),
-                            tensors, backward, "stack")
+                            tensors, backward, "stack", {"axis": axis})
 
     @staticmethod
     def where(cond, a, b):
@@ -630,7 +643,7 @@ class Tensor:
                 a._accumulate(np.where(cond, g, 0.0))
             if b.requires_grad:
                 b._accumulate(np.where(cond, 0.0, g))
-        return Tensor._make(np.where(cond, a.data, b.data), (a, b), backward, "where")
+        return Tensor._make(np.where(cond, a.data, b.data), (a, b), backward, "where", {"cond": cond})
 
 
 __all__ = ["Tensor", "no_grad", "is_grad_enabled"]

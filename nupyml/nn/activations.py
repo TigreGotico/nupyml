@@ -19,8 +19,6 @@ helps optimisation and turns out to work better in transformers. ``GLU`` and
 ``SwiGLU`` add a MULTIPLICATIVE gate, and SwiGLU is what most current large models
 actually use. Each is a targeted repair of the last one's flaw.
 """
-import numpy as np
-
 from ..autograd import Tensor
 from ..autograd.functional import softmax
 from .module import Module, Parameter
@@ -74,10 +72,9 @@ class ELU(Module):
 
     def forward(self, x):
         x = Tensor._wrap(x)
-        # x where positive, alpha*(e^x - 1) where negative -- selected on the tape
-        neg = (x.exp() - 1.0) * self.alpha
-        mask = (x.data > 0).astype(np.float64)
-        return x * Tensor(mask) + neg * Tensor(1.0 - mask)
+        positive = x.relu()
+        # relu(x) + alpha * (exp(min(x, 0)) - 1), written with tape operations only
+        return positive + self.alpha * ((x - positive).exp() - 1.0)
 
 
 class SELU(Module):
@@ -104,9 +101,8 @@ class SELU(Module):
 
     def forward(self, x):
         x = Tensor._wrap(x)
-        neg = (x.exp() - 1.0) * self._ALPHA
-        mask = (x.data > 0).astype(np.float64)
-        return (x * Tensor(mask) + neg * Tensor(1.0 - mask)) * self._SCALE
+        positive = x.relu()
+        return (positive + self._ALPHA * ((x - positive).exp() - 1.0)) * self._SCALE
 
 
 class Softplus(Module):

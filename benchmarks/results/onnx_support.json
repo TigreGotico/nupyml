@@ -1,0 +1,952 @@
+{
+ "classes": {
+  "ActiveContourLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "AffineCoupling": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "AngularLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "ApproxNDCGLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "ArcFaceLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "AsymmetricLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "AutoEncoder": {
+   "max_diff_float32": 2.072938397601476e-07,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "AvgPool2d": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "BCELoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "BCEWithLogitsLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "BYOL": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "BalancedSoftmaxLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "BarlowTwins": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "BarronLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "BatchHardTripletLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "BatchNorm1d": {
+   "max_diff_float32": 9.439557624446593e-08,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "BatchNorm2d": {
+   "max_diff_float32": 1.843826700209661e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "Bidirectional": {
+   "reason": "NotImplementedError: getitem with an index of type ndarray has no ONNX emitter",
+   "status": "not exported"
+  },
+  "BoundaryLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "BoxRegressionLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "BoxRegressionLoss2": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "CTCLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "CapsuleLayer": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "CausalConv1d": {
+   "reason": "ValueError: operation concatenate in CausalConv1d uses a value computed from the input outside the tape",
+   "status": "not exported"
+  },
+  "CausalLanguageModel": {
+   "reason": "ValueError: operation embedding in Embedding uses a value computed from the input outside the tape",
+   "status": "not exported"
+  },
+  "CenterLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "CharbonnierLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "CircleLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "ClassBalancedLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "ConditionalNeuralProcess": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "ConditionalVAE": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "ContrastiveLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "Conv2d": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "CosFaceLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "CrossEntropyLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "DDPM": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "DINOLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "DeepSets": {
+   "max_diff_float32": 1.70269171029247e-06,
+   "max_diff_float64": 4.440892098500626e-15,
+   "status": "exported"
+  },
+  "DenoisingAutoEncoder": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "DiceLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "DifferentiableNeuralComputer": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "Discriminator": {
+   "max_diff_float32": 9.885400373832454e-07,
+   "max_diff_float64": 5.218369902859621e-10,
+   "status": "exported"
+  },
+  "DistillationLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "Dropout": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "ELU": {
+   "max_diff_float32": 6.38425623478156e-08,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "Embedding": {
+   "max_diff_float32": 9.45358609172331e-08,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "EnergyBasedModel": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "EvidentialLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "Flatten": {
+   "max_diff_float32": 5.552381265871986e-08,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "FocalLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "FocalTverskyLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "GAN": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "GANLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "GATv2": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "GELU": {
+   "max_diff_float32": 7.819496394834147e-08,
+   "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
+  },
+  "GHMLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "GIN": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "GLU": {
+   "max_diff_float32": 4.506483430866126e-08,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "GRU": {
+   "max_diff_float32": 7.076576880038488e-08,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "GeneralizedCrossEntropy": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "Generator": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "Glow": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "GraphTransformer": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "GroupNorm": {
+   "max_diff_float32": 2.466972328640793e-07,
+   "max_diff_float64": 4.440892098500626e-16,
+   "status": "exported"
+  },
+  "HighwayNetwork": {
+   "max_diff_float32": 2.8430321918904156e-07,
+   "max_diff_float64": 5.551115123125783e-16,
+   "status": "exported"
+  },
+  "HingeEmbeddingLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "HuberLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "HyperNetwork": {
+   "max_diff_float32": 2.1832029251100948e-07,
+   "max_diff_float64": 4.440892098500626e-16,
+   "status": "exported"
+  },
+  "InfoNCELoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "InstanceNorm": {
+   "max_diff_float32": 2.4208098725608806e-07,
+   "max_diff_float64": 4.440892098500626e-16,
+   "status": "exported"
+  },
+  "IoULoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "KAN": {
+   "max_diff_float32": 2.665356478581682e-08,
+   "max_diff_float64": 1.3877787807814457e-16,
+   "status": "exported"
+  },
+  "KLDivLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "LSTM": {
+   "max_diff_float32": 4.552576128580288e-08,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "LabelSmoothingCrossEntropy": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "LayerNorm": {
+   "max_diff_float32": 1.8339697582803183e-07,
+   "max_diff_float64": 3.3306690738754696e-16,
+   "status": "exported"
+  },
+  "LeakyReLU": {
+   "max_diff_float32": 5.552381265871986e-08,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "Linear": {
+   "max_diff_float32": 1.5079104431769963e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "LinearAttention": {
+   "max_diff_float32": 1.6655699530687684e-07,
+   "max_diff_float64": 4.440892098500626e-16,
+   "status": "exported"
+  },
+  "ListMLELoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "ListNetLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "LogCoshLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "LogitAdjustmentLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "MADE": {
+   "max_diff_float32": 3.789663027831125e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "MAELoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "MAF": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "MMCELoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "MSELoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "MSLELoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "MarginRankingLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "MaskedAutoEncoder": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "MaskedLinear": {
+   "max_diff_float32": 1.5079104431769963e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "MaxPool2d": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "Mish": {
+   "max_diff_float32": 2.018806970482956e-07,
+   "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
+  },
+  "MixtureDensityNetwork": {
+   "max_diff_float32": 2.5027258772070127e-06,
+   "max_diff_float64": 7.105427357601002e-15,
+   "status": "exported"
+  },
+  "ModernHopfieldNetwork": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "Module": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "ModuleList": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "MultiHeadAttention": {
+   "max_diff_float32": 5.134460565603405e-07,
+   "max_diff_float64": 8.881784197001252e-16,
+   "status": "exported"
+  },
+  "MultiSimilarityLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "NLLLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "NPairsLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "NeuralODE": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "NeuralSplineFlow": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "NeuralTuringMachine": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "NoisePredictor": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "NonSaturatingGANLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "PointNet": {
+   "max_diff_float32": 3.152634231451401e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "PointerNetwork": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "PoissonNLLLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "PolyLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "PositionalEncoding": {
+   "max_diff_float32": 1.8198628737309264e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "ProxyAnchorLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "QuantileLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "RMSNorm": {
+   "max_diff_float32": 1.0514122905647127e-07,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "RNN": {
+   "max_diff_float32": 1.8298611204059512e-07,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "RankNetLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "ReLU": {
+   "max_diff_float32": 5.552381265871986e-08,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "RealNVP": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "RelativePositionAttention": {
+   "reason": "NotImplementedError: getitem with an index of type ndarray has no ONNX emitter",
+   "status": "not exported"
+  },
+  "ResidualBlock": {
+   "max_diff_float32": 5.547795978166903e-07,
+   "max_diff_float64": 4.440892098500626e-16,
+   "status": "exported"
+  },
+  "SELU": {
+   "max_diff_float32": 9.439359893725907e-08,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "SMAPELoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "SSIMLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "SeesawLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "Sequential": {
+   "max_diff_float32": 8.839356813172827e-08,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "SetTransformer": {
+   "reason": "ValueError: operation matmul in Linear uses a value computed from the input outside the tape",
+   "status": "not exported"
+  },
+  "SiLU": {
+   "max_diff_float32": 9.210133666837095e-08,
+   "max_diff_float64": 1.6653345369377348e-16,
+   "status": "exported"
+  },
+  "SiameseNetwork": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "Sigmoid": {
+   "max_diff_float32": 5.771805511312067e-08,
+   "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
+  },
+  "SimCLR": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "SimSiam": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "SmoothL1Loss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "SoftTripleLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "Softmax": {
+   "max_diff_float32": 3.316684504817147e-08,
+   "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
+  },
+  "Softplus": {
+   "max_diff_float32": 1.1831658941474643e-07,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "SparseAutoEncoder": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "SpatialTransformer": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "SqueezeExcitation": {
+   "max_diff_float32": 4.419085780638099e-08,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "StateSpaceModel": {
+   "reason": "ValueError: operation mul in StateSpaceModel uses a value computed from the input outside the tape",
+   "status": "not exported"
+  },
+  "StochasticDepth": {
+   "max_diff_float32": 2.604377264958657e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "SupConLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "SwiGLU": {
+   "max_diff_float32": 2.2358914151254794e-06,
+   "max_diff_float64": 4.440892098500626e-16,
+   "status": "exported"
+  },
+  "SymmetricCrossEntropy": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "Tanh": {
+   "max_diff_float32": 8.898421499647924e-08,
+   "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
+  },
+  "TemporalConvNet": {
+   "reason": "ValueError: operation concatenate in CausalConv1d uses a value computed from the input outside the tape",
+   "status": "not exported"
+  },
+  "TransformerDecoderLayer": {
+   "max_diff_float32": 1.2110452742852829e-06,
+   "max_diff_float64": 1.7763568394002505e-15,
+   "status": "exported"
+  },
+  "TransformerEncoderLayer": {
+   "max_diff_float32": 1.3794668545230593e-06,
+   "max_diff_float64": 3.552713678800501e-15,
+   "status": "exported"
+  },
+  "TripletLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "TukeyBiweightLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "TverskyLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "TweedieLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "VAE": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "VAELoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "VGAE": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "VICRegLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "VQVAE": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "VectorQuantizer": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "VisionTransformer": {
+   "max_diff_float32": 1.3723240415985938e-06,
+   "max_diff_float64": 3.1086244689504383e-15,
+   "status": "exported"
+  },
+  "WGANLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "WassersteinLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "WaveNet": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "WingLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  }
+ },
+ "rows": {
+  "AutoEncoder": {
+   "max_diff_float32": 2.072938397601476e-07,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "BatchNorm1d": {
+   "max_diff_float32": 9.439557624446593e-08,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "BatchNorm2d": {
+   "max_diff_float32": 1.843826700209661e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "ConvNet": {
+   "max_diff_float32": 2.7661681945012617e-07,
+   "status": "exported"
+  },
+  "DeepSets": {
+   "max_diff_float32": 1.70269171029247e-06,
+   "max_diff_float64": 4.440892098500626e-15,
+   "status": "exported"
+  },
+  "Discriminator": {
+   "max_diff_float32": 9.885400373832454e-07,
+   "max_diff_float64": 5.218369902859621e-10,
+   "status": "exported"
+  },
+  "DropoutEval": {
+   "max_diff_float32": 1.387446744161025e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "ELU": {
+   "max_diff_float32": 6.38425623478156e-08,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "Embedding": {
+   "max_diff_float32": 9.45358609172331e-08,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "EmbeddingLinear": {
+   "max_diff_float32": 2.7405349234399523e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "Flatten": {
+   "max_diff_float32": 5.552381265871986e-08,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "GELU": {
+   "max_diff_float32": 7.819496394834147e-08,
+   "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
+  },
+  "GELUNet": {
+   "max_diff_float32": 2.1164118954586364e-07,
+   "max_diff_float64": 4.440892098500626e-16,
+   "status": "exported"
+  },
+  "GLU": {
+   "max_diff_float32": 4.506483430866126e-08,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "GRU": {
+   "max_diff_float32": 7.076576880038488e-08,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "GroupNorm": {
+   "max_diff_float32": 2.466972328640793e-07,
+   "max_diff_float64": 4.440892098500626e-16,
+   "status": "exported"
+  },
+  "HighwayNetwork": {
+   "max_diff_float32": 2.8430321918904156e-07,
+   "max_diff_float64": 5.551115123125783e-16,
+   "status": "exported"
+  },
+  "HyperNetwork": {
+   "max_diff_float32": 2.1832029251100948e-07,
+   "max_diff_float64": 4.440892098500626e-16,
+   "status": "exported"
+  },
+  "InstanceNorm": {
+   "max_diff_float32": 2.4208098725608806e-07,
+   "max_diff_float64": 4.440892098500626e-16,
+   "status": "exported"
+  },
+  "KAN": {
+   "max_diff_float32": 2.665356478581682e-08,
+   "max_diff_float64": 1.3877787807814457e-16,
+   "status": "exported"
+  },
+  "LSTM": {
+   "max_diff_float32": 4.552576128580288e-08,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "LayerNorm": {
+   "max_diff_float32": 1.8339697582803183e-07,
+   "max_diff_float64": 3.3306690738754696e-16,
+   "status": "exported"
+  },
+  "LeakyReLU": {
+   "max_diff_float32": 5.552381265871986e-08,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "Linear": {
+   "max_diff_float32": 1.5079104431769963e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "LinearAttention": {
+   "max_diff_float32": 1.6655699530687684e-07,
+   "max_diff_float64": 4.440892098500626e-16,
+   "status": "exported"
+  },
+  "MADE": {
+   "max_diff_float32": 3.789663027831125e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "MLP": {
+   "max_diff_float32": 3.028901662815997e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "MaskedLinear": {
+   "max_diff_float32": 1.5079104431769963e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "Mish": {
+   "max_diff_float32": 2.018806970482956e-07,
+   "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
+  },
+  "MixtureDensityNetwork": {
+   "max_diff_float32": 2.5027258772070127e-06,
+   "max_diff_float64": 7.105427357601002e-15,
+   "status": "exported"
+  },
+  "MultiHeadAttention": {
+   "max_diff_float32": 5.134460565603405e-07,
+   "max_diff_float64": 8.881784197001252e-16,
+   "status": "exported"
+  },
+  "PointNet": {
+   "max_diff_float32": 3.152634231451401e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "PositionalEncoding": {
+   "max_diff_float32": 1.8198628737309264e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "RMSNorm": {
+   "max_diff_float32": 1.0514122905647127e-07,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "RNN": {
+   "max_diff_float32": 1.8298611204059512e-07,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "ReLU": {
+   "max_diff_float32": 5.552381265871986e-08,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "ResidualBlock": {
+   "max_diff_float32": 5.547795978166903e-07,
+   "max_diff_float64": 4.440892098500626e-16,
+   "status": "exported"
+  },
+  "SELU": {
+   "max_diff_float32": 9.439359893725907e-08,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "Sequential": {
+   "max_diff_float32": 8.839356813172827e-08,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "SiLU": {
+   "max_diff_float32": 9.210133666837095e-08,
+   "max_diff_float64": 1.6653345369377348e-16,
+   "status": "exported"
+  },
+  "Sigmoid": {
+   "max_diff_float32": 5.771805511312067e-08,
+   "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
+  },
+  "Softmax": {
+   "max_diff_float32": 3.316684504817147e-08,
+   "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
+  },
+  "Softplus": {
+   "max_diff_float32": 1.1831658941474643e-07,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "SqueezeExcitation": {
+   "max_diff_float32": 4.419085780638099e-08,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "StochasticDepth": {
+   "max_diff_float32": 2.604377264958657e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "SwiGLU": {
+   "max_diff_float32": 2.2358914151254794e-06,
+   "max_diff_float64": 4.440892098500626e-16,
+   "status": "exported"
+  },
+  "Tanh": {
+   "max_diff_float32": 8.898421499647924e-08,
+   "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
+  },
+  "TransformerDecoderLayer": {
+   "max_diff_float32": 1.2110452742852829e-06,
+   "max_diff_float64": 1.7763568394002505e-15,
+   "status": "exported"
+  },
+  "TransformerEncoderLayer": {
+   "max_diff_float32": 1.3794668545230593e-06,
+   "max_diff_float64": 3.552713678800501e-15,
+   "status": "exported"
+  },
+  "VisionTransformer": {
+   "max_diff_float32": 1.3723240415985938e-06,
+   "max_diff_float64": 3.1086244689504383e-15,
+   "status": "exported"
+  }
+ }
+}
