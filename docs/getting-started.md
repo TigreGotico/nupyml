@@ -7,15 +7,15 @@ pip install numpy scipy
 pip install -e .            # from a checkout
 ```
 
-For the test suite, install the dev extras (scikit-learn and pandas are
+For the test suite, install the test extra (scikit-learn and pandas are
 **test-only** — they are never imported at runtime):
 
 ```bash
-pip install -e ".[dev]"
-pytest test/
+pip install -e ".[test]"
+pytest tests/
 ```
 
-Python 3.9+ is supported.
+Python 3.10 or later is supported.
 
 ## The two APIs
 

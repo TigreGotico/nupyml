@@ -189,14 +189,14 @@ check_estimator(MyEstimator())
 
 ## Testing
 
-scikit-learn is a **dev-only** dependency used to cross-validate results.
+scikit-learn is a **test-only** dependency used to cross-validate results.
 Many estimators match it numerically (OLS, Ridge, Lasso, PCA, tf-idf, Gaussian
 and Multinomial NB, CategoricalNB, isotonic regression, GLMs, cost-complexity
 pruning, Nyström, GP kernels), the rest are compared on held-out accuracy.
 
 ```bash
-pip install -e ".[dev]"
-pytest test/
+pip install -e ".[test]"
+pytest tests/
 ```
 
 ## Benchmarks
@@ -214,7 +214,7 @@ python bench/harness.py digits_classification   # a single task
 
 Submissions run in isolated subprocesses with a timeout and a static import
 check, so a crashing or rule-breaking entry cannot affect the run. The suite
-also **doubles as end-to-end QA**: `test/test_bench.py` fails the build if any
+also **doubles as end-to-end QA**: `tests/test_bench.py` fails the build if any
 baseline drops below its task's floor. See [`bench/README.md`](bench/README.md)
 and [`bench/CONTRIBUTING.md`](bench/CONTRIBUTING.md).
 

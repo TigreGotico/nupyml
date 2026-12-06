@@ -13,7 +13,7 @@ It serves two purposes at once:
    *how well you used the algorithms*, not which library you reached for.
 2. **A QA harness.** The baselines here exercise dozens of nupyml estimators
    end-to-end on real tasks. A change that quietly breaks accuracy shows up as a
-   scoreboard drop, and `test/test_bench.py` fails the build if any baseline
+   scoreboard drop, and `tests/test_bench.py` fails the build if any baseline
    falls below its task's floor.
 
 ## Layout

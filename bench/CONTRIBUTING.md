@@ -64,6 +64,6 @@ Create `bench/<new_task>/` with:
 Then `python bench/harness.py <new_task>` and commit the generated
 `SCOREBOARD.md`.
 
-The QA test (`test/test_bench.py`) will pick the new task up automatically and
+The QA test (`tests/test_bench.py`) will pick the new task up automatically and
 assert every baseline clears its `MIN_SCORE` — so set the floor below what your
 baselines actually achieve, with a little margin.
