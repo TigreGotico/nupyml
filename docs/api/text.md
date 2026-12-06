@@ -7,17 +7,14 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-11 classes and 14 functions. Read the docstring of each name for its parameters.
+8 classes and 14 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
 | `AhoCorasick` | class | `(patterns=None)` | Match MANY patterns in one pass with an automaton (Aho & Corasick, 1975). |
-| `AveragedPerceptronTagger` | class | `(epochs=10, random_state=None)` | A fast discriminative sequence tagger with weight averaging (Collins, 2002). |
-| `HMMTagger` | class | `()` | The generative counterpart of the MEMM: an HMM part-of-speech tagger. |
 | `KneserNeyLM` | class | `(discount=0.75)` | The n-gram smoothing that counts CONTEXTS, not occurrences (Kneser & Ney). |
 | `LanguageDetector` | class | `(n=3)` | Identify a language from CHARACTER n-grams (Cavnar & Trenkle, 1994). |
 | `LexRank` | class | `(threshold=0.1)` | TextRank with TF-IDF cosine and a threshold graph (Erkan & Radev, 2004). |
-| `MEMM` | class | `(lr=0.5, epochs=200, l2=0.001, random_state=None)` | A discriminative sequence tagger: maximum-entropy + Markov (McCallum, 2000). |
 | `PLSA` | class | `(n_topics=10, max_iter=50, tol=0.0001, random_state=None)` | Topics as a PROBABILISTIC factorisation of the term matrix (Hofmann, 1999). |
 | `SpellCorrector` | class | `()` | Fix typos with a noisy-channel edit model (Norvig, 2007). |
 | `TextRank` | class | `()` | Summarise by PageRank over a sentence-similarity graph (Mihalcea, 2004). |

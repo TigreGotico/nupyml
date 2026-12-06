@@ -425,6 +425,23 @@
    "surrogate_tree"
   ]
  },
+ "export": {
+  "classes": 1,
+  "functions": 8,
+  "class_names": [
+   "Graph"
+  ],
+  "function_names": [
+   "graph_to_onnx",
+   "load_onnx",
+   "predict_linear_table",
+   "read_linear_table",
+   "to_linear_table",
+   "to_onnx",
+   "trace",
+   "write_linear_table"
+  ]
+ },
  "fairness": {
   "classes": 4,
   "functions": 6,
@@ -1458,10 +1475,13 @@
   "function_names": []
  },
  "sequence": {
-  "classes": 2,
+  "classes": 5,
   "functions": 9,
   "class_names": [
+   "HMMTagger",
+   "HashedLinearTagger",
    "LinearChainCRF",
+   "MEMM",
    "StructuredPerceptron"
   ],
   "function_names": [
@@ -1581,16 +1601,13 @@
   ]
  },
  "text": {
-  "classes": 11,
+  "classes": 8,
   "functions": 14,
   "class_names": [
    "AhoCorasick",
-   "AveragedPerceptronTagger",
-   "HMMTagger",
    "KneserNeyLM",
    "LanguageDetector",
    "LexRank",
-   "MEMM",
    "PLSA",
    "SpellCorrector",
    "TextRank",

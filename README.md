@@ -51,6 +51,9 @@ print(search.best_params_, search.score(Xte, yte))
 | [Reading guide](docs/06-reading-guide.md) | The order in which to read the code |
 | [Contributing](docs/07-contributing.md) | Add an estimator, test it, submit it |
 | [Statistics and inference](docs/08-statistics.md) | Regression inference, MCMC and conformal prediction |
+| [Sequence labelling](docs/09-sequence-labelling.md) | Taggers on hashed feature ids |
+| [Export to ONNX](docs/10-export-onnx.md) | Write an `nn` module as an ONNX file and read it back |
+| [Export taggers](docs/11-export-taggers.md) | The ONNX graph of a tagger and the int16 weight table |
 | [Tutorials](docs/tutorials/index.md) | One page per family of algorithms |
 | [API reference](docs/api/index.md) | Every public class and function |
 

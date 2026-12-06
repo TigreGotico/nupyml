@@ -21,7 +21,7 @@ print(nupyml.cluster.__doc__.splitlines()[0])
 # Clustering: finding structure without labels.
 ```
 
-![Public classes by library area: Neural networks has the most at 212, and Vision has the fewest at 3. The library has 807 public classes in 75 modules. Bars add the public functions of each area.](img/library_map.png)
+![Public classes by library area: Neural networks has the most at 212, and Export has the fewest at 1. The library has 808 public classes in 76 modules. Bars add the public functions of each area.](img/library_map.png)
 
 `img/plot_library_map.py` makes this figure from `api/surface.json`.
 
@@ -39,8 +39,8 @@ Counts are public classes. A public name is an entry of `__all__`.
 | Data preparation | `preprocessing`, `feature_extraction`, `impute`, `feature_selection`, `encoders`, `datasets` | 48 | Scalers, encoders, vectorisers, imputers, feature selectors and data sets. |
 | Other supervised learning | `neighbors`, `naive_bayes`, `multiclass`, `multilabel`, `semi_supervised`, `calibration`, `active`, `imbalance`, `meta` | 48 | Neighbours, naive Bayes, multi-class and multi-label wrappers, calibration, resampling, active and few-shot learning. |
 | Trees and ensembles | `tree`, `ensemble` | 47 | CART, forests, boosting variants, stacking and mixtures. |
-| Text and embeddings | `text`, `topic`, `embed` | 43 | Language models, taggers, topic models and embeddings. |
-| Time series and signals | `timeseries`, `tsclass`, `sequence`, `signal` | 41 | Forecasting, series classification, sequence distances and signal transforms. |
+| Time series and sequences | `timeseries`, `tsclass`, `sequence`, `signal` | 44 | Forecasting, series classification, sequence taggers, sequence distances and signal transforms. |
+| Text and embeddings | `text`, `topic`, `embed` | 40 | Language models, topic models and embeddings. |
 | Evaluation and tuning | `model_selection`, `metrics`, `pipeline`, `explain`, `fairness` | 33 | Splitters, searches, metrics, pipelines, explanations and fairness measures. |
 | Anomaly and drift | `anomaly`, `outlier`, `drift` | 24 | Outlier scores, out-of-distribution detection and stream drift detectors. |
 | Search and streaming | `search`, `streaming`, `patterns` | 17 | Nearest-neighbour indexes, sketches, online learners and pattern mining. |
@@ -48,6 +48,7 @@ Counts are public classes. A public name is an entry of `__all__`.
 | Estimator contract | `base`, `utils`, `dummy` | 8 | Base classes, input checks and baseline estimators. |
 | Graphs and transport | `graph`, `optimal_transport`, `metric_learning` | 8 | Graph algorithms, optimal transport and learned distances. |
 | Vision | `image` | 3 | Descriptors, filters, segmentation and geometry. |
+| Export | `export` | 1 | ONNX files for modules and taggers, and the int16 weight table of a tagger. |
 
 ## How to find a class
 

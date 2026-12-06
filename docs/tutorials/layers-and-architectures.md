@@ -79,7 +79,7 @@ Read the generative modules in this order: autoencoder, GAN, VQ-VAE, flows, diff
 
 ## Saving weights
 
-`Module.save(path)` writes `state_dict()` to an npz file, and `Module.load(path)` reads it back. This works for modules that register their children as attributes, such as `Sequential` of `Linear` layers. Two limits apply. `BatchNorm1d` and `BatchNorm2d` do not save their running statistics ([issue 6](https://github.com/TigreGotico/nupyml/issues/6)). Modules that keep children in a plain list, such as `CausalLanguageModel`, save only part of their weights ([issue 7](https://github.com/TigreGotico/nupyml/issues/7)).
+`Module.save(path)` writes `state_dict()` to an npz file, and `Module.load(path)` reads it back. `state_dict()` holds the parameters and the buffers of the module and of each child. [Export to ONNX](../10-export-onnx.md) writes a module for another runtime.
 
 ---
 [← Automatic differentiation](autograd.md) · [Home](../index.md) · [Losses, optimizers and schedulers →](losses-and-optimizers.md)

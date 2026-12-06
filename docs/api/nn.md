@@ -29,7 +29,7 @@ see: index.md
 | `ArcFaceLoss` | class | `(in_features, n_classes, scale=30.0, margin=0.5, rng=None)` | CosFace's cousin: the margin goes on the ANGLE, not the cosine. |
 | `AsymmetricLoss` | class | `(gamma_pos=1.0, gamma_neg=4.0, clip=0.05)` | Asymmetric loss for long-tailed MULTI-LABEL classification (Ben-Baruch, 2020). |
 | `AutoEncoder` | class | `(n_features, latent_dim, hidden=(64,), rng=None, output_activation=<class 'nupyml.nn.layers.Sigmoid'>)` | Encoder and decoder trained to reconstruct the input through a bottleneck. |
-| `AvgPool2d` | class | `(kernel_size=2, stride=None)` |  |
+| `AvgPool2d` | class | `(kernel_size=2, stride=None)` | Base class. Parameters, child modules and buffers are found by walking |
 | `BCELoss` | class | `(eps=1e-12)` | Binary cross-entropy over probabilities in (0, 1). |
 | `BCEWithLogitsLoss` | class | `()` | Binary cross-entropy from logits, computed the stable way. |
 | `BYOL` | class | `(n_features, hidden=(64,), embed_dim=32, proj_dim=16, tau=0.99, rng=None)` | Bootstrap Your Own Latent -- self-supervision with NO negatives at all |
@@ -38,7 +38,7 @@ see: index.md
 | `BarronLoss` | class | `(alpha=1.0, c=1.0)` | ONE robust loss with a tunable shape (Barron, 2019). |
 | `BatchHardTripletLoss` | class | `(margin=1.0)` | Triplet loss that mines its own hardest triples inside each batch. |
 | `BatchNorm1d` | class | `(num_features, eps=1e-05, momentum=0.1)` | Normalise each feature across the batch, then re-scale it learnably. |
-| `BatchNorm2d` | class | `(num_features, eps=1e-05, momentum=0.1)` |  |
+| `BatchNorm2d` | class | `(num_features, eps=1e-05, momentum=0.1)` | Base class. Parameters, child modules and buffers are found by walking |
 | `BernoulliRBM` | class | `(n_components=64, learning_rate=0.05, batch_size=32, n_iter=20, cd_k=1, random_state=None)` | An RBM over binary units, trained by contrastive divergence. |
 | `Bidirectional` | class | `(input_size, hidden_size, cell='lstm', rng=None)` | Read a sequence BOTH ways and combine (Schuster & Paliwal, 1997). |
 | `BoundaryLoss` | class | `()` | Weight errors by their distance to the true BOUNDARY (Kervadec et al., 2019). |
@@ -70,7 +70,7 @@ see: index.md
 | `DifferentiableNeuralComputer` | class | `(n_slots=16, slot_dim=8, input_dim=8, controller_dim=64, rng=None)` | The NTM's successor: memory it can ALLOCATE and free (Graves et al., 2016). |
 | `Discriminator` | class | `(n_features, hidden=(64, 64), rng=None)` | Data in, one logit out: high means real. |
 | `DistillationLoss` | class | `(temperature=4.0, alpha=0.5)` | Train a small model to imitate a big one's soft predictions. |
-| `Dropout` | class | `(p=0.5, rng=None)` |  |
+| `Dropout` | class | `(p=0.5, rng=None)` | Base class. Parameters, child modules and buffers are found by walking |
 | `ELU` | class | `(alpha=1.0)` | Exponential Linear Unit: linear for positive x, ``alpha*(e^x - 1)`` below. |
 | `EMA` | class | `(params, decay=0.999)` | Exponential Moving Average of the weights -- a smoothed "shadow" model. |
 | `EchoStateNetwork` | class | `(n_reservoir=200, spectral_radius=0.95, sparsity=0.1, leak=1.0, ridge=1e-06, washout=10, random_state=None)` | A random recurrent RESERVOIR with only the readout trained (Jaeger, 2001). |
@@ -78,13 +78,13 @@ see: index.md
 | `EnergyBasedModel` | class | `(dim, hidden=64, langevin_steps=20, langevin_lr=0.1, rng=None)` | Learn an unnormalised density and SAMPLE it with Langevin (LeCun; Du & Mordatch). |
 | `EvidentialLoss` | class | `(n_classes, lam=0.1)` | Make a classifier say how much it does NOT know (Sensoy et al., 2018). |
 | `ExponentialLR` | class | `(optimizer, gamma=0.95)` | Multiply the LR by ``gamma`` every epoch -- smooth geometric decay. |
-| `Flatten` | class | `()` |  |
+| `Flatten` | class | `()` | Base class. Parameters, child modules and buffers are found by walking |
 | `FocalLoss` | class | `(gamma=2.0, alpha=None)` | Cross-entropy that stops easy examples from drowning out hard ones. |
 | `FocalTverskyLoss` | class | `(alpha=0.3, beta=0.7, gamma=1.33, eps=1e-06)` | Tversky index, focused on hard regions (Abraham & Khan, 2019). |
 | `GAN` | class | `(latent_dim, n_features, hidden=(64, 64), rng=None, loss=None, output_activation=None)` | A generator and a discriminator, plus the alternating training step. |
 | `GANLoss` | class | `()` | The original minimax objective. |
 | `GATv2` | class | `(in_dim, out_dim, rng=None)` | Graph Attention Network v2 -- learn how much each neighbour matters |
-| `GELU` | class | `()` |  |
+| `GELU` | class | `()` | Base class. Parameters, child modules and buffers are found by walking |
 | `GHMLoss` | class | `(bins=10)` | Gradient Harmonizing Mechanism for classification (Li et al., 2019). |
 | `GIN` | class | `(in_dim, hidden=32, n_layers=2, eps=0.0, rng=None)` | Graph Isomorphism Network -- the maximally-expressive message-passing GNN |
 | `GLU` | class | `(dim=-1)` | Gated Linear Unit: split the input, and let one half GATE the other. |
@@ -111,7 +111,7 @@ see: index.md
 | `LSTM` | class | `(input_size, hidden_size, rng=None)` | Long Short-Term Memory: a protected cell state, controlled by gates. |
 | `LabelSmoothingCrossEntropy` | class | `(eps=0.1)` | Cross-entropy against softened targets rather than one-hot ones. |
 | `LayerNorm` | class | `(normalized_shape, eps=1e-05)` | Normalise each sample across its own features. |
-| `LeakyReLU` | class | `(negative_slope=0.01)` |  |
+| `LeakyReLU` | class | `(negative_slope=0.01)` | Base class. Parameters, child modules and buffers are found by walking |
 | `Linear` | class | `(in_features, out_features, bias=True, rng=None)` | A fully connected layer: ``y = x @ W + b``. |
 | `LinearAttention` | class | `(embed_dim, rng=None)` | Attention in LINEAR time via a kernel feature map (Katharopoulos, 2020). |
 | `Lion` | class | `(params, lr=0.0001, betas=(0.9, 0.99), weight_decay=0.0)` | Lion: a sign-based optimizer, discovered by program SEARCH. |
@@ -121,12 +121,12 @@ see: index.md
 | `LogitAdjustmentLoss` | class | `(priors, tau=1.0)` | Bake the class PRIOR into the loss for long-tailed data (Menon et al., 2020). |
 | `Lookahead` | class | `(base_optimizer, k=5, alpha=0.5)` | Wrap any optimizer: let it explore, then pull back toward a slow average. |
 | `MADE` | class | `(n_features, hidden=(64, 64), rng=None)` | Masked autoencoder for distribution estimation, over binary data. |
-| `MAELoss` | class | `()` |  |
+| `MAELoss` | class | `()` | Base class. Parameters, child modules and buffers are found by walking |
 | `MAF` | class | `(n_features, n_transforms=5, hidden=(32, 32), lr=0.01, n_epochs=200, random_state=None)` | Masked Autoregressive Flow: stack autoregressive transforms (Papamakarios, 2017). |
 | `MLPClassifier` | class | `(hidden_layer_sizes=(100,), activation='relu', solver='adam', alpha=0.0001, batch_size=32, learning_rate=0.001, max_iter=200, tol=0.0001, n_iter_no_change=10, early_stopping=False, validation_fraction=0.1, warm_start=False, random_state=None, verbose=False)` | Base class for all estimators. |
 | `MLPRegressor` | class | `(hidden_layer_sizes=(100,), activation='relu', solver='adam', alpha=0.0001, batch_size=32, learning_rate=0.001, max_iter=200, tol=0.0001, n_iter_no_change=10, early_stopping=False, validation_fraction=0.1, warm_start=False, random_state=None, verbose=False)` | Base class for all estimators. |
 | `MMCELoss` | class | `(kernel_width=0.2)` | Make CONFIDENCE match ACCURACY, differentiably (Kumar et al., 2018). |
-| `MSELoss` | class | `()` |  |
+| `MSELoss` | class | `()` | Base class. Parameters, child modules and buffers are found by walking |
 | `MSLELoss` | class | `()` | Mean squared error in LOG space -- penalise relative, not absolute, error. |
 | `MarginRankingLoss` | class | `(margin=0.0)` | ``max(0, -y*(s1 - s2) + margin)``: learn an ORDER, not a value. |
 | `MaskedAutoEncoder` | class | `(n_features, hidden=(64,), embed_dim=32, mask_ratio=0.5, rng=None)` | Hide part of the input; predict what was hidden. |
@@ -136,8 +136,8 @@ see: index.md
 | `Mish` | class | `()` | Mish: ``x * tanh(softplus(x))``. Smoother still than SiLU. |
 | `MixtureDensityNetwork` | class | `(in_dim, n_components=3, hidden=32, rng=None)` | Predict a DISTRIBUTION over the target, not a point (Bishop, 1994). |
 | `ModernHopfieldNetwork` | class | `(patterns, beta=8.0)` | Associative memory that IS attention (Ramsauer et al., 2020). |
-| `Module` | class | `()` |  |
-| `ModuleList` | class | `(modules=())` |  |
+| `Module` | class | `()` | Base class. Parameters, child modules and buffers are found by walking |
+| `ModuleList` | class | `(modules=())` | Base class. Parameters, child modules and buffers are found by walking |
 | `MultiHeadAttention` | class | `(embed_dim, num_heads, rng=None)` | Run several attention operations in parallel over slices of the features. |
 | `MultiSimilarityLoss` | class | `(alpha=2.0, beta=50.0, base=0.5)` | Weight pairs by their similarity RELATIVE to the other pairs (Wang, 2019). |
 | `NLLLoss` | class | `()` | Negative log likelihood over log-probabilities. |
@@ -165,7 +165,7 @@ see: index.md
 | `RMSprop` | class | `(params, lr=0.01, alpha=0.99, eps=1e-08, weight_decay=0.0)` |  |
 | `RNN` | class | `(input_size, hidden_size, rng=None)` | The plain recurrent layer: ``h = tanh(x @ W_ih + h @ W_hh + b)``. |
 | `RankNetLoss` | class | `()` | Learn an ORDER from pairwise preferences (Burges et al., 2005). |
-| `ReLU` | class | `()` |  |
+| `ReLU` | class | `()` | Base class. Parameters, child modules and buffers are found by walking |
 | `RealNVP` | class | `(dim, n_layers=6, hidden=(64,), rng=None)` | A stack of coupling layers, with the masks alternating. |
 | `RelativePositionAttention` | class | `(dim, max_len=64, rng=None)` | Attention scored by the DISTANCE between tokens (Shaw 2018; Dai 2019). |
 | `ResidualBlock` | class | `(dim, hidden=None, rng=None)` | A pre-norm residual MLP block: ``x + FF(norm(x))``. |
@@ -177,17 +177,17 @@ see: index.md
 | `SSIMLoss` | class | `(c1=0.0001, c2=0.0009)` | Optimise for perceived STRUCTURE, not per-pixel error (Wang et al., 2004). |
 | `SWA` | class | `(params)` | Stochastic Weight Averaging -- average the weights along the SGD trajectory. |
 | `SeesawLoss` | class | `(class_counts, p=0.8)` | Rebalance the punishment of negative classes for long-tailed data |
-| `Sequential` | class | `(*layers)` |  |
+| `Sequential` | class | `(*layers)` | Base class. Parameters, child modules and buffers are found by walking |
 | `SetTransformer` | class | `(in_dim, embed_dim=32, num_heads=4, out_dim=1, rng=None)` | Attention-based set model with pooling-by-attention (Lee et al., 2019). |
 | `Shampoo` | class | `(params, lr=0.01, eps=0.0001, update_freq=1, weight_decay=0.0)` | Precondition each gradient by the geometry of its OWN history (Gupta, 2018). |
 | `SiLU` | class | `()` | SiLU / Swish: ``x * sigmoid(x)``. A smooth ReLU that dips below zero. |
 | `SiameseNetwork` | class | `(encoder)` | Twin encoders with SHARED weights, for learning a similarity metric. |
-| `Sigmoid` | class | `()` |  |
+| `Sigmoid` | class | `()` | Base class. Parameters, child modules and buffers are found by walking |
 | `SimCLR` | class | `(n_features, hidden=(64,), embed_dim=32, proj_dim=16, temperature=0.5, rng=None)` | Contrastive self-supervised learning. |
 | `SimSiam` | class | `(in_dim, hidden=64, proj_dim=32, rng=None)` | Self-supervised learning with NO negatives, no collapse (Chen & He, 2021). |
 | `SmoothL1Loss` | class | `(beta=1.0)` | Huber with ``delta = beta``, scaled so the quadratic region has slope 1. |
 | `SoftTripleLoss` | class | `(n_classes, dim, n_centers=2, gamma=10.0, margin=0.01, scale=20.0, random_state=None)` | Give each class SEVERAL centres, not one (Qian et al., 2019). |
-| `Softmax` | class | `(axis=-1)` |  |
+| `Softmax` | class | `(axis=-1)` | Base class. Parameters, child modules and buffers are found by walking |
 | `Softplus` | class | `()` | ``log(1 + e^x)``: a smooth ReLU whose output is strictly positive. |
 | `SparseAutoEncoder` | class | `(n_features, latent_dim, hidden=(64,), rho=0.05, beta=1.0, rng=None, output_activation=<class 'nupyml.nn.layers.Sigmoid'>)` | Wide bottleneck, but most units must stay off. |
 | `SpatialTransformer` | class | `(in_h, in_w, rng=None)` | Let the network WARP its own input before reading it (Jaderberg, 2015). |
@@ -198,7 +198,7 @@ see: index.md
 | `SupConLoss` | class | `(temperature=0.1)` | Supervised contrastive loss (Khosla et al., 2020). |
 | `SwiGLU` | class | `(dim, hidden_dim=None, rng=None)` | GLU with a SiLU gate and its own weights -- the modern transformer FFN. |
 | `SymmetricCrossEntropy` | class | `(alpha=1.0, beta=1.0, clip=-4.0)` | CE + reverse-CE, robust to NOISY labels (Wang et al., 2019). |
-| `Tanh` | class | `()` |  |
+| `Tanh` | class | `()` | Base class. Parameters, child modules and buffers are found by walking |
 | `TemporalConvNet` | class | `(in_ch, channels=16, n_layers=3, kernel_size=2, rng=None)` | A stack of dilated causal convolutions with residuals (Bai et al., 2018). |
 | `TransformerDecoderLayer` | class | `(embed_dim, num_heads, ff_dim=None, rng=None)` | One decoder-only (GPT-style) block: causal self-attention + feed-forward. |
 | `TransformerEncoderLayer` | class | `(embed_dim, num_heads, ff_dim=None, dropout=0.0, rng=None)` | Attention, then a feed-forward network, each wrapped in a residual. |

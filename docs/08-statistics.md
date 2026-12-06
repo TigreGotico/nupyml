@@ -103,4 +103,4 @@ Conformal prediction wraps any model and gives prediction intervals or label set
 `ConformalRegressor(estimator, calibration_fraction=0.3)` holds out part of the data to calibrate. The call `predict_interval(X, coverage=0.9)` returns the lower and upper bounds. The guarantee is on the average over data sets. The coverage of one data set is close to the target but not equal to it.
 
 ---
-[← Contributing](07-contributing.md) · [Home](index.md)
+[← Contributing](07-contributing.md) · [Home](index.md) · [Sequence labelling →](09-sequence-labelling.md)

@@ -12,7 +12,7 @@ see: index.md
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
 | `BetaCalibration` | class | `()` | Beta calibration: a flexible 2-parameter map for binary probabilities |
-| `CalibratedClassifierCV` | class | `(estimator=None, method='sigmoid', cv=5)` | Calibrate a classifier's scores with cross-validated Platt/isotonic maps. |
+| `CalibratedClassifierCV` | class | `(estimator, method='sigmoid', cv=5)` | Calibrate a classifier's scores with cross-validated Platt/isotonic maps. |
 | `HistogramBinning` | class | `(n_bins=10)` | Calibrate binary probabilities by BINNING and using each bin's accuracy. |
 | `TemperatureScaling` | class | `(max_iter=200)` | Divide the logits by a single learned temperature ``T`` (Guo et al., 2017). |
 | `expected_calibration_error` | function | `(y_true, probs, n_bins=10)` | ECE: the gap between confidence and accuracy, averaged over bins. |

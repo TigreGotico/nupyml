@@ -32,8 +32,9 @@ AREAS = {
     "Statistics and probabilistic models": (
         ["stats", "inference", "pgm", "hmm", "causal", "survival", "changepoint", "copula"],
         "Regression with inference, MCMC, conformal prediction, graphical models, causal and survival methods"),
-    "Time series and signals": (["timeseries", "tsclass", "sequence", "signal"], "Forecasting, series classification, sequence distances and signal transforms"),
-    "Text and embeddings": (["text", "topic", "embed"], "Language models, taggers, topic models and embeddings"),
+    "Time series and sequences": (["timeseries", "tsclass", "sequence", "signal"], "Forecasting, series classification, sequence taggers, sequence distances and signal transforms"),
+    "Text and embeddings": (["text", "topic", "embed"], "Language models, topic models and embeddings"),
+    "Export": (["export"], "ONNX files for modules and taggers, and the int16 weight table of a tagger"),
     "Graphs and transport": (["graph", "optimal_transport", "metric_learning"], "Graph algorithms, optimal transport and learned distances"),
     "Vision": (["image"], "Descriptors, filters, segmentation and geometry"),
     "Recommendation and ranking": (["recommend", "ranking"], "Matrix factorisation, neural recommenders and learning to rank"),

@@ -41,14 +41,13 @@ print(bm25.score(["apple"]).round(3))
 | `TextRank`, `LexRank` | Extractive summarisation. PageRank over a sentence graph |
 | `text_tiling` | Topic segmentation |
 | `rake_keywords`, `pmi_collocations`, `yake_keywords` | Keyphrase extraction |
-| `MEMM`, `HMMTagger`, `AveragedPerceptronTagger` | Taggers |
 | `beam_search` | Beam-search decoding |
 | `SpellCorrector` | The Norvig noisy-channel corrector |
 | `word_movers_distance` | Optimal transport over word embeddings |
 | `bleu`, `rouge_n`, `rouge_l`, `chrf`, `meteor` | Generation metrics |
 | `PLSA`, `AhoCorasick`, `soundex`, `metaphone`, `LanguageDetector`, `good_turing_smoothing` | Topics by EM, multi-pattern matching, phonetic codes, language identification and smoothing |
 
-`LinearChainCRF` is in `sequence`.
+The taggers are in `sequence`. See [Sequence labelling](../09-sequence-labelling.md).
 
 ---
 [← Anomaly detection and drift](anomaly-and-drift.md) · [Home](../index.md) · [Multi-label and active learning →](multilabel-and-active.md)

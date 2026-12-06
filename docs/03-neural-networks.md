@@ -81,13 +81,10 @@ x = Tensor(np.ones((3, 2)))
 print(np.abs(a(x).data - b(x).data).max())
 print(sorted(a.state_dict()))
 # 0.0
-# ['0.bias', '0.weight', '2.bias', '2.weight']
+# ['layers.0.bias', 'layers.0.weight', 'layers.2.bias', 'layers.2.weight']
 ```
 
-`Module.save` writes `state_dict()` to an npz file. This works for modules that hold their children as attributes. Two limits apply.
-
-- `BatchNorm1d` and `BatchNorm2d` do not save their running statistics. See [issue 6](https://github.com/TigreGotico/nupyml/issues/6).
-- A module that keeps children in a plain list saves only part of its weights, and `eval()` does not reach those children. See [issue 7](https://github.com/TigreGotico/nupyml/issues/7).
+`Module.save` writes `state_dict()` to an npz file. `state_dict()` holds the parameters and the buffers, such as the running statistics of `BatchNorm1d`. A module finds its children in its attributes, and also inside a list, a tuple or a dict of an attribute. To export a module for another runtime, see [Export to ONNX](10-export-onnx.md).
 
 ## Reference
 

@@ -1,6 +1,6 @@
 {
- "subpackages": 75,
- "classes": 807,
+ "subpackages": 76,
+ "classes": 808,
  "areas": [
   {
    "area": "Neural networks",
@@ -115,27 +115,27 @@
    "functions": 4
   },
   {
-   "area": "Text and embeddings",
-   "subpackages": [
-    "text",
-    "topic",
-    "embed"
-   ],
-   "summary": "Language models, taggers, topic models and embeddings",
-   "classes": 43,
-   "functions": 19
-  },
-  {
-   "area": "Time series and signals",
+   "area": "Time series and sequences",
    "subpackages": [
     "timeseries",
     "tsclass",
     "sequence",
     "signal"
    ],
-   "summary": "Forecasting, series classification, sequence distances and signal transforms",
-   "classes": 41,
+   "summary": "Forecasting, series classification, sequence taggers, sequence distances and signal transforms",
+   "classes": 44,
    "functions": 30
+  },
+  {
+   "area": "Text and embeddings",
+   "subpackages": [
+    "text",
+    "topic",
+    "embed"
+   ],
+   "summary": "Language models, topic models and embeddings",
+   "classes": 40,
+   "functions": 19
   },
   {
    "area": "Evaluation and tuning",
@@ -212,6 +212,15 @@
    "summary": "Descriptors, filters, segmentation and geometry",
    "classes": 3,
    "functions": 46
+  },
+  {
+   "area": "Export",
+   "subpackages": [
+    "export"
+   ],
+   "summary": "ONNX files for modules and taggers, and the int16 weight table of a tagger",
+   "classes": 1,
+   "functions": 8
   }
  ]
 }

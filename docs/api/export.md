@@ -1,0 +1,22 @@
+# nupyml.export
+<!-- agent-hint
+covers: public classes and functions of nupyml.export, with signatures
+source: nupyml/export/__init__.py
+generated: docs/api/generate.py
+verify: PYTHONPATH=. python docs/api/generate.py --check
+see: index.md
+-->
+
+1 classes and 8 functions. Read the docstring of each name for its parameters.
+
+| Name | Kind | Signature | Summary |
+| :--- | :--- | :--- | :--- |
+| `Graph` | class | `(inputs: list, outputs: list, nodes: list = <factory>, initializers: dict = <factory>) -> None` | The input of an ONNX writer. |
+| `graph_to_onnx` | function | `(graph, path=None, *, dtype=<class 'numpy.float32'>, opset=17, metadata=None)` | Build a checked ``ModelProto`` from a ``Graph``, and write it when ``path`` is given. |
+| `load_onnx` | function | `(path_or_model)` | Load an ONNX file or ``ModelProto`` written by ``to_onnx`` as a trainable ``Module``. |
+| `predict_linear_table` | function | `(weights, row, X)` | Labels of each sentence of id rows, with integer sums only. |
+| `read_linear_table` | function | `(path)` | Return ``(W, row)``: ``W`` is an int16 array ``(n_features, n_labels)``. |
+| `to_linear_table` | function | `(tagger)` | Return ``(blob, row)`` of a fitted linear tagger. |
+| `to_onnx` | function | `(obj, example_inputs=None, path=None, *, input_names=None, output_names=None, dynamic_axes=None, dtype=<class 'numpy.float32'>, opset=17, **options)` | Export a module or a fitted sequence tagger to ONNX; returns the ``ModelProto``. |
+| `trace` | function | `(module, example_inputs, input_names=None, output_names=None, dynamic_axes=None)` | Trace ``module`` on ``example_inputs`` and return a ``Graph``. |
+| `write_linear_table` | function | `(tagger, path)` | Write the byte string to ``path`` and the row to ``path`` + ``.json``. |
