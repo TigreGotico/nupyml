@@ -197,7 +197,7 @@ def test_int16_logits_within_rounding(name):
     assert meta["n_features"] == str(N_FEATURES) and meta["n_labels"] == str(N_LABELS)
     assert meta["nupyml_class"] == type(model).__name__
     scale = float(meta["scale"])
-    peak = max(np.abs(model.weights_).max(), np.abs(model.bias_).max())
+    peak = np.abs(model.weights_).max()
     assert scale == pytest.approx(peak / 32767, rel=1e-6)
     stored = {i.name: i for i in proto.graph.initializer}
     assert stored["table"].data_type == onnx.TensorProto.INT16
@@ -413,3 +413,21 @@ def test_memm_table_has_no_integer_decoder():
     assert row["local"] is True
     with pytest.raises(NotImplementedError):
         predict_linear_table(weights, row, TEST[0][:1])
+
+
+def test_a_large_bias_does_not_coarsen_the_weights(tmp_path):
+    """The scale comes from the weights alone, and the bias is a wider integer."""
+    import copy
+    model = copy.deepcopy(fitted(next(iter(MODELS))))
+    peak = np.abs(model.weights_).max()
+    model.bias_ = np.linspace(-40.0, 40.0, N_LABELS) * peak
+    blob, row = to_linear_table(model)
+    assert row["scale"] == pytest.approx(peak / 32767)
+    assert max(abs(v) for v in row["bias"]) == round(40.0 * 32767)
+    weights = np.frombuffer(blob, dtype="<i2")
+    assert np.abs(weights).max() == 32767
+
+    proto = to_onnx(model, weights="int16")
+    stored = {i.name: onnx.numpy_helper.to_array(i) for i in proto.graph.initializer}
+    assert stored["bias"].dtype == np.int32
+    assert np.abs(stored["table"]).max() == 32767

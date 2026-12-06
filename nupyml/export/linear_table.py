@@ -6,8 +6,9 @@ definition):
 * The byte string is the weight matrix ``W`` alone: little-endian int16, one
   row for each feature id, one value for each label in label order. The value
   of id ``i`` and label ``l`` is at byte ``2 * (i * n_labels + l)``.
-* The model has one scale: real weight = integer * ``scale``. The bias is a
-  list of integers at that scale. A token scores ``bias + sum of the rows of
+* The model has one scale: real weight = integer * ``scale``, and the largest
+  weight maps to 32767. The bias is a list of integers at that scale; it is
+  not limited to int16. A token scores ``bias + sum of the rows of
   its ids`` in integers, and the label with the highest sum wins; the lowest
   label index wins a tie. The argmax does not need the scale.
 * The row (JSON) holds ``kind``, ``n_features``, ``n_labels``, ``scale``,
@@ -48,12 +49,12 @@ def to_linear_table(tagger):
         raise TypeError("an HMMTagger has no weight matrix: its emission is not a sum of rows")
     check_is_fitted(tagger, "n_labels_")
     weights, bias = tagger.weights_, tagger.bias_
-    peak = max(np.abs(weights).max(), np.abs(bias).max())
+    peak = np.abs(weights).max()
     scale = float(peak / INT16_MAX) if peak > 0 else 1.0
     blob = _integers(weights, scale).astype("<i2").tobytes()
     row = {"kind": "linear", "n_features": int(weights.shape[0]),
            "n_labels": int(weights.shape[1]), "scale": scale,
-           "bias": _integers(bias, scale).tolist(),
+           "bias": np.rint(bias / scale).astype(np.int64).tolist(),
            "sha256": hashlib.sha256(blob).hexdigest(),
            "dtype": "int16", "byte_order": "little"}
     if isinstance(tagger, ChainTagger):

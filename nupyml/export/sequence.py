@@ -134,11 +134,11 @@ def _linear_graph(tagger, weights, decode):
         logits_node = ("Add", [total, "bias"], ["logits"], {})
         scale = None
     else:
-        peak = max(np.abs(tagger.weights_).max(), np.abs(tagger.bias_).max())
+        peak = np.abs(tagger.weights_).max()
         scale = float(np.float32(peak / INT16_MAX)) if peak > 0 else 1.0
         b.initializers["table"] = np.vstack([_quantize(tagger.weights_, scale), zero_row]
                                             ).astype(np.int16)
-        b.initializers["bias"] = _quantize(tagger.bias_, scale).astype(np.int32)
+        b.initializers["bias"] = np.rint(tagger.bias_ / scale).astype(np.int32)
         b.initializers["scale"] = np.float32(scale)
         rows = b.add("Cast", b.add("Gather", "table", index, axis=0), to=TO_FLOAT)
         total = b.add("ReduceSum", rows, b.const([1]), keepdims=0)
