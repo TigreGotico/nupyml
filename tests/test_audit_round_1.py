@@ -56,3 +56,39 @@ def test_search_set_params_nested_estimator_parameter():
     g = GridSearchCV(Ridge(), {"alpha": [1.0]}).set_params(estimator__alpha=7.0)
     assert g.estimator.alpha == 7.0
     assert g.get_params()["estimator__alpha"] == 7.0
+
+
+HASH_PROBE = """
+import numpy as np
+from nupyml.embed import FastText, HashEmbedding, feature_hashing
+
+sents = [["running", "runner", "run", "walking", "walk", "walker"]] * 5
+ft = FastText(dim=4, epochs=2, random_state=0).fit(sents)
+he = HashEmbedding(dim=4, random_state=0).fit(sents)
+print(np.round(ft.get_vector("runs"), 10).tolist())
+print(np.round(he.get_vector("runs"), 10).tolist())
+print(feature_hashing([{"a": 1.0, "bc": 2.0}, ["x", "y"]], n_features=8).tolist())
+"""
+
+
+def test_string_hashing_is_the_same_in_each_process():
+    """Issue 22: the built-in hash() of a string changes with the process."""
+    import os
+    import subprocess
+    import sys
+    outputs = set()
+    for seed in ("0", "1", "2"):
+        env = dict(os.environ, PYTHONHASHSEED=seed, PYTHONPATH=os.pathsep.join(sys.path))
+        outputs.add(subprocess.run([sys.executable, "-c", HASH_PROBE], env=env, check=True,
+                                   capture_output=True, text=True).stdout)
+    assert len(outputs) == 1
+
+
+def test_feature_hashing_columns_follow_crc32():
+    from zlib import crc32
+    from nupyml.embed import feature_hashing
+    row = feature_hashing([{"alpha": 3.0}], n_features=16, seed=0)[0]
+    h = crc32(b"0\x00alpha")
+    expected = np.zeros(16)
+    expected[h % 16] = 3.0 if (h >> 1) % 2 == 0 else -3.0
+    assert np.array_equal(row, expected)

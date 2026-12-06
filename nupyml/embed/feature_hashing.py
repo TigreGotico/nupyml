@@ -1,4 +1,6 @@
 """Vectorise arbitrary features into a fixed size by HASHING (Weinberger, 2009)."""
+from zlib import crc32
+
 import numpy as np
 
 
@@ -17,7 +19,7 @@ def feature_hashing(records, n_features=256, seed=0):
     for i, rec in enumerate(records):
         items = rec.items() if isinstance(rec, dict) else ((tok, 1.0) for tok in rec)
         for key, val in items:
-            h = hash((seed, str(key)))
+            h = crc32(f"{seed}\x00{key}".encode())
             col = h % n_features
             sign = 1.0 if (h >> 1) % 2 == 0 else -1.0    # sign hash cancels collisions
             out[i, col] += sign * val

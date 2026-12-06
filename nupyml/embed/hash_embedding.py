@@ -1,4 +1,6 @@
 """Embed an UNBOUNDED vocabulary into a fixed pool (Tito Svenstrup, 2017)."""
+from zlib import crc32
+
 import numpy as np
 from ..base import BaseEstimator
 from ..utils import check_array, check_random_state
@@ -28,10 +30,11 @@ class HashEmbedding(BaseEstimator):
         return self
 
     def _hashes(self, token):
-        return [hash((h, str(token))) % self.pool_size for h in range(self.n_hashes)]
+        return [crc32(f"{h}\x00{token}".encode()) % self.pool_size
+                for h in range(self.n_hashes)]
 
     def _weights(self, token):
-        w = np.array([((hash((self.n_hashes + h, str(token))) % 1000) / 1000.0)
+        w = np.array([((crc32(f"{self.n_hashes + h}\x00{token}".encode()) % 1000) / 1000.0)
                       for h in range(self.n_hashes)])
         return w / (w.sum() + 1e-9)
 
