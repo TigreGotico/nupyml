@@ -629,3 +629,26 @@ def test_round_trip_parameters_match(tmp_path):
     loaded = dict(load_onnx(tmp_path / "p.onnx").named_parameters())
     for name, p in model.named_parameters():
         assert np.array_equal(loaded[name].data, p.data)
+
+
+class NamedLikeAConstant(nn.Module):
+    """Every parameter has a name that the exporter would give to a constant or a node."""
+
+    def __init__(self):
+        super().__init__()
+        for name in ("const_1", "const_2", "const_3", "mul_1", "matmul_1", "ints_1"):
+            setattr(self, name, Parameter(np.random.default_rng(len(name)).standard_normal(3)))
+        self.w = Parameter(np.ones((3, 3)))
+
+    def forward(self, x):
+        y = (x @ self.w) * self.const_1 * 0.5 + self.const_2 * 2.0
+        return (y * self.mul_1 + self.const_3 * 3.0 + self.matmul_1 + self.ints_1).sum(axis=1)
+
+
+def test_a_parameter_with_the_name_of_an_exporter_constant_keeps_its_value():
+    model = NamedLikeAConstant()
+    proto = to_onnx(model, np.ones((2, 3)), dtype=np.float64)
+    x = np.random.default_rng(1).standard_normal((2, 3))
+    np.testing.assert_allclose(_ort(proto, (x,))[0], model(Tensor(x)).data, atol=1e-12)
+    loaded = load_onnx(proto)
+    assert sorted(n for n, _ in loaded.named_parameters()) == sorted(model.state_dict())
