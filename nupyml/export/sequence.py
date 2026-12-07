@@ -156,7 +156,9 @@ def _linear_graph(tagger, weights, decode):
 def _hmm_graph(tagger, decode):
     n_features, n_labels = tagger.word_log_prob_.shape
     b = _Builder()
-    words = b.add("Slice", "features", b.const([0]), b.const([1]), b.const([1]))
+    word_slot = tagger.word_slot
+    words = b.add("Slice", "features", b.const([word_slot]), b.const([word_slot + 1]),
+                  b.const([1]))
     word_row = _table_index(b, words, n_features)
     seen = np.zeros((n_features + 1, 1), dtype=bool)
     seen[tagger.seen_] = True
@@ -169,7 +171,10 @@ def _hmm_graph(tagger, decode):
     known_part = b.add("Squeeze", b.add("Gather", "word_table", word_row, axis=0),
                        b.const([1]))
     is_seen = b.add("Squeeze", b.add("Gather", "seen_table", word_row, axis=0), b.const([1]))
-    slots = b.add("Slice", "features", b.const([1]), b.const([INT64_MAX]), b.const([1]))
+    before = b.add("Slice", "features", b.const([0]), b.const([word_slot]), b.const([1]))
+    after = b.add("Slice", "features", b.const([word_slot + 1]), b.const([INT64_MAX]),
+                  b.const([1]))
+    slots = b.add("Concat", before, after, axis=1)
     # slot ids: -1 reads the zero row, an id past the table reads the unseen-id row
     empty = b.add("Less", slots, b.const(0))
     clipped = b.add("Where", b.add("GreaterOrEqual", slots, b.const(n_features)),

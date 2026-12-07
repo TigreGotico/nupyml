@@ -5,7 +5,7 @@ each word depending only on its own label. Its parameters are counts, so it
 trains in one pass and has no label bias. It cannot use overlapping features,
 except in its model of unknown words.
 
-A token is a row of ids. Slot 0 is the word id. The other slots are ids that
+A token is a row of ids. Column ``word_slot`` (0 by default) is the word id. The other slots are ids that
 describe the word, for example hashed suffixes; the model uses them only when
 the word id has not occurred in training.
 """
@@ -38,10 +38,15 @@ class HMMTagger(ChainTagger):
     ``transitions_``, ``start_`` and ``end_`` (log probabilities).
     """
 
-    def __init__(self, alpha=1.0, n_features=None, n_labels=None):
+    def __init__(self, alpha=1.0, n_features=None, n_labels=None, word_slot=0):
         self.alpha = alpha
         self.n_features = n_features
         self.n_labels = n_labels
+        self.word_slot = word_slot
+
+    def _split(self, ids):
+        """The word ids and the slot columns of an id matrix."""
+        return ids[:, self.word_slot], np.delete(ids, self.word_slot, axis=1)
 
     @staticmethod
     def _ids(X):
@@ -52,6 +57,11 @@ class HMMTagger(ChainTagger):
     def fit(self, X, y, sample_weight=None):
         ids, lengths = self._ids(X)
         refuse_empty_sentences(lengths)
+        word_slot = self.word_slot
+        if (not isinstance(word_slot, (int, np.integer))
+                or not 0 <= word_slot < ids.shape[1]):
+            raise ValueError("word_slot must be in [0, n_slots)")
+        words, other_slots = self._split(ids)
         labels = np.concatenate(y).astype(np.intp)
         n_tokens = len(labels)
         weight = token_weights(sample_weight, n_tokens)
@@ -60,8 +70,9 @@ class HMMTagger(ChainTagger):
         n_features, alpha = self.n_features_, self.alpha
         first = np.cumsum(lengths) - lengths
         last = first + lengths - 1
-        if ids[:, 0].min() < 0 or ids[:, 0].max() >= n_features:
-            raise ValueError("slot 0 is the word id and must be in [0, n_features)")
+        if words.min() < 0 or words.max() >= n_features:
+            raise ValueError(f"slot {word_slot} is the word id "
+                             "and must be in [0, n_features)")
 
         inner = np.ones(n_tokens, dtype=bool)
         inner[first] = False
@@ -79,7 +90,6 @@ class HMMTagger(ChainTagger):
         self.end_ = smooth(np.bincount(labels[last], weight[last],
                                        minlength=n_labels))
 
-        words = ids[:, 0]
         occurrences = np.bincount(words, minlength=n_features)
         self.seen_ = np.flatnonzero(occurrences)
         label_total = np.bincount(labels, weight, minlength=n_labels)
@@ -91,7 +101,7 @@ class HMMTagger(ChainTagger):
         self.word_log_prob_ = np.log((word_counts + alpha) / denominator)
 
         rare = occurrences[words] <= RARE_WORD_COUNT
-        slots = ids[rare][:, 1:]
+        slots = other_slots[rare]
         slot_labels = np.broadcast_to(labels[rare][:, None], slots.shape)
         slot_weight = np.broadcast_to(weight[rare][:, None], slots.shape)
         used = (slots >= 0) & (slots < n_features)
@@ -108,13 +118,12 @@ class HMMTagger(ChainTagger):
         check_is_fitted(self, "n_labels_")
         ids, lengths = self._ids(X)
         n_features = self.n_features_
-        words = np.where((ids[:, 0] >= 0) & (ids[:, 0] < n_features),
-                         ids[:, 0], n_features)
+        words, other_slots = self._split(ids)
+        words = np.where((words >= 0) & (words < n_features), words, n_features)
         known = np.zeros(n_features + 1, dtype=bool)
         known[self.seen_] = True
         unknown_model = np.tile(self.prior_log_prob_, (len(ids), 1))
-        for slot in range(1, ids.shape[1]):
-            column = ids[:, slot]
+        for column in other_slots.T:
             usable = column >= 0
             column = np.where(column < n_features, column, n_features)
             unknown_model += np.where(usable[:, None], self.slot_log_prob_[column], 0.0)
