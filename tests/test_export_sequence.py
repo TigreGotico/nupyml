@@ -182,6 +182,22 @@ def test_decode_in_the_graph(name):
         np.testing.assert_array_equal(labels, model.predict([sentence])[0])
 
 
+def test_decode_of_a_long_input_keeps_the_best_path():
+    model = fitted("crf")
+    run, _ = session(model, decode=True)
+    rows, rng = np.concatenate(TEST[0]), np.random.RandomState(4)
+
+    def score(emit, path):
+        return (model.start_[path[0]] + emit[np.arange(len(path)), path].sum()
+                + model.transitions_[path[:-1], path[1:]].sum() + model.end_[path[-1]])
+
+    for _ in range(10):
+        ids = rows[rng.randint(0, len(rows), 6000)]
+        emit = model.emissions([ids])[0]
+        got = run.run(["labels"], {"features": ids})[0]
+        assert score(emit, got) >= score(emit, model.predict([ids])[0]) - 1e-9
+
+
 def test_decode_needs_a_chain():
     with pytest.raises(ValueError, match="chain"):
         to_onnx(fitted("logistic"), decode=True)

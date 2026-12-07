@@ -67,7 +67,8 @@ def _viterbi(b, logits, local):
     """Scan nodes that give the best path of ``logits`` as one sentence.
 
     The forward scan visits every token, the first one included, because
-    onnxruntime cannot scan an empty sequence (a sentence of one token).
+    onnxruntime cannot scan an empty sequence (a sentence of one token). Each
+    step subtracts the best score, so float32 keeps its precision on a long input.
     """
     n_labels = len(b.initializers["start_"])
     n_tokens = b.add("Gather", b.add("Shape", logits), b.const(0))
@@ -84,7 +85,9 @@ def _viterbi(b, logits, local):
     step = normalised(body, body.add("Add", "transitions_", "emit"), 1)
     candidates = body.add("Add", body.add("Unsqueeze", "score", body.const([1])), step)
     body.nodes.append(("ReduceMax", [candidates], ["best"], {"axes": [0], "keepdims": 0}))
-    body.nodes.append(("Where", ["first", opening, "best"], ["next_score"], {}))
+    body.nodes.append(("Where", ["first", opening, "best"], ["chosen"], {}))
+    body.nodes.append(("ReduceMax", ["chosen"], ["peak"], {"keepdims": 0}))
+    body.nodes.append(("Sub", ["chosen", "peak"], ["next_score"], {}))
     body.nodes.append(("ArgMax", [candidates], ["back"], {"axis": 0, "keepdims": 0}))
     forward = body.graph(
         [("score", FLOAT, (n_labels,)), ("emit", FLOAT, (n_labels,)),
@@ -190,7 +193,9 @@ def sequence_graph(tagger, *, weights="float32", decode=False):
 
     ``weights="int16"`` stores the table as int16 at one scale and multiplies
     the sum by it; the bias stays float32 and is added after the product.
-    ``decode=True`` adds the output ``labels``.
+    ``decode=True`` adds the output ``labels``. The graph decodes in float32
+    and ``predict`` in float64, so on a long input two paths of equal float32
+    score can differ. ``decode=True`` needs an input of one token or more.
     """
     check_is_fitted(tagger, "n_labels_")
     if weights not in ("float32", "int16"):
