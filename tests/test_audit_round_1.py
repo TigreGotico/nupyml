@@ -36,7 +36,6 @@ def test_pls_regression_matches_sklearn_for_1d_and_2d_target(two_d):
     y = X @ rng.normal(size=8) + 0.1 * rng.normal(size=300)
     if two_d:
         y = np.column_stack([y, X @ rng.normal(size=8)])
-        y = y / y.std(axis=0)  # scikit-learn scales Y; nupyml does not
     ours = PLSRegression(n_components=2).fit(X, y).predict(X)
     ref = SkPLS(n_components=2, tol=1e-14, max_iter=5000).fit(X, y).predict(X)
     assert ours.shape == ref.shape

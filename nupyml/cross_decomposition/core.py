@@ -12,6 +12,15 @@ def _as_columns(Y, n_samples):
     return Y.reshape(n_samples, -1)
 
 
+def _deviations(A, scale):
+    """Column deviations to divide by: 1 for a constant column or with ``scale`` off."""
+    if not scale:
+        return np.ones(A.shape[1])
+    std = A.std(axis=0, ddof=1)
+    std[std == 0] = 1.0
+    return std
+
+
 class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
     """Partial Least Squares: project X onto directions that predict Y.
 
@@ -33,11 +42,16 @@ class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
     exactly where OLS fails. ``n_components`` is the one real knob -- too few
     underfits, too many reintroduces the noise PLS was avoiding.
 
+    ``scale=True`` divides each column of X and of Y by its deviation before
+    the fit, so a target column with a large unit does not dominate the
+    components. ``scale=False`` only centres both blocks.
+
     Wold (1975).
     """
 
-    def __init__(self, n_components=2, max_iter=500, tol=1e-8):
+    def __init__(self, n_components=2, scale=True, max_iter=500, tol=1e-8):
         self.n_components = n_components
+        self.scale = scale
         self.max_iter = max_iter
         self.tol = tol
 
@@ -47,10 +61,9 @@ class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
         self._y_is_1d = Y.ndim == 1
         Y = _as_columns(Y, len(X))
         self._x_mean, self._y_mean = X.mean(axis=0), Y.mean(axis=0)
-        self._x_std = X.std(axis=0)
-        self._x_std[self._x_std == 0] = 1.0
+        self._x_std, y_std = _deviations(X, self.scale), _deviations(Y, self.scale)
         Xd = (X - self._x_mean) / self._x_std
-        Yd = Y - self._y_mean
+        Yd = (Y - self._y_mean) / y_std
 
         n_comp = self.n_components
         self.x_weights_ = np.zeros((X.shape[1], n_comp))
@@ -59,18 +72,19 @@ class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
         self.x_scores_ = np.zeros((len(X), n_comp))
 
         for k in range(n_comp):
-            # power iteration to find the leading X-Y covariance direction
-            u = Yd[:, [0]]
+            # power iteration to find the leading X-Y covariance direction; it
+            # stops on the unit vector w, so the units of X and Y do not matter
+            u = Yd[:, [np.linalg.norm(Yd, axis=0).argmax()]]
+            w_old = 0.0
             for _ in range(self.max_iter):
                 w = Xd.T @ u
-                w /= np.linalg.norm(w) + 1e-12       # X weight direction
+                w /= np.linalg.norm(w)                # X weight direction
                 t = Xd @ w                            # X score
                 c = Yd.T @ t / (t.T @ t)              # Y weight
-                u_new = Yd @ c / (c.T @ c + 1e-12)
-                if np.linalg.norm(u_new - u) < self.tol:
-                    u = u_new
+                u = Yd @ c / (c.T @ c)
+                if np.linalg.norm(w - w_old) < self.tol:
                     break
-                u = u_new
+                w_old = w
             # loadings, then DEFLATE both blocks by this component so the next
             # one finds new, orthogonal structure
             p = Xd.T @ t / (t.T @ t)
@@ -82,9 +96,11 @@ class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
             self.y_loadings_[:, k] = q.ravel()
             self.x_scores_[:, k] = t.ravel()
 
-        # fold the components into a single coefficient matrix in original space
+        # the rotation maps the scaled X to the scores; the coefficients map it
+        # to Y in its own units
         W, P, Q = self.x_weights_, self.x_loadings_, self.y_loadings_
-        self.coef_ = W @ np.linalg.pinv(P.T @ W) @ Q.T
+        self.x_rotations_ = W @ np.linalg.pinv(P.T @ W)
+        self.coef_ = self.x_rotations_ @ Q.T * y_std
         return self
 
     def predict(self, X):
@@ -94,10 +110,10 @@ class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
         return out.ravel() if self._y_is_1d else out
 
     def transform(self, X):
-        """Project X onto the learned latent components."""
-        check_is_fitted(self, "x_weights_")
+        """The scores of X on the latent components."""
+        check_is_fitted(self, "x_rotations_")
         Xd = (check_array(X) - self._x_mean) / self._x_std
-        return Xd @ self.x_weights_
+        return Xd @ self.x_rotations_
 
 
 class PLSCanonical(PLSRegression):
@@ -176,8 +192,10 @@ class CCA(BaseEstimator, TransformerMixin):
         Xs = (check_array(X) - self._x_mean) @ self.x_weights_
         if Y is None:
             return Xs
-        Ys = (_as_columns(check_array(Y, ensure_2d=False), len(X)) - self._y_mean) @ self.y_weights_
-        return Xs, Ys
+        Y = _as_columns(check_array(Y, ensure_2d=False), len(X))
+        if Y.shape[1] != len(self._y_mean):
+            raise ValueError(f"Y has {Y.shape[1]} columns; the fit had {len(self._y_mean)}")
+        return Xs, (Y - self._y_mean) @ self.y_weights_
 
 
 __all__ = ["PLSRegression", "CCA", "PLSCanonical"]
