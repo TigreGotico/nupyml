@@ -41,7 +41,7 @@ see: index.md
 | `RaoBlackwellisedParticleFilter` | class | `(A, modes, process_cov, obs_cov, n_particles=100, mode_trans=None, random_state=None)` | Marginalise out the LINEAR part, sample only the rest (Doucet, 2000). |
 | `RelevanceVectorMachine` | class | `(gamma=1.0, max_iter=500, tol=1e-05, threshold=100000.0)` | A sparse Bayesian kernel regressor with a predictive distribution |
 | `SVGD` | class | `(grad_log_prob, n_particles=50, step_size=0.1, n_iter=500, bandwidth=None, random_state=None)` | Move a set of PARTICLES to the posterior by a deterministic flow |
-| `SequentialMonteCarlo` | class | `(log_prior, log_likelihood, dim, n_particles=500, n_steps=20, random_state=None)` | SMC sampler -- anneal from the prior to the posterior with a PARTICLE cloud. |
+| `SequentialMonteCarlo` | class | `(log_prior, log_likelihood, dim, n_particles=500, n_steps=20, random_state=None)` | SMC sampler -- anneal from the prior distribution to the posterior with a PARTICLE cloud. |
 | `SliceSampler` | class | `(log_prob, width=1.0, max_stepout=50, random_state=None)` | MCMC with no step-size to tune -- it finds its own (Neal, 2003). |
 | `SparseVariationalGP` | class | `(n_inducing=10, length_scale=1.0, signal_var=1.0, noise=0.1, random_state=None)` | Gaussian-process regression that SCALES via inducing points (Titsias, 2009). |
 | `VennAbersCalibrator` | class | `(estimator, calibration_fraction=0.3, random_state=None)` | Calibrated probabilities WITH a validity guarantee -- as an interval [p0,p1]. |
