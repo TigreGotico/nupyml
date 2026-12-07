@@ -662,3 +662,67 @@ def test_an_output_with_the_name_of_a_generated_node_keeps_its_value():
         proto = to_onnx(model, np.ones((2, 3)), output_names=[name], dtype=np.float64)
         assert [o.name for o in proto.graph.output] == [name]
         np.testing.assert_allclose(_ort(proto, (x,))[0], model(Tensor(x)).data, atol=1e-12)
+
+
+# ----------------------------------------------------------------------------
+# properties that no row states
+# ----------------------------------------------------------------------------
+
+def test_batchnorm_statistics_are_frozen_at_export():
+    row = next(r for r in ROWS if r.name == "BatchNorm1d")
+    model, proto = M.export(row, np.float64)
+    loaded = load_onnx(proto)
+    fresh = row.make(np.random.default_rng(7), 5)
+    want = _outputs(model, fresh)[0]
+    model.running_mean += 99.0
+    assert not np.allclose(_outputs(model, fresh)[0], want)
+    np.testing.assert_allclose(_outputs(loaded, fresh)[0], want, atol=1e-12)
+    np.testing.assert_allclose(_ort(proto, fresh)[0], want, atol=1e-12)
+
+
+def test_shared_weights_are_in_the_file_once():
+    row = next(r for r in ROWS if r.name == "SiameseNetwork")
+    model, proto = M.export(row, np.float64)
+    assert sorted(i.name for i in proto.graph.initializer) == sorted(model.state_dict())
+    assert len(model.state_dict()) == 4
+
+
+def test_input_and_output_names_are_in_the_file():
+    lstm = nn.LSTM(4, 5, rng=0)
+    x = np.random.default_rng(1).standard_normal((3, 6, 4))
+    proto = to_onnx(lstm, x, input_names=["tokens"], output_names=["seq", "h", "c"],
+                    dtype=np.float64)
+    assert [i.name for i in proto.graph.input] == ["tokens"]
+    assert [o.name for o in proto.graph.output] == ["seq", "h", "c"]
+    fresh = np.random.default_rng(2).standard_normal((3, 6, 4))
+    got, want = _ort(proto, (fresh,)), _outputs(lstm, (fresh,))
+    assert [g.shape for g in got] == [(3, 6, 5), (3, 5), (3, 5)]
+    for g, w in zip(got, want):
+        np.testing.assert_allclose(g, w, atol=1e-12)
+
+
+def test_advanced_indexing_names_the_operation():
+    class Fancy(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.w = nn.Linear(5, 3, rng=0)
+
+        def forward(self, x):
+            return self.w(x[[0, 2, 3]])
+
+    with pytest.raises(NotImplementedError, match="getitem with an index of type list"):
+        to_onnx(Fancy(), _data(0, 4, 5))
+
+
+def test_trained_mlp_classifier_network_matches_predict():
+    from nupyml.nn import MLPClassifier
+
+    rng = np.random.default_rng(0)
+    X = rng.standard_normal((90, 4))
+    y = np.digitize(X[:, 0] + X[:, 1], [-0.5, 0.5])
+    clf = MLPClassifier(hidden_layer_sizes=(8,), max_iter=60, random_state=0).fit(X, y)
+    proto = to_onnx(clf.model_, X[:3], dtype=np.float64, dynamic_axes={"input_0": {0: "batch"}})
+    test = rng.standard_normal((25, 4))
+    (scores,) = _ort(proto, (test,))
+    np.testing.assert_array_equal(clf.classes_[scores.argmax(axis=1)], clf.predict(test))
+    assert len(np.unique(clf.predict(test))) > 1
