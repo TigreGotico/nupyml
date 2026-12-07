@@ -73,8 +73,8 @@ The `metrics` package holds 41 functions. They cover classification, regression,
 
 ## Capabilities across the library
 
-- `sample_weight` is a `fit` argument in eight linear models (see [Linear models](linear-models.md)), the two decision trees, the forest, extra-trees and bagging classes, `GradientBoostingRegressor`, the `HistGradientBoosting*` classes, the five naive Bayes classes, `SVC`, `NuSVC`, `SVR` and `KMeans`.
-- `partial_fit` is available in `SGDClassifier`, `SGDRegressor`, four naive Bayes classes, `StandardScaler`, `MinMaxScaler`, `MiniBatchKMeans`, `IncrementalPCA` and `MondrianForest`.
+- `sample_weight` is a `fit` argument in many classes. Examples: eight linear models (see [Linear models](linear-models.md)), the two decision trees, the forest, extra-trees and bagging classes, `GradientBoostingRegressor`, the `HistGradientBoosting*` classes, the five naive Bayes classes, `SVC`, `NuSVC`, `SVR` and `KMeans`.
+- `partial_fit` is available in several classes. Examples: `SGDClassifier`, `SGDRegressor`, four naive Bayes classes, `StandardScaler`, `MinMaxScaler`, `MiniBatchKMeans`, `IncrementalPCA` and `MondrianForest`.
 - `warm_start` is available in forests, `GradientBoostingRegressor` and the `MLP*` classes.
 
 ## Numerical agreement with scikit-learn

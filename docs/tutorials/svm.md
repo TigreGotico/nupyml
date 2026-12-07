@@ -35,7 +35,7 @@ The optimisation uses the data only through inner products. Replace each inner p
 
 ## The optimiser
 
-An SVM is a constrained optimisation with box constraints and one equality. Gradient descent does not apply. The `_smo` module implements Sequential Minimal Optimization. It works with a working set of two variables, picks a violating pair by second-order selection, and keeps the gradient up to date incrementally, so each step costs O(n). It is a worked example of KKT conditions.
+An SVM is a constrained optimisation with box constraints and one equality. Gradient descent does not apply. The `_smo` function in `nupyml/svm/__init__.py` implements Sequential Minimal Optimization. It works with a working set of two variables, picks a violating pair by second-order selection, and keeps the gradient up to date incrementally, so each step costs O(n). It is a worked example of KKT conditions.
 
 ## The cost
 

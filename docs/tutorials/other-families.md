@@ -1,7 +1,7 @@
 # Other families
 <!-- agent-hint
 covers: the packages that have no page of their own: time series, causal, explain, fairness, rl, evolutionary, optimize, signal, tensor, search, streaming and patterns
-source: nupyml/timeseries/, nupyml/causal/, nupyml/explain/, nupyml/fairness/, nupyml/rl/, nupyml/evolutionary/, nupyml/optimize/, nupyml/signal.py, nupyml/tensor.py, nupyml/search/, nupyml/streaming/, nupyml/patterns.py
+source: nupyml/timeseries/, nupyml/causal/, nupyml/explain/, nupyml/fairness/, nupyml/rl/, nupyml/evolutionary/, nupyml/optimize/, nupyml/signal/, nupyml/tensor/, nupyml/search/, nupyml/streaming/, nupyml/patterns/
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
 see: index.md

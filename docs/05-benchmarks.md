@@ -37,7 +37,7 @@ bench/
   _run_one.py           # runs one submission in a child process
   results.json          # every score of the last full run
   <task>/
-    README.md           # goal, data, metric, protocol
+    README.md           # goal, data, metric, protocol (some tasks)
     task.py             # KIND, GOAL, METRIC, HIGHER_IS_BETTER, MIN_SCORE, load(), metric()
     submissions/
       baseline_*.py     # shipped baselines. Community entries use <name>.py
@@ -58,7 +58,7 @@ A submission is one script with one function, `solve`. The `KIND` of the task se
 | `survival` | `solve(X_train, durations_train, events_train, X_test) -> risk_scores` |
 | `density` | `solve(X_train, X_test) -> log_density` |
 
-1. Pick a task folder and read its `README.md` and `task.py`.
+1. Pick a task folder and read its `task.py`, and its `README.md` when it has one.
 2. Write `bench/<task>/submissions/<name>.py` with a `solve` function. Set `random_state` where a model takes one.
 3. Run `python bench/harness.py <task>`. Your entry appears in `bench/<task>/SCOREBOARD.md`.
 
@@ -81,7 +81,7 @@ Create `bench/<task>/` with a `task.py`, a `README.md` and a `submissions/` fold
 | `HIGHER_IS_BETTER` | `True` or `False` |
 | `MIN_SCORE` | The quality floor that every baseline must clear |
 | `load()` | Returns the split. It is deterministic. For `supervised`: `(X_train, y_train, X_test, y_test)`. For `clustering`: `(X, y_true)`. For `forecast`: `(y_history, y_future)` |
-| `metric(y_true, y_pred)` | Returns a float |
+| `metric(...)` | Returns a float. Its arguments depend on `KIND`: `(y_true, y_pred)`, with `groups_test` added for `ranking`. `(durations, events, y_pred)` for `survival`. `(y_pred)` for `density` |
 
 Use the loaders and `make_*` generators of `nupyml.datasets`, so that no data file is needed. Set `MIN_SCORE` below the baseline scores with a margin.
 
@@ -93,7 +93,7 @@ python bench/harness.py digits_classification    # one task
 python bench/harness.py --results                # also writes bench/results.json
 ```
 
-The harness checks the imports of each submission with `ast`. It never executes the file for that check. A banned import is recorded as `import_violation`. It then runs the submission in a child process with a timeout of 300 seconds. A crash, a hang or an invalid output is recorded with a status and cannot affect another entry. The parent process holds the test labels and never gives them to the child. The status of a run is one of `ok`, `import_violation`, `error`, `timeout` and `invalid_output`.
+The harness checks the imports of each submission with `ast`. It never executes the file for that check. A banned import is recorded as `import_violation`. It then runs the submission in a child process with a timeout of 300 seconds. A crash, a hang or an invalid output is recorded with a status and cannot affect another entry. The parent process holds the test labels and never gives them to the child. The status starts with one of `ok`, `import_violation`, `error`, `timeout` and `invalid_output`. Three of them add a detail in parentheses, for example `import_violation(sklearn)`.
 
 ## Test gate
 

@@ -53,24 +53,24 @@ print(est.predict(np.zeros((2, 2))))
 
 ## Add a layer
 
-1. Subclass `nn.Module`. Store parameters as `nn.Parameter` and child layers as attributes. Assign each child to its own attribute, because the module registers children on assignment only.
+1. Subclass `nn.Module`. Store parameters as `nn.Parameter` and child layers as attributes. Keep each child in an attribute, or in a list, tuple or dict of an attribute. The module finds its children by a walk of its attributes.
 2. Define `forward` with `Tensor` operations. The backward pass follows from the tape.
 3. Check each new primitive with `gradcheck`. See [Neural networks](03-neural-networks.md).
 4. Test that `eval()` and `state_dict()` reach all parameters.
 
 ## Test rules
 
-- Run only the test files that your change touches. The full suite takes more than 12 minutes and runs on continuous integration.
+- Run only the test files that your change touches. The full suite takes 10 to 15 minutes on CI.
 - Each test compares with an independent source: scikit-learn, scipy or a closed form. A test never reads its expected value from the code under test.
 - Test that a method does what it claims. A shrinkage estimator shrinks. A conformal interval covers. Add adversarial cases, malformed input and boundary conditions next to the normal case.
 - Compare numerically with a reference when one exists. Otherwise compare held-out accuracy.
 - A test that needs a package names it in the `test` extra. Only the pandas integration test skips itself when pandas is missing, with `pytest.importorskip`.
-- Runtime code imports only numpy, scipy and the standard library. scikit-learn and pandas are for tests only.
+- Runtime code imports only numpy, scipy and the standard library, with two optional imports inside functions: pandas in `set_output`, and onnx in `nupyml.export`. scikit-learn is for tests only.
 
 ```bash
 uv pip install -e ".[test]"
-python -m pytest tests/test_<name>.py -q
-python -m pytest tests/test_docs.py -q
+.venv/bin/python -m pytest tests/test_<name>.py -q
+.venv/bin/python -m pytest tests/test_docs.py -q
 ```
 
 `tests/test_docs.py` checks the generated API pages, the figure data, the examples on the documentation pages and the links.

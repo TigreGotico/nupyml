@@ -96,8 +96,8 @@ The mixins give default behaviour. `ClassifierMixin` and `RegressorMixin` give `
 
 | Capability | Where it is available |
 | :--- | :--- |
-| `sample_weight` in `fit` | Eight linear models, the decision trees, forests, extra-trees, bagging, `GradientBoostingRegressor`, `HistGradientBoosting*`, naive Bayes, `SVC`, `NuSVC`, `SVR`, `KMeans` |
-| `partial_fit` | `SGDClassifier`, `SGDRegressor`, four naive Bayes classes, `StandardScaler`, `MinMaxScaler`, `MiniBatchKMeans`, `IncrementalPCA`, `MondrianForest` |
+| `sample_weight` in `fit` | Examples: eight linear models, the decision trees, forests, extra-trees, bagging, `GradientBoostingRegressor`, `HistGradientBoosting*`, naive Bayes, `SVC`, `NuSVC`, `SVR`, `KMeans` |
+| `partial_fit` | Examples: `SGDClassifier`, `SGDRegressor`, four naive Bayes classes, `StandardScaler`, `MinMaxScaler`, `MiniBatchKMeans`, `IncrementalPCA`, `MondrianForest` |
 | `warm_start` | Forests, extra-trees, `GradientBoostingRegressor`, `MLPClassifier`, `MLPRegressor` |
 
 Persistence: the classic estimators have no save and load methods. `nn.Module` has `save` and `load`. See [Neural networks](03-neural-networks.md).

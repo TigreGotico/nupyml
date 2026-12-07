@@ -50,7 +50,7 @@ print(lm.__doc__.splitlines()[0])
 
 ## Extensions by package
 
-Later parts of the path extend the packages above. Each row lists what a package adds.
+Each row lists what a package adds to the packages above.
 
 | Package | What it adds |
 | :--- | :--- |
@@ -62,7 +62,7 @@ Later parts of the path extend the packages above. Each row lists what a package
 | `nn` optimizers | `Adadelta`, `AMSGrad`, `LAMB`, `SAM`, `SWA`, `EMA`, one-cycle, cyclical, polynomial and exponential schedules. `AdaBelief`, `Adamax`, `Yogi`, `AdaBound`, `Adafactor`, `pcgrad` and `NaturalGradient`. `Shampoo`, `LARS`, `LARC`, `NovoGrad` and `Adan` |
 | `nn` architectures | Residual blocks, a transformer decoder, `CausalLanguageModel`, `MixtureDensityNetwork` and `SiameseNetwork`. `BarlowTwins`, `BYOL` and `SimSiam` next to `SimCLR` and `MaskedAutoEncoder`. `DeepSets`, `SetTransformer`, `GIN`, `LinearAttention`, `NeuralODE`, `StateSpaceModel` and `KAN`. `HighwayNetwork`, `SqueezeExcitation`, `TemporalConvNet`, `GATv2` and `HyperNetwork`. `WaveNet`, `CapsuleLayer`, `SpatialTransformer`, `EchoStateNetwork` and `PointerNetwork`. `DeepBeliefNetwork`. `VisionTransformer`, `NeuralTuringMachine`, `Glow`, `ddim_sample` and `RelativePositionAttention`. `Bidirectional`, `DifferentiableNeuralComputer`, `NeuralSplineFlow`, `ModernHopfieldNetwork` and `GraphTransformer`. `ConditionalNeuralProcess`, `PointNet`, `EnergyBasedModel` and `VGAE`. `MAF`. Compression: `magnitude_prune`, `quantize_weights`, `low_rank_approximation` and `KnowledgeDistillation` |
 | `calibration` | `TemperatureScaling`, `HistogramBinning`, `BetaCalibration` and `expected_calibration_error` |
-| `optimize` | `linprog_simplex`, `quadratic_program`, `fista`, `admm_lasso`, `conjugate_gradient`, `nelder_mead`, `simulated_annealing` and `particle_swarm`. Then `lbfgs`, `levenberg_marquardt`, `frank_wolfe`, `powell` and `cross_entropy_method`. Then `trust_region_newton_cg`, `interior_point_qp`, `spsa`, `owlqn` and `basin_hopping`. Then `slsqp`, `augmented_lagrangian`, `svrg`, `saga`, `mirror_descent` and `proximal_newton`. Then `nonlinear_conjugate_gradient`, `subgradient_method`, `pattern_search`, `douglas_rachford` and `chambolle_pock` |
+| `optimize` | `linprog_simplex`, `quadratic_program`, `fista`, `admm_lasso`, `conjugate_gradient`, `nelder_mead`, `simulated_annealing` and `particle_swarm`. `lbfgs`, `levenberg_marquardt`, `frank_wolfe`, `powell` and `cross_entropy_method`. `trust_region_newton_cg`, `interior_point_qp`, `spsa`, `owlqn` and `basin_hopping`. `slsqp`, `augmented_lagrangian`, `svrg`, `saga`, `mirror_descent` and `proximal_newton`. `nonlinear_conjugate_gradient`, `subgradient_method`, `pattern_search`, `douglas_rachford` and `chambolle_pock` |
 | `embed` | `CategoricalVectorizer`, `LabelGuidedEmbeddings` and `EntityEmbeddingEncoder`. `ppmi_svd`, `Item2Vec`, `FastText`, `PoincareEmbedding` and `StarSpace`. `LSHIndex`, `feature_hashing`, `struc2vec` and `metapath2vec`. `GraphWave`, `NetMF`, `HashEmbedding` and `HNSW`. `GraRep`, `HOPE`, `PersonalizedPageRankEmbedding` and `IVFPQIndex`. `LorentzEmbedding`, `SDNE`, `Sent2Vec` and `SphericalTextEmbedding` |
 | `causal` | `InstrumentalVariables`, `DoubleML`, `TLearner`, `XLearner`, `difference_in_differences`, `SyntheticControl` and `notears_linear`. `CausalForest`, `RegressionDiscontinuity` and `RLearner` |
 | `rl` | `DQN` and `PPO`. `DDPG`, `TD3`, `SAC`, `generalized_advantage_estimation` and `MCTS`. `LinearThompsonSampling`, `CombinatorialBandit`, `SleepingBandit` and `DynaQ` |
@@ -84,7 +84,7 @@ Later parts of the path extend the packages above. Each row lists what a package
 
 | File | What it teaches |
 | :--- | :--- |
-| `autograd/tensor.py` | Reverse-mode autodiff in about 400 lines: why reverse mode, why a tape and why topological order |
+| `autograd/tensor.py` | Reverse-mode autodiff in about 650 lines: why reverse mode, why a tape and why topological order |
 | `autograd/functional.py` | Convolution as a matrix product (im2col), and the numerically stable softmax and log-softmax |
 | `svm/__init__.py` | SMO with second-order working-set selection: the violating pair, the working set of two variables and the incremental gradient that keeps each step O(n) |
 | `ensemble/_hist_gb.py` | Histogram gradient boosting: why `np.bincount` beats `np.add.at`, and the subtraction trick (`parent - child == sibling`) that halves the work at each tree level |
@@ -94,14 +94,15 @@ Later parts of the path extend the packages above. Each row lists what a package
 | `evolutionary/strategies.py` | CMA-ES: a derivative-free quasi-Newton method that learns the shape of the landscape into a covariance matrix |
 | `pgm/inference.py` | Variable elimination: pushing sums inside products so that exact inference stays tractable |
 | `inference/conformal.py` | Why exchangeability alone gives a finite-sample coverage guarantee, and where the fixed width of split conformal falls short |
-| `inference/_advanced.py` | The recursive tree doubling of the No-U-Turn Sampler, and SVGD that moves particles to the posterior by a deterministic kernel flow |
-| `nn/_losses_extra4.py` | Soft-DTW: replacing the hard `min` of DTW with a `-gamma * logsumexp` soft minimum so that alignment becomes differentiable |
-| `evolutionary/_advanced2.py` | NEAT: why growing a network needs a forward pass in topological order, because a new hidden node can outrank the output that it feeds |
+| `inference/nuts.py` | The recursive tree doubling of the No-U-Turn Sampler |
+| `inference/svgd.py` | SVGD, which moves particles to the posterior by a deterministic kernel flow |
+| `nn/soft_dtw.py` | Soft-DTW: replacing the hard `min` of DTW with a `-gamma * logsumexp` soft minimum so that alignment becomes differentiable |
+| `evolutionary/neat.py` | NEAT: why growing a network needs a forward pass in topological order, because a new hidden node can outrank the output that it feeds |
 | `utils/estimator_checks.py` | The estimator contract as a specification. See [Estimators](02-estimators.md) |
 
 ## Speed
 
-Pure numpy and scipy means CPU only, one thread and no Cython. scikit-learn keeps a constant-factor lead on the heaviest estimators. The algorithms are complete implementations, and the code explains each optimisation where it lives. The [benchmarks page](05-benchmarks.md) shows the task suite.
+Pure numpy and scipy means CPU only and no Cython. nupyml starts no threads and no processes. The BLAS library of numpy can use more than one thread for matrix products. scikit-learn runs compiled code, and nupyml does not aim at its speed. The algorithms are complete implementations, and the code explains each optimisation where it lives. The [benchmarks page](05-benchmarks.md) shows the task suite.
 
 ---
 [← Benchmarks](05-benchmarks.md) · [Home](index.md) · [Contributing →](07-contributing.md)

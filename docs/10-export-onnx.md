@@ -84,6 +84,7 @@ Parameters keep their `named_parameters()` names in the file, and buffers keep t
 | :--- | :--- | :--- |
 | `ValueError`: operation ... uses a value computed from the input outside the tape | The module computes a mask or an index with numpy from the input data | Compute the value with `Tensor` operations |
 | `ValueError`: the graph structure depends on the input | A Python loop runs once for each step of a dynamic axis | Remove the axis from `dynamic_axes`, so that the file has a fixed length |
+| `ValueError`: dynamic axis ... needs a size of 2 or more | The example has fewer than 2 rows on a dynamic axis | Give 2 rows or more on each dynamic axis |
 | `ValueError`: input ... of the example has no elements | An example array has a length of 0 on one axis | Give an example with one row or more |
 | `ValueError`: dynamic_axes names ..., which is no input or output | A key of `dynamic_axes` is not a name of the file | Use the names of `input_names` and `output_names`, or the defaults |
 | `TypeError`: unknown keyword arguments for a module | A keyword that `to_onnx` does not have, for example a spelling error | Correct the keyword |
@@ -101,7 +102,7 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 # True
 ```
 
-`load_onnx` returns an `OnnxModule`. Its float weights are parameters under the names of the file, so an optimizer can train them. It reads the operators that the export of a module writes. A file with another operator raises `NotImplementedError` that names the operator. The file of a tagger has such operators (`Scan`, `Less`), so `load_onnx` does not read it.
+`load_onnx` returns an `OnnxModule`. Its float weights are parameters under the names of the file, so an optimizer can train them. It reads the operators that the export of a module writes. A file with another operator raises `NotImplementedError` that names the operator. The file of a tagger has such operators (`Scan`, `Less`), so `load_onnx` does not read it. The running statistics of batch normalisation are float initializers too, so they also load as parameters.
 
 ## Exported classes
 

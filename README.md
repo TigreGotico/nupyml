@@ -15,7 +15,7 @@ nupyml is a machine learning and neural network library with the scikit-learn AP
 pip install --pre nupyml
 ```
 
-nupyml needs Python 3.10 or later. The releases are prereleases, so the installer needs `--pre`.
+nupyml needs Python 3.10 or later. All releases are prereleases. Give the prerelease option, so that the installer still takes the newest alpha after a stable release exists.
 
 ## Quickstart
 

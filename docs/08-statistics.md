@@ -54,9 +54,9 @@ Every other regression in nupyml returns coefficients. The `stats` models return
 | `GLM` | Generalised linear model fitted by IRLS. `family` is `"gaussian"`, `"binomial"`, `"poisson"` or `"gamma"` |
 | `Logit`, `Probit`, `Poisson` | Discrete-choice models fitted by maximum likelihood |
 
-`summary()` prints the coefficient table with the standard error, t statistic, p-value and 95 percent interval of each term, and the R squared, adjusted R squared, AIC and BIC in the header. The fitted model also holds `bse_`, `tvalues_`, `pvalues_`, `rsquared_`, `rsquared_adj_`, `aic_`, `bic_`, `fvalue_` and `f_pvalue_`. `fvalue_` is the overall F test: are the slopes jointly zero. `conf_int(alpha)` returns the interval of each coefficient. `anova_lm(*models)` compares nested `OLS` models with an F test.
+`summary()` returns the coefficient table as a string, with the standard error, t statistic, p-value and 95 percent interval of each term. For `OLS` and `WLS` the header has R squared, adjusted R squared, AIC and BIC, and the model holds `rsquared_`, `rsquared_adj_`, `fvalue_` and `f_pvalue_`. The header of `GLM`, `Logit` and `Poisson` has the log-likelihood, AIC and deviance. The fitted model also holds `bse_`, `tvalues_`, `pvalues_`, `aic_` and `bic_`. `fvalue_` is the overall F test: are the slopes jointly zero. `conf_int(alpha)` returns the interval of each coefficient. `anova_lm(*models)` compares nested `OLS` models with an F test.
 
-The HC0 to HC3 sandwich estimators keep the standard errors valid when the error variance is not constant. HC3 is the small-sample default.
+The HC0 to HC3 sandwich estimators keep the standard errors valid when the error variance is not constant. The default is `"nonrobust"`. Use `"HC3"` for a small sample.
 
 ### Diagnostics
 

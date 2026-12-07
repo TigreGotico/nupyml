@@ -133,7 +133,7 @@ print(crf.score(X, y))
 | `HashedLinearTagger`, `MEMM`, `HMMTagger` | Each token has its own weight |
 | `LinearChainCRF`, `StructuredPerceptron` | The mean weight of the tokens of a sentence is the weight of the sentence |
 
-A weight of 2 has the same effect as a second copy of the token or the sentence. Use weights to mix a small trusted corpus with a large one of lower quality.
+For the L-BFGS trainers and `HMMTagger`, a weight of 2 has the same effect as a second copy of the token or the sentence. The perceptron and passive-aggressive trainers multiply the update by the weight. Use weights to mix a small trusted corpus with a large one of lower quality.
 
 ## Fitted attributes
 

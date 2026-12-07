@@ -27,7 +27,7 @@ print(round(model.score(Xte, yte), 4))
 
 ## Steps
 
-1. Install the package from PyPI in a virtual environment. The releases are prereleases, so the installer needs the prerelease option.
+1. Install the package from PyPI in a virtual environment. All releases are prereleases. Give the prerelease option, so that the installer still takes the newest alpha after a stable release exists.
 
    ```bash
    uv venv && uv pip install --prerelease=allow nupyml
@@ -37,7 +37,7 @@ print(round(model.score(Xte, yte), 4))
 
 2. Run the example above. The first call to `load_iris` reads a data set that ships inside the package.
 
-3. To change the code or run the tests, clone the repository and install it with the test extra. The extra adds pytest, scikit-learn, pandas, matplotlib, onnx and onnxruntime. None of them is imported at run time.
+3. To change the code or run the tests, clone the repository and install it with the test extra. The extra adds pytest, scikit-learn, pandas, matplotlib, onnx and onnxruntime. None of them is necessary at run time. `nupyml.export` imports onnx when it runs, and `set_output(transform="pandas")` imports pandas.
 
    ```bash
    git clone https://github.com/TigreGotico/nupyml
@@ -45,10 +45,10 @@ print(round(model.score(Xte, yte), 4))
    uv venv && uv pip install -e ".[test]"
    ```
 
-4. Run one test file. The full suite takes more than 12 minutes and runs on continuous integration.
+4. Run one test file. The full suite takes 10 to 15 minutes on CI.
 
    ```bash
-   python -m pytest tests/test_base.py -q
+   .venv/bin/python -m pytest tests/test_base.py -q
    ```
 
 ## Two front doors
@@ -66,8 +66,8 @@ pandas is not required. When it is installed, transformers record `feature_names
 
 ## Limits
 
-- Everything runs on the CPU in one thread. No estimator has an `n_jobs` argument.
-- Pure numpy and scipy code has no compiled kernels, so scikit-learn is faster on the heaviest estimators.
+- Everything runs on the CPU. nupyml starts no threads and no processes, and no estimator has an `n_jobs` argument. The BLAS library of numpy can use more than one thread for matrix products.
+- Pure numpy and scipy code has no compiled kernels. scikit-learn runs compiled code, and nupyml does not aim at its speed.
 
 ## Reference
 
@@ -75,7 +75,7 @@ pandas is not required. When it is installed, transformers record `feature_names
 | :--- | :--- |
 | Python | 3.10 or later |
 | Run-time dependencies | `numpy>=2.0`, `scipy>=1.13` |
-| Test extra | `pytest`, `scikit-learn>=1.7`, `pandas`, `matplotlib>=3.11`, `onnx>=1.17`, `onnxruntime>=1.20` |
+| Test extra | `pytest`, `scikit-learn>=1.7`, `pandas`, `matplotlib>=3.10`, `onnx>=1.17`, `onnxruntime>=1.20` |
 | ONNX extra (`nupyml[onnx]`) | `onnx>=1.17` |
 | License | Apache-2.0 |
 

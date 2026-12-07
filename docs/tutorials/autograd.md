@@ -43,7 +43,7 @@ Every operation on a `Tensor` does two things.
 1. It computes the output value at once. The graph is a side effect of running the code (define-by-run).
 2. It records a closure that converts the gradient that flows into the output into gradients that flow out to each input.
 
-The closure is a vector-Jacobian product (VJP). It never builds the Jacobian. For `y = x @ W` with a 1000 by 1000 `W`, the Jacobian would hold a trillion entries, while the VJP is another matrix product.
+The closure is a vector-Jacobian product (VJP). It never builds the Jacobian. For `y = x @ W` with a 1000 by 1000 `x` and a 1000 by 1000 `W`, `y` has a million outputs and `W` has a million inputs. The Jacobian of `y` with respect to `W` would hold a trillion entries, while the VJP is another matrix product.
 
 `backward()` walks the recorded graph in reverse topological order and calls each closure. The order matters. See `Tensor.backward`.
 

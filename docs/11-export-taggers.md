@@ -75,11 +75,13 @@ print({entry.key: entry.value for entry in proto.metadata_props})
 # {'n_features': '1024', 'n_labels': '4', 'nupyml_class': 'LinearChainCRF'}
 ```
 
+With `weights="int16"` the metadata also holds `scale`.
+
 Options of `to_onnx` for a tagger:
 
 | Option | Effect |
 | :--- | :--- |
-| `decode=True` | Adds the output `labels`. The graph runs Viterbi with two `Scan` nodes, and the input needs one token or more. Without it, a tagger with a chain needs a decoder in your code |
+| `decode=True` | Adds the output `labels`. The graph runs Viterbi with two `Scan` nodes, and the input needs one token or more. Without it, a tagger with a chain needs a decoder in your code. A tagger with no chain (`HashedLinearTagger`) raises `ValueError` |
 | `weights="int16"` | Stores the table as int16 with one scale. The graph multiplies the sum of the rows by the scale and then adds the bias, which stays float32. The file is about half the size. `HMMTagger` does not have this option |
 
 ```python
