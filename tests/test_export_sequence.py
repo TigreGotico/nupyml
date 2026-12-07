@@ -301,6 +301,33 @@ def test_hmm_logits_equal_emissions():
     assert n_unseen >= 3
 
 
+@pytest.mark.parametrize("word_slot", [1, 2])
+def test_hmm_word_slot_logits_equal_word_in_column_zero(word_slot):
+    X, y = TRAIN
+    order = [1, 2]
+    order.insert(word_slot, 0)
+    base = HMMTagger(n_features=N_FEATURES).fit(X, y)
+    moved = HMMTagger(n_features=N_FEATURES, word_slot=word_slot).fit(
+        [ids[:, order] for ids in X], y)
+    run_base, _ = session(base, decode=True)
+    run_moved, _ = session(moved, decode=True)
+    seen = set(base.seen_.tolist())
+    probes = [np.array([[w, 3, -1], [w, 200, 201], [N_FEATURES + 5, 9, N_FEATURES + 7]],
+                       dtype=np.int64)
+              for w in [next(w for w in range(N_FEATURES) if w not in seen),
+                        int(base.seen_[0])]]
+    probes += list(TEST[0])
+    n_unseen = 0
+    for ids in probes:
+        n_unseen += sum(int(w) not in seen for w in ids[:, 0])
+        want = run_base.run(["logits", "labels"], {"features": ids})
+        got = run_moved.run(["logits", "labels"], {"features": ids[:, order]})
+        np.testing.assert_allclose(got[0], want[0], atol=1e-5)
+        np.testing.assert_allclose(got[0], moved.emissions([ids[:, order]])[0], atol=1e-5)
+        np.testing.assert_array_equal(got[1], want[1])
+    assert n_unseen >= 3
+
+
 def test_hmm_without_smoothing_has_no_nan_logits():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

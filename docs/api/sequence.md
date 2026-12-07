@@ -11,7 +11,7 @@ see: index.md
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
-| `HMMTagger` | class | `(alpha=1.0, n_features=None, n_labels=None)` | Bigram HMM tagger over id rows (the id form of the input only). |
+| `HMMTagger` | class | `(alpha=1.0, n_features=None, n_labels=None, word_slot=0)` | Bigram HMM tagger over id rows (the id form of the input only). |
 | `HashedLinearTagger` | class | `(loss='logistic', l2=1.0, max_iter=100, tol=1e-05, n_features=None, n_labels=None, random_state=None)` | A linear classifier of tokens over hashed, sparse or dense features. |
 | `LinearChainCRF` | class | `(solver='lbfgs', l2=1.0, max_iter=100, tol=1e-05, batch_size=512, learning_rate=0.1, n_features=None, n_labels=None, random_state=None)` | A linear-chain CRF over sentences of feature rows. |
 | `MEMM` | class | `(l2=1.0, max_iter=100, tol=1e-05, n_features=None, n_labels=None, random_state=None)` | A locally normalised chain, trained with L-BFGS on gold previous labels. |
