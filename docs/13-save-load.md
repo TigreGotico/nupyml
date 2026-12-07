@@ -75,7 +75,7 @@ An object that occurs twice in the tree is stored once, and `load` restores it a
 | :--- | :--- |
 | JSON scalar | `None`, `bool`, `int`, `float`, `str` |
 | `{"__float__": "nan"}` | A `float` that is `nan`, `inf` or `-inf`, so that the header stays strict JSON |
-| `{"__scalar__": v, "dtype": d}` | A numpy scalar with its dtype |
+| `{"__scalar__": key}` | A numpy scalar, stored as the 0-d array entry `key`. The dtype and the bits stay, also for a complex, a `datetime64` and a `nan` with a payload |
 | `{"__array__": key}` | A `numpy.ndarray`, in the entry `key` |
 | JSON list | A `list` |
 | `{"__tuple__": [...]}`, `{"__set__": [...]}` | A `tuple`, a `set` |
@@ -95,6 +95,8 @@ An entry of `objects` is `{"__estimator__": name, "params": {...}, "state": {...
 - An estimator name must be in the registry.
 - An object class must be defined in a module of `nupyml`.
 - A function must be a callable of a module of `nupyml`, `numpy` or `math`. `load` imports the module only after the name passes this rule.
+- An object class must not be an estimator or an `nn.Module`. An estimator is an `__estimator__` entry.
+- A reference `n` must be an `int` from 0 to the number of `objects` minus 1.
 - An attribute name between double underscores, such as `__class__`, is refused.
 - An array entry is read with `allow_pickle=False`.
 - The `format` must be 1.
@@ -112,13 +114,17 @@ An entry of `objects` is `{"__estimator__": name, "params": {...}, "state": {...
 | `ValueError: the file names the estimator ..., which is not in nupyml.registry` | The estimator name is not in the registry |
 | `ValueError: the file holds an unknown node ...` | A node has no known kind |
 
-A failed `save` leaves no file. `save` writes a temporary file in the folder of `path`, and then renames it.
+A failed `save` leaves no file. `save` writes a temporary file in the folder of `path`, and then renames it. The file gets the mode that `open` gives, `0o666` minus the umask: with the umask `0o022`, the mode is `0o644`.
+
+`load` makes an object with `cls.__new__` and sets each attribute with `setattr`. It runs no constructor. When a class has a property setter for an attribute, `load` runs that setter.
 
 ## Limits
 
 - An estimator that holds a lambda, a closure, a bound method, a `scipy.spatial.cKDTree`, a `bytes` key or an `nn.Module` is refused. Examples are the kernel function of `SVC`, the tree of `KNeighborsClassifier` and the layers of `MLPClassifier`. The list is in `tests/persistence_xfail.json`.
 - A subclass of an estimator that you define yourself is refused, because the file names registry classes only.
 - An array of dtype `object` is refused, because it needs pickle.
+- An array that is a view of another array comes back as a separate array. The two arrays do not share memory after `load`.
+- A Python `float` that is `nan` comes back as the standard `nan`, and its payload bits are lost. A numpy scalar or an array keeps the payload.
 - A module is saved with `Module.save`, see [Neural networks](03-neural-networks.md).
 - For an ONNX file, see [Export estimators](12-export-estimators.md).
 
