@@ -455,6 +455,21 @@ def test_a_divisor_that_is_zero_in_the_float_type():
     np.testing.assert_allclose(got, scaler.transform(X_TEST), rtol=1e-9)
 
 
+def test_only_a_divisor_that_becomes_zero_is_refused():
+    model = LinearRegression().fit(X_TRAIN, TARGETS["regression"][:N_TRAIN])
+    model.coef_ = model.coef_.copy()
+    model.coef_[1] = 1e-46  # 0 in float32, and no divisor
+    got = outputs_of(to_onnx(model), X_TEST)["predictions"]
+    np.testing.assert_allclose(got, model.predict(X_TEST), **TOLERANCE[np.float32])
+    scaler = StandardScaler().fit(X_TRAIN)
+    scaler.scale_ = scaler.scale_.copy()
+    scaler.scale_[0] = 0.0  # a divisor that is 0 before the cast
+    got = outputs_of(to_onnx(scaler), X_TEST)["transformed"]
+    with np.errstate(divide="ignore"):
+        np.testing.assert_array_equal(got[:, 0], scaler.transform(X_TEST)[:, 0])
+    assert np.isinf(got[:, 0]).all()
+
+
 @pytest.mark.parametrize("dtype", [np.int32, np.float16])
 def test_dtype_must_be_float32_or_float64(dtype):
     module = nn.Linear(3, 2, rng=0)
@@ -496,6 +511,7 @@ def _check_pipeline(steps, inputs, outputs):
 def test_declared_width_with_a_normalizer():
     _check_pipeline([("s", StandardScaler()), ("n", Normalizer())], N_FEATURES, N_FEATURES)
     _check_pipeline([("n", Normalizer()), ("p", PCA(3)), ("m", Normalizer())], N_FEATURES, 3)
+    _check_pipeline([("p", PCA(3)), ("n", Normalizer()), ("m", Normalizer())], N_FEATURES, 3)
     inner = Pipeline([("a", Normalizer()), ("b", Normalizer())])
     _check_pipeline([("p", PCA(4)), ("i", inner)], N_FEATURES, 4)
     _check_pipeline([("a", Normalizer()), ("b", Normalizer())], "n_features", "n_features")

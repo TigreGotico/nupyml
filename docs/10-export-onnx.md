@@ -88,7 +88,7 @@ Parameters keep their `named_parameters()` names in the file, and buffers keep t
 | `ValueError`: input ... of the example has no elements | An example array has a length of 0 on one axis | Give an example with one row or more |
 | `ValueError`: dynamic_axes names ..., which is no input or output | A key of `dynamic_axes` is not a name of the file | Use the names of `input_names` and `output_names`, or the defaults |
 | `ValueError`: output name ... is also the name of an input, a parameter, a buffer or another output | A name of `output_names` is taken. Each parameter and each array attribute of the module reserves its name | Give the output another name |
-| `ValueError`: a value of the graph is outside the range of float32 | A weight is finite, but it is `inf` as float32 | Export with `dtype=np.float64` |
+| `ValueError`: a value of the graph is outside the range of float32 | A weight or a constant of the module, for example a bound of `clip`, is finite, but it is `inf` as float32 | Export with `dtype=np.float64`. For a bound that is open, give `np.inf` |
 | `ValueError`: a divisor of the graph is 0 in float32 | A divisor is not 0, but it is 0 as float32 | Export with `dtype=np.float64` |
 | `ValueError`: dtype must be np.float32 or np.float64 | `dtype` is another type | Use `np.float32` or `np.float64` |
 | `TypeError`: unknown keyword arguments for a module | A keyword that `to_onnx` does not have, for example a spelling error | Correct the keyword |

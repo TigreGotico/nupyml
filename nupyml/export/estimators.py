@@ -13,7 +13,7 @@ Contract with the consumer:
 * a ``Pipeline`` gives the outputs of its last step.
 
 Each graph repeats the Python ``predict``, ``predict_proba`` and ``transform``
-of the class, so that a tie goes to the same label.
+of the class, so that a tie of exact sums goes to the same label.
 """
 import numpy as np
 

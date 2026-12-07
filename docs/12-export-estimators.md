@@ -58,7 +58,7 @@ The input is `X`, a float tensor of shape `[n_samples, n_features]`. The number 
 | `KMeans` | `labels` (int64) and `distances`, the result of `transform` |
 | `Pipeline` | The outputs of its last step |
 
-`to_onnx(model, dtype=np.float64)` writes a float64 file. The default is float32. Each graph repeats the Python code of the class, so a tie between two classes goes to the same label.
+`to_onnx(model, dtype=np.float64)` writes a float64 file. The default is float32. Each graph repeats the Python code of the class. When two classes have equal scores and each sum is exact, the file and Python give the same label. [Limits](#limits) gives the rule for sums that are not exact.
 
 ## Exported classes
 
@@ -108,8 +108,8 @@ for package, names in sorted(by_package.items()):
 ## Limits
 
 - Classes must be integers. Encode string labels before `fit`, and keep the list of names beside the file.
-- A float32 file holds each input and each fitted value with about 7 digits. When the label depends on digits after the seventh, the file gives wrong labels. This happens with a feature that has a large offset and a small spread, and with a `GaussianNB` column that is almost constant in the training rows. Centre the data before `fit` and before the file, or use `dtype=np.float64`.
-- In a float64 file, a row whose two best scores are within about 1e-15 of each other (relative) can get the other label, because onnxruntime and NumPy add in a different order. A row with equal scores gets the same label.
+- A float32 file holds each input and each fitted value with about 7 digits. When the label depends on digits after the seventh, the file gives wrong labels. This happens with a feature that has a large offset and a small spread, and with a `GaussianNB` column that is almost constant in the training rows. For the offset, centre the data before `fit` and before the file, or use `dtype=np.float64`. For the `GaussianNB` column, use `dtype=np.float64`.
+- onnxruntime and NumPy add the terms of a score in a different order, so a score of the file can differ from the score of Python by the rounding of the sum. In a float64 file that difference is about 1e-16 of the largest term of the sum, not of the score. A row whose two best scores are equal in Python, or closer than that difference, can get the other label. When each term and each partial sum is exact, for example with small integers, equal scores go to the same label.
 - The file does not check its input. A row with `nan` or `inf` gets a label from the file, where `predict` raises `ValueError`.
 - `Normalizer` keeps no fitted values. Its graph takes any number of columns. In a `Pipeline`, the file declares the width of the first step that has a fitted width.
 - Trees, forests, boosting, kernel methods, neighbours and the encoders have no exporter.
