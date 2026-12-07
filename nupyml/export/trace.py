@@ -95,7 +95,7 @@ class _Run:
 
 def _second_inputs(arrays, names, dynamic_axes):
     """Random inputs of the same dtype; each dynamic axis is one shorter."""
-    rng = np.random.default_rng(0x5EC0D)
+    rng = np.random.default_rng(0)
     second = []
     for name, array in zip(names, arrays):
         shape = list(array.shape)
@@ -106,12 +106,12 @@ def _second_inputs(arrays, names, dynamic_axes):
             shape[axis] -= 1
         if array.size == 0:
             raise ValueError(f"input {name!r} of the example has no elements")
-        if array.dtype.kind == "f":
-            other = rng.standard_normal(shape).astype(array.dtype)
-        else:
-            other = rng.integers(0, max(int(array.max()), 1) + 1, size=shape)
-        if other.shape == array.shape and np.array_equal(other, array):
-            raise ValueError(f"cannot draw a second input that differs from input {name!r}")
+        other = array
+        while other.shape == array.shape and np.array_equal(other, array):
+            if array.dtype.kind == "f":
+                other = rng.standard_normal(shape).astype(array.dtype)
+            else:
+                other = rng.integers(0, max(int(array.max()), 1) + 1, size=shape)
         second.append(other)
     return second
 

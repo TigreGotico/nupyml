@@ -222,9 +222,10 @@ class OnnxModule(Module):
 
         super().__init__()
         arrays = {i.name: numpy_helper.to_array(i) for i in graph_proto.initializer}
+        if constants is None:
+            constants = [n for n in arrays if n.startswith("const_")]
         self.weights = {n: Parameter(a.astype(np.float64)) for n, a in arrays.items()
-                        if a.dtype.kind == "f" and not (
-                            n in constants if constants is not None else n.startswith("const_"))}
+                        if a.dtype.kind == "f" and n not in constants}
         self._constants = {n: a for n, a in arrays.items() if n not in self.weights}
         self._inputs = [i.name for i in graph_proto.input]
         self._outputs = [o.name for o in graph_proto.output]

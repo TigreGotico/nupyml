@@ -128,19 +128,17 @@ def test_unknown_keywords_of_a_module_export_raise():
         to_onnx(model, x, decode=True)
 
 
-def test_all_zero_integer_example_exports():
-    proto = to_onnx(nn.Embedding(11, 5, rng=0), np.zeros((2, 3), dtype=np.int64))
-    onnx.checker.check_model(proto, full_check=True)
+@pytest.mark.parametrize("shape", [(2, 3), (1,)])
+def test_all_zero_integer_example_exports(shape):
+    model = nn.Embedding(11, 5, rng=0)
+    proto = to_onnx(model, np.zeros(shape, dtype=np.int64))
+    ids = np.random.default_rng(3).integers(1, 11, size=shape)
+    np.testing.assert_allclose(_ort(proto, (ids,))[0], model.weight.data[ids], atol=1e-6)
 
 
 def test_example_with_no_elements_raises_with_its_name():
     with pytest.raises(ValueError, match="input_0"):
         to_onnx(nn.Linear(3, 2, rng=0), np.zeros((0, 3)))
-
-
-def test_example_that_cannot_differ_raises_with_its_name():
-    with pytest.raises(ValueError, match="input_0"):
-        to_onnx(nn.Embedding(11, 5, rng=0), np.zeros((1,), dtype=np.int64))
 
 
 def test_dynamic_axes_with_an_unknown_name_raise():
