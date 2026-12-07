@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.5.0a1](https://github.com/TigreGotico/nupyml/tree/3.5.0a1) (2026-12-07)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.4.0a1...3.5.0a1)
+
+**Merged pull requests:**
+
+- feat: save and load of estimators with no pickle [\#50](https://github.com/TigreGotico/nupyml/pull/50) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.4.0a1](https://github.com/TigreGotico/nupyml/tree/3.4.0a1) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.3.1a1...3.4.0a1)
