@@ -1,9 +1,9 @@
-"""Modified z-score from the median absolute deviation: |s - median| / MAD > k."""
+"""One-sided modified z-score: (s - median) / (1.4826 * MAD) > k."""
 import numpy as np
 
 
 def threshold_mad(scores, k=3.0):
-    """Modified z-score from the median absolute deviation: |s - median| / MAD > k."""
+    """One-sided modified z-score: (s - median) / (1.4826 * MAD) > k."""
     scores = np.asarray(scores)
     med = np.median(scores)
     mad = np.median(np.abs(scores - med)) + 1e-12

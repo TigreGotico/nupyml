@@ -87,6 +87,7 @@ Parameters keep their `named_parameters()` names in the file, and buffers keep t
 | `ValueError`: dynamic axis ... needs a size of 2 or more | The example has fewer than 2 rows on a dynamic axis | Give 2 rows or more on each dynamic axis |
 | `ValueError`: input ... of the example has no elements | An example array has a length of 0 on one axis | Give an example with one row or more |
 | `ValueError`: dynamic_axes names ..., which is no input or output | A key of `dynamic_axes` is not a name of the file | Use the names of `input_names` and `output_names`, or the defaults |
+| `ValueError`: output name ... is also the name of an input, a parameter, a buffer or another output | A name of `output_names` is taken. Each parameter and each array attribute of the module reserves its name | Give the output another name |
 | `ValueError`: a value of the graph is outside the range of float32 | A weight is finite, but it is `inf` as float32 | Export with `dtype=np.float64` |
 | `ValueError`: a divisor of the graph is 0 in float32 | A divisor is not 0, but it is 0 as float32 | Export with `dtype=np.float64` |
 | `ValueError`: dtype must be np.float32 or np.float64 | `dtype` is another type | Use `np.float32` or `np.float64` |
@@ -109,9 +110,9 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 
 ## Exported classes
 
-`benchmarks/onnx_support.py` exports one model for each row and compares onnxruntime with nupyml on an input that differs from the example. `nupyml.nn` has 163 public module classes: 45 export, 7 raise an error, and 111 have no row in the script. Of those 111, 66 are losses, which take a target and are not part of a deployed model.
+`benchmarks/onnx_support.py` exports one model for each row and compares onnxruntime with nupyml on an input that differs from the example. `nupyml.nn` has 163 public module classes: 47 export, 7 raise an error, and 109 have no row in the script. Of those 109, 66 are losses, which take a target and are not part of a deployed model.
 
-![Largest float32 difference between onnxruntime and nupyml for the 45 exported classes: the largest is MixtureDensityNetwork at 2.5e-06, and the test limit is 1.0e-04.](img/onnx_parity.png)
+![Largest float32 difference between onnxruntime and nupyml for the 47 exported classes: the largest is MixtureDensityNetwork at 2.5e-06, and the test limit is 1.0e-04.](img/onnx_parity.png)
 
 `img/plot_onnx_parity.py` makes this figure and the two tables from `benchmarks/results/onnx_support.json`.
 
@@ -124,7 +125,9 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 | `VisionTransformer` | 1.4e-06 | 3.1e-15 |
 | `TransformerDecoderLayer` | 1.2e-06 | 1.8e-15 |
 | `Discriminator` | 9.9e-07 | 5.2e-10 |
+| `SiameseNetwork` | 6.5e-07 | 0.0e+00 |
 | `ResidualBlock` | 5.5e-07 | 4.4e-16 |
+| `VAE` | 5.4e-07 | 1.2e-16 |
 | `MultiHeadAttention` | 5.1e-07 | 8.9e-16 |
 | `MADE` | 3.8e-07 | 0.0e+00 |
 | `PointNet` | 3.2e-07 | 0.0e+00 |
