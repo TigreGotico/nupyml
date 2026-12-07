@@ -24,3 +24,24 @@ class Graph:
     nodes: list = field(default_factory=list)
     initializers: dict = field(default_factory=dict)
     constants: list = None
+
+
+class GraphBuilder:
+    """Collects nodes and constants of one graph."""
+
+    def __init__(self, prefix=""):
+        self.prefix = prefix
+        self.nodes, self.initializers = [], {}
+
+    def add(self, op, *inputs, outputs=1, **attrs):
+        names = [f"{self.prefix}{op.lower()}_{len(self.nodes)}_{i}" for i in range(outputs)]
+        self.nodes.append((op, list(inputs), names, attrs))
+        return names[0] if outputs == 1 else names
+
+    def const(self, value, dtype=np.int64):
+        name = f"{self.prefix}const_{len(self.initializers)}"
+        self.initializers[name] = np.asarray(value, dtype=dtype)
+        return name
+
+    def graph(self, inputs, outputs):
+        return Graph(inputs, outputs, self.nodes, self.initializers)
