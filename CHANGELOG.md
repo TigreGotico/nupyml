@@ -1,13 +1,20 @@
 # Changelog
 
-## [1.0.0a2](https://github.com/TigreGotico/nupyml/tree/1.0.0a2) (2026-12-07)
+## [2.0.0a1](https://github.com/TigreGotico/nupyml/tree/2.0.0a1) (2026-12-07)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/0.1.0a2...1.0.0a2)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/1.0.0a1...2.0.0a1)
+
+**Breaking changes:**
+
+- feat!: sparse sequence taggers with one interface and one Viterbi [\#18](https://github.com/TigreGotico/nupyml/pull/18) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [1.0.0a1](https://github.com/TigreGotico/nupyml/tree/1.0.0a1) (2026-12-07)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/0.1.0a2...1.0.0a1)
 
 **Breaking changes:**
 
 - fix!: five defects from the first audit round [\#19](https://github.com/TigreGotico/nupyml/pull/19) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat!: sparse sequence taggers with one interface and one Viterbi [\#18](https://github.com/TigreGotico/nupyml/pull/18) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 **Merged pull requests:**
 
