@@ -549,6 +549,26 @@ def test_int16_file_and_byte_string_hold_the_same_integers():
         assert not table[-1].any()
 
 
+@pytest.mark.parametrize("part", ["bias_", "transitions_", "start_", "end_"])
+def test_table_refuses_a_value_that_does_not_fit_the_scale(part):
+    model = copy.deepcopy(fitted("crf"))
+    model.weights_ = model.weights_ * 1e-30
+    getattr(model, part).flat[1] = 1.0
+    with pytest.raises(ValueError, match="does not fit in int32"):
+        to_linear_table(model)
+
+
+def test_table_keeps_a_value_at_the_int32_limit():
+    model = copy.deepcopy(fitted("logistic"))
+    model.weights_ = np.zeros_like(model.weights_)
+    model.weights_[0, 0] = 32767.0
+    model.bias_ = np.zeros_like(model.bias_)
+    model.bias_[0], model.bias_[1] = 2.0 ** 31 - 1, -(2.0 ** 31 - 1)
+    _, row = to_linear_table(model)
+    assert row["scale"] == 1.0
+    assert row["bias"][:2] == [2 ** 31 - 1, -(2 ** 31 - 1)]
+
+
 @pytest.mark.parametrize("part", ["transitions_", "start_", "end_"])
 def test_table_refuses_a_chain_value_that_is_not_finite(part):
     model = copy.deepcopy(fitted("crf"))

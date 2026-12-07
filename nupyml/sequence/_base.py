@@ -106,12 +106,17 @@ def refuse_empty_sentences(lengths):
 
 
 def token_weights(sample_weight, n_tokens):
-    """One weight for each token: 1 with no ``sample_weight``; a weight below 0 is refused."""
+    """One weight for each token: 1 with no ``sample_weight``.
+
+    A weight below 0 and weights that sum to 0 are refused.
+    """
     if sample_weight is None:
         return np.ones(n_tokens)
     weight = np.concatenate(sample_weight).astype(float)
     if not (np.isfinite(weight).all() and (weight >= 0).all()):
         raise ValueError("each sample weight must be a finite number that is 0 or more")
+    if weight.sum() == 0:
+        raise ValueError("the sample weights sum to 0, so there is nothing to fit")
     return weight
 
 
@@ -134,8 +139,6 @@ class SequenceTagger(BaseEstimator):
         labels = np.concatenate(y).astype(np.intp)
         offsets = np.cumsum(lengths) - lengths
         token_weight = token_weights(sample_weight, len(labels))
-        if token_weight.sum() == 0:
-            raise ValueError("the sample weights sum to 0, so there is nothing to fit")
         if per_sentence:
             sentence_weight = np.add.reduceat(token_weight, offsets) / lengths
             token_weight = np.repeat(sentence_weight, lengths)

@@ -622,7 +622,7 @@ def test_one_online_update_has_the_documented_step(loss, l2, step, token_weight)
 
 
 @pytest.mark.parametrize("make", LINEAR_MODELS + [
-    lambda: LinearChainCRF(solver="adagrad", max_iter=2, random_state=0)])
+    lambda: LinearChainCRF(solver="adagrad", max_iter=2, random_state=0), lambda: HMMTagger()])
 def test_fit_refuses_sample_weights_that_sum_to_zero(make):
     rng = np.random.RandomState(5)
     X = random_ids(rng, 6, 7)

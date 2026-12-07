@@ -232,7 +232,7 @@ class _Builder:
         self.taken = set(taken)
 
     def fresh(self, hint):
-        """A name that no input, parameter or buffer of the module has."""
+        """A name that no input, output, parameter or buffer of the module has."""
         name = None
         while name is None or name in self.taken:
             self._count += 1
@@ -432,7 +432,7 @@ def _buffer_name(tensor, buffers):
     return None
 
 
-def _build(run_a, run_b, names, params, buffers, dynamic_axes):
+def _build(run_a, run_b, names, output_names, params, buffers, dynamic_axes):
     if _signature(run_a, params) != _signature(run_b, params):
         raise _structure_error(dynamic_axes)
 
@@ -441,7 +441,7 @@ def _build(run_a, run_b, names, params, buffers, dynamic_axes):
         for parent in tensor._prev:
             consumer.setdefault(id(parent), tensor)
 
-    builder = _Builder({*names, *params.values(), *buffers})
+    builder = _Builder({*names, *output_names, *params.values(), *buffers})
     value, used = {}, set()
     for tensor, other in zip(run_a.order, run_b.order):
         key = id(tensor)
@@ -563,7 +563,8 @@ def trace(module, example_inputs, input_names=None, output_names=None, dynamic_a
         if name not in input_names + output_names:
             raise ValueError(f"dynamic_axes names {name!r}, which is no input or output; "
                              f"the names are {input_names + output_names}")
-    builder, produced = _build(run_a, run_b, input_names, params, buffers, inputs_dynamic)
+    builder, produced = _build(run_a, run_b, input_names, output_names, params, buffers,
+                               inputs_dynamic)
     _name_outputs(builder, produced, output_names)
 
     def output_shape(name, a, b):

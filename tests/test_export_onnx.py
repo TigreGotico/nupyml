@@ -652,3 +652,13 @@ def test_a_parameter_with_the_name_of_an_exporter_constant_keeps_its_value():
     np.testing.assert_allclose(_ort(proto, (x,))[0], model(Tensor(x)).data, atol=1e-12)
     loaded = load_onnx(proto)
     assert sorted(n for n, _ in loaded.named_parameters()) == sorted(model.state_dict())
+
+
+def test_an_output_with_the_name_of_a_generated_node_keeps_its_value():
+    model = nn.Sequential(nn.Linear(3, 4, rng=0), nn.ReLU(), nn.Linear(4, 2, rng=1))
+    generated = [node.output[0] for node in to_onnx(model, np.ones((2, 3))).graph.node]
+    x = np.random.default_rng(2).standard_normal((2, 3))
+    for name in generated[:-1]:
+        proto = to_onnx(model, np.ones((2, 3)), output_names=[name], dtype=np.float64)
+        assert [o.name for o in proto.graph.output] == [name]
+        np.testing.assert_allclose(_ort(proto, (x,))[0], model(Tensor(x)).data, atol=1e-12)
