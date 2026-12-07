@@ -139,4 +139,4 @@ A tree classifier needs `classes_` of integers, as the other classifiers do. The
 - Kernel methods, neighbours, the encoders, `AdaBoostClassifier` and the bagging and voting ensembles have no exporter.
 
 ---
-[← Export taggers](11-export-taggers.md) · [Home](index.md)
+[← Export taggers](11-export-taggers.md) · [Home](index.md) · [Save and load →](13-save-load.md)

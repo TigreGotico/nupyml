@@ -1,0 +1,138 @@
+{
+  "anomaly.DeepSVDD": {
+    "step": "save",
+    "error": "TypeError: cannot save DeepSVDD.l1: Linear is an nn.Module, use Module.save"
+  },
+  "decomposition.NMF": {
+    "step": "compare",
+    "error": "transform differs"
+  },
+  "embed.EntityEmbeddingEncoder": {
+    "step": "save",
+    "error": "TypeError: cannot save EntityEmbeddingEncoder.tables_[0]: Embedding is an nn.Module, use Module.save"
+  },
+  "ensemble.GrowNet": {
+    "step": "save",
+    "error": "TypeError: cannot save GrowNet.stages_[0][0]: Linear is an nn.Module, use Module.save"
+  },
+  "ensemble.MixtureOfExpertsClassifier": {
+    "step": "save",
+    "error": "TypeError: cannot save MixtureOfExpertsClassifier.gate_: _Gate is an nn.Module, use Module.save"
+  },
+  "ensemble.MixtureOfExpertsRegressor": {
+    "step": "save",
+    "error": "TypeError: cannot save MixtureOfExpertsRegressor.gate_: _Gate is an nn.Module, use Module.save"
+  },
+  "ensemble.NegativeCorrelationLearning": {
+    "step": "save",
+    "error": "TypeError: cannot save NegativeCorrelationLearning.members_[0][0]: Linear is an nn.Module, use Module.save"
+  },
+  "ensemble.SnapshotEnsemble": {
+    "step": "save",
+    "error": "TypeError: cannot save SnapshotEnsemble._net[0]: Linear is an nn.Module, use Module.save"
+  },
+  "evolutionary.CartesianGP": {
+    "step": "save",
+    "error": "TypeError: cannot save CartesianGP.funcs[3]: function"
+  },
+  "evolutionary.GeneExpressionProgramming": {
+    "step": "save",
+    "error": "TypeError: cannot save GeneExpressionProgramming.funcs['/'][0]: function"
+  },
+  "inference.ABC": {
+    "step": "save",
+    "error": "TypeError: cannot save ABC.prior_sampler: function"
+  },
+  "inference.BayesianNeuralNetwork": {
+    "step": "save",
+    "error": "TypeError: cannot save BayesianNeuralNetwork.layers_[0]: Linear is an nn.Module, use Module.save"
+  },
+  "inference.MeanFieldVI": {
+    "step": "save",
+    "error": "TypeError: cannot save MeanFieldVI.log_prob: function"
+  },
+  "inference.MondrianConformalRegressor": {
+    "step": "save",
+    "error": "TypeError: cannot save MondrianConformalRegressor.group_fn: function"
+  },
+  "inference.SequentialMonteCarlo": {
+    "step": "save",
+    "error": "TypeError: cannot save SequentialMonteCarlo.log_likelihood: function"
+  },
+  "neighbors.KNeighborsClassifier": {
+    "step": "save",
+    "error": "TypeError: cannot save KNeighborsClassifier._tree: cKDTree"
+  },
+  "neighbors.KNeighborsRegressor": {
+    "step": "save",
+    "error": "TypeError: cannot save KNeighborsRegressor._tree: cKDTree"
+  },
+  "neighbors.KernelDensity": {
+    "step": "save",
+    "error": "TypeError: cannot save KernelDensity._tree: cKDTree"
+  },
+  "neighbors.NearestNeighbors": {
+    "step": "save",
+    "error": "TypeError: cannot save NearestNeighbors._tree: cKDTree"
+  },
+  "nn.MLPClassifier": {
+    "step": "save",
+    "error": "TypeError: cannot save MLPClassifier.model_: Sequential is an nn.Module, use Module.save"
+  },
+  "nn.MLPRegressor": {
+    "step": "save",
+    "error": "TypeError: cannot save MLPRegressor.model_: Sequential is an nn.Module, use Module.save"
+  },
+  "nonparametric.NonlinearLeastSquares": {
+    "step": "save",
+    "error": "TypeError: cannot save NonlinearLeastSquares.model: function"
+  },
+  "outlier.LocalOutlierFactor": {
+    "step": "save",
+    "error": "TypeError: cannot save LocalOutlierFactor._tree: cKDTree"
+  },
+  "outlier.OneClassSVM": {
+    "step": "save",
+    "error": "TypeError: cannot save OneClassSVM._kfn: function"
+  },
+  "search.LSHForest": {
+    "step": "save",
+    "error": "TypeError: cannot save LSHForest.tables_[0] key: bytes"
+  },
+  "search.MinHashLSH": {
+    "step": "save",
+    "error": "TypeError: cannot save MinHashLSH.bands_[0] key: bytes"
+  },
+  "search.RandomProjectionLSH": {
+    "step": "save",
+    "error": "TypeError: cannot save RandomProjectionLSH.tables_[0] key: bytes"
+  },
+  "svm.NuSVC": {
+    "step": "save",
+    "error": "TypeError: cannot save NuSVC._kfn: function"
+  },
+  "svm.NuSVR": {
+    "step": "save",
+    "error": "TypeError: cannot save NuSVR._kfn: function"
+  },
+  "svm.SVC": {
+    "step": "save",
+    "error": "TypeError: cannot save SVC._kfn: function"
+  },
+  "svm.SVR": {
+    "step": "save",
+    "error": "TypeError: cannot save SVR._kfn: function"
+  },
+  "text.PLSA": {
+    "step": "compare",
+    "error": "transform differs"
+  },
+  "timeseries.DeepAR": {
+    "step": "save",
+    "error": "TypeError: cannot save DeepAR.l1: Linear is an nn.Module, use Module.save"
+  },
+  "timeseries.NBeats": {
+    "step": "save",
+    "error": "TypeError: cannot save NBeats.blocks_[0][0]: Linear is an nn.Module, use Module.save"
+  }
+}

@@ -70,7 +70,7 @@ class LinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin,
         vals, vecs = np.linalg.eig(Sw_inv @ Sb)
         order = np.argsort(-vals.real)
         n_comp = self.n_components or min(k - 1, d)
-        self.scalings_ = vecs[:, order[:n_comp]].real
+        self.scalings_ = np.ascontiguousarray(vecs[:, order[:n_comp]].real)
         self._overall_mean = overall
         return self
 

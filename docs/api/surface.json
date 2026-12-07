@@ -1311,6 +1311,15 @@
    "prefixspan"
   ]
  },
+ "persistence": {
+  "classes": 0,
+  "functions": 2,
+  "class_names": [],
+  "function_names": [
+   "load",
+   "save"
+  ]
+ },
  "pgm": {
   "classes": 6,
   "functions": 5,

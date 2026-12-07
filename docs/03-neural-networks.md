@@ -84,7 +84,7 @@ print(sorted(a.state_dict()))
 # ['layers.0.bias', 'layers.0.weight', 'layers.2.bias', 'layers.2.weight']
 ```
 
-`Module.save` writes `state_dict()` to an npz file. `state_dict()` holds the parameters and the buffers, such as the running statistics of `BatchNorm1d`. A module finds its children in its attributes, and also inside a list, a tuple or a dict of an attribute. To export a module for another runtime, see [Export to ONNX](10-export-onnx.md).
+`Module.save` writes `state_dict()` to an npz file. `state_dict()` holds the parameters and the buffers, such as the running statistics of `BatchNorm1d`. A module finds its children in its attributes, and also inside a list, a tuple or a dict of an attribute. To save a fitted estimator, see [Save and load](13-save-load.md). To export a module for another runtime, see [Export to ONNX](10-export-onnx.md).
 
 ## Reference
 

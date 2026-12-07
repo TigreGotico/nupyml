@@ -420,6 +420,7 @@ enforces it, and is worth reading as a statement of what the contract IS.
 Only numpy and scipy are required at runtime.
 """
 from .base import BaseEstimator, clone
+from .persistence import load, save
 
 from .version import VERSION_STR as __version__
-__all__ = ["BaseEstimator", "clone", "__version__"]
+__all__ = ["BaseEstimator", "clone", "load", "save", "__version__"]
