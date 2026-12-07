@@ -111,7 +111,7 @@ for package, names in sorted(by_package.items()):
 - A float32 file holds each input and each fitted value with about 7 digits. When the label depends on digits after the seventh, the file gives wrong labels. This happens with a feature that has a large offset and a small spread, and with a `GaussianNB` column that is almost constant in the training rows. Centre the data before `fit` and before the file, or use `dtype=np.float64`.
 - In a float64 file, a row whose two best scores are within about 1e-15 of each other (relative) can get the other label, because onnxruntime and NumPy add in a different order. A row with equal scores gets the same label.
 - The file does not check its input. A row with `nan` or `inf` gets a label from the file, where `predict` raises `ValueError`.
-- `Normalizer` keeps no fitted values. Its graph takes any number of columns.
+- `Normalizer` keeps no fitted values. Its graph takes any number of columns. In a `Pipeline`, the file declares the width of the first step that has a fitted width.
 - Trees, forests, boosting, kernel methods, neighbours and the encoders have no exporter.
 
 ---

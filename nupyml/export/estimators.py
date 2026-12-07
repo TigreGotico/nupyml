@@ -216,6 +216,7 @@ def _kmeans(b, estimator, x):
 # ----------------------------------------------------------------------------
 
 def _pipeline(b, estimator, x):
+    """The steps in a chain; a ``Normalizer`` keeps the width of the step before it."""
     *front, (_, last) = estimator.steps
     width = DYNAMIC_WIDTH
     for name, step in front:
@@ -223,9 +224,10 @@ def _pipeline(b, estimator, x):
         key = "transformed" if "transformed" in outputs else "distances"
         if key not in outputs:
             raise TypeError(f"the step {name!r} of the pipeline gives no transformed values")
-        x, _, (tail,) = outputs[key]
-        width = tail if tail != DYNAMIC_WIDTH else width
-    return {name: (tensor, dtype, tuple(width if t == DYNAMIC_WIDTH else t for t in tail))
+        x, _, (step_width,) = outputs[key]
+        if step_width != DYNAMIC_WIDTH:
+            width = step_width
+    return {name: (tensor, dtype, tuple(width if n == DYNAMIC_WIDTH else n for n in tail))
             for name, (tensor, dtype, tail) in _export(b, last, x).items()}
 
 

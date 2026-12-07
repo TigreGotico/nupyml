@@ -43,7 +43,7 @@ def _value_info(entry, dtype):
 
 def _check_float_values(graph, dtype):
     """Refuse a value that the float type of the file turns into inf, or a divisor into 0."""
-    divisors = {node[1][1] for node in graph.nodes if node[0] == "Div"}
+    divisors = {inputs[1] for op, inputs, _, _ in graph.nodes if op == "Div"}
     for name, array in graph.initializers.items():
         if array.dtype.kind != "f":
             continue
@@ -87,7 +87,7 @@ def graph_to_onnx(graph, path=None, *, dtype=np.float32, opset=17, metadata=None
     if opset not in SUPPORTED_OPSETS:
         raise ValueError(f"opset {opset} is not supported; use one of "
                          f"{SUPPORTED_OPSETS.start} to {SUPPORTED_OPSETS.stop - 1}")
-    if dtype not in (np.float32, np.float64):
+    if np.dtype(dtype) not in (np.float32, np.float64):
         raise ValueError("dtype must be np.float32 or np.float64")
     _check_float_values(graph, dtype)
     proto = helper.make_model(

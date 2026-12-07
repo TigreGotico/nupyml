@@ -484,13 +484,13 @@ def _declared(proto):
     return dims(proto.graph.input), dims(proto.graph.output)
 
 
-def _check_pipeline(steps, inputs, outputs, width=N_FEATURES):
+def _check_pipeline(steps, inputs, outputs):
     pipeline = Pipeline(steps).fit(X_TRAIN)
     proto = to_onnx(pipeline, dtype=np.float64)
     assert _declared(proto) == ({"X": ["n_samples", inputs]},
                                 {"transformed": ["n_samples", outputs]})
-    got = outputs_of(proto, X_TEST[:, :width])["transformed"]
-    np.testing.assert_allclose(got, pipeline.transform(X_TEST[:, :width]), rtol=1e-9, atol=1e-10)
+    got = outputs_of(proto, X_TEST)["transformed"]
+    np.testing.assert_allclose(got, pipeline.transform(X_TEST), rtol=1e-9, atol=1e-10)
 
 
 def test_declared_width_with_a_normalizer():
@@ -511,3 +511,9 @@ def test_identity_link(dtype):
     assert model._resolve_link() == "identity"
     got = outputs_of(to_onnx(model, dtype=dtype), X_TEST)["predictions"]
     np.testing.assert_allclose(got, model.predict(X_TEST), **TOLERANCE[dtype])
+
+
+def test_dtype_by_name():
+    model = fitted(LinearRegression)
+    assert to_onnx(model, dtype="float64").SerializeToString() == \
+        to_onnx(model, dtype=np.float64).SerializeToString()
