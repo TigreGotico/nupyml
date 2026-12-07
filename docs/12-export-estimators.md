@@ -97,12 +97,13 @@ for package, names in sorted(by_package.items()):
 
 The file holds the nodes of all trees in one set of tables. Node numbers run across the trees. A table gives, for each node, the feature, the threshold, the side that takes a missing value, the left child, the right child and the leaf value. A leaf is its own left and right child, so a walk that has reached a leaf stays there.
 
-The graph starts every row at the root of every tree. It repeats one step as many times as the deepest tree has levels. A step reads the feature of each node, takes that column of `X`, and moves to the left child when `x <= threshold`, or when `x` is `nan` and the node sends missing values left. The steps are in the graph, with no `Loop`. The graph uses operators of the default domain only, so a float64 file takes the same branches as Python and the file needs one opset. The `ai.onnx.ml` operators are not used.
+The graph starts every row at the root of every tree. It repeats one step as many times as the depth of the deepest tree (the number of splits on the longest path from the root to a leaf). A step reads the feature of each node, takes that column of `X`, and moves to the left child when `x <= threshold`, or when `x` is `nan` and the node sends missing values left. The steps are in the graph, with no `Loop`. The graph uses operators of the default domain only, so a float64 file takes the same branches as Python and the file needs one opset. The `ai.onnx.ml` operators are not used.
 
 Each class then repeats its Python code on the leaf values:
 
 | Class | Result |
 | :--- | :--- |
+| Tree regressor | The leaf value |
 | Tree classifier | The leaf counts. `probabilities` are the counts divided by their sum. `labels` come from the largest count |
 | Forest classifier | The mean of the probabilities of the trees. `labels` come from the largest mean |
 | Forest regressor | The mean of the leaf values |
