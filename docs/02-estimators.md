@@ -60,7 +60,12 @@ The mixins give default behaviour. `ClassifierMixin` and `RegressorMixin` give `
 
 `check_estimator` runs the contract against any estimator. It returns the names of the checks that ran and raises `AssertionError` at the first violation.
 
-`nupyml.registry.all_estimators()` lists each public estimator class as `(name, class)`. `tests/test_registry.py` runs `check_estimator` over that list. `tests/conformance_xfail.json` names each class that fails and the first check that it fails. Most of those classes take input that is not a table of numbers, such as text, graphs or sequences, and the check has no data for them.
+`nupyml.registry.all_estimators()` lists each public estimator class as `(name, class)`. `tests/test_registry.py` runs `check_estimator` over that list. `tests/conformance_xfail.json` names each class that fails and the first check that it fails. A class that is in the file has a contract defect, or the check cannot test it. There are two causes of the second kind:
+
+- The class takes input that is not a table of numbers, such as text, graphs or sequences, and the check has no data for it.
+- The signature of `fit` is `fit(X, y=None)`. The check then calls `fit(X)` with no `y` and treats the estimator as unsupervised. The search classes and `SelectFromModel` need a `y` and fail for this reason.
+
+`benchmarks/conformance_report.py` rebuilds the file.
 
 | Check | Rule |
 | :--- | :--- |
