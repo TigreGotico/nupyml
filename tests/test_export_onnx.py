@@ -148,6 +148,21 @@ def test_dynamic_axes_with_an_unknown_name_raise():
         to_onnx(nn.Linear(3, 2, rng=0), np.ones((4, 3)), dynamic_axes={"x": {0: "batch"}})
 
 
+class ReturnsTwice(nn.Module):
+    def forward(self, x):
+        y = x * 2.0
+        return y, y
+
+
+def test_one_tensor_returned_twice_exports():
+    x = np.random.default_rng(1).standard_normal((2, 3))
+    proto = to_onnx(ReturnsTwice(), x)
+    onnx.checker.check_model(proto, full_check=True)
+    first, second = _ort(proto, (x,))
+    np.testing.assert_allclose(first, x * 2.0, atol=1e-5)
+    np.testing.assert_array_equal(first, second)
+
+
 def test_unused_input_raises_with_its_name():
     a, b = np.ones((2, 3)), np.ones((2, 3))
     with pytest.raises(ValueError, match="input 'input_1' is not used"):

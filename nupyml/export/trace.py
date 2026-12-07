@@ -469,9 +469,11 @@ def _name_outputs(builder, produced, output_names):
     """Give each output its name: rename the node output, or add an Identity."""
     nodes = builder.nodes
     made = {o for _, _, outs, _ in nodes for o in outs}
-    taken = set()
+    given = {}
     for produced_name, name in zip(produced, output_names):
-        if produced_name in made and produced_name not in taken:
+        if produced_name in given:
+            nodes.append(("Identity", [given[produced_name]], [name], {}))
+        elif produced_name in made:
             nodes = [(op, [name if i == produced_name else i for i in ins],
                       [name if o == produced_name else o for o in outs], attrs)
                      for op, ins, outs, attrs in nodes]
@@ -479,7 +481,7 @@ def _name_outputs(builder, produced, output_names):
             made.add(name)
         else:
             nodes.append(("Identity", [produced_name], [name], {}))
-        taken.add(produced_name)
+        given.setdefault(produced_name, name)
     builder.nodes = nodes
 
 
