@@ -1,4 +1,6 @@
 """Write a module as an ONNX file. ``onnx`` is imported when a function runs."""
+import json
+
 import numpy as np
 
 from ..autograd import Tensor
@@ -11,6 +13,7 @@ from .sequence import sequence_graph
 from .trace import trace
 
 SUPPORTED_OPSETS = range(13, 18)
+CONSTANTS_KEY = "nupyml_constants"
 
 
 def _element_type(array_dtype, dtype):
@@ -72,7 +75,10 @@ def graph_to_onnx(graph, path=None, *, dtype=np.float32, opset=17, metadata=None
         opset_imports=[helper.make_opsetid("", opset)],
         producer_name="nupyml", producer_version=VERSION_STR)
     proto.ir_version = 9
-    for key, value in (metadata or {}).items():
+    metadata = dict(metadata or {})
+    if graph.constants is not None:
+        metadata[CONSTANTS_KEY] = json.dumps(graph.constants)
+    for key, value in metadata.items():
         entry = proto.metadata_props.add()
         entry.key, entry.value = key, str(value)
     onnx.checker.check_model(proto, full_check=True)
@@ -204,16 +210,19 @@ class OnnxModule(Module):
     """The graph of an ONNX file, run with ``Tensor`` operations so that it trains.
 
     Float initializers are ``Parameter`` s under their file names, except the
-    anonymous constants ``const_<n>``; integer and bool initializers are arrays.
+    exporter's constants; integer and bool initializers are arrays. ``constants``
+    lists the names of the constants; when it is ``None`` (a file with no such
+    list), the names that start with ``const_`` are constants.
     """
 
-    def __init__(self, graph_proto):
+    def __init__(self, graph_proto, constants=None):
         from onnx import helper, numpy_helper
 
         super().__init__()
         arrays = {i.name: numpy_helper.to_array(i) for i in graph_proto.initializer}
         self.weights = {n: Parameter(a.astype(np.float64)) for n, a in arrays.items()
-                        if a.dtype.kind == "f" and not n.startswith("const_")}
+                        if a.dtype.kind == "f" and not (
+                            n in constants if constants is not None else n.startswith("const_"))}
         self._constants = {n: a for n, a in arrays.items() if n not in self.weights}
         self._inputs = [i.name for i in graph_proto.input]
         self._outputs = [o.name for o in graph_proto.output]
@@ -252,4 +261,5 @@ def load_onnx(path_or_model):
 
     model = path_or_model if isinstance(path_or_model, onnx.ModelProto) \
         else onnx.load(str(path_or_model))
-    return OnnxModule(model.graph)
+    listed = {p.key: p.value for p in model.metadata_props}.get(CONSTANTS_KEY)
+    return OnnxModule(model.graph, None if listed is None else json.loads(listed))

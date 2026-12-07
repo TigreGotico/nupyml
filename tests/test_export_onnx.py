@@ -432,6 +432,30 @@ def test_anonymous_float_constants_are_not_trained():
     assert {n for n, _ in loaded.named_parameters()} == {"weight", "bias"}
 
 
+class ConstGain(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.const_gain = Parameter(np.ones(3))
+        self.w = Parameter(np.ones((3, 3)))
+
+    def forward(self, x):
+        return (x @ self.w) * self.const_gain * 0.5
+
+
+def test_a_parameter_named_const_stays_a_parameter():
+    model = ConstGain()
+    loaded = load_onnx(to_onnx(model, np.ones((2, 3)), dtype=np.float64))
+    assert sorted(n for n, _ in loaded.named_parameters()) == ["const_gain", "w"]
+    x = np.random.default_rng(1).standard_normal((2, 3))
+    np.testing.assert_allclose(loaded(Tensor(x)).data, model(Tensor(x)).data, atol=1e-12)
+
+
+def test_a_file_without_the_constants_entry_uses_the_const_prefix():
+    proto = to_onnx(nn.LayerNorm(6), np.ones((2, 6)), dtype=np.float64)
+    del proto.metadata_props[:]
+    assert {n for n, _ in load_onnx(proto).named_parameters()} == {"weight", "bias"}
+
+
 def test_unknown_operator_is_named():
     from onnx import helper, TensorProto
 

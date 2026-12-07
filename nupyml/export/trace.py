@@ -224,14 +224,16 @@ class _Builder:
     """Collects ONNX nodes and initializers; emitters write through it."""
 
     def __init__(self):
-        self.nodes, self.initializers, self._count = [], {}, 0
+        self.nodes, self.initializers, self.constants, self._count = [], {}, [], 0
 
     def fresh(self, hint):
         self._count += 1
         return f"{hint}_{self._count}"
 
     def const(self, value, name=None):
-        name = name or self.fresh("const")
+        if name is None:
+            name = self.fresh("const")
+            self.constants.append(name)
         self.initializers[name] = np.array(value)
         return name
 
@@ -560,4 +562,5 @@ def trace(module, example_inputs, input_names=None, output_names=None, dynamic_a
                  for n, a, b in zip(output_names, run_a.outputs, run_b.outputs)],
         nodes=builder.nodes,
         initializers=builder.initializers,
+        constants=builder.constants,
     )

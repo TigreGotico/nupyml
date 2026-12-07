@@ -15,11 +15,12 @@ class Graph:
     name to a numpy array: a float array stands for the float type of the file,
     an int16 or int32 array for that type, any other integer array for int64,
     a bool array for bool. A ``Graph`` as a node attribute is a subgraph.
-    Initializers named ``const_<n>`` are constants; the others are weights and
-    buffers.
+    ``constants`` lists the initializers that are constants of the export, not
+    weights or buffers; ``None`` when the graph does not say.
     """
 
     inputs: list
     outputs: list
     nodes: list = field(default_factory=list)
     initializers: dict = field(default_factory=dict)
+    constants: list = None
