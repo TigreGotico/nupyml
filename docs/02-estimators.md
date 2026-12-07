@@ -1,0 +1,106 @@
+# Estimators
+<!-- agent-hint
+covers: the estimator contract (fit, predict, get_params, clone), pipelines, cross-validation, grid search, metrics and check_estimator
+source: nupyml/base.py, nupyml/utils/estimator_checks.py, nupyml/pipeline/, nupyml/model_selection/
+generated: no
+verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
+see: 03-neural-networks.md
+-->
+
+Every classic model in nupyml is an estimator. One contract lets a `Pipeline` hold any transformer, a `GridSearchCV` tune any model and `clone` copy any estimator.
+
+## Example
+
+```python
+from nupyml.base import clone
+from nupyml.datasets import load_iris
+from nupyml.linear_model import LogisticRegression
+from nupyml.metrics import accuracy_score, f1_score
+from nupyml.model_selection import GridSearchCV, cross_val_score
+from nupyml.pipeline import make_pipeline
+from nupyml.preprocessing import StandardScaler
+from nupyml.utils.estimator_checks import check_estimator
+
+X, y = load_iris(return_X_y=True)
+model = LogisticRegression(C=1.0, max_iter=200)
+print(model.get_params())
+copy = clone(model).set_params(C=10.0)
+print(copy.C, model.C)
+print(hasattr(model, "coef_"), hasattr(model.fit(X, y), "coef_"))
+print(model.coef_.shape)
+
+pipe = make_pipeline(StandardScaler(), LogisticRegression(max_iter=200))
+print(cross_val_score(pipe, X, y, cv=5).round(3))
+grid = GridSearchCV(pipe, {"logisticregression__C": [0.1, 1.0, 10.0]}, cv=5).fit(X, y)
+print(grid.best_params_, round(grid.best_score_, 3))
+pred = pipe.fit(X, y).predict(X)
+print(round(accuracy_score(y, pred), 3), round(f1_score(y, pred, average="macro"), 3))
+print(len(check_estimator(LogisticRegression())))
+# {'C': 1.0, 'fit_intercept': True, 'max_iter': 200, 'tol': 1e-06}
+# 10.0 1.0
+# False True
+# (3, 4)
+# [0.967 0.967 0.967 0.933 0.933]
+# {'logisticregression__C': 10.0} 0.96
+# 0.973 0.973
+# 13
+```
+
+## The contract
+
+- `fit` and `predict`, or `fit` and `transform`, as the estimator needs. `fit` returns `self`, so `Model().fit(X, y).predict(X)` chains.
+- `__init__` only stores its arguments, unchanged. It does no validation, coercion or computation. `clone` rebuilds an estimator from `get_params`, so anything that `__init__` alters is altered again on every clone.
+- Learning happens in `fit` only.
+- Learned attributes end in an underscore, such as `coef_` and `labels_`. `check_is_fitted` uses the underscore to tell a fitted estimator from a fresh one.
+- `get_params`, `set_params` and `clone` round-trip. Nested parameters use the double underscore: `logisticregression__C`.
+
+The mixins give default behaviour. `ClassifierMixin` and `RegressorMixin` give `score`. `TransformerMixin` gives `fit_transform`. `ClusterMixin` gives `fit_predict`. `DensityMixin` marks density estimators.
+
+## Check your own estimator
+
+`check_estimator` runs the contract against any estimator. The built-in estimators pass the same suite. It returns the names of the checks that ran and raises `AssertionError` at the first violation.
+
+| Check | Rule |
+| :--- | :--- |
+| `check_get_params_returns_init_args` | `get_params` exposes exactly the constructor arguments |
+| `check_init_does_not_modify_params` | `__init__` stores parameters unchanged |
+| `check_set_params_roundtrip` | `set_params` and `get_params` agree |
+| `check_clone_is_independent` | A clone shares no state with the original |
+| `check_repr_does_not_raise` | `repr` works |
+| `check_fit_returns_self` | `fit` returns `self` |
+| `check_fitted_attributes_have_trailing_underscore` | Learned attributes end in an underscore |
+| `check_predict_before_fit_raises` | An unfitted estimator raises |
+| `check_predict_shape_and_dtype` | `predict` has the right shape and dtype |
+| `check_predict_proba_is_a_distribution` | Probabilities sum to 1 |
+| `check_transform_shape` | `transform` has the right shape |
+| `check_fit_is_deterministic` | Two fits with the same seed agree |
+| `check_refit_overwrites` | A second `fit` does not blend with the first |
+
+## Pipelines
+
+`Pipeline` and `make_pipeline` chain transformers and one final estimator. `FeatureUnion` joins feature sets side by side. `ColumnTransformer` applies different transformers to different columns. Pass the whole pipeline to `cross_val_score`. Each step is then refitted inside each fold, so the test fold never leaks into scaling or selection. See [Evaluation and tuning](tutorials/evaluation-and-tuning.md).
+
+## Cross-validation, search and metrics
+
+| Task | Use |
+| :--- | :--- |
+| Hold out a test set | `train_test_split` |
+| Score with folds | `cross_val_score`, `cross_val_predict` with `KFold`, `StratifiedKFold`, `GroupKFold` or `TimeSeriesSplit` |
+| Tune parameters | `GridSearchCV`, `RandomizedSearchCV`, `HalvingGridSearchCV`, `HyperbandSearchCV`, `BOHBSearchCV`, `TPESearchCV` |
+| Diagnose fit | `learning_curve`, `validation_curve`, `permutation_importance` |
+| Judge predictions | `nupyml.metrics`: 41 functions for classification, regression, ranking and clustering |
+
+`scoring` takes a string such as `"roc_auc"`. `get_scorer_names()` lists the strings.
+
+## Reference
+
+| Capability | Where it is available |
+| :--- | :--- |
+| `sample_weight` in `fit` | Examples: eight linear models, the decision trees, forests, extra-trees, bagging, `GradientBoostingRegressor`, `HistGradientBoosting*`, naive Bayes, `SVC`, `NuSVC`, `SVR`, `KMeans` |
+| `partial_fit` | Examples: `SGDClassifier`, `SGDRegressor`, four naive Bayes classes, `StandardScaler`, `MinMaxScaler`, `MiniBatchKMeans`, `IncrementalPCA`, `MondrianForest` |
+| `warm_start` | Forests, extra-trees, `GradientBoostingRegressor`, `MLPClassifier`, `MLPRegressor` |
+
+Persistence: the classic estimators have no save and load methods. `nn.Module` has `save` and `load`. See [Neural networks](03-neural-networks.md).
+
+---
+[← Install and first model](01-install.md) · [Home](index.md) · [Neural networks →](03-neural-networks.md)

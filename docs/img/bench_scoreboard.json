@@ -1,0 +1,470 @@
+{
+ "total_tasks": 35,
+ "total_submissions": 106,
+ "tasks": [
+  {
+   "task": "anomaly_detection",
+   "metric": "roc_auc",
+   "group": "ROC AUC",
+   "best": 1.0,
+   "submission": "baseline_isolation_forest"
+  },
+  {
+   "task": "blobs_clustering",
+   "metric": "adjusted_rand_index",
+   "group": "Adjusted Rand",
+   "best": 1.0,
+   "submission": "baseline_agglomerative"
+  },
+  {
+   "task": "hyperbolic_hierarchy",
+   "metric": "spearman_rho",
+   "group": "Other",
+   "best": 1.0,
+   "submission": "baseline_graph_distance"
+  },
+  {
+   "task": "image_segmentation",
+   "metric": "adjusted_rand",
+   "group": "Adjusted Rand",
+   "best": 1.0,
+   "submission": "baseline_kmeans"
+  },
+  {
+   "task": "node_classification",
+   "metric": "accuracy",
+   "group": "Accuracy",
+   "best": 1.0,
+   "submission": "baseline_logistic"
+  },
+  {
+   "task": "point_cloud_classification",
+   "metric": "accuracy",
+   "group": "Accuracy",
+   "best": 1.0,
+   "submission": "baseline_bag_of_points"
+  },
+  {
+   "task": "sequence_mining",
+   "metric": "accuracy",
+   "group": "Accuracy",
+   "best": 1.0,
+   "submission": "baseline_bag_of_symbols"
+  },
+  {
+   "task": "symbolic_regression",
+   "metric": "r2",
+   "group": "R squared",
+   "best": 0.9997,
+   "submission": "baseline_poly_ridge"
+  },
+  {
+   "task": "gp_regression",
+   "metric": "r2",
+   "group": "R squared",
+   "best": 0.9951,
+   "submission": "baseline_exact_gp"
+  },
+  {
+   "task": "learning_to_rank",
+   "metric": "ndcg@10",
+   "group": "Other",
+   "best": 0.9884,
+   "submission": "baseline_pointwise_ridge"
+  },
+  {
+   "task": "digits_classification",
+   "metric": "accuracy",
+   "group": "Accuracy",
+   "best": 0.9833,
+   "submission": "baseline_svc"
+  },
+  {
+   "task": "image_feature_classification",
+   "metric": "accuracy",
+   "group": "Accuracy",
+   "best": 0.9759,
+   "submission": "baseline_pixels_rf"
+  },
+  {
+   "task": "moons_classification",
+   "metric": "accuracy",
+   "group": "Accuracy",
+   "best": 0.97,
+   "submission": "baseline_mlp"
+  },
+  {
+   "task": "ood_detection",
+   "metric": "roc_auc",
+   "group": "ROC AUC",
+   "best": 0.9695,
+   "submission": "baseline_pca_recon"
+  },
+  {
+   "task": "ts_classification",
+   "metric": "accuracy",
+   "group": "Accuracy",
+   "best": 0.9633,
+   "submission": "baseline_flatten_svc"
+  },
+  {
+   "task": "semi_supervised",
+   "metric": "accuracy",
+   "group": "Accuracy",
+   "best": 0.9533,
+   "submission": "baseline_self_training"
+  },
+  {
+   "task": "timeseries_anomaly",
+   "metric": "roc_auc",
+   "group": "ROC AUC",
+   "best": 0.9295,
+   "submission": "baseline_isolation_forest"
+  },
+  {
+   "task": "keypoint_matching",
+   "metric": "accuracy",
+   "group": "Accuracy",
+   "best": 0.8815,
+   "submission": "baseline_hog_lbp_rf"
+  },
+  {
+   "task": "text_classification",
+   "metric": "accuracy",
+   "group": "Accuracy",
+   "best": 0.8667,
+   "submission": "baseline_tfidf_logreg"
+  },
+  {
+   "task": "link_prediction",
+   "metric": "roc_auc",
+   "group": "ROC AUC",
+   "best": 0.8576,
+   "submission": "baseline_logistic"
+  },
+  {
+   "task": "multi_output_regression",
+   "metric": "avg_r2",
+   "group": "R squared",
+   "best": 0.8174,
+   "submission": "baseline_ridge"
+  },
+  {
+   "task": "multilabel_emotions",
+   "metric": "macro_f1_multilabel",
+   "group": "Macro F1",
+   "best": 0.8106,
+   "submission": "baseline_binary_relevance"
+  },
+  {
+   "task": "survival_risk",
+   "metric": "concordance_index",
+   "group": "Other",
+   "best": 0.81,
+   "submission": "baseline_coxph"
+  },
+  {
+   "task": "fraud_imbalanced",
+   "metric": "macro_f1",
+   "group": "Macro F1",
+   "best": 0.7645,
+   "submission": "baseline_gradient_boosting"
+  },
+  {
+   "task": "regime_detection",
+   "metric": "adjusted_rand",
+   "group": "Adjusted Rand",
+   "best": 0.7099,
+   "submission": "baseline_kmeans"
+  },
+  {
+   "task": "diabetes_regression",
+   "metric": "r2",
+   "group": "R squared",
+   "best": 0.3652,
+   "submission": "baseline_ridge"
+  }
+ ],
+ "every_task": [
+  {
+   "task": "anomaly_detection",
+   "metric": "roc_auc",
+   "higher_is_better": true,
+   "best": 1.0,
+   "submission": "baseline_isolation_forest",
+   "submissions": 4
+  },
+  {
+   "task": "blobs_clustering",
+   "metric": "adjusted_rand_index",
+   "higher_is_better": true,
+   "best": 1.0,
+   "submission": "baseline_agglomerative",
+   "submissions": 3
+  },
+  {
+   "task": "density_estimation",
+   "metric": "mean_log_likelihood",
+   "higher_is_better": true,
+   "best": -5.3229,
+   "submission": "baseline_gmm",
+   "submissions": 3
+  },
+  {
+   "task": "diabetes_regression",
+   "metric": "r2",
+   "higher_is_better": true,
+   "best": 0.3652,
+   "submission": "baseline_ridge",
+   "submissions": 4
+  },
+  {
+   "task": "digits_classification",
+   "metric": "accuracy",
+   "higher_is_better": true,
+   "best": 0.9833,
+   "submission": "baseline_svc",
+   "submissions": 4
+  },
+  {
+   "task": "fraud_imbalanced",
+   "metric": "macro_f1",
+   "higher_is_better": true,
+   "best": 0.7645,
+   "submission": "baseline_gradient_boosting",
+   "submissions": 4
+  },
+  {
+   "task": "gp_regression",
+   "metric": "r2",
+   "higher_is_better": true,
+   "best": 0.9951,
+   "submission": "baseline_exact_gp",
+   "submissions": 3
+  },
+  {
+   "task": "hierarchical_forecast",
+   "metric": "rmse",
+   "higher_is_better": false,
+   "best": 0.4966,
+   "submission": "baseline_naive",
+   "submissions": 3
+  },
+  {
+   "task": "hyperbolic_hierarchy",
+   "metric": "spearman_rho",
+   "higher_is_better": true,
+   "best": 1.0,
+   "submission": "baseline_graph_distance",
+   "submissions": 3
+  },
+  {
+   "task": "image_denoising",
+   "metric": "psnr_db",
+   "higher_is_better": true,
+   "best": 24.8594,
+   "submission": "baseline_non_local_means",
+   "submissions": 3
+  },
+  {
+   "task": "image_feature_classification",
+   "metric": "accuracy",
+   "higher_is_better": true,
+   "best": 0.9759,
+   "submission": "baseline_pixels_rf",
+   "submissions": 2
+  },
+  {
+   "task": "image_segmentation",
+   "metric": "adjusted_rand",
+   "higher_is_better": true,
+   "best": 1.0,
+   "submission": "baseline_kmeans",
+   "submissions": 3
+  },
+  {
+   "task": "intermittent_forecast",
+   "metric": "rmse",
+   "higher_is_better": false,
+   "best": 1.987,
+   "submission": "baseline_mean_rate",
+   "submissions": 4
+  },
+  {
+   "task": "keypoint_matching",
+   "metric": "accuracy",
+   "higher_is_better": true,
+   "best": 0.8815,
+   "submission": "baseline_hog_lbp_rf",
+   "submissions": 2
+  },
+  {
+   "task": "learning_to_rank",
+   "metric": "ndcg@10",
+   "higher_is_better": true,
+   "best": 0.9884,
+   "submission": "baseline_pointwise_ridge",
+   "submissions": 3
+  },
+  {
+   "task": "link_prediction",
+   "metric": "roc_auc",
+   "higher_is_better": true,
+   "best": 0.8576,
+   "submission": "baseline_logistic",
+   "submissions": 3
+  },
+  {
+   "task": "matrix_completion",
+   "metric": "rmse",
+   "higher_is_better": false,
+   "best": 0.8394,
+   "submission": "baseline_matrix_factorization",
+   "submissions": 2
+  },
+  {
+   "task": "moons_classification",
+   "metric": "accuracy",
+   "higher_is_better": true,
+   "best": 0.97,
+   "submission": "baseline_mlp",
+   "submissions": 4
+  },
+  {
+   "task": "multi_output_regression",
+   "metric": "avg_r2",
+   "higher_is_better": true,
+   "best": 0.8174,
+   "submission": "baseline_ridge",
+   "submissions": 3
+  },
+  {
+   "task": "multilabel_emotions",
+   "metric": "macro_f1_multilabel",
+   "higher_is_better": true,
+   "best": 0.8106,
+   "submission": "baseline_binary_relevance",
+   "submissions": 3
+  },
+  {
+   "task": "multivariate_forecast",
+   "metric": "rmse",
+   "higher_is_better": false,
+   "best": 0.3725,
+   "submission": "baseline_var",
+   "submissions": 3
+  },
+  {
+   "task": "node_classification",
+   "metric": "accuracy",
+   "higher_is_better": true,
+   "best": 1.0,
+   "submission": "baseline_logistic",
+   "submissions": 3
+  },
+  {
+   "task": "ood_detection",
+   "metric": "roc_auc",
+   "higher_is_better": true,
+   "best": 0.9695,
+   "submission": "baseline_pca_recon",
+   "submissions": 3
+  },
+  {
+   "task": "point_cloud_classification",
+   "metric": "accuracy",
+   "higher_is_better": true,
+   "best": 1.0,
+   "submission": "baseline_bag_of_points",
+   "submissions": 2
+  },
+  {
+   "task": "ratings_recommender",
+   "metric": "rmse",
+   "higher_is_better": false,
+   "best": 0.5572,
+   "submission": "baseline_matrix_factorization",
+   "submissions": 4
+  },
+  {
+   "task": "regime_detection",
+   "metric": "adjusted_rand",
+   "higher_is_better": true,
+   "best": 0.7099,
+   "submission": "baseline_kmeans",
+   "submissions": 3
+  },
+  {
+   "task": "semi_supervised",
+   "metric": "accuracy",
+   "higher_is_better": true,
+   "best": 0.9533,
+   "submission": "baseline_self_training",
+   "submissions": 3
+  },
+  {
+   "task": "sequence_mining",
+   "metric": "accuracy",
+   "higher_is_better": true,
+   "best": 1.0,
+   "submission": "baseline_bag_of_symbols",
+   "submissions": 2
+  },
+  {
+   "task": "sine_forecast",
+   "metric": "rmse",
+   "higher_is_better": false,
+   "best": 1.1988,
+   "submission": "baseline_holt_winters",
+   "submissions": 3
+  },
+  {
+   "task": "survival_risk",
+   "metric": "concordance_index",
+   "higher_is_better": true,
+   "best": 0.81,
+   "submission": "baseline_coxph",
+   "submissions": 3
+  },
+  {
+   "task": "symbolic_regression",
+   "metric": "r2",
+   "higher_is_better": true,
+   "best": 0.9997,
+   "submission": "baseline_poly_ridge",
+   "submissions": 2
+  },
+  {
+   "task": "text_classification",
+   "metric": "accuracy",
+   "higher_is_better": true,
+   "best": 0.8667,
+   "submission": "baseline_tfidf_logreg",
+   "submissions": 2
+  },
+  {
+   "task": "timeseries_anomaly",
+   "metric": "roc_auc",
+   "higher_is_better": true,
+   "best": 0.9295,
+   "submission": "baseline_isolation_forest",
+   "submissions": 3
+  },
+  {
+   "task": "ts_classification",
+   "metric": "accuracy",
+   "higher_is_better": true,
+   "best": 0.9633,
+   "submission": "baseline_flatten_svc",
+   "submissions": 4
+  },
+  {
+   "task": "volatility_forecast",
+   "metric": "rmse",
+   "higher_is_better": false,
+   "best": 2.6227,
+   "submission": "baseline_garch",
+   "submissions": 3
+  }
+ ]
+}
