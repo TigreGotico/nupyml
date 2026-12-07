@@ -29,7 +29,8 @@ def public_classes():
 def all_estimators():
     """Return the public classes that subclass ``BaseEstimator``."""
     from nupyml.base import BaseEstimator
-    return [(n, c) for n, c in public_classes() if issubclass(c, BaseEstimator)]
+    return [(n, c) for n, c in public_classes()
+            if issubclass(c, BaseEstimator) and c is not BaseEstimator]
 
 
 def all_modules():

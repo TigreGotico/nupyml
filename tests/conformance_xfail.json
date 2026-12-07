@@ -1,12 +1,4 @@
 {
-  "base.BaseEstimator": {
-    "check": "check_fit_returns_self",
-    "error": "AttributeError: 'BaseEstimator' object has no attribute 'fit'"
-  },
-  "calibration.CalibratedClassifierCV": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: CalibratedClassifierCV.__init__() missing 1 required positional argument: 'estimator'"
-  },
   "calibration.HistogramBinning": {
     "check": "check_fit_returns_self",
     "error": "IndexError: too many indices for array: array is 1-dimensional, but 2 were indexed"
@@ -151,101 +143,45 @@
     "check": "check_fit_returns_self",
     "error": "ValueError: matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 90 is different from 4)"
   },
-  "encoders.CyclicalEncoder": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: CyclicalEncoder.__init__() missing 1 required positional argument: 'period'"
-  },
   "encoders.DateTimeFeatures": {
     "check": "check_transform_shape",
     "error": "AssertionError: DateTimeFeatures: transform changed the number of rows"
   },
   "ensemble.BayesianCommitteeMachine": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: BayesianCommitteeMachine.__init__() missing 1 required positional argument: 'estimators'"
-  },
-  "ensemble.BayesianModelAveraging": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: BayesianModelAveraging.__init__() missing 1 required positional argument: 'estimators'"
-  },
-  "ensemble.EnsembleSelectionClassifier": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: _BaseEnsembleSelection.__init__() missing 1 required positional argument: 'estimators'"
-  },
-  "ensemble.EnsembleSelectionRegressor": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: _BaseEnsembleSelection.__init__() missing 1 required positional argument: 'estimators'"
-  },
-  "ensemble.FeatureWeightedLinearStacking": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: FeatureWeightedLinearStacking.__init__() missing 1 required positional argument: 'estimators'"
-  },
-  "ensemble.KNORA": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: KNORA.__init__() missing 1 required positional argument: 'estimators'"
+    "check": "check_predict_shape_and_dtype",
+    "error": "TypeError: Ridge.predict() got an unexpected keyword argument 'return_std'"
   },
   "ensemble.RandomTreesEmbedding": {
     "check": "check_transform_shape",
     "error": "TypeError: len() of unsized object"
-  },
-  "ensemble.StackingClassifier": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: _BaseStacking.__init__() missing 1 required positional argument: 'estimators'"
-  },
-  "ensemble.StackingRegressor": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: _BaseStacking.__init__() missing 1 required positional argument: 'estimators'"
-  },
-  "ensemble.SuperLearner": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: SuperLearner.__init__() missing 1 required positional argument: 'estimators'"
-  },
-  "ensemble.VotingClassifier": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: VotingClassifier.__init__() missing 1 required positional argument: 'estimators'"
-  },
-  "ensemble.VotingRegressor": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: VotingRegressor.__init__() missing 1 required positional argument: 'estimators'"
   },
   "evolutionary.AntColonyOptimization": {
     "check": "check_fit_returns_self",
     "error": "ValueError: operands could not be broadcast together with shapes (90,4) (90,90)"
   },
   "evolutionary.CompactGA": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: CompactGA.__init__() missing 1 required positional argument: 'n_bits'"
-  },
-  "evolutionary.GAFeatureSelector": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: GAFeatureSelector.__init__() missing 1 required positional argument: 'estimator'"
-  },
-  "evolutionary.GASearchCV": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: GASearchCV.__init__() missing 2 required positional arguments: 'estimator' and 'param_space'"
-  },
-  "evolutionary.NEAT": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: NEAT.__init__() missing 2 required positional arguments: 'n_inputs' and 'n_outputs'"
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'CompactGA' object has no attribute 'fit'"
   },
   "evolutionary.UMDA": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: UMDA.__init__() missing 1 required positional argument: 'n_bits'"
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'UMDA' object has no attribute 'fit'"
   },
   "fairness.CorrelationRemover": {
     "check": "check_fit_returns_self",
     "error": "ValueError: cannot reshape array of size 1 into shape (90,newaxis)"
   },
   "fairness.ExponentiatedGradientReduction": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: ExponentiatedGradientReduction.__init__() missing 1 required positional argument: 'estimator'"
+    "check": "check_fit_returns_self",
+    "error": "TypeError: ExponentiatedGradientReduction.fit() missing 1 required positional argument: 'sensitive'"
   },
   "fairness.Reweighing": {
     "check": "check_fit_returns_self",
     "error": "TypeError: Reweighing.fit() missing 1 required positional argument: 'sensitive'"
   },
   "fairness.ThresholdOptimizer": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: ThresholdOptimizer.__init__() missing 1 required positional argument: 'estimator'"
+    "check": "check_fit_returns_self",
+    "error": "TypeError: ThresholdOptimizer.fit() missing 1 required positional argument: 'sensitive'"
   },
   "feature_extraction.CountVectorizer": {
     "check": "check_fit_returns_self",
@@ -267,21 +203,9 @@
     "check": "check_fit_returns_self",
     "error": "AttributeError: 'numpy.ndarray' object has no attribute 'lower'"
   },
-  "feature_selection.RFE": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: RFE.__init__() missing 1 required positional argument: 'estimator'"
-  },
-  "feature_selection.RFECV": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: RFECV.__init__() missing 1 required positional argument: 'estimator'"
-  },
   "feature_selection.SelectFromModel": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: SelectFromModel.__init__() missing 1 required positional argument: 'estimator'"
-  },
-  "feature_selection.SequentialFeatureSelector": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: SequentialFeatureSelector.__init__() missing 1 required positional argument: 'estimator'"
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape ()"
   },
   "gaussian_process.DeepKernelGP": {
     "check": "check_fit_is_deterministic",
@@ -290,10 +214,6 @@
   "gaussian_process.MultiOutputGaussianProcessRegressor": {
     "check": "check_fit_returns_self",
     "error": "ValueError: Expected 2D array, got 1D array instead: array([ 0.98799897,  0.41956908,  0.30726293,  0.3060137 ,  0.2052379 ,"
-  },
-  "graph.DeepWalk": {
-    "check": "timeout",
-    "error": "over 60 seconds"
   },
   "graph.Node2Vec": {
     "check": "check_get_params_returns_init_args",
@@ -347,45 +267,9 @@
     "check": "check_fit_returns_self",
     "error": "AttributeError: 'TomekLinks' object has no attribute 'fit'"
   },
-  "inference.APS": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: APS.__init__() missing 1 required positional argument: 'estimator'"
-  },
   "inference.BayesianPMF": {
     "check": "check_predict_before_fit_raises",
     "error": "TypeError: BayesianPMF.predict() missing 1 required positional argument: 'j'"
-  },
-  "inference.ConformalClassifier": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: ConformalClassifier.__init__() missing 1 required positional argument: 'estimator'"
-  },
-  "inference.ConformalRegressor": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: ConformalRegressor.__init__() missing 1 required positional argument: 'estimator'"
-  },
-  "inference.DeepEnsemble": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: DeepEnsemble.__init__() missing 1 required positional argument: 'estimator'"
-  },
-  "inference.EnbPI": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: EnbPI.__init__() missing 1 required positional argument: 'estimator'"
-  },
-  "inference.GPLVM": {
-    "check": "timeout",
-    "error": "over 60 seconds"
-  },
-  "inference.JackknifePlus": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: JackknifePlus.__init__() missing 1 required positional argument: 'estimator'"
-  },
-  "inference.RAPS": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: RAPS.__init__() missing 1 required positional argument: 'estimator'"
-  },
-  "inference.VennAbersCalibrator": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: VennAbersCalibrator.__init__() missing 1 required positional argument: 'estimator'"
   },
   "isotonic.IsotonicRegression": {
     "check": "check_fit_returns_self",
@@ -411,10 +295,6 @@
     "check": "check_fit_returns_self",
     "error": "ValueError: Isomap graph is not connected; increase n_neighbors"
   },
-  "manifold.TSNEBarnesHut": {
-    "check": "timeout",
-    "error": "over 60 seconds"
-  },
   "meta.MatchingNetwork": {
     "check": "check_predict_before_fit_raises",
     "error": "TypeError: MatchingNetwork.predict() missing 2 required positional arguments: 'support_y' and 'query_X'"
@@ -424,52 +304,40 @@
     "error": "TypeError: PrototypicalNetwork.predict() missing 2 required positional arguments: 'support_y' and 'query_X'"
   },
   "model_selection.BOHBSearchCV": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: BOHBSearchCV.__init__() missing 2 required positional arguments: 'estimator' and 'param_distributions'"
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape ()"
   },
   "model_selection.GridSearchCV": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: GridSearchCV.__init__() missing 2 required positional arguments: 'estimator' and 'param_grid'"
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape ()"
   },
   "model_selection.HalvingGridSearchCV": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: HalvingGridSearchCV.__init__() missing 2 required positional arguments: 'estimator' and 'param_grid'"
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape ()"
   },
   "model_selection.HyperbandSearchCV": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: HyperbandSearchCV.__init__() missing 2 required positional arguments: 'estimator' and 'param_distributions'"
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape ()"
   },
   "model_selection.RandomizedSearchCV": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: RandomizedSearchCV.__init__() missing 2 required positional arguments: 'estimator' and 'param_distributions'"
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape ()"
   },
   "model_selection.TPESearchCV": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: TPESearchCV.__init__() missing 2 required positional arguments: 'estimator' and 'param_distributions'"
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape ()"
   },
   "multiclass.ClassifierChain": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: ClassifierChain.__init__() missing 1 required positional argument: 'estimator'"
+    "check": "check_fit_returns_self",
+    "error": "IndexError: tuple index out of range"
   },
   "multiclass.MultiOutputClassifier": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: MultiOutputClassifier.__init__() missing 1 required positional argument: 'estimator'"
+    "check": "check_fit_returns_self",
+    "error": "IndexError: tuple index out of range"
   },
   "multiclass.MultiOutputRegressor": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: MultiOutputRegressor.__init__() missing 1 required positional argument: 'estimator'"
-  },
-  "multiclass.OneVsOneClassifier": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: OneVsOneClassifier.__init__() missing 1 required positional argument: 'estimator'"
-  },
-  "multiclass.OneVsRestClassifier": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: OneVsRestClassifier.__init__() missing 1 required positional argument: 'estimator'"
-  },
-  "multiclass.OutputCodeClassifier": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: OutputCodeClassifier.__init__() missing 1 required positional argument: 'estimator'"
+    "check": "check_fit_returns_self",
+    "error": "IndexError: tuple index out of range"
   },
   "multilabel.BinaryRelevance": {
     "check": "check_fit_returns_self",
@@ -495,10 +363,6 @@
     "check": "check_fit_returns_self",
     "error": "ValueError: CategoricalNB requires non-negative integer features"
   },
-  "nonparametric.BARTRegressor": {
-    "check": "timeout",
-    "error": "over 60 seconds"
-  },
   "nonparametric.GAMClassifier": {
     "check": "check_fit_returns_self",
     "error": "ValueError: GAMClassifier supports binary targets only"
@@ -519,17 +383,9 @@
     "check": "check_get_params_returns_init_args",
     "error": "AttributeError: 'MarkovRandomField' object has no attribute 'potentials'"
   },
-  "pipeline.ColumnTransformer": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: ColumnTransformer.__init__() missing 1 required positional argument: 'transformers'"
-  },
-  "pipeline.FeatureUnion": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: FeatureUnion.__init__() missing 1 required positional argument: 'transformer_list'"
-  },
   "pipeline.Pipeline": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: Pipeline.__init__() missing 1 required positional argument: 'steps'"
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape ()"
   },
   "preprocessing.LabelBinarizer": {
     "check": "check_fit_returns_self",
@@ -568,8 +424,8 @@
     "error": "AssertionError: FactorizationMachine: predict_proba rows must sum to 1"
   },
   "recommend.GRU4Rec": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: GRU4Rec.__init__() missing 1 required positional argument: 'n_items'"
+    "check": "check_fit_returns_self",
+    "error": "IndexError: index 10 is out of bounds for axis 0 with size 10"
   },
   "recommend.ItemBasedCF": {
     "check": "check_fit_returns_self",
@@ -600,52 +456,48 @@
     "error": "ValueError: too many values to unpack (expected 3)"
   },
   "rl.ActorCritic": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: ActorCritic.__init__() missing 2 required positional arguments: 'n_features' and 'n_actions'"
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'ActorCritic' object has no attribute 'fit'"
   },
   "rl.EXP3": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: EXP3.__init__() missing 1 required positional argument: 'n_arms'"
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'EXP3' object has no attribute 'fit'"
   },
   "rl.EpsilonGreedy": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: EpsilonGreedy.__init__() missing 1 required positional argument: 'n_arms'"
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'EpsilonGreedy' object has no attribute 'fit'"
   },
   "rl.ExpectedSARSA": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: _TabularTD.__init__() missing 2 required positional arguments: 'n_states' and 'n_actions'"
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'ExpectedSARSA' object has no attribute 'fit'"
   },
   "rl.LinUCB": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: LinUCB.__init__() missing 2 required positional arguments: 'n_arms' and 'n_features'"
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'LinUCB' object has no attribute 'fit'"
   },
   "rl.QLearning": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: _TabularTD.__init__() missing 2 required positional arguments: 'n_states' and 'n_actions'"
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'QLearning' object has no attribute 'fit'"
   },
   "rl.REINFORCE": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: REINFORCE.__init__() missing 2 required positional arguments: 'n_features' and 'n_actions'"
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'REINFORCE' object has no attribute 'fit'"
   },
   "rl.SARSA": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: _TabularTD.__init__() missing 2 required positional arguments: 'n_states' and 'n_actions'"
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'SARSA' object has no attribute 'fit'"
   },
   "rl.ThompsonSampling": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: ThompsonSampling.__init__() missing 1 required positional argument: 'n_arms'"
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'ThompsonSampling' object has no attribute 'fit'"
   },
   "rl.UCB1": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: UCB1.__init__() missing 1 required positional argument: 'n_arms'"
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'UCB1' object has no attribute 'fit'"
   },
   "search.ProductQuantizer": {
     "check": "check_fit_returns_self",
     "error": "ValueError: n_features (4) must be divisible by n_subvectors (8)"
-  },
-  "semi_supervised.SelfTrainingClassifier": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: SelfTrainingClassifier.__init__() missing 1 required positional argument: 'estimator'"
   },
   "sequence.HMMTagger": {
     "check": "check_fit_returns_self",
@@ -672,8 +524,8 @@
     "error": "AssertionError: FTRLProximal: refitting did not reset the model state"
   },
   "streaming.Hedge": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: Hedge.__init__() missing 1 required positional argument: 'n_experts'"
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'Hedge' object has no attribute 'fit'"
   },
   "streaming.HoeffdingTree": {
     "check": "check_fit_returns_self",
@@ -738,10 +590,6 @@
   "timeseries.CrostonTSB": {
     "check": "check_predict_shape_and_dtype",
     "error": "ValueError: maximum supported dimension for an ndarray is currently 64, found 90"
-  },
-  "timeseries.MSTL": {
-    "check": "check_init_does_not_modify_params",
-    "error": "TypeError: MSTL.__init__() missing 1 required positional argument: 'periods'"
   },
   "timeseries.ProphetForecaster": {
     "check": "check_predict_shape_and_dtype",

@@ -20,6 +20,16 @@ def _named(estimators):
 
 # Keyword arguments that make a small, fast instance.
 ARGUMENTS = {
+    "decomposition.LatentDirichletAllocation": {"n_components": 3, "max_iter": 5},
+    "ensemble.ExtraTreesRegressor": {"n_estimators": 5},
+    "feature_selection.Boruta": {"n_iter": 5},
+    "tsclass.RocketClassifier": {"n_kernels": 50},
+    "graph.DeepWalk": {"n_dim": 8, "walk_length": 10, "n_walks": 2, "n_epochs": 1},
+    "inference.GPLVM": {"n_iter": 10},
+    "manifold.TSNEBarnesHut": {"max_iter": 50},
+    "manifold.UMAP": {"n_epochs": 20},
+    "metric_learning.LMNN": {"max_iter": 10},
+    "nonparametric.BARTRegressor": {"n_trees": 5, "n_draws": 20, "burn_in": 10},
     "cluster.KMeans": {"n_clusters": 3},
     "cluster.MiniBatchKMeans": {"n_clusters": 3},
     "decomposition.FastICA": {"n_components": 2},
@@ -58,9 +68,9 @@ ARGUMENTS = {
     "ensemble.VotingClassifier": {"estimators": _named(_classifiers())},
     "ensemble.VotingRegressor": {"estimators": _named(_regressors())},
     "evolutionary.CompactGA": {"n_bits": 8},
-    "evolutionary.GAFeatureSelector": {"estimator": LogisticRegression()},
+    "evolutionary.GAFeatureSelector": {"estimator": LogisticRegression(), "population_size": 6, "n_generations": 3},
     "evolutionary.GASearchCV": {"estimator": LogisticRegression(),
-                                "param_space": {"C": (0.1, 10.0)}},
+                                "param_space": {"C": (0.1, 10.0)}, "population_size": 6, "n_generations": 3},
     "evolutionary.NEAT": {"n_inputs": 4, "n_outputs": 1},
     "evolutionary.UMDA": {"n_bits": 8},
     "fairness.ExponentiatedGradientReduction": {"estimator": LogisticRegression()},

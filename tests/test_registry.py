@@ -4,7 +4,6 @@ from pathlib import Path
 import pytest
 
 from nupyml.base import BaseEstimator
-from nupyml.nn import Module
 from nupyml.registry import all_estimators, all_modules, public_classes
 from nupyml.utils.estimator_checks import check_estimator
 
@@ -13,9 +12,9 @@ from registry_cases import ARGUMENTS, NO_BASE, NO_CONSTRUCTOR
 XFAIL = json.loads((Path(__file__).parent / "conformance_xfail.json").read_text())
 
 N_CLASSES = 808
-N_ESTIMATORS = 520
+N_ESTIMATORS = 519
 N_MODULES = 166
-N_OTHER = 122
+N_OTHER = 123
 
 
 def test_every_public_class_is_in_one_group():
@@ -23,9 +22,8 @@ def test_every_public_class_is_in_one_group():
     assert len(classes) == N_CLASSES
     assert len(all_estimators()) == N_ESTIMATORS
     assert len(all_modules()) == N_MODULES
-    others = [c for _, c in classes
-              if not issubclass(c, (BaseEstimator, Module))]
-    assert len(others) == N_OTHER
+    grouped = {n for n, _ in all_estimators()} | {n for n, _ in all_modules()}
+    assert len([n for n, _ in classes if n not in grouped]) == N_OTHER
     assert N_ESTIMATORS + N_MODULES + N_OTHER == N_CLASSES
 
 
