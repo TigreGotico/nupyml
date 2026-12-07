@@ -67,15 +67,19 @@ class _Run:
     def __init__(self, module, arrays):
         self.owners = {}
         submodules = module.modules()
-        for m in submodules:
-            m.forward = _owned(m, self.owners)
+        own = [(m, vars(m).get("forward")) for m in submodules]
         try:
+            for m in submodules:
+                m.forward = _owned(m, self.owners)
             self.args = [Tensor(a, requires_grad=True) if a.dtype.kind == "f" else a
                          for a in arrays]
             self.outputs = _flatten(module(*self.args))
         finally:
-            for m in submodules:
-                del m.forward
+            for m, forward in own:
+                if forward is None:
+                    vars(m).pop("forward", None)
+                else:
+                    vars(m)["forward"] = forward
         for out in self.outputs:
             if not isinstance(out, Tensor):
                 raise TypeError(f"{type(module).__name__} returned {type(out).__name__}, "

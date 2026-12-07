@@ -175,6 +175,33 @@ def _mixed_model():
     return model
 
 
+def test_instance_forward_of_the_caller_survives_a_trace():
+    lin = nn.Linear(3, 2, rng=0)
+    custom = lambda x: nn.Linear.forward(lin, x) * 2.0
+    lin.forward = custom
+    x = np.random.default_rng(1).standard_normal((4, 3))
+    proto = to_onnx(lin, x)
+    assert vars(lin).get("forward") is custom
+    np.testing.assert_allclose(_ort(proto, (x,))[0], custom(Tensor(x)).data, atol=1e-5)
+
+
+class PropertyForward(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.inner = nn.Linear(3, 2, rng=0)
+
+    @property
+    def forward(self):
+        return self.inner.forward
+
+
+def test_failed_patching_leaves_no_forward_behind():
+    outer = nn.Sequential(nn.Linear(3, 3, rng=0), PropertyForward())
+    with pytest.raises(AttributeError):
+        to_onnx(outer, np.ones((2, 3)))
+    assert [type(m).__name__ for m in outer.modules() if "forward" in vars(m)] == []
+
+
 def test_modes_survive_a_successful_export():
     model = _mixed_model()
     before = [m.training for m in model.modules()]
