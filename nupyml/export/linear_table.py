@@ -127,11 +127,13 @@ def _viterbi(scores, transitions, start, end):
     if len(scores) == 0:
         return np.empty(0, dtype=np.int64)
     best = start + scores[0]
+    best -= best.max()  # keeps the sums within int64 for a sentence of any length
     back = []
     for emit in scores[1:]:
         candidates = best[:, None] + transitions
         back.append(candidates.argmax(axis=0))
         best = candidates.max(axis=0) + emit
+        best -= best.max()
     label = int((best + end).argmax())
     path = [label]
     for step in reversed(back):
