@@ -22,7 +22,7 @@ LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)|!\[[^\]]*\]\(([^)\s]+)\)")
 
 def example_pages():
     pages = [ROOT / "README.md", DOCS / "index.md"]
-    pages += sorted(DOCS.glob("0*.md")) + sorted((DOCS / "tutorials").glob("*.md"))
+    pages += sorted(DOCS.glob("[0-9]*.md")) + sorted((DOCS / "tutorials").glob("*.md"))
     return pages
 
 
