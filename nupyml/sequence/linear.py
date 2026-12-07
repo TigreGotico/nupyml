@@ -74,8 +74,8 @@ class HashedLinearTagger(SequenceTagger):
         bias = np.zeros(n_labels)
         weighted_weights = np.zeros_like(weights)
         weighted_bias = np.zeros_like(bias)
-        cap = 1.0 / self.l2
         passive_aggressive = self.loss == "passive_aggressive"
+        cap = 1.0 / self.l2 if passive_aggressive else None
         step = 0
         for _ in range(self.max_iter):
             for token in rng.permutation(len(corpus.labels)):

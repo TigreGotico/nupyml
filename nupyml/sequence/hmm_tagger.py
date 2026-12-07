@@ -12,7 +12,7 @@ the word id has not occurred in training.
 import numpy as np
 
 from ..base import check_is_fitted
-from ._base import ChainTagger
+from ._base import ChainTagger, refuse_empty_sentences
 
 RARE_WORD_COUNT = 5
 
@@ -51,6 +51,7 @@ class HMMTagger(ChainTagger):
 
     def fit(self, X, y, sample_weight=None):
         ids, lengths = self._ids(X)
+        refuse_empty_sentences(lengths)
         labels = np.concatenate(y).astype(np.intp)
         n_tokens = len(labels)
         weight = np.ones(n_tokens) if sample_weight is None \
@@ -60,7 +61,8 @@ class HMMTagger(ChainTagger):
         n_features, alpha = self.n_features_, self.alpha
         first = np.cumsum(lengths) - lengths
         last = first + lengths - 1
-        sentence_weight = weight[first]
+        if ids[:, 0].min() < 0 or ids[:, 0].max() >= n_features:
+            raise ValueError("slot 0 is the word id and must be in [0, n_features)")
 
         inner = np.ones(n_tokens, dtype=bool)
         inner[first] = False
@@ -73,9 +75,9 @@ class HMMTagger(ChainTagger):
         pairs = np.bincount(labels[after - 1] * n_labels + labels[after],
                             weight[after], minlength=n_labels ** 2)
         self.transitions_ = smooth(pairs.reshape(n_labels, n_labels))
-        self.start_ = smooth(np.bincount(labels[first], sentence_weight,
+        self.start_ = smooth(np.bincount(labels[first], weight[first],
                                          minlength=n_labels))
-        self.end_ = smooth(np.bincount(labels[last], sentence_weight,
+        self.end_ = smooth(np.bincount(labels[last], weight[last],
                                        minlength=n_labels))
 
         words = ids[:, 0]

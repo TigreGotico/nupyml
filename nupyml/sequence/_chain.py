@@ -18,7 +18,9 @@ MAX_BATCH = 1024
 def logsumexp(values, axis):
     # Faster than scipy.special.logsumexp on these small trailing axes.
     peak = values.max(axis=axis, keepdims=True)
-    total = np.log(np.exp(values - peak).sum(axis=axis, keepdims=True)) + peak
+    peak = np.where(np.isfinite(peak), peak, 0.0)
+    with np.errstate(divide="ignore"):
+        total = np.log(np.exp(values - peak).sum(axis=axis, keepdims=True)) + peak
     return np.squeeze(total, axis=axis)
 
 
@@ -130,5 +132,7 @@ def forward_backward(emissions, lengths, transitions, start, end,
             log_edge = (alpha[:, t - 1, :, None]
                         + _step(emit[:, t], transitions, local)
                         + beta[:, t, None, :] - batch_log_z[:, None, None])
-            edge += np.einsum("b,bij->ij", weight * mask[:, t], np.exp(log_edge))
+            # A padded position holds scores of another sentence, which can overflow.
+            log_edge[~mask[:, t]] = -np.inf
+            edge += np.einsum("b,bij->ij", weight, np.exp(log_edge))
     return log_z, log_node, edge
