@@ -1,0 +1,51 @@
+# Image processing and vision
+<!-- agent-hint
+covers: the image package: descriptors, filters, segmentation, detection and geometry
+source: nupyml/image/
+generated: no
+verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
+see: imbalance-and-recommenders.md
+-->
+
+The `image` package is the vision toolkit from before deep learning. Each descriptor is invariant to a chosen nuisance.
+
+## Example
+
+```python
+import numpy as np
+from nupyml.image import integral_image
+
+img = np.arange(16, dtype=float).reshape(4, 4)
+ii = integral_image(img)
+print(ii[-1, -1], img.sum())
+# 120.0 120.0
+```
+
+## Descriptors and structure
+
+| Name | Notes |
+| :--- | :--- |
+| `histogram_of_oriented_gradients` | Shape. Invariant to contrast |
+| `local_binary_pattern` | Texture. Invariant to monotonic lighting |
+| `graycomatrix`, `haralick_features` | Texture statistics |
+| `gabor_kernel`, `gabor_features` | Gabor filter banks |
+| `integral_image`, `rectangle_sum` | Constant-time box sums |
+| `label`, `erosion`, `dilation`, `opening`, `closing` | Connected components and binary morphology |
+| `hough_line`, `hough_circles` | Voting in parameter space |
+| `hu_moments` | Invariant moments |
+
+## Features and geometry
+
+| Group | Names |
+| :--- | :--- |
+| Corners and edges | `harris_corners`, `fast_corners`, `corner_peaks`, `canny`, `non_max_suppression`, `chamfer_distance_transform` |
+| Keypoints | `sift`, `orb_descriptors`, `match_descriptors`, `blob_detection`, `BagOfVisualWords`, `match_template` |
+| Motion | `lucas_kanade`, `horn_schunck` |
+| Segmentation | `slic`, `felzenszwalb`, `MeanShiftSegmentation`, `watershed`, `active_contour`, `graph_cut_segmentation` |
+| Pyramids and resizing | `gaussian_pyramid`, `laplacian_pyramid`, `pyramid_reconstruct`, `seam_carving` |
+| Denoising | `bilateral_filter`, `non_local_means`, `total_variation_denoise`, `anisotropic_diffusion` |
+| Geometry | `estimate_homography`, `ransac_homography`, `fundamental_matrix`, `ransac_fundamental` |
+| Detection | `ViolaJones` |
+
+---
+[← Encoders and feature engineering](encoders.md) · [Home](../index.md) · [Imbalanced data and recommenders →](imbalance-and-recommenders.md)

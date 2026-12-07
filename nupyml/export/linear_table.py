@@ -74,6 +74,10 @@ def to_linear_table(tagger):
            "sha256": hashlib.sha256(blob).hexdigest(),
            "dtype": "int16", "byte_order": "little"}
     if isinstance(tagger, ChainTagger):
+        if not all(np.isfinite(part).all()
+                   for part in (tagger.transitions_, tagger.start_, tagger.end_)):
+            raise ValueError("the chain values of the tagger are not finite, "
+                             "and an integer cannot hold them")
         row["transitions"] = np.rint(tagger.transitions_ / scale).astype(np.int64).tolist()
         row["start"] = np.rint(tagger.start_ / scale).astype(np.int64).tolist()
         row["end"] = np.rint(tagger.end_ / scale).astype(np.int64).tolist()

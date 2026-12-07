@@ -1,47 +1,59 @@
 # nupyml documentation
+<!-- agent-hint
+covers: the reading order of the docs and one line for each page
+source: docs/
+generated: no
+verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
+see: ../README.md
+-->
 
-A scikit-learn-like machine learning **and** neural-network library whose only
-runtime dependencies are **numpy** and **scipy**. Everything is implemented from
-scratch and written to be read: if you can read numpy, you can read every line
-of every model here.
+nupyml is a machine learning and neural network library with the scikit-learn API. It needs only numpy and scipy at run time, and it is written to be read.
 
-These pages are a guided tour. Start with getting started, then read whichever
-area you care about. Each page explains not just the API but *why* the
-algorithms work the way they do.
+![Best baseline score for 26 of 35 benchmark tasks on a 0 to 1 scale: 9 tasks reach 0.99 or more, and the lowest is diabetes_regression at 0.365.](img/bench_scoreboard.png)
 
-## Contents
+`img/plot_bench_scoreboard.py` makes this figure from `bench/results.json`. The [benchmarks page](05-benchmarks.md) lists all tasks.
 
-- **[Getting started](getting-started.md)**: install, the two core APIs
-  (estimators and autograd), and a first pipeline.
-- **[Classic ML](classic-ml.md)**: the scikit-learn-parity estimators, linear
-  models, trees and ensembles, SVMs, clustering, decomposition, the works.
-- **[Neural networks](neural-networks.md)**: the autograd engine, layers, the
-  architecture zoo (transformers, WaveNet, capsule nets, S4, …), the loss and
-  optimizer families, generative and self-supervised models, and the `MLP*`
-  wrappers.
-- **[Statistics & inference](statistics.md)**: the `stats` package (regression
-  *with* standard errors, p-values, CIs, diagnostics) and `inference`
-  (MCMC / NUTS / SVGD / slice sampling, variational inference, expectation
-  propagation, Bayesian optimization, conformal prediction).
-- **[Beyond scikit-learn](beyond-sklearn.md)**: the ecosystem-adjacent families,
-  graphical models, anomaly / OOD / drift, topic models and language (`text`),
-  optimal transport, graphs and network embeddings, survival, copulas,
-  recommenders, computer vision, time-series forecasting and classification,
-  fairness, meta-learning, numerical optimization, signal / tensor / matrix
-  methods, and more.
-- **[The benchmark suite](benchmarks.md)**: `bench/`, a nupyml-only community
-  benchmark that doubles as end-to-end QA.
-- **[Reading guide](reading-guide.md)**: the handful of files most worth reading
-  to understand how the interesting optimizations actually work.
-- **[Contributing](contributing.md)**: running the tests, the API contract, and
-  how the code is meant to read.
+## Quickstart
+
+```bash
+uv venv && uv pip install --prerelease=allow nupyml
+```
+
+```python
+from nupyml.datasets import load_breast_cancer
+from nupyml.model_selection import train_test_split, RandomizedSearchCV
+from nupyml.pipeline import make_pipeline
+from nupyml.preprocessing import StandardScaler
+from nupyml.svm import SVC
+
+X, y = load_breast_cancer(return_X_y=True)
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, stratify=y, random_state=0)
+
+pipe = make_pipeline(StandardScaler(), SVC())
+search = RandomizedSearchCV(pipe, {"svc__C": [0.1, 1, 10]}, n_iter=3, cv=5,
+                            scoring="roc_auc", random_state=0).fit(Xtr, ytr)
+print(search.best_params_, search.score(Xte, yte))
+# {'svc__C': 1} 0.9883040935672515
+```
+
+## Pages
+
+| Page | What you get there |
+| :--- | :--- |
+| [Install and first model](01-install.md) | Install from PyPI or from a clone, and fit a first model |
+| [Estimators](02-estimators.md) | The estimator contract, pipelines, cross-validation, search, metrics and `check_estimator` |
+| [Neural networks](03-neural-networks.md) | Tensor, Module, a training loop, `gradcheck`, save and load |
+| [Library map](04-library-map.md) | What each area of the library holds, with class counts |
+| [Benchmarks](05-benchmarks.md) | The bench suite: write a submission or a task, run the harness |
+| [Reading guide](06-reading-guide.md) | The order in which to read the code, and the files worth reading |
+| [Contributing](07-contributing.md) | Add an estimator or a layer, test rules, commit rules |
+| [Statistics and inference](08-statistics.md) | Regression with p-values, diagnostics, MCMC and conformal prediction |
+| [Sequence labelling](09-sequence-labelling.md) | Five taggers on hashed feature ids: input forms, weights, fitted tables |
+| [Export to ONNX](10-export-onnx.md) | Write an `nn` module as an ONNX file, read it back, and the classes that export |
+| [Export taggers](11-export-taggers.md) | The ONNX graph of a tagger and the int16 weight table |
+| [Tutorials](tutorials/index.md) | One page per family: the ideas behind the algorithms |
+| [API reference](api/index.md) | Every public class and function, generated from the package |
 
 ## Design in one paragraph
 
-Every estimator follows the same contract: `fit` / `predict` / `transform`,
-parameters set in `__init__` and never mutated there, learned attributes ending
-in a trailing underscore, so they compose in a `Pipeline` and are tunable by the
-`*SearchCV` estimators. `utils.estimator_checks.check_estimator` enforces that
-contract and is worth reading as a statement of what the contract *is*.
-Optimizations are not avoided, but they are explained rather than assumed: where
-the fast way differs from the obvious way, the code says why.
+Every estimator follows one contract: `fit`, `predict` or `transform`, parameters set in `__init__` and never changed there, and learned attributes with a trailing underscore. Estimators therefore compose in a `Pipeline` and work with the `*SearchCV` classes. `check_estimator` enforces the contract. Where the fast way differs from the obvious way, the code says why.

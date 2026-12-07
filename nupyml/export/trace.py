@@ -94,7 +94,11 @@ class _Run:
 
 
 def _second_inputs(arrays, names, dynamic_axes):
-    """Random inputs of the same dtype; each dynamic axis is one shorter."""
+    """Random inputs of the same dtype; each dynamic axis is one shorter.
+
+    Integer inputs are ids from 0 to the largest id of the example, or to 1
+    when the example holds only id 0.
+    """
     rng = np.random.default_rng(0)
     second = []
     for name, array in zip(names, arrays):
@@ -223,12 +227,17 @@ class _Site:
 class _Builder:
     """Collects ONNX nodes and initializers; emitters write through it."""
 
-    def __init__(self):
+    def __init__(self, taken):
         self.nodes, self.initializers, self.constants, self._count = [], {}, [], 0
+        self.taken = set(taken)
 
     def fresh(self, hint):
-        self._count += 1
-        return f"{hint}_{self._count}"
+        """A name that no input, parameter or buffer of the module has."""
+        name = None
+        while name is None or name in self.taken:
+            self._count += 1
+            name = f"{hint}_{self._count}"
+        return name
 
     def const(self, value, name=None):
         if name is None:
@@ -432,7 +441,7 @@ def _build(run_a, run_b, names, params, buffers, dynamic_axes):
         for parent in tensor._prev:
             consumer.setdefault(id(parent), tensor)
 
-    builder = _Builder()
+    builder = _Builder({*names, *params.values(), *buffers})
     value, used = {}, set()
     for tensor, other in zip(run_a.order, run_b.order):
         key = id(tensor)

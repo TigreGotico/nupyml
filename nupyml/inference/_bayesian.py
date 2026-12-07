@@ -80,7 +80,7 @@ class MeanFieldVI(BaseEstimator):
 
 
 class SequentialMonteCarlo(BaseEstimator):
-    """SMC sampler -- anneal from the prior to the posterior with a PARTICLE cloud.
+    """SMC sampler -- anneal from the prior distribution to the posterior with a PARTICLE cloud.
 
     A single MCMC chain gets stuck in multimodal or tightly-constrained
     posteriors. SMC evolves a POPULATION of particles through a sequence of

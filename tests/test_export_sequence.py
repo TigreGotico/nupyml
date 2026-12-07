@@ -533,3 +533,28 @@ def test_a_large_bias_does_not_coarsen_the_weights(tmp_path):
     stored = {i.name: onnx.numpy_helper.to_array(i) for i in proto.graph.initializer}
     assert stored["bias"].dtype == np.float32
     assert np.abs(stored["table"]).max() == 32767
+
+
+def test_int16_file_and_byte_string_hold_the_same_integers():
+    model = copy.deepcopy(fitted("logistic"))
+    rng = np.random.default_rng(0)
+    for _ in range(20):
+        model.weights_ = rng.standard_normal(model.weights_.shape) * rng.uniform(0.01, 100.0)
+        blob, row = to_linear_table(model)
+        proto = to_onnx(model, weights="int16")
+        table = onnx.numpy_helper.to_array(
+            next(i for i in proto.graph.initializer if i.name == "table"))
+        expected = np.frombuffer(blob, "<i2").reshape(row["n_features"], row["n_labels"])
+        np.testing.assert_array_equal(table[:-1], expected)
+        assert not table[-1].any()
+
+
+@pytest.mark.parametrize("part", ["transitions_", "start_", "end_"])
+def test_table_refuses_a_chain_value_that_is_not_finite(part):
+    model = copy.deepcopy(fitted("crf"))
+    getattr(model, part).flat[1] = -np.inf
+    with pytest.raises(ValueError, match="chain values"):
+        to_linear_table(model)
+    run, _ = session(model, decode=True)
+    ids = TEST[0][0]
+    np.testing.assert_array_equal(run.run(["labels"], {"features": ids})[0], model.predict([ids])[0])

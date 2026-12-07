@@ -1,10 +1,10 @@
-"""The Theta method -- robust extrapolation that won the M3 competition"""
+"""The Theta method -- the extrapolation that won the M3 competition"""
 import numpy as np
 from ..base import BaseEstimator
 
 
 class Theta(BaseEstimator):
-    """The Theta method -- robust extrapolation that won the M3 competition
+    """The Theta method -- the extrapolation that won the M3 competition
     (Assimakopoulos & Nikolopoulos, 2000).
 
     Decompose the series into "theta lines" -- versions with the local curvature

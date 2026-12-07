@@ -21,7 +21,7 @@ def _run(layers, x, act=True):
 
 
 class EnergyBasedModel(Module):
-    """Learn an unnormalised density and SAMPLE it with Langevin (LeCun; Du & Mordatch).
+    """Learn an unnormalised density and SAMPLE it with Langevin (LeCun, Du & Mordatch).
 
     A normalising flow must stay invertible; an autoregressive model must factorise.
     An energy-based model is free of both: it learns a scalar ENERGY ``E(x)`` that is
