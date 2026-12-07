@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.3.1a1](https://github.com/TigreGotico/nupyml/tree/3.3.1a1) (2026-12-07)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.3.0a1...3.3.1a1)
+
+**Merged pull requests:**
+
+- fix: the path score of the table reader fits int64 for a sentence of any length [\#48](https://github.com/TigreGotico/nupyml/pull/48) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.3.0a1](https://github.com/TigreGotico/nupyml/tree/3.3.0a1) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.2.0a1...3.3.0a1)
