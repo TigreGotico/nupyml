@@ -728,15 +728,17 @@ def test_trained_mlp_classifier_network_matches_predict():
     assert len(np.unique(clf.predict(test))) > 1
 
 
-@pytest.mark.parametrize("names", [["input_0", "y"], ["y", "y"], ["a.weight", "y"]])
+@pytest.mark.parametrize("names", [["input_0", "y"], ["y", "y"], ["a.weight", "y"],
+                                   ["y", "bn.running_mean"]])
 def test_an_output_name_that_is_taken_is_refused(names):
     class Two(nn.Module):
         def __init__(self):
             super().__init__()
             self.a = nn.Linear(3, 2, rng=0)
+            self.bn = nn.BatchNorm1d(2)
 
         def forward(self, x0, x1):
-            return self.a(x1), x0 * 2.0
+            return self.bn(self.a(x1)), x0 * 2.0
 
     x = np.ones((2, 3))
     with pytest.raises(ValueError, match="output name .* is also the name"):
