@@ -57,6 +57,39 @@ class EmbeddingLinear(nn.Module):
         return self.linear(self.embed(ids))
 
 
+class CausalTransformer(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.layer = nn.TransformerEncoderLayer(8, 2, ff_dim=16, rng=0)
+        self.mask = nn.causal_mask(5)
+
+    def forward(self, x):
+        return self.layer(x, mask=self.mask)
+
+
+class LoopOverModuleList(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.layers = nn.ModuleList([nn.Linear(4, 6, rng=0), nn.ReLU(), nn.Linear(6, 2, rng=1)])
+
+    def forward(self, x):
+        for layer in self.layers:
+            x = layer(x)
+        return x
+
+
+class Method(nn.Module):
+    """Exports one method of ``model`` as the forward pass."""
+
+    def __init__(self, model, method):
+        super().__init__()
+        self.model = model
+        self.method = method
+
+    def forward(self, x):
+        return getattr(self.model, self.method)(x)
+
+
 def _activation(cls, features=6, **kwargs):
     return lambda: nn.Sequential(nn.Linear(features, features, rng=0), cls(**kwargs))
 
@@ -126,6 +159,17 @@ ROWS = [
     Row("HyperNetwork", lambda: nn.HyperNetwork(3, 4, 2, rng=0),
         lambda rng, n: (rng.standard_normal((n, 3)), rng.standard_normal((n, 4))),
         {"input_0": {0: "batch"}, "input_1": {0: "batch"}}),
+    Row("TransformerEncoderLayerCausalMask", CausalTransformer, floats(5, 8), BATCH),
+    Row("ModuleListLoop", LoopOverModuleList, floats(4), BATCH),
+    Row("VAE", lambda: nn.VAE(6, 2, hidden=(4,), rng=0), floats(6), BATCH),
+    Row("VAEEncode", lambda: Method(nn.VAE(8, 3, hidden=(6,), rng=0), "encode"), floats(8), BATCH),
+    Row("VAEDecode", lambda: Method(nn.VAE(8, 3, hidden=(6,), rng=0), "decode"), floats(3), BATCH),
+    Row("SiameseNetwork", lambda: nn.SiameseNetwork(nn.Sequential(
+        nn.Linear(5, 6, rng=0), nn.ReLU(), nn.Linear(6, 4, rng=1))),
+        lambda rng, n: (rng.standard_normal((n, 5)), rng.standard_normal((n, 5))),
+        {"input_0": {0: "batch"}, "input_1": {0: "batch"}}),
+    Row("SimSiamEncode", lambda: Method(nn.SimSiam(in_dim=4, hidden=8, proj_dim=4, rng=0), "encode"),
+        floats(4), BATCH),
     Row("Sequential", lambda: nn.Sequential(nn.Linear(3, 3, rng=0), nn.Tanh()), floats(3), BATCH),
 ]
 

@@ -631,6 +631,15 @@ def test_fit_refuses_sample_weights_that_sum_to_zero(make):
         make().fit(X, y, [np.zeros(len(s)) for s in X])
 
 
+def test_hmm_refuses_sample_weights_that_sum_to_zero():
+    rng = np.random.RandomState(5)
+    X = [np.abs(s) for s in random_ids(rng, 6, 7)]
+    y = random_labels(rng, X, 3)
+    HMMTagger().fit(X, y)
+    with pytest.raises(ValueError, match="sample weights sum to 0"):
+        HMMTagger().fit(X, y, [np.zeros(len(s)) for s in X])
+
+
 @pytest.mark.parametrize("make", EVERY_MODEL)
 @pytest.mark.parametrize("bad", [-1.0, np.nan, np.inf])
 def test_fit_refuses_a_sample_weight_that_is_negative_or_not_finite(make, bad):

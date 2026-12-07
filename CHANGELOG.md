@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.0.2a1](https://github.com/TigreGotico/nupyml/tree/3.0.2a1) (2026-12-07)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.0.1a2...3.0.2a1)
+
+**Merged pull requests:**
+
+- fix: three input cases of the export, and the export cases of the first exporter [\#40](https://github.com/TigreGotico/nupyml/pull/40) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.0.1a2](https://github.com/TigreGotico/nupyml/tree/3.0.1a2) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.0.1a1...3.0.1a2)

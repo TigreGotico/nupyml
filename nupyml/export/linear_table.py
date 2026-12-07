@@ -30,6 +30,7 @@ from ..sequence import HMMTagger
 from ..sequence._base import ChainTagger
 
 INT16_MAX = 32767
+EXACT_MAX = 2 ** 53  # a float64 and a JSON number hold each integer up to here
 
 
 def _integers(values, scale):
@@ -37,6 +38,14 @@ def _integers(values, scale):
     if np.abs(scaled).max() > INT16_MAX:
         raise ValueError("a value does not fit in int16 at the scale")
     return scaled.astype(np.int64)
+
+
+def _row_integers(values, scale):
+    """Bias or chain values as integers at the scale of the table."""
+    scaled = np.rint(np.asarray(values) / scale)
+    if np.abs(scaled).max() > EXACT_MAX:
+        raise ValueError("a bias or chain value is above 2^53 at the scale of the table")
+    return scaled.astype(np.int64).tolist()
 
 
 def check_finite(tagger):
@@ -70,7 +79,7 @@ def to_linear_table(tagger):
     blob = _integers(weights, scale).astype("<i2").tobytes()
     row = {"kind": "linear", "n_features": int(weights.shape[0]),
            "n_labels": int(weights.shape[1]), "scale": scale,
-           "bias": np.rint(bias / scale).astype(np.int64).tolist(),
+           "bias": _row_integers(bias, scale),
            "sha256": hashlib.sha256(blob).hexdigest(),
            "dtype": "int16", "byte_order": "little"}
     if isinstance(tagger, ChainTagger):
@@ -78,9 +87,9 @@ def to_linear_table(tagger):
                    for part in (tagger.transitions_, tagger.start_, tagger.end_)):
             raise ValueError("the chain values of the tagger are not finite, "
                              "and an integer cannot hold them")
-        row["transitions"] = np.rint(tagger.transitions_ / scale).astype(np.int64).tolist()
-        row["start"] = np.rint(tagger.start_ / scale).astype(np.int64).tolist()
-        row["end"] = np.rint(tagger.end_ / scale).astype(np.int64).tolist()
+        row["transitions"] = _row_integers(tagger.transitions_, scale)
+        row["start"] = _row_integers(tagger.start_, scale)
+        row["end"] = _row_integers(tagger.end_, scale)
         row["local"] = bool(tagger.local)
     return blob, row
 
