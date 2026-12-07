@@ -243,9 +243,10 @@ class OnnxModule(Module):
 
 
 def load_onnx(path_or_model):
-    """Load an ONNX file or ``ModelProto`` written by ``to_onnx`` as a trainable ``Module``.
+    """Load an ONNX file or ``ModelProto`` of a ``Module`` export as a trainable ``Module``.
 
-    Raises ``NotImplementedError`` that names an operator ``to_onnx`` never writes.
+    A tagger file uses operators (``Less``, ``Scan``, ...) outside this set. An
+    unsupported operator raises ``NotImplementedError`` that names it.
     """
     import onnx
 
