@@ -5,9 +5,9 @@ each word depending only on its own label. Its parameters are counts, so it
 trains in one pass and has no label bias. It cannot use overlapping features,
 except in its model of unknown words.
 
-A token is a row of ids. Column ``word_slot`` (0 by default) is the word id. The other slots are ids that
-describe the word, for example hashed suffixes; the model uses them only when
-the word id has not occurred in training.
+A token is a row of ids. Column ``word_slot`` (0 by default) is the word id.
+The other slots are ids that describe the word, for example hashed suffixes;
+the model uses them only when the word id has not occurred in training.
 """
 import numpy as np
 
@@ -44,10 +44,6 @@ class HMMTagger(ChainTagger):
         self.n_labels = n_labels
         self.word_slot = word_slot
 
-    def _split(self, ids):
-        """The word ids and the slot columns of an id matrix."""
-        return ids[:, self.word_slot], np.delete(ids, self.word_slot, axis=1)
-
     @staticmethod
     def _ids(X):
         if not np.issubdtype(X[0].dtype, np.integer):
@@ -61,7 +57,7 @@ class HMMTagger(ChainTagger):
         if (not isinstance(word_slot, (int, np.integer))
                 or not 0 <= word_slot < ids.shape[1]):
             raise ValueError("word_slot must be in [0, n_slots)")
-        words, other_slots = self._split(ids)
+        words = ids[:, word_slot]
         labels = np.concatenate(y).astype(np.intp)
         n_tokens = len(labels)
         weight = token_weights(sample_weight, n_tokens)
@@ -101,7 +97,7 @@ class HMMTagger(ChainTagger):
         self.word_log_prob_ = np.log((word_counts + alpha) / denominator)
 
         rare = occurrences[words] <= RARE_WORD_COUNT
-        slots = other_slots[rare]
+        slots = np.delete(ids[rare], word_slot, axis=1)
         slot_labels = np.broadcast_to(labels[rare][:, None], slots.shape)
         slot_weight = np.broadcast_to(weight[rare][:, None], slots.shape)
         used = (slots >= 0) & (slots < n_features)
@@ -118,12 +114,15 @@ class HMMTagger(ChainTagger):
         check_is_fitted(self, "n_labels_")
         ids, lengths = self._ids(X)
         n_features = self.n_features_
-        words, other_slots = self._split(ids)
+        words = ids[:, self.word_slot]
         words = np.where((words >= 0) & (words < n_features), words, n_features)
         known = np.zeros(n_features + 1, dtype=bool)
         known[self.seen_] = True
         unknown_model = np.tile(self.prior_log_prob_, (len(ids), 1))
-        for column in other_slots.T:
+        for slot in range(ids.shape[1]):
+            if slot == self.word_slot:
+                continue
+            column = ids[:, slot]
             usable = column >= 0
             column = np.where(column < n_features, column, n_features)
             unknown_model += np.where(usable[:, None], self.slot_log_prob_[column], 0.0)
