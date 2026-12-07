@@ -1,7 +1,7 @@
 """Randomized and successive-halving search, curves, permutation importance."""
 import numpy as np
 
-from ..base import clone
+from ..base import BaseEstimator, clone
 from ..utils import check_random_state
 from ._scoring import check_scoring
 
@@ -42,20 +42,12 @@ class ParameterSampler:
         return self.n_iter
 
 
-class _BaseSearchCV:
+class _BaseSearchCV(BaseEstimator):
     def __init__(self, estimator, cv=None, scoring=None, refit=True):
         self.estimator = estimator
         self.cv = cv
         self.scoring = scoring
         self.refit = refit
-
-    def get_params(self, deep=True):
-        return dict(self.__dict__)
-
-    def set_params(self, **params):
-        for k, v in params.items():
-            setattr(self, k, v)
-        return self
 
     def _evaluate(self, candidates, X, y):
         from . import cross_val_score
