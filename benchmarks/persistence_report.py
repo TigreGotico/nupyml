@@ -4,7 +4,7 @@ Usage: python benchmarks/persistence_report.py [--only SUBPACKAGE]
 
 Each estimator of ``all_estimators()`` that is not in
 ``tests/conformance_xfail.json`` is fitted, saved, loaded, and its methods are
-compared to 4 units in the last place. The result merges into ``tests/persistence_xfail.json``:
+compared to 1e-12 of the largest value. The result merges into ``tests/persistence_xfail.json``:
 the classes that this run covers are replaced, and the entries of other
 registered classes stay.
 """
