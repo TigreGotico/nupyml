@@ -1,4 +1,4 @@
-"""A noise-robust interpolation between CE and MAE (Zhang & Sabuncu, 2018)."""
+"""An interpolation between CE and MAE for noisy labels (Zhang & Sabuncu, 2018)."""
 import numpy as np
 from ..autograd import Tensor
 from ..autograd import functional as F
@@ -10,7 +10,7 @@ def _int(t):
 
 
 class GeneralizedCrossEntropy(Module):
-    """A noise-robust interpolation between CE and MAE (Zhang & Sabuncu, 2018).
+    """An interpolation between CE and MAE for noisy labels (Zhang & Sabuncu, 2018).
 
     ``L_q = (1 - p_true^q) / q`` interpolates between cross-entropy (``q -> 0``,
     accurate but noise-sensitive) and mean-absolute-error-on-probabilities

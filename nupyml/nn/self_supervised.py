@@ -134,7 +134,7 @@ class MaskingAugment:
 
 
 class MaskedAutoEncoder(Module):
-    """Hide part of the input; predict what was hidden.
+    """Hide part of the input, then predict what was hidden.
 
     THE ONE DETAIL THAT MATTERS
     ---------------------------

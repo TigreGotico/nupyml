@@ -1,4 +1,4 @@
-"""CE + reverse-CE, robust to NOISY labels (Wang et al., 2019)."""
+"""CE + reverse-CE, for NOISY labels (Wang et al., 2019)."""
 import numpy as np
 from ..autograd import Tensor
 from ..autograd import functional as F
@@ -10,7 +10,7 @@ def _int(t):
 
 
 class SymmetricCrossEntropy(Module):
-    """CE + reverse-CE, robust to NOISY labels (Wang et al., 2019).
+    """CE + reverse-CE, for NOISY labels (Wang et al., 2019).
 
     Cross-entropy over-trusts labels: a mislabelled example produces a huge
     gradient that the network dutifully fits, memorising the noise. Symmetric CE

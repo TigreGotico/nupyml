@@ -1,0 +1,49 @@
+# Imbalanced data and recommenders
+<!-- agent-hint
+covers: the imbalance and recommend packages (and ranking)
+source: nupyml/imbalance/, nupyml/recommend/, nupyml/ranking/
+generated: no
+verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
+see: automl-and-meta.md
+-->
+
+`imbalance` holds resamplers and balanced ensembles. `recommend` holds latent-factor, neighbourhood and neural recommenders.
+
+## Example
+
+```python
+import numpy as np
+from nupyml.imbalance import SMOTE
+
+rng = np.random.RandomState(0)
+X = np.vstack([rng.normal(0, 1, (90, 2)), rng.normal(3, 1, (10, 2))])
+y = np.array([0] * 90 + [1] * 10)
+Xr, yr = SMOTE(random_state=0).fit_resample(X, y)
+print(np.bincount(y), np.bincount(yr))
+# [90 10] [90 90]
+```
+
+## Imbalance
+
+Resamplers: `SMOTE`, `ADASYN`, `BorderlineSMOTE`, `TomekLinks`, `NearMiss`, `RandomOverSampler` and `RandomUnderSampler`.
+
+Balanced ensembles fold the balancing into the model. The majority class is never discarded for good.
+
+- `BalancedRandomForest` trains each tree on a balanced bootstrap.
+- `RUSBoost` undersamples before each boosting round.
+- `EasyEnsemble` bags independent balanced learners.
+
+## Recommenders
+
+| Family | Classes |
+| :--- | :--- |
+| Latent factor | `MatrixFactorization`, `ALS`, `BPR`, `FactorizationMachine`, `SVDpp` (which also uses which items a user rated) |
+| Neighbourhood | `UserBasedCF`, `ItemBasedCF`, `SlopeOne`, `CoClusteringCF`, `SLIM` |
+| Neural | `NeuralCF`, `DeepFM`, `GRU4Rec` (session based) |
+
+## Ranking
+
+`LambdaMART` and `RankNet` learn to rank. The functions `ndcg_at_k`, `ndcg_from_scores`, `dcg_at_k`, `average_precision`, `mean_average_precision`, `mean_reciprocal_rank` and `hit_rate_at_k` judge an order.
+
+---
+[← Image processing and vision](image.md) · [Home](../index.md) · [AutoML searchers and meta-learning →](automl-and-meta.md)

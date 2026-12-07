@@ -1,0 +1,263 @@
+{
+ "limit": 0.0001,
+ "classes": 163,
+ "exported": [
+  {
+   "class": "MixtureDensityNetwork",
+   "float32": 2.5027258772070127e-06,
+   "float64": 7.105427357601002e-15
+  },
+  {
+   "class": "SwiGLU",
+   "float32": 2.2358914151254794e-06,
+   "float64": 4.440892098500626e-16
+  },
+  {
+   "class": "DeepSets",
+   "float32": 1.70269171029247e-06,
+   "float64": 4.440892098500626e-15
+  },
+  {
+   "class": "TransformerEncoderLayer",
+   "float32": 1.3794668545230593e-06,
+   "float64": 3.552713678800501e-15
+  },
+  {
+   "class": "VisionTransformer",
+   "float32": 1.3723240415985938e-06,
+   "float64": 3.1086244689504383e-15
+  },
+  {
+   "class": "TransformerDecoderLayer",
+   "float32": 1.2110452742852829e-06,
+   "float64": 1.7763568394002505e-15
+  },
+  {
+   "class": "Discriminator",
+   "float32": 9.885400373832454e-07,
+   "float64": 5.218369902859621e-10
+  },
+  {
+   "class": "ResidualBlock",
+   "float32": 5.547795978166903e-07,
+   "float64": 4.440892098500626e-16
+  },
+  {
+   "class": "MultiHeadAttention",
+   "float32": 5.134460565603405e-07,
+   "float64": 8.881784197001252e-16
+  },
+  {
+   "class": "MADE",
+   "float32": 3.789663027831125e-07,
+   "float64": 0.0
+  },
+  {
+   "class": "PointNet",
+   "float32": 3.152634231451401e-07,
+   "float64": 0.0
+  },
+  {
+   "class": "HighwayNetwork",
+   "float32": 2.8430321918904156e-07,
+   "float64": 5.551115123125783e-16
+  },
+  {
+   "class": "StochasticDepth",
+   "float32": 2.604377264958657e-07,
+   "float64": 0.0
+  },
+  {
+   "class": "GroupNorm",
+   "float32": 2.466972328640793e-07,
+   "float64": 4.440892098500626e-16
+  },
+  {
+   "class": "InstanceNorm",
+   "float32": 2.4208098725608806e-07,
+   "float64": 4.440892098500626e-16
+  },
+  {
+   "class": "HyperNetwork",
+   "float32": 2.1832029251100948e-07,
+   "float64": 4.440892098500626e-16
+  },
+  {
+   "class": "AutoEncoder",
+   "float32": 2.072938397601476e-07,
+   "float64": 2.220446049250313e-16
+  },
+  {
+   "class": "Mish",
+   "float32": 2.018806970482956e-07,
+   "float64": 1.1102230246251565e-16
+  },
+  {
+   "class": "BatchNorm2d",
+   "float32": 1.843826700209661e-07,
+   "float64": 0.0
+  },
+  {
+   "class": "LayerNorm",
+   "float32": 1.8339697582803183e-07,
+   "float64": 3.3306690738754696e-16
+  },
+  {
+   "class": "RNN",
+   "float32": 1.8298611204059512e-07,
+   "float64": 2.220446049250313e-16
+  },
+  {
+   "class": "PositionalEncoding",
+   "float32": 1.8198628737309264e-07,
+   "float64": 0.0
+  },
+  {
+   "class": "LinearAttention",
+   "float32": 1.6655699530687684e-07,
+   "float64": 4.440892098500626e-16
+  },
+  {
+   "class": "Linear",
+   "float32": 1.5079104431769963e-07,
+   "float64": 0.0
+  },
+  {
+   "class": "MaskedLinear",
+   "float32": 1.5079104431769963e-07,
+   "float64": 0.0
+  },
+  {
+   "class": "Softplus",
+   "float32": 1.1831658941474643e-07,
+   "float64": 2.220446049250313e-16
+  },
+  {
+   "class": "RMSNorm",
+   "float32": 1.0514122905647127e-07,
+   "float64": 2.220446049250313e-16
+  },
+  {
+   "class": "Embedding",
+   "float32": 9.45358609172331e-08,
+   "float64": 0.0
+  },
+  {
+   "class": "BatchNorm1d",
+   "float32": 9.439557624446593e-08,
+   "float64": 0.0
+  },
+  {
+   "class": "SELU",
+   "float32": 9.439359893725907e-08,
+   "float64": 2.220446049250313e-16
+  },
+  {
+   "class": "SiLU",
+   "float32": 9.210133666837095e-08,
+   "float64": 1.6653345369377348e-16
+  },
+  {
+   "class": "Tanh",
+   "float32": 8.898421499647924e-08,
+   "float64": 1.1102230246251565e-16
+  },
+  {
+   "class": "Sequential",
+   "float32": 8.839356813172827e-08,
+   "float64": 2.220446049250313e-16
+  },
+  {
+   "class": "GELU",
+   "float32": 7.819496394834147e-08,
+   "float64": 1.1102230246251565e-16
+  },
+  {
+   "class": "GRU",
+   "float32": 7.076576880038488e-08,
+   "float64": 2.220446049250313e-16
+  },
+  {
+   "class": "ELU",
+   "float32": 6.38425623478156e-08,
+   "float64": 2.220446049250313e-16
+  },
+  {
+   "class": "Sigmoid",
+   "float32": 5.771805511312067e-08,
+   "float64": 1.1102230246251565e-16
+  },
+  {
+   "class": "Flatten",
+   "float32": 5.552381265871986e-08,
+   "float64": 0.0
+  },
+  {
+   "class": "LeakyReLU",
+   "float32": 5.552381265871986e-08,
+   "float64": 0.0
+  },
+  {
+   "class": "ReLU",
+   "float32": 5.552381265871986e-08,
+   "float64": 0.0
+  },
+  {
+   "class": "LSTM",
+   "float32": 4.552576128580288e-08,
+   "float64": 2.220446049250313e-16
+  },
+  {
+   "class": "GLU",
+   "float32": 4.506483430866126e-08,
+   "float64": 2.220446049250313e-16
+  },
+  {
+   "class": "SqueezeExcitation",
+   "float32": 4.419085780638099e-08,
+   "float64": 2.220446049250313e-16
+  },
+  {
+   "class": "Softmax",
+   "float32": 3.316684504817147e-08,
+   "float64": 1.1102230246251565e-16
+  },
+  {
+   "class": "KAN",
+   "float32": 2.665356478581682e-08,
+   "float64": 1.3877787807814457e-16
+  }
+ ],
+ "refused": [
+  {
+   "class": "Bidirectional",
+   "reason": "getitem with an index of type ndarray has no ONNX emitter"
+  },
+  {
+   "class": "CausalConv1d",
+   "reason": "operation concatenate in CausalConv1d uses a value computed from the input outside the tape"
+  },
+  {
+   "class": "CausalLanguageModel",
+   "reason": "operation embedding in Embedding uses a value computed from the input outside the tape"
+  },
+  {
+   "class": "RelativePositionAttention",
+   "reason": "getitem with an index of type ndarray has no ONNX emitter"
+  },
+  {
+   "class": "SetTransformer",
+   "reason": "operation matmul in Linear uses a value computed from the input outside the tape"
+  },
+  {
+   "class": "StateSpaceModel",
+   "reason": "operation mul in StateSpaceModel uses a value computed from the input outside the tape"
+  },
+  {
+   "class": "TemporalConvNet",
+   "reason": "operation concatenate in CausalConv1d uses a value computed from the input outside the tape"
+  }
+ ],
+ "untested": 111,
+ "untested_losses": 66
+}

@@ -75,7 +75,7 @@ def _pairwise_sq_dists(a, b):
 
 
 class ContrastiveLoss(Module):
-    """Pull matching pairs together; push non-matching pairs past a margin.
+    """Pull matching pairs together, and push non-matching pairs past a margin.
 
     ::
 

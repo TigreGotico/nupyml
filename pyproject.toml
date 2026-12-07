@@ -20,6 +20,7 @@ test = [
     "pytest",
     "scikit-learn>=1.7",  # cross-validates results, never imported at runtime
     "pandas",             # exercises the optional set_output integration
+    "matplotlib>=3.10",   # rebuilds the docs figures
     "onnx>=1.17",
     "onnxruntime>=1.20",
 ]

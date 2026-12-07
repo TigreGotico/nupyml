@@ -1,0 +1,744 @@
+[
+ {
+  "task": "anomaly_detection",
+  "metric": "roc_auc",
+  "submission": "baseline_ecod",
+  "score": 0.9841052631578946,
+  "higher_is_better": true
+ },
+ {
+  "task": "anomaly_detection",
+  "metric": "roc_auc",
+  "submission": "baseline_hbos",
+  "score": 0.9999578947368422,
+  "higher_is_better": true
+ },
+ {
+  "task": "anomaly_detection",
+  "metric": "roc_auc",
+  "submission": "baseline_isolation_forest",
+  "score": 1.0,
+  "higher_is_better": true
+ },
+ {
+  "task": "anomaly_detection",
+  "metric": "roc_auc",
+  "submission": "baseline_knn",
+  "score": 1.0,
+  "higher_is_better": true
+ },
+ {
+  "task": "blobs_clustering",
+  "metric": "adjusted_rand_index",
+  "submission": "baseline_agglomerative",
+  "score": 1.0,
+  "higher_is_better": true
+ },
+ {
+  "task": "blobs_clustering",
+  "metric": "adjusted_rand_index",
+  "submission": "baseline_gaussian_mixture",
+  "score": 1.0,
+  "higher_is_better": true
+ },
+ {
+  "task": "blobs_clustering",
+  "metric": "adjusted_rand_index",
+  "submission": "baseline_kmeans",
+  "score": 1.0,
+  "higher_is_better": true
+ },
+ {
+  "task": "density_estimation",
+  "metric": "mean_log_likelihood",
+  "submission": "baseline_gmm",
+  "score": -5.322895501782493,
+  "higher_is_better": true
+ },
+ {
+  "task": "density_estimation",
+  "metric": "mean_log_likelihood",
+  "submission": "baseline_kde",
+  "score": -5.59538123021056,
+  "higher_is_better": true
+ },
+ {
+  "task": "density_estimation",
+  "metric": "mean_log_likelihood",
+  "submission": "reference_single_gaussian",
+  "score": -6.498238885866687,
+  "higher_is_better": true
+ },
+ {
+  "task": "diabetes_regression",
+  "metric": "r2",
+  "submission": "baseline_gradient_boosting",
+  "score": 0.33402508742245496,
+  "higher_is_better": true
+ },
+ {
+  "task": "diabetes_regression",
+  "metric": "r2",
+  "submission": "baseline_kernel_ridge",
+  "score": 0.20893911158195744,
+  "higher_is_better": true
+ },
+ {
+  "task": "diabetes_regression",
+  "metric": "r2",
+  "submission": "baseline_random_forest",
+  "score": 0.2839123552871875,
+  "higher_is_better": true
+ },
+ {
+  "task": "diabetes_regression",
+  "metric": "r2",
+  "submission": "baseline_ridge",
+  "score": 0.36518945888330145,
+  "higher_is_better": true
+ },
+ {
+  "task": "digits_classification",
+  "metric": "accuracy",
+  "submission": "baseline_logistic",
+  "score": 0.974025974025974,
+  "higher_is_better": true
+ },
+ {
+  "task": "digits_classification",
+  "metric": "accuracy",
+  "submission": "baseline_mlp",
+  "score": 0.9758812615955473,
+  "higher_is_better": true
+ },
+ {
+  "task": "digits_classification",
+  "metric": "accuracy",
+  "submission": "baseline_random_forest",
+  "score": 0.9777365491651205,
+  "higher_is_better": true
+ },
+ {
+  "task": "digits_classification",
+  "metric": "accuracy",
+  "submission": "baseline_svc",
+  "score": 0.9833024118738405,
+  "higher_is_better": true
+ },
+ {
+  "task": "fraud_imbalanced",
+  "metric": "macro_f1",
+  "submission": "baseline_gradient_boosting",
+  "score": 0.7645035885167464,
+  "higher_is_better": true
+ },
+ {
+  "task": "fraud_imbalanced",
+  "metric": "macro_f1",
+  "submission": "baseline_logistic_plain",
+  "score": 0.7231086736351302,
+  "higher_is_better": true
+ },
+ {
+  "task": "fraud_imbalanced",
+  "metric": "macro_f1",
+  "submission": "baseline_random_forest",
+  "score": 0.729064039408867,
+  "higher_is_better": true
+ },
+ {
+  "task": "fraud_imbalanced",
+  "metric": "macro_f1",
+  "submission": "baseline_smote_logistic",
+  "score": 0.7263564723298259,
+  "higher_is_better": true
+ },
+ {
+  "task": "gp_regression",
+  "metric": "r2",
+  "submission": "baseline_exact_gp",
+  "score": 0.995093103624236,
+  "higher_is_better": true
+ },
+ {
+  "task": "gp_regression",
+  "metric": "r2",
+  "submission": "baseline_knn",
+  "score": 0.9940556582213664,
+  "higher_is_better": true
+ },
+ {
+  "task": "gp_regression",
+  "metric": "r2",
+  "submission": "baseline_sparse_gp",
+  "score": 0.9950908331992526,
+  "higher_is_better": true
+ },
+ {
+  "task": "hierarchical_forecast",
+  "metric": "rmse",
+  "submission": "baseline_base_independent",
+  "score": 0.559951855852775,
+  "higher_is_better": false
+ },
+ {
+  "task": "hierarchical_forecast",
+  "metric": "rmse",
+  "submission": "baseline_naive",
+  "score": 0.4965727585432855,
+  "higher_is_better": false
+ },
+ {
+  "task": "hierarchical_forecast",
+  "metric": "rmse",
+  "submission": "baseline_reconciled",
+  "score": 0.5611429709666369,
+  "higher_is_better": false
+ },
+ {
+  "task": "hyperbolic_hierarchy",
+  "metric": "spearman_rho",
+  "submission": "baseline_graph_distance",
+  "score": 0.9999999999999998,
+  "higher_is_better": true
+ },
+ {
+  "task": "hyperbolic_hierarchy",
+  "metric": "spearman_rho",
+  "submission": "baseline_lorentz",
+  "score": 0.7842163921534552,
+  "higher_is_better": true
+ },
+ {
+  "task": "hyperbolic_hierarchy",
+  "metric": "spearman_rho",
+  "submission": "baseline_poincare",
+  "score": 0.7754700210632142,
+  "higher_is_better": true
+ },
+ {
+  "task": "image_denoising",
+  "metric": "psnr_db",
+  "submission": "baseline_bilateral",
+  "score": 22.490044659929207,
+  "higher_is_better": true
+ },
+ {
+  "task": "image_denoising",
+  "metric": "psnr_db",
+  "submission": "baseline_non_local_means",
+  "score": 24.859364103011718,
+  "higher_is_better": true
+ },
+ {
+  "task": "image_denoising",
+  "metric": "psnr_db",
+  "submission": "baseline_total_variation",
+  "score": 23.50750142697194,
+  "higher_is_better": true
+ },
+ {
+  "task": "image_feature_classification",
+  "metric": "accuracy",
+  "submission": "baseline_hog_svc",
+  "score": 0.937037037037037,
+  "higher_is_better": true
+ },
+ {
+  "task": "image_feature_classification",
+  "metric": "accuracy",
+  "submission": "baseline_pixels_rf",
+  "score": 0.975925925925926,
+  "higher_is_better": true
+ },
+ {
+  "task": "image_segmentation",
+  "metric": "adjusted_rand",
+  "submission": "baseline_agglomerative",
+  "score": 0.9953622861758189,
+  "higher_is_better": true
+ },
+ {
+  "task": "image_segmentation",
+  "metric": "adjusted_rand",
+  "submission": "baseline_gmm",
+  "score": 0.9953622861758189,
+  "higher_is_better": true
+ },
+ {
+  "task": "image_segmentation",
+  "metric": "adjusted_rand",
+  "submission": "baseline_kmeans",
+  "score": 1.0,
+  "higher_is_better": true
+ },
+ {
+  "task": "intermittent_forecast",
+  "metric": "rmse",
+  "submission": "baseline_croston",
+  "score": 1.9911944189928013,
+  "higher_is_better": false
+ },
+ {
+  "task": "intermittent_forecast",
+  "metric": "rmse",
+  "submission": "baseline_mean_rate",
+  "score": 1.987045720270282,
+  "higher_is_better": false
+ },
+ {
+  "task": "intermittent_forecast",
+  "metric": "rmse",
+  "submission": "baseline_moving_average",
+  "score": 1.9874606914351787,
+  "higher_is_better": false
+ },
+ {
+  "task": "intermittent_forecast",
+  "metric": "rmse",
+  "submission": "reference_naive_last",
+  "score": 2.247220505424423,
+  "higher_is_better": false
+ },
+ {
+  "task": "keypoint_matching",
+  "metric": "accuracy",
+  "submission": "baseline_hog_lbp_rf",
+  "score": 0.8814814814814815,
+  "higher_is_better": true
+ },
+ {
+  "task": "keypoint_matching",
+  "metric": "accuracy",
+  "submission": "baseline_pixels_svc",
+  "score": 0.8518518518518519,
+  "higher_is_better": true
+ },
+ {
+  "task": "learning_to_rank",
+  "metric": "ndcg@10",
+  "submission": "baseline_lambdamart",
+  "score": 0.8999950652156927,
+  "higher_is_better": true
+ },
+ {
+  "task": "learning_to_rank",
+  "metric": "ndcg@10",
+  "submission": "baseline_pointwise_ridge",
+  "score": 0.9884098490638425,
+  "higher_is_better": true
+ },
+ {
+  "task": "learning_to_rank",
+  "metric": "ndcg@10",
+  "submission": "baseline_ranknet",
+  "score": 0.9864893172753358,
+  "higher_is_better": true
+ },
+ {
+  "task": "link_prediction",
+  "metric": "roc_auc",
+  "submission": "baseline_adamic_adar",
+  "score": 0.8498240675580577,
+  "higher_is_better": true
+ },
+ {
+  "task": "link_prediction",
+  "metric": "roc_auc",
+  "submission": "baseline_logistic",
+  "score": 0.8575826882477129,
+  "higher_is_better": true
+ },
+ {
+  "task": "link_prediction",
+  "metric": "roc_auc",
+  "submission": "baseline_random_forest",
+  "score": 0.831043279380718,
+  "higher_is_better": true
+ },
+ {
+  "task": "matrix_completion",
+  "metric": "rmse",
+  "submission": "baseline_matrix_factorization",
+  "score": 0.8393539642685324,
+  "higher_is_better": false
+ },
+ {
+  "task": "matrix_completion",
+  "metric": "rmse",
+  "submission": "reference_row_mean",
+  "score": 1.88334724327845,
+  "higher_is_better": false
+ },
+ {
+  "task": "moons_classification",
+  "metric": "accuracy",
+  "submission": "baseline_knn",
+  "score": 0.9666666666666667,
+  "higher_is_better": true
+ },
+ {
+  "task": "moons_classification",
+  "metric": "accuracy",
+  "submission": "baseline_mlp",
+  "score": 0.97,
+  "higher_is_better": true
+ },
+ {
+  "task": "moons_classification",
+  "metric": "accuracy",
+  "submission": "baseline_random_forest",
+  "score": 0.9666666666666667,
+  "higher_is_better": true
+ },
+ {
+  "task": "moons_classification",
+  "metric": "accuracy",
+  "submission": "baseline_svc_rbf",
+  "score": 0.9666666666666667,
+  "higher_is_better": true
+ },
+ {
+  "task": "multi_output_regression",
+  "metric": "avg_r2",
+  "submission": "baseline_multitask_enet",
+  "score": 0.8170909988814806,
+  "higher_is_better": true
+ },
+ {
+  "task": "multi_output_regression",
+  "metric": "avg_r2",
+  "submission": "baseline_rf",
+  "score": 0.7044742745088652,
+  "higher_is_better": true
+ },
+ {
+  "task": "multi_output_regression",
+  "metric": "avg_r2",
+  "submission": "baseline_ridge",
+  "score": 0.8173832659887182,
+  "higher_is_better": true
+ },
+ {
+  "task": "multilabel_emotions",
+  "metric": "macro_f1_multilabel",
+  "submission": "baseline_binary_relevance",
+  "score": 0.8105874727951669,
+  "higher_is_better": true
+ },
+ {
+  "task": "multilabel_emotions",
+  "metric": "macro_f1_multilabel",
+  "submission": "baseline_classifier_chain",
+  "score": 0.8064073714419042,
+  "higher_is_better": true
+ },
+ {
+  "task": "multilabel_emotions",
+  "metric": "macro_f1_multilabel",
+  "submission": "baseline_mlknn",
+  "score": 0.6932266008164116,
+  "higher_is_better": true
+ },
+ {
+  "task": "multivariate_forecast",
+  "metric": "rmse",
+  "submission": "baseline_naive_last",
+  "score": 0.492048582510782,
+  "higher_is_better": false
+ },
+ {
+  "task": "multivariate_forecast",
+  "metric": "rmse",
+  "submission": "baseline_per_series_ar",
+  "score": 0.37700161232005797,
+  "higher_is_better": false
+ },
+ {
+  "task": "multivariate_forecast",
+  "metric": "rmse",
+  "submission": "baseline_var",
+  "score": 0.37248946885227785,
+  "higher_is_better": false
+ },
+ {
+  "task": "node_classification",
+  "metric": "accuracy",
+  "submission": "baseline_knn",
+  "score": 0.8333333333333334,
+  "higher_is_better": true
+ },
+ {
+  "task": "node_classification",
+  "metric": "accuracy",
+  "submission": "baseline_logistic",
+  "score": 1.0,
+  "higher_is_better": true
+ },
+ {
+  "task": "node_classification",
+  "metric": "accuracy",
+  "submission": "baseline_random_forest",
+  "score": 0.8611111111111112,
+  "higher_is_better": true
+ },
+ {
+  "task": "ood_detection",
+  "metric": "roc_auc",
+  "submission": "baseline_isolation_forest",
+  "score": 0.8993052631578948,
+  "higher_is_better": true
+ },
+ {
+  "task": "ood_detection",
+  "metric": "roc_auc",
+  "submission": "baseline_mahalanobis",
+  "score": 0.9621684210526316,
+  "higher_is_better": true
+ },
+ {
+  "task": "ood_detection",
+  "metric": "roc_auc",
+  "submission": "baseline_pca_recon",
+  "score": 0.9694947368421053,
+  "higher_is_better": true
+ },
+ {
+  "task": "point_cloud_classification",
+  "metric": "accuracy",
+  "submission": "baseline_bag_of_points",
+  "score": 1.0,
+  "higher_is_better": true
+ },
+ {
+  "task": "point_cloud_classification",
+  "metric": "accuracy",
+  "submission": "baseline_pointnet",
+  "score": 0.8416666666666667,
+  "higher_is_better": true
+ },
+ {
+  "task": "ratings_recommender",
+  "metric": "rmse",
+  "submission": "baseline_matrix_factorization",
+  "score": 0.5572447858033102,
+  "higher_is_better": false
+ },
+ {
+  "task": "ratings_recommender",
+  "metric": "rmse",
+  "submission": "baseline_svdpp",
+  "score": 0.5646813854289129,
+  "higher_is_better": false
+ },
+ {
+  "task": "ratings_recommender",
+  "metric": "rmse",
+  "submission": "reference_global_mean",
+  "score": 1.985572282838761,
+  "higher_is_better": false
+ },
+ {
+  "task": "ratings_recommender",
+  "metric": "rmse",
+  "submission": "reference_item_cf",
+  "score": 1.453219715688186,
+  "higher_is_better": false
+ },
+ {
+  "task": "regime_detection",
+  "metric": "adjusted_rand",
+  "submission": "baseline_gmm",
+  "score": 0.5594918968510768,
+  "higher_is_better": true
+ },
+ {
+  "task": "regime_detection",
+  "metric": "adjusted_rand",
+  "submission": "baseline_kmeans",
+  "score": 0.7099110302073632,
+  "higher_is_better": true
+ },
+ {
+  "task": "regime_detection",
+  "metric": "adjusted_rand",
+  "submission": "baseline_threshold",
+  "score": 0.32920611963614016,
+  "higher_is_better": true
+ },
+ {
+  "task": "semi_supervised",
+  "metric": "accuracy",
+  "submission": "baseline_label_spreading",
+  "score": 0.9366666666666666,
+  "higher_is_better": true
+ },
+ {
+  "task": "semi_supervised",
+  "metric": "accuracy",
+  "submission": "baseline_self_training",
+  "score": 0.9533333333333334,
+  "higher_is_better": true
+ },
+ {
+  "task": "semi_supervised",
+  "metric": "accuracy",
+  "submission": "reference_labeled_only",
+  "score": 0.94,
+  "higher_is_better": true
+ },
+ {
+  "task": "sequence_mining",
+  "metric": "accuracy",
+  "submission": "baseline_bag_of_symbols",
+  "score": 1.0,
+  "higher_is_better": true
+ },
+ {
+  "task": "sequence_mining",
+  "metric": "accuracy",
+  "submission": "baseline_prefixspan",
+  "score": 1.0,
+  "higher_is_better": true
+ },
+ {
+  "task": "sine_forecast",
+  "metric": "rmse",
+  "submission": "baseline_arima",
+  "score": 3.7563607733081352,
+  "higher_is_better": false
+ },
+ {
+  "task": "sine_forecast",
+  "metric": "rmse",
+  "submission": "baseline_holt_winters",
+  "score": 1.1988046884223211,
+  "higher_is_better": false
+ },
+ {
+  "task": "sine_forecast",
+  "metric": "rmse",
+  "submission": "baseline_naive_last",
+  "score": 5.301411012917298,
+  "higher_is_better": false
+ },
+ {
+  "task": "survival_risk",
+  "metric": "concordance_index",
+  "submission": "baseline_coxph",
+  "score": 0.8099726896308695,
+  "higher_is_better": true
+ },
+ {
+  "task": "survival_risk",
+  "metric": "concordance_index",
+  "submission": "baseline_rsf",
+  "score": 0.7602854374063959,
+  "higher_is_better": true
+ },
+ {
+  "task": "survival_risk",
+  "metric": "concordance_index",
+  "submission": "baseline_weibull_aft",
+  "score": 0.8094441018412475,
+  "higher_is_better": true
+ },
+ {
+  "task": "symbolic_regression",
+  "metric": "r2",
+  "submission": "baseline_gbdt",
+  "score": 0.9481653929680594,
+  "higher_is_better": true
+ },
+ {
+  "task": "symbolic_regression",
+  "metric": "r2",
+  "submission": "baseline_poly_ridge",
+  "score": 0.9997272963654288,
+  "higher_is_better": true
+ },
+ {
+  "task": "text_classification",
+  "metric": "accuracy",
+  "submission": "baseline_count_nb",
+  "score": 0.8592592592592593,
+  "higher_is_better": true
+ },
+ {
+  "task": "text_classification",
+  "metric": "accuracy",
+  "submission": "baseline_tfidf_logreg",
+  "score": 0.8666666666666667,
+  "higher_is_better": true
+ },
+ {
+  "task": "timeseries_anomaly",
+  "metric": "roc_auc",
+  "submission": "baseline_deviation",
+  "score": 0.6558333333333334,
+  "higher_is_better": true
+ },
+ {
+  "task": "timeseries_anomaly",
+  "metric": "roc_auc",
+  "submission": "baseline_isolation_forest",
+  "score": 0.9294791666666669,
+  "higher_is_better": true
+ },
+ {
+  "task": "timeseries_anomaly",
+  "metric": "roc_auc",
+  "submission": "baseline_zscore",
+  "score": 0.6829166666666667,
+  "higher_is_better": true
+ },
+ {
+  "task": "ts_classification",
+  "metric": "accuracy",
+  "submission": "baseline_dtw_knn",
+  "score": 0.8440366972477065,
+  "higher_is_better": true
+ },
+ {
+  "task": "ts_classification",
+  "metric": "accuracy",
+  "submission": "baseline_features_rf",
+  "score": 0.944954128440367,
+  "higher_is_better": true
+ },
+ {
+  "task": "ts_classification",
+  "metric": "accuracy",
+  "submission": "baseline_flatten_svc",
+  "score": 0.963302752293578,
+  "higher_is_better": true
+ },
+ {
+  "task": "ts_classification",
+  "metric": "accuracy",
+  "submission": "baseline_rocket",
+  "score": 0.908256880733945,
+  "higher_is_better": true
+ },
+ {
+  "task": "volatility_forecast",
+  "metric": "rmse",
+  "submission": "baseline_ewma",
+  "score": 2.6861358035356844,
+  "higher_is_better": false
+ },
+ {
+  "task": "volatility_forecast",
+  "metric": "rmse",
+  "submission": "baseline_garch",
+  "score": 2.6226601152439044,
+  "higher_is_better": false
+ },
+ {
+  "task": "volatility_forecast",
+  "metric": "rmse",
+  "submission": "baseline_historical_var",
+  "score": 2.8416849290705395,
+  "higher_is_better": false
+ }
+]

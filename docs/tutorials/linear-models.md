@@ -1,0 +1,55 @@
+# Linear models and discriminant analysis
+<!-- agent-hint
+covers: the linear_model and discriminant packages: which estimator to use for which loss, penalty or noise problem
+source: nupyml/linear_model/__init__.py, nupyml/discriminant/__init__.py
+generated: no
+verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
+see: trees-and-ensembles.md
+-->
+
+Linear models are the foundation of the library. They show what a loss is, what a penalty does, and why an L1 penalty selects features while an L2 penalty only shrinks them.
+
+## Example
+
+```python
+from nupyml.linear_model import Lasso, Ridge
+from nupyml.datasets import make_regression
+
+X, y = make_regression(n_samples=200, n_features=10, n_informative=3, noise=1.0, random_state=0)
+ridge = Ridge(alpha=10.0).fit(X, y)
+lasso = Lasso(alpha=1.0).fit(X, y)
+print("ridge zero coefficients:", int((ridge.coef_ == 0).sum()))
+print("lasso zero coefficients:", int((lasso.coef_ == 0).sum()))
+# ridge zero coefficients: 0
+# lasso zero coefficients: 7
+```
+
+## Estimators
+
+| Group | Estimators |
+| :--- | :--- |
+| Least squares and penalties | `LinearRegression`, `Ridge`, `Lasso`, `ElasticNet`, `Lars`, `LassoLars`, `OrthogonalMatchingPursuit` |
+| Classification | `LogisticRegression`, `RidgeClassifier`, `Perceptron` |
+| Stochastic gradient | `SGDClassifier`, `SGDRegressor` (both have `partial_fit`) |
+| Outlier resistant | `HuberRegressor`, `QuantileRegressor` (linear program), `TheilSenRegressor`, `RANSACRegressor` |
+| Bayesian | `BayesianRidge`, `ARDRegression` |
+| Generalised linear models | `PoissonRegressor`, `GammaRegressor`, `TweedieRegressor` (log and identity links) |
+| Cross-validated paths | `RidgeCV`, `LassoCV`, `ElasticNetCV`, `LogisticRegressionCV` |
+| Several targets | `MultiTaskLasso`, `MultiTaskElasticNet` |
+| Support vector regression | `LinearSVR` |
+
+## Discriminant analysis
+
+`discriminant` holds `LinearDiscriminantAnalysis` (a classifier and a transform) and `QuadraticDiscriminantAnalysis`.
+
+## Sample weights
+
+`fit` takes `sample_weight` in `LinearRegression`, `Ridge`, `LogisticRegression`, `HuberRegressor`, `QuantileRegressor`, `PoissonRegressor`, `GammaRegressor` and `TweedieRegressor`.
+
+## Related pages
+
+- [Estimators](../02-estimators.md): the contract that all of these follow.
+- [Statistics and inference](../08-statistics.md): regression with standard errors and p-values.
+
+---
+[← Tutorials](index.md) · [Home](../index.md) · [Trees and ensembles →](trees-and-ensembles.md)

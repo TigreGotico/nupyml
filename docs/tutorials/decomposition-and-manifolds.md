@@ -1,0 +1,57 @@
+# Decomposition, manifolds and covariance
+<!-- agent-hint
+covers: the decomposition, manifold, cross_decomposition and covariance packages
+source: nupyml/decomposition/__init__.py, nupyml/manifold/, nupyml/cross_decomposition/, nupyml/covariance/
+generated: no
+verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
+see: data-preparation.md
+-->
+
+Every method in `decomposition` factors `X ~ W @ H`. Each row of `X` becomes a combination of a few shared components. The methods differ in what they demand of the factors.
+
+## Example
+
+```python
+from nupyml.datasets import load_iris
+from nupyml.decomposition import PCA
+
+X, _ = load_iris(return_X_y=True)
+pca = PCA(n_components=2).fit(X)
+print(pca.explained_variance_ratio_.round(3))
+print(pca.transform(X).shape)
+# [0.925 0.053]
+# (150, 2)
+```
+
+## What each method demands
+
+| Method | Constraint | What you get |
+| :--- | :--- | :--- |
+| `PCA` | Orthogonal | Uncorrelated directions of maximum variance |
+| `TruncatedSVD` | Orthogonal, no centring | The same, for sparse data |
+| `NMF` | Non-negative | Parts, because nothing can cancel |
+| `FastICA` | Statistically independent | Independent sources, not just uncorrelated ones |
+| `SparsePCA` | Few non-zeros | Components that you can read |
+| `DictionaryLearning` | Sparse codes, overcomplete | An overcomplete basis |
+
+PCA components are uncorrelated. That constrains only second-order statistics. Independence is stronger. For two people who talk at the same time, PCA gives the two loudest orthogonal directions and ICA gives the two voices.
+
+With signs allowed, one component can cancel another. Forbid negative values and the only way to build data is to add pieces. NMF on faces gives noses and eyebrows where PCA gives whole-face templates. The problem is then not convex, so the initialisation matters.
+
+Kernel PCA is PCA in a feature space that is never built. PCA depends only on inner products, so replacing them with `k(x, x')` gives PCA in the kernel's space.
+
+PCA has three routes to the same eigenvectors: `full`, `covariance_eigh` and `randomized`. The `covariance_eigh` route squares the condition number and so loses precision. The code in `nupyml/decomposition/__init__.py` explains the cost of each route.
+
+## Classes
+
+| Package | Classes |
+| :--- | :--- |
+| `decomposition` | `PCA`, `IncrementalPCA`, `ProbabilisticPCA`, `FactorAnalysis`, `TruncatedSVD`, `NMF`, `MiniBatchNMF`, `FastICA`, `KernelPCA`, `SparsePCA`, `DictionaryLearning`, `SparseCoder`, `LatentDirichletAllocation` |
+| `manifold` | `TSNE` (exact), `TSNEBarnesHut`, `Isomap`, `MDS`, `LocallyLinearEmbedding`, `SpectralEmbedding`, `UMAP`, `SelfOrganizingMap`, `DiffusionMap`, `PHATE` |
+| `cross_decomposition` | `PLSRegression`, `PLSCanonical`, `CCA` |
+| `covariance` | `EmpiricalCovariance`, `ShrunkCovariance`, `LedoitWolf`, `OAS`, `GraphicalLasso`, `MinCovDet` |
+
+`IncrementalPCA` has `partial_fit`.
+
+---
+[← Clustering and mixtures](clustering.md) · [Home](../index.md) · [Data preparation →](data-preparation.md)
