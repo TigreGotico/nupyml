@@ -256,36 +256,6 @@ def test_pipeline_scaler_pca_classifier():
     np.testing.assert_allclose(got["probabilities"], by_hand, rtol=1e-9)
 
 
-def _with_step(pipeline, position, step):
-    """A pipeline with ``step`` inserted; the Python pipeline cannot run a skipped step."""
-    steps = list(pipeline.steps)
-    steps.insert(position, ("skipped", step))
-    skipped = Pipeline(steps)
-    skipped.fitted_ = True
-    return skipped
-
-
-@pytest.mark.parametrize("step", ["passthrough", None])
-@pytest.mark.parametrize("position", [0, 1, 2])
-def test_pipeline_with_a_skipped_step(step, position):
-    pipeline = fitted(Pipeline)
-    skipped = _with_step(pipeline, position, step)
-    nodes = [n[0] for n in estimator_graph(skipped).nodes]
-    assert nodes == [n[0] for n in estimator_graph(pipeline).nodes]
-    got = outputs_of(to_onnx(skipped, dtype=np.float64), X_TEST)
-    np.testing.assert_array_equal(got["labels"], pipeline.predict(X_TEST))
-    np.testing.assert_allclose(got["probabilities"], pipeline.predict_proba(X_TEST), rtol=1e-9)
-
-
-def test_pipeline_that_ends_in_a_skipped_step_gives_the_transformed_rows():
-    scaler = fitted(StandardScaler)
-    pipeline = Pipeline([("scale", scaler), ("end", "passthrough")])
-    pipeline.fitted_ = True
-    got = outputs_of(to_onnx(pipeline, dtype=np.float64), X_TEST)
-    assert list(got) == ["transformed"]
-    np.testing.assert_allclose(got["transformed"], scaler.transform(X_TEST), rtol=1e-9)
-
-
 def test_pipeline_ends_in_a_transformer_or_kmeans():
     pipeline = Pipeline([("scale", StandardScaler()), ("km", KMeans(3, n_init=2, random_state=0))])
     pipeline.fit(X_TRAIN)

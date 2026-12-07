@@ -213,55 +213,15 @@ def _kmeans(b, estimator, x):
 # pipeline
 # ----------------------------------------------------------------------------
 
-def _skipped(step):
-    return step is None or (isinstance(step, str) and step == "passthrough")
-
-
 def _pipeline(b, estimator, x):
     *front, (_, last) = estimator.steps
-    width = None
     for name, step in front:
-        if _skipped(step):
-            continue
         outputs = _export(b, step, x)
         key = "transformed" if "transformed" in outputs else "distances"
         if key not in outputs:
             raise TypeError(f"the step {name!r} of the pipeline gives no transformed values")
-        x, _, (width,) = outputs[key]
-    if _skipped(last):
-        return _transformed(x, _pipeline_width(estimator) if width is None else width)
+        x = outputs[key][0]
     return _export(b, last, x)
-
-
-def _coef_width(estimator):
-    return np.shape(estimator.coef_)[-1]
-
-
-def _scale_width(estimator):
-    return len(estimator.scale_)
-
-
-def _components_width(estimator):
-    return estimator.components_.shape[1]
-
-
-def _theta_width(estimator):
-    return estimator.theta_.shape[1]
-
-
-def _centers_width(estimator):
-    return estimator.cluster_centers_.shape[1]
-
-
-def _dynamic_width(estimator):
-    return DYNAMIC_WIDTH
-
-
-def _pipeline_width(estimator):
-    for _, step in estimator.steps:
-        if not _skipped(step):
-            return _width(step)
-    return DYNAMIC_WIDTH
 
 
 _LINEAR_REGRESSORS = (
@@ -270,38 +230,41 @@ _LINEAR_REGRESSORS = (
     ElasticNetCV, OrthogonalMatchingPursuit, Lars, LassoLars, LinearSVR, MultiTaskLasso,
     MultiTaskElasticNet)
 
-# (classes, graph function, input width of a fitted estimator)
+# (classes, graph function, fitted attribute whose last axis is the input width)
 _FAMILIES = [
-    (_LINEAR_REGRESSORS, _regressor, _coef_width),
-    ((PoissonRegressor, GammaRegressor, TweedieRegressor), _glm, _coef_width),
-    ((LogisticRegression, LogisticRegressionCV), _logistic, _coef_width),
-    ((Perceptron, SGDClassifier), _hard_labels, _coef_width),
-    ((RidgeClassifier,), _centred_hard_labels, _coef_width),
-    ((StandardScaler,), _centre_and_scale("mean_"), _scale_width),
-    ((RobustScaler,), _centre_and_scale("center_"), _scale_width),
-    ((MinMaxScaler,), _min_max, _scale_width),
-    ((MaxAbsScaler,), _max_abs, _scale_width),
-    ((Normalizer,), _normalizer, _dynamic_width),
-    ((PCA,), _pca, _components_width),
-    ((TruncatedSVD,), _truncated_svd, _components_width),
-    ((GaussianNB,), _gaussian_nb, _theta_width),
-    ((KMeans,), _kmeans, _centers_width),
-    ((Pipeline,), _pipeline, _pipeline_width),
+    (_LINEAR_REGRESSORS, _regressor, "coef_"),
+    ((PoissonRegressor, GammaRegressor, TweedieRegressor), _glm, "coef_"),
+    ((LogisticRegression, LogisticRegressionCV), _logistic, "coef_"),
+    ((Perceptron, SGDClassifier), _hard_labels, "coef_"),
+    ((RidgeClassifier,), _centred_hard_labels, "coef_"),
+    ((StandardScaler,), _centre_and_scale("mean_"), "scale_"),
+    ((RobustScaler,), _centre_and_scale("center_"), "scale_"),
+    ((MinMaxScaler,), _min_max, "scale_"),
+    ((MaxAbsScaler,), _max_abs, "scale_"),
+    ((Normalizer,), _normalizer, None),
+    ((PCA,), _pca, "components_"),
+    ((TruncatedSVD,), _truncated_svd, "components_"),
+    ((GaussianNB,), _gaussian_nb, "theta_"),
+    ((KMeans,), _kmeans, "cluster_centers_"),
+    ((Pipeline,), _pipeline, None),
 ]
 _EXPORTERS = {cls: export for classes, export, _ in _FAMILIES for cls in classes}
-_WIDTHS = {cls: width for classes, _, width in _FAMILIES for cls in classes}
-_STATELESS = (Normalizer,)
+_WIDTH_FROM = {cls: attribute for classes, _, attribute in _FAMILIES for cls in classes}
 
 
 def _width(estimator):
-    return _WIDTHS[type(estimator)](estimator)
+    """The number of input columns; ``"n_features"`` for a ``Normalizer``, which takes any."""
+    if isinstance(estimator, Pipeline):
+        return _width(estimator.steps[0][1])
+    attribute = _WIDTH_FROM[type(estimator)]
+    return DYNAMIC_WIDTH if attribute is None else np.shape(getattr(estimator, attribute))[-1]
 
 
 def _export(b, estimator, x):
     cls = type(estimator)
     if cls not in _EXPORTERS:
         raise TypeError(f"cannot export an object of class {cls.__name__} to ONNX")
-    if cls not in _STATELESS and not is_fitted(estimator):
+    if cls is not Normalizer and not is_fitted(estimator):
         raise ValueError("the estimator is not fitted")
     return _EXPORTERS[cls](b, estimator, x)
 
