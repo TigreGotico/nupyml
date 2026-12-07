@@ -6,6 +6,7 @@ import onnx
 import onnx_models as M
 import pytest
 
+from nupyml import nn
 from nupyml.cluster import KMeans
 from nupyml.decomposition import PCA, TruncatedSVD
 from nupyml.export import estimator_graph, to_onnx
@@ -428,3 +429,85 @@ def test_arguments_of_a_module_are_refused():
         to_onnx(estimator, weights="int16")
     with pytest.raises(ValueError, match="opset"):
         to_onnx(estimator, opset=12)
+
+
+# ----------------------------------------------------------------------------
+# values and types that the float type of the file cannot hold
+# ----------------------------------------------------------------------------
+
+def test_a_value_outside_the_float_range():
+    model = LinearRegression().fit(X_TRAIN, TARGETS["regression"][:N_TRAIN])
+    model.coef_ = model.coef_.copy()
+    model.coef_[1] = 1e39
+    with pytest.raises(ValueError, match="outside the range of float32; export with dtype=np.float64"):
+        to_onnx(model)
+    got = outputs_of(to_onnx(model, dtype=np.float64), X_TEST)["predictions"]
+    np.testing.assert_allclose(got, model.predict(X_TEST), rtol=1e-9)
+
+
+def test_a_divisor_that_is_zero_in_the_float_type():
+    scaler = StandardScaler().fit(X_TRAIN)
+    scaler.scale_ = scaler.scale_.copy()
+    scaler.scale_[0] = 1e-50
+    with pytest.raises(ValueError, match="a divisor of the graph is 0 in float32; export with dtype=np.float64"):
+        to_onnx(scaler)
+    got = outputs_of(to_onnx(scaler, dtype=np.float64), X_TEST)["transformed"]
+    np.testing.assert_allclose(got, scaler.transform(X_TEST), rtol=1e-9)
+
+
+@pytest.mark.parametrize("dtype", [np.int32, np.float16])
+def test_dtype_must_be_float32_or_float64(dtype):
+    module = nn.Linear(3, 2, rng=0)
+    for obj, args in ((fitted(LinearRegression), ()), (module, (np.ones((1, 3)),))):
+        with pytest.raises(ValueError, match="dtype must be np.float32 or np.float64"):
+            to_onnx(obj, *args, dtype=dtype)
+
+
+def test_classes_above_the_int64_range():
+    model = _by_hand(LogisticRegression, [[1.0, 1.0]], [0.0], [1, 2**63 + 5])
+    model.classes_ = np.array([1, 2**63 + 5], dtype=np.uint64)
+    with pytest.raises(ValueError, match="a class is above the range of int64"):
+        to_onnx(model)
+    model.classes_ = np.array([1, 2**63 - 1], dtype=np.uint64)
+    got = outputs_of(to_onnx(model, dtype=np.float64), np.array([[1.0, 1.0], [-1.0, -1.0]]))
+    assert list(got["labels"]) == [2**63 - 1, 1]
+
+
+# ----------------------------------------------------------------------------
+# the declared shapes of a pipeline with a Normalizer
+# ----------------------------------------------------------------------------
+
+def _declared(proto):
+    def dims(infos):
+        return {i.name: [d.dim_param or d.dim_value for d in i.type.tensor_type.shape.dim]
+                for i in infos}
+    return dims(proto.graph.input), dims(proto.graph.output)
+
+
+def _check_pipeline(steps, inputs, outputs, width=N_FEATURES):
+    pipeline = Pipeline(steps).fit(X_TRAIN)
+    proto = to_onnx(pipeline, dtype=np.float64)
+    assert _declared(proto) == ({"X": ["n_samples", inputs]},
+                                {"transformed": ["n_samples", outputs]})
+    got = outputs_of(proto, X_TEST[:, :width])["transformed"]
+    np.testing.assert_allclose(got, pipeline.transform(X_TEST[:, :width]), rtol=1e-9, atol=1e-10)
+
+
+def test_declared_width_with_a_normalizer():
+    _check_pipeline([("s", StandardScaler()), ("n", Normalizer())], N_FEATURES, N_FEATURES)
+    _check_pipeline([("n", Normalizer()), ("p", PCA(3)), ("m", Normalizer())], N_FEATURES, 3)
+    inner = Pipeline([("a", Normalizer()), ("b", Normalizer())])
+    _check_pipeline([("p", PCA(4)), ("i", inner)], N_FEATURES, 4)
+    _check_pipeline([("a", Normalizer()), ("b", Normalizer())], "n_features", "n_features")
+
+
+# ----------------------------------------------------------------------------
+# the identity link of the generalised linear models
+# ----------------------------------------------------------------------------
+
+@pytest.mark.parametrize("dtype", DTYPES)
+def test_identity_link(dtype):
+    model = TweedieRegressor().fit(X_TRAIN, TARGETS["regression"][:N_TRAIN])
+    assert model._resolve_link() == "identity"
+    got = outputs_of(to_onnx(model, dtype=dtype), X_TEST)["predictions"]
+    np.testing.assert_allclose(got, model.predict(X_TEST), **TOLERANCE[dtype])

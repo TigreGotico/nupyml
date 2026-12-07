@@ -65,6 +65,8 @@ def _labels(b, estimator, index):
     classes = np.asarray(estimator.classes_)
     if classes.dtype.kind not in "iu":
         raise ValueError("the classes are not integers; fit on integer labels to export")
+    if classes.dtype.kind == "u" and classes.max() > np.iinfo(np.int64).max:
+        raise ValueError("a class is above the range of int64")
     return b.add("Gather", b.const(classes), index, axis=0)
 
 
@@ -215,13 +217,16 @@ def _kmeans(b, estimator, x):
 
 def _pipeline(b, estimator, x):
     *front, (_, last) = estimator.steps
+    width = DYNAMIC_WIDTH
     for name, step in front:
         outputs = _export(b, step, x)
         key = "transformed" if "transformed" in outputs else "distances"
         if key not in outputs:
             raise TypeError(f"the step {name!r} of the pipeline gives no transformed values")
-        x = outputs[key][0]
-    return _export(b, last, x)
+        x, _, (tail,) = outputs[key]
+        width = tail if tail != DYNAMIC_WIDTH else width
+    return {name: (tensor, dtype, tuple(width if t == DYNAMIC_WIDTH else t for t in tail))
+            for name, (tensor, dtype, tail) in _export(b, last, x).items()}
 
 
 _LINEAR_REGRESSORS = (
@@ -255,7 +260,8 @@ _WIDTH_FROM = {cls: attribute for classes, _, attribute in _FAMILIES for cls in 
 def _width(estimator):
     """The number of input columns; ``"n_features"`` for a ``Normalizer``, which takes any."""
     if isinstance(estimator, Pipeline):
-        return _width(estimator.steps[0][1])
+        widths = (_width(step) for _, step in estimator.steps)
+        return next((w for w in widths if w != DYNAMIC_WIDTH), DYNAMIC_WIDTH)
     attribute = _WIDTH_FROM[type(estimator)]
     return DYNAMIC_WIDTH if attribute is None else np.shape(getattr(estimator, attribute))[-1]
 
