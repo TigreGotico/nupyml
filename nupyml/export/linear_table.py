@@ -111,6 +111,8 @@ def _scores(weights, bias, ids):
 
 def _viterbi(scores, transitions, start, end):
     """Best path in integers; the lowest label index wins every tie."""
+    if len(scores) == 0:
+        return np.empty(0, dtype=np.int64)
     best = start + scores[0]
     back = []
     for emit in scores[1:]:

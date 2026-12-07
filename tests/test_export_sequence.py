@@ -447,6 +447,18 @@ def test_tie_in_viterbi_goes_to_the_lowest_label():
     assert labels.tolist() == [0, 0, 0]
 
 
+@pytest.mark.parametrize("name", ["logistic", "crf"])
+def test_table_decoder_returns_nothing_for_an_empty_sentence(name):
+    model = fitted(name)
+    blob, row = to_linear_table(model)
+    weights = np.frombuffer(blob, "<i2").reshape(N_FEATURES, N_LABELS)
+    X = [np.zeros((0, 3), np.int64), TEST[0][0], np.zeros((0, 3), np.int64)]
+    got = predict_linear_table(weights, row, X)
+    want = model.predict(X)
+    assert [g.tolist() for g in got] == [w.tolist() for w in want]
+    assert got[0].dtype.kind == "i" and len(got[0]) == 0
+
+
 def test_zero_table_takes_the_scale_from_the_bias():
     model = copy.deepcopy(fitted("crf"))
     model.weights_ = np.zeros_like(model.weights_)
