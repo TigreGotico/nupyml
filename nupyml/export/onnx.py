@@ -8,6 +8,7 @@ from ..autograd import functional as F
 from ..nn.module import Module, Parameter
 from ..sequence._base import SequenceTagger
 from ..version import VERSION_STR
+from .estimators import estimator_graph
 from .graph import Graph
 from .sequence import sequence_graph
 from .trace import trace
@@ -40,6 +41,22 @@ def _value_info(entry, dtype):
         list(shape))
 
 
+def _check_float_values(graph, dtype):
+    """Refuse a value that the float type of the file turns into inf, or a divisor into 0."""
+    divisors = {inputs[1] for op, inputs, _, _ in graph.nodes if op == "Div"}
+    for name, array in graph.initializers.items():
+        if array.dtype.kind != "f":
+            continue
+        with np.errstate(over="ignore", under="ignore"):
+            cast = array.astype(dtype)
+        if (np.isfinite(array) & ~np.isfinite(cast)).any():
+            raise ValueError(f"a value of the graph is outside the range of {np.dtype(dtype).name}; "
+                             "export with dtype=np.float64")
+        if name in divisors and ((array != 0) & (cast == 0)).any():
+            raise ValueError(f"a divisor of the graph is 0 in {np.dtype(dtype).name}; "
+                             "export with dtype=np.float64")
+
+
 def _graph_proto(graph, name, dtype):
     """A ``GraphProto``; a ``Graph`` in a node attribute becomes a subgraph."""
     from onnx import helper
@@ -70,6 +87,9 @@ def graph_to_onnx(graph, path=None, *, dtype=np.float32, opset=17, metadata=None
     if opset not in SUPPORTED_OPSETS:
         raise ValueError(f"opset {opset} is not supported; use one of "
                          f"{SUPPORTED_OPSETS.start} to {SUPPORTED_OPSETS.stop - 1}")
+    if np.dtype(dtype) not in (np.float32, np.float64):
+        raise ValueError("dtype must be np.float32 or np.float64")
+    _check_float_values(graph, dtype)
     proto = helper.make_model(
         _graph_proto(graph, "nupyml", dtype),
         opset_imports=[helper.make_opsetid("", opset)],
@@ -87,32 +107,42 @@ def graph_to_onnx(graph, path=None, *, dtype=np.float32, opset=17, metadata=None
     return proto
 
 
+def _reject_module_arguments(what, **given):
+    given = [name for name, value in given.items() if value is not None]
+    if given:
+        raise TypeError(f"{what} takes no {', '.join(given)}: it needs no example input; "
+                        "give the file as path=")
+
+
 def to_onnx(obj, example_inputs=None, path=None, *, input_names=None, output_names=None,
             dynamic_axes=None, dtype=np.float32, opset=17, **options):
-    """Export a module or a fitted sequence tagger to ONNX; returns the ``ModelProto``.
+    """Export a module, a fitted sequence tagger or a fitted estimator to ONNX.
 
-    A ``Module`` needs ``example_inputs`` (an array or a tuple of arrays); see
-    ``trace`` for ``dynamic_axes`` and for the errors that a module can raise.
-    A sequence tagger needs no example input; ``options`` go to
-    ``sequence_graph`` (``weights``, ``decode``) and the file is float32. Writes the file when ``path``
-    is given. Any other object raises ``TypeError``.
+    Returns the ``ModelProto``. A ``Module`` needs ``example_inputs`` (an array
+    or a tuple of arrays); see ``trace`` for ``dynamic_axes`` and for the errors
+    that a module can raise. A sequence tagger needs no example input;
+    ``options`` go to ``sequence_graph`` (``weights``, ``decode``) and the file
+    is float32. An estimator needs no example input and no option; see
+    ``estimator_graph`` for the classes and the outputs, and ``dtype`` for the
+    float type of the file. Writes the file when ``path`` is given. Any other
+    object raises ``TypeError``.
     """
     if isinstance(obj, Module):
         if options:
             raise TypeError(f"unknown keyword arguments for a module: {', '.join(options)}")
         graph = trace(obj, example_inputs, input_names, output_names, dynamic_axes)
         return graph_to_onnx(graph, path, dtype=dtype, opset=opset)
+    arguments = {"example_inputs": example_inputs, "input_names": input_names,
+                 "output_names": output_names, "dynamic_axes": dynamic_axes}
     if isinstance(obj, SequenceTagger):
-        given = [name for name, value in (("example_inputs", example_inputs),
-                                          ("input_names", input_names),
-                                          ("output_names", output_names),
-                                          ("dynamic_axes", dynamic_axes)) if value is not None]
-        if given:
-            raise TypeError(f"a tagger takes no {', '.join(given)}: it needs no example input; "
-                            "give the file as path=")
+        _reject_module_arguments("a tagger", **arguments)
         graph, metadata = sequence_graph(obj, **options)
         return graph_to_onnx(graph, path, dtype=np.float32, opset=opset, metadata=metadata)
-    raise TypeError(f"cannot export an object of class {type(obj).__name__} to ONNX")
+    graph = estimator_graph(obj)
+    _reject_module_arguments("an estimator", **arguments)
+    if options:
+        raise TypeError(f"unknown keyword arguments for an estimator: {', '.join(options)}")
+    return graph_to_onnx(graph, path, dtype=dtype, opset=opset)
 
 
 # ----------------------------------------------------------------------------

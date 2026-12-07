@@ -304,8 +304,8 @@ def test_hmm_logits_equal_emissions():
 @pytest.mark.parametrize("word_slot", [1, 2])
 def test_hmm_word_slot_logits_equal_word_in_column_zero(word_slot):
     X, y = TRAIN
-    order = list(range(3))
-    order[0], order[word_slot] = order[word_slot], order[0]
+    order = [1, 2]
+    order.insert(word_slot, 0)
     base = HMMTagger(n_features=N_FEATURES).fit(X, y)
     moved = HMMTagger(n_features=N_FEATURES, word_slot=word_slot).fit(
         [ids[:, order] for ids in X], y)

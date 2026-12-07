@@ -22,34 +22,13 @@ import numpy as np
 from ..base import check_is_fitted
 from ..sequence import HMMTagger
 from ..sequence._base import ChainTagger
-from .graph import Graph
+from .graph import GraphBuilder
 from .linear_table import check_finite
 
 FLOAT = np.dtype(np.float32)
 TO_FLOAT = 1  # TensorProto.FLOAT
 INT64_MAX = np.iinfo(np.int64).max
 INT16_MAX = 32767
-
-
-class _Builder:
-    """Collects nodes and constants of one graph."""
-
-    def __init__(self, prefix=""):
-        self.prefix = prefix
-        self.nodes, self.initializers = [], {}
-
-    def add(self, op, *inputs, outputs=1, **attrs):
-        names = [f"{self.prefix}{op.lower()}_{len(self.nodes)}_{i}" for i in range(outputs)]
-        self.nodes.append((op, list(inputs), names, attrs))
-        return names[0] if outputs == 1 else names
-
-    def const(self, value, dtype=np.int64):
-        name = f"{self.prefix}const_{len(self.initializers)}"
-        self.initializers[name] = np.asarray(value, dtype=dtype)
-        return name
-
-    def graph(self, inputs, outputs):
-        return Graph(inputs, outputs, self.nodes, self.initializers)
 
 
 def _features_input():
@@ -80,7 +59,7 @@ def _viterbi(b, logits, local):
         return body.add("Sub", scores, body.add("ReduceLogSumExp", scores, axes=[axis],
                                                 keepdims=1))
 
-    body = _Builder("fwd_")
+    body = GraphBuilder("fwd_")
     opening = normalised(body, body.add("Add", "start_", "emit"), 0)
     step = normalised(body, body.add("Add", "transitions_", "emit"), 1)
     candidates = body.add("Add", body.add("Unsqueeze", "score", body.const([1])), step)
@@ -97,7 +76,7 @@ def _viterbi(b, logits, local):
                               is_first, outputs=2, body=forward, num_scan_inputs=2)
 
     last = b.add("ArgMax", b.add("Add", final_score, "end_"), axis=0, keepdims=0)
-    trace_back = _Builder("back_")
+    trace_back = GraphBuilder("back_")
     trace_back.nodes.append(("Gather", ["back_t", "label"], ["previous"], {"axis": 0}))
     trace_back.nodes.append(("Identity", ["label"], ["emitted"], {}))
     reverse = trace_back.graph(
@@ -124,7 +103,7 @@ def _add_chain(b, tagger, outputs, decode, logits):
 def _linear_graph(tagger, weights, decode):
     check_finite(tagger)
     n_features, n_labels = tagger.weights_.shape
-    b = _Builder()
+    b = GraphBuilder()
     index = _table_index(b, "features", n_features)
     zero_row = np.zeros((1, n_labels))
     if weights == "float32":
@@ -155,7 +134,7 @@ def _linear_graph(tagger, weights, decode):
 
 def _hmm_graph(tagger, decode):
     n_features, n_labels = tagger.word_log_prob_.shape
-    b = _Builder()
+    b = GraphBuilder()
     word_slot = tagger.word_slot
     words = b.add("Slice", "features", b.const([word_slot]), b.const([word_slot + 1]),
                   b.const([1]))

@@ -584,9 +584,9 @@ def word_first_corpus(seed, n_sentences=30, n_features=40, n_slots=4):
 
 
 def move_word(X, word_slot):
-    """Swap column 0 with column ``word_slot``: the word id lands in ``word_slot``."""
-    order = list(range(X[0].shape[1]))
-    order[0], order[word_slot] = order[word_slot], order[0]
+    """Move column 0 to ``word_slot``; the other columns keep their order."""
+    order = list(range(1, X[0].shape[1]))
+    order.insert(word_slot, 0)
     return [ids[:, order] for ids in X]
 
 
@@ -611,7 +611,7 @@ def test_hmm_word_slot_equals_word_in_column_zero(word_slot):
         np.testing.assert_array_equal(got, want)
 
 
-@pytest.mark.parametrize("word_slot", [-1, 3, 1.5])
+@pytest.mark.parametrize("word_slot", [-1, 3, 1.5, True])
 def test_hmm_refuses_a_word_slot_outside_the_slots(word_slot):
     X, y = word_first_corpus(0, n_slots=3)
     with pytest.raises(ValueError, match="word_slot must be in"):

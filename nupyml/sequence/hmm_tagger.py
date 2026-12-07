@@ -54,7 +54,7 @@ class HMMTagger(ChainTagger):
         ids, lengths = self._ids(X)
         refuse_empty_sentences(lengths)
         word_slot = self.word_slot
-        if (not isinstance(word_slot, (int, np.integer))
+        if (isinstance(word_slot, bool) or not isinstance(word_slot, (int, np.integer))
                 or not 0 <= word_slot < ids.shape[1]):
             raise ValueError("word_slot must be in [0, n_slots)")
         words = ids[:, word_slot]
