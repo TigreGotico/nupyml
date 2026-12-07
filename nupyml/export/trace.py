@@ -100,13 +100,14 @@ def _second_inputs(arrays, names, dynamic_axes):
                 raise ValueError(f"dynamic axis {axis} of input {name!r} needs a size "
                                  f"of 2 or more in the example, got {shape[axis]}")
             shape[axis] -= 1
-        while True:
-            if array.dtype.kind == "f":
-                other = rng.standard_normal(shape).astype(array.dtype)
-            else:
-                other = rng.integers(0, max(int(array.max()), 0) + 1, size=shape)
-            if other.shape != array.shape or not np.array_equal(other, array):
-                break
+        if array.size == 0:
+            raise ValueError(f"input {name!r} of the example has no elements")
+        if array.dtype.kind == "f":
+            other = rng.standard_normal(shape).astype(array.dtype)
+        else:
+            other = rng.integers(0, max(int(array.max()), 1) + 1, size=shape)
+        if other.shape == array.shape and np.array_equal(other, array):
+            raise ValueError(f"cannot draw a second input that differs from input {name!r}")
         second.append(other)
     return second
 

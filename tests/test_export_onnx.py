@@ -128,6 +128,21 @@ def test_unknown_keywords_of_a_module_export_raise():
         to_onnx(model, x, decode=True)
 
 
+def test_all_zero_integer_example_exports():
+    proto = to_onnx(nn.Embedding(11, 5, rng=0), np.zeros((2, 3), dtype=np.int64))
+    onnx.checker.check_model(proto, full_check=True)
+
+
+def test_example_with_no_elements_raises_with_its_name():
+    with pytest.raises(ValueError, match="input_0"):
+        to_onnx(nn.Linear(3, 2, rng=0), np.zeros((0, 3)))
+
+
+def test_example_that_cannot_differ_raises_with_its_name():
+    with pytest.raises(ValueError, match="input_0"):
+        to_onnx(nn.Embedding(11, 5, rng=0), np.ones((1,), dtype=np.int64))
+
+
 def test_unused_input_raises_with_its_name():
     a, b = np.ones((2, 3)), np.ones((2, 3))
     with pytest.raises(ValueError, match="input 'input_1' is not used"):
