@@ -1,0 +1,112 @@
+# Export estimators
+<!-- agent-hint
+covers: the ONNX graph of a fitted estimator (linear models, scalers, PCA, Gaussian naive Bayes, k-means, Pipeline), its outputs, errors and limits
+source: nupyml/export/estimators.py, nupyml/export/onnx.py
+generated: no
+verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
+see: 10-export-onnx.md, 02-estimators.md
+-->
+
+`to_onnx` writes a fitted estimator as an ONNX file. The file gives the same labels and values as `predict`, `predict_proba` and `transform` of the Python object. A `Pipeline` becomes one graph.
+
+## Example
+
+```python
+import os
+import tempfile
+
+import numpy as np
+import onnxruntime
+from nupyml.datasets import load_iris
+from nupyml.decomposition import PCA
+from nupyml.export import to_onnx
+from nupyml.linear_model import LogisticRegression
+from nupyml.pipeline import Pipeline
+from nupyml.preprocessing import StandardScaler
+
+X, y = load_iris(return_X_y=True)
+train, test = np.arange(150) % 5 != 0, np.arange(150) % 5 == 0
+model = Pipeline([("scale", StandardScaler()), ("pca", PCA(n_components=3)),
+                  ("clf", LogisticRegression())]).fit(X[train], y[train])
+
+path = os.path.join(tempfile.mkdtemp(), "iris.onnx")
+proto = to_onnx(model, path=path)
+print([o.name for o in proto.graph.output])
+
+session = onnxruntime.InferenceSession(path)
+labels, probabilities = session.run(None, {"X": X[test].astype(np.float32)})
+print(bool((labels == model.predict(X[test])).all()))
+print(bool(np.abs(probabilities - model.predict_proba(X[test])).max() < 1e-5))
+print(round(float((labels == y[test]).mean()), 3))
+# ['labels', 'probabilities']
+# True
+# True
+# 0.967
+```
+
+The export needs the `onnx` extra: `uv pip install --prerelease=allow "nupyml[onnx]"`. An estimator needs no example input.
+
+## The graph
+
+The input is `X`, a float tensor of shape `[n_samples, n_features]`. The number of rows is free. The number of columns is the number that the estimator was fitted on.
+
+| Kind of estimator | Outputs |
+| :--- | :--- |
+| Regressor | `predictions`, with the shape that `predict` gives |
+| Classifier | `labels` (int64, the values of `classes_`). `probabilities`, when the class has `predict_proba` |
+| Transformer | `transformed` |
+| `KMeans` | `labels` (int64) and `distances`, the result of `transform` |
+| `Pipeline` | The outputs of its last step |
+
+`to_onnx(model, dtype=np.float64)` writes a float64 file. The default is float32. Each graph repeats the Python code of the class, so a tie between two classes goes to the same label.
+
+## Exported classes
+
+```python
+from nupyml.export.estimators import EXPORTERS
+
+by_package = {}
+for cls in EXPORTERS:
+    by_package.setdefault(cls.__module__.split(".")[1], []).append(cls.__name__)
+for package, names in sorted(by_package.items()):
+    print(package, len(names))
+# cluster 1
+# decomposition 2
+# linear_model 27
+# naive_bayes 1
+# pipeline 1
+# preprocessing 5
+```
+
+| Package | Classes |
+| :--- | :--- |
+| `linear_model` | Regressors: `LinearRegression`, `Ridge`, `RidgeCV`, `Lasso`, `LassoCV`, `ElasticNet`, `ElasticNetCV`, `Lars`, `LassoLars`, `OrthogonalMatchingPursuit`, `BayesianRidge`, `ARDRegression`, `HuberRegressor`, `QuantileRegressor`, `TheilSenRegressor`, `SGDRegressor`, `LinearSVR`, `MultiTaskLasso`, `MultiTaskElasticNet`. Generalised linear models: `PoissonRegressor`, `GammaRegressor`, `TweedieRegressor`. Classifiers: `LogisticRegression`, `LogisticRegressionCV`, `SGDClassifier`, `Perceptron`, `RidgeClassifier` |
+| `preprocessing` | `StandardScaler`, `MinMaxScaler`, `MaxAbsScaler`, `RobustScaler`, `Normalizer` |
+| `decomposition` | `PCA`, `TruncatedSVD` |
+| `naive_bayes` | `GaussianNB` |
+| `cluster` | `KMeans` |
+| `pipeline` | `Pipeline` of the classes above |
+
+`EXPORTERS` in `nupyml.export.estimators` maps each exported class to the function that builds its graph. `estimator_graph(model)` returns the graph before it becomes a file.
+
+## Errors
+
+| Error | Cause |
+| :--- | :--- |
+| `TypeError: cannot export an object of class ...` | The class has no exporter. A subclass of an exported class has none: it can change `predict` |
+| `ValueError: the estimator is not fitted` | `fit` did not run |
+| `ValueError: the classes are not integers ...` | `classes_` holds strings or floats |
+| `ValueError: the fitted values of the estimator are not finite` | A fitted array holds `nan` or `inf` |
+| `ValueError: cannot whiten a component with no variance` | `PCA(whiten=True)` with a component of variance 0 |
+| `TypeError: the step ... of the pipeline gives no transformed values` | A step before the last one is no transformer |
+| `TypeError: an estimator takes no example_inputs ...` | `example_inputs`, `input_names`, `output_names` or `dynamic_axes` was given. They are for an `nn` module |
+
+## Limits
+
+- Classes must be integers. Encode string labels before `fit`, and keep the list of names beside the file.
+- In a float32 file, a row whose two best scores differ by less than about 1e-5 can get the other label. Use `dtype=np.float64` when exact agreement is necessary.
+- `Normalizer` keeps no fitted values. Its graph takes any number of columns.
+- Trees, forests, boosting, kernel methods, neighbours and the encoders have no exporter.
+
+---
+[← Export taggers](11-export-taggers.md) · [Home](index.md)

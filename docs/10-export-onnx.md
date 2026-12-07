@@ -70,7 +70,7 @@ Parameters keep their `named_parameters()` names in the file, and buffers keep t
 
 | Argument | Meaning |
 | :--- | :--- |
-| `obj` | An `nn.Module`, or a fitted sequence tagger (see [Export taggers](11-export-taggers.md)) |
+| `obj` | An `nn.Module`, a fitted sequence tagger (see [Export taggers](11-export-taggers.md)), or a fitted estimator (see [Export estimators](12-export-estimators.md)) |
 | `example_inputs` | An array or a tuple of arrays. Float arrays are data. Integer arrays are token ids |
 | `path` | Where to write the file. With no path, the function only returns the `ModelProto` |
 | `input_names`, `output_names` | Names in the file. The defaults are `input_0`, `input_1` and `output_0`, `output_1` |
