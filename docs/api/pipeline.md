@@ -15,3 +15,6 @@ see: index.md
 | `FeatureUnion` | class | `(transformer_list)` | Base class for all estimators. |
 | `Pipeline` | class | `(steps)` | Base class for all estimators. |
 | `make_pipeline` | function | `(*steps)` |  |
+
+---
+[← nupyml.pgm](pgm.md) · [Home](../index.md) · [nupyml.preprocessing →](preprocessing.md)

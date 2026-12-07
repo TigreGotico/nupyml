@@ -1,10 +1,10 @@
-"""ONE robust loss with a tunable shape (Barron, 2019)."""
+"""ONE outlier-tolerant loss with a tunable shape (Barron, 2019)."""
 from ..autograd import Tensor
 from .module import Module
 
 
 class BarronLoss(Module):
-    """ONE robust loss with a tunable shape (Barron, 2019).
+    """ONE outlier-tolerant loss with a tunable shape (Barron, 2019).
 
     L2, Charbonnier, Cauchy, Geman-McClure, Welsch -- the robust losses are usually
     presented as separate choices, and picking one is guesswork. Barron's general

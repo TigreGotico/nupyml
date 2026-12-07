@@ -34,3 +34,6 @@ see: index.md
 | `generalized_advantage_estimation` | function | `(rewards, values, dones, gamma=0.99, lam=0.95)` | GAE: a bias-variance knob for the advantage estimate (Schulman, 2016). |
 | `policy_iteration` | function | `(P, R, gamma=0.9, max_iter=1000)` | Plan by alternating exact evaluation and greedy improvement. |
 | `value_iteration` | function | `(P, R, gamma=0.9, tol=1e-06, max_iter=1000)` | Plan the optimal values when the dynamics are known. |
+
+---
+[← nupyml.recommend](recommend.md) · [Home](../index.md) · [nupyml.search →](search.md)

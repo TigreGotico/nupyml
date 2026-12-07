@@ -23,3 +23,6 @@ see: index.md
 | `concordance_index` | function | `(durations, events, risk_scores)` | Harrell's C-index: does the model rank who-fails-first correctly? |
 | `integrated_brier_score` | function | `(durations, events, survival_pred_fn, times)` | Average the Brier score over a grid of times -- one summary of calibration. |
 | `time_dependent_auc` | function | `(durations, events, risk_scores, t)` | Cumulative/dynamic AUC at ``t``: can the risk score tell who fails by ``t`` |
+
+---
+[← nupyml.streaming](streaming.md) · [Home](../index.md) · [nupyml.svm →](svm.md)

@@ -15,3 +15,6 @@ see: index.md
 | `bocpd` | function | `(signal, hazard=0.01, mu0=0.0, kappa0=1.0, alpha0=1.0, beta0=1.0)` | Bayesian Online Change-Point Detection: a posterior over the last change. |
 | `cusum` | function | `(signal, threshold=None, drift=0.0)` | CUSUM: flag a mean shift from when the cumulative sum starts drifting. |
 | `pelt` | function | `(signal, penalty=None)` | PELT: the OPTIMAL segmentation under a per-change penalty, in ~O(n). |
+
+---
+[← nupyml.causal](causal.md) · [Home](../index.md) · [nupyml.cluster →](cluster.md)

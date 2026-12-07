@@ -16,3 +16,6 @@ see: index.md
 | `EDDM` | class | `(warning_level=0.95, drift_level=0.9, min_errors=30)` | Early Drift Detection Method: watch the SPACING between errors. |
 | `KSWIN` | class | `(alpha=0.005, window_size=100, stat_size=30)` | Kolmogorov-Smirnov Windowing: distribution-free drift on window shape. |
 | `PageHinkley` | class | `(delta=0.5, threshold=10.0)` | The Page-Hinkley test: a cumulative sum that trips on a sustained shift. |
+
+---
+[← nupyml.discriminant](discriminant.md) · [Home](../index.md) · [nupyml.dummy →](dummy.md)

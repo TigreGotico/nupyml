@@ -22,3 +22,6 @@ see: index.md
 | `stft` | function | `(x, frame_length=256, hop=None, window='hann')` | Short-time Fourier transform: FFT of each windowed frame. |
 | `wavelet_denoise` | function | `(x, wavelet='db2', level=None, threshold=None)` | Denoise by SOFT-THRESHOLDING the detail coefficients. |
 | `zero_crossing_rate` | function | `(x, frame_length=256, hop=None)` | Fraction of sign changes per frame -- a cheap proxy for pitch/noisiness. |
+
+---
+[← nupyml.sequence](sequence.md) · [Home](../index.md) · [nupyml.stats →](stats.md)

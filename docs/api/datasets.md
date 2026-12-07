@@ -24,3 +24,6 @@ see: index.md
 | `make_moons` | function | `(n_samples=100, noise=None, random_state=None)` |  |
 | `make_regression` | function | `(n_samples=100, n_features=10, n_informative=5, noise=0.0, coef=False, random_state=None)` |  |
 | `make_spiral` | function | `(n_samples=100, n_arms=2, noise=0.1, random_state=None)` |  |
+
+---
+[← nupyml.cross_decomposition](cross_decomposition.md) · [Home](../index.md) · [nupyml.decomposition →](decomposition.md)

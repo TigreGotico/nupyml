@@ -22,3 +22,6 @@ see: index.md
 | `tucker_decomposition` | function | `(tensor, ranks)` | Tucker / HOSVD: a CORE tensor times a factor matrix per mode. |
 | `tucker_to_tensor` | function | `(core, factors)` |  |
 | `unfold` | function | `(tensor, mode)` | Matricise a tensor along ``mode`` (mode-n unfolding). |
+
+---
+[← nupyml.svm](svm.md) · [Home](../index.md) · [nupyml.text →](text.md)

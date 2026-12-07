@@ -17,3 +17,6 @@ see: index.md
 | `PUClassifier` | class | `(estimator=None, calibration_fraction=0.3, random_state=None)` | Positive-Unlabeled learning by the Elkan-Noto method (2008). |
 | `SelfTrainingClassifier` | class | `(estimator, threshold=0.75, criterion='threshold', k_best=10, max_iter=10)` | Iteratively pseudo-label the most confident unlabeled points. |
 | `TriTraining` | class | `(estimator=None, n_iter=10, random_state=None)` | Three classifiers; two agreeing teach the third (Zhou & Li, 2005). |
+
+---
+[← nupyml.search](search.md) · [Home](../index.md) · [nupyml.sequence →](sequence.md)

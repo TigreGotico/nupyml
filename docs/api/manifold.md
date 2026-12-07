@@ -21,3 +21,6 @@ see: index.md
 | `TSNE` | class | `(n_components=2, perplexity=30.0, learning_rate=200.0, max_iter=1000, early_exaggeration=12.0, random_state=None)` | Exact t-SNE with early exaggeration and momentum (O(n^2)). |
 | `TSNEBarnesHut` | class | `(n_components=2, perplexity=30.0, learning_rate=200.0, max_iter=1000, early_exaggeration=12.0, angle=0.5, n_neighbors=None, random_state=None)` | t-SNE with a quadtree-approximated repulsion (O(n log n) per step). |
 | `UMAP` | class | `(n_components=2, n_neighbors=15, min_dist=0.1, n_epochs=200, learning_rate=1.0, random_state=None)` | Uniform Manifold Approximation and Projection (a faithful, compact version). |
+
+---
+[← nupyml.linear_model](linear_model.md) · [Home](../index.md) · [nupyml.matrix →](matrix.md)

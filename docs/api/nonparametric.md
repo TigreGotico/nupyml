@@ -28,3 +28,6 @@ see: index.md
 | `SplineTransformer` | class | `(n_knots=5, knots='quantile', include_bias=False)` | Expand each feature into a spline basis. |
 | `TotalLeastSquares` | class | `()` | Errors in the predictors too, not only the target. |
 | `natural_cubic_basis` | function | `(x, knots)` | Natural cubic spline basis: piecewise cubics, joined smoothly, LINEAR at |
+
+---
+[← nupyml.nn](nn.md) · [Home](../index.md) · [nupyml.optimal_transport →](optimal_transport.md)

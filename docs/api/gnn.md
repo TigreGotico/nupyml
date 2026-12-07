@@ -14,3 +14,6 @@ see: index.md
 | `GAT` | class | `(in_features, hidden, n_classes, n_layers=2, rng=None)` | A stack of graph-attention layers. |
 | `GCN` | class | `(in_features, hidden, n_classes, n_layers=2, rng=None)` | A stack of graph-convolution layers for node classification. |
 | `GraphSAGE` | class | `(in_features, hidden, n_classes, n_layers=2, n_sample=10, rng=None)` | A stack of GraphSAGE layers. |
+
+---
+[← nupyml.gaussian_process](gaussian_process.md) · [Home](../index.md) · [nupyml.graph →](graph.md)

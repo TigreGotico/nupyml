@@ -17,3 +17,6 @@ see: index.md
 | `OnlineCovariance` | class | `(n_features)` | Mean and covariance in ONE PASS, numerically stably (Welford, 1962). |
 | `OnlineGradientDescent` | class | `(learning_rate=0.1, l2=0.0)` | Plain SGD as a streaming baseline, with a decaying step size. |
 | `OnlineQuantile` | class | `(q=0.5)` | Estimate a quantile from a stream in O(1) memory (the P^2 algorithm). |
+
+---
+[← nupyml.stats](stats.md) · [Home](../index.md) · [nupyml.survival →](survival.md)

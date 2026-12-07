@@ -26,3 +26,6 @@ see: index.md
 | `kpss_test` | function | `(x, regression='c')` | KPSS test. Null: the series IS stationary (the reverse of ADF's null). |
 | `ljung_box` | function | `(resid, lags=10)` | Test for autocorrelation up to ``lags`` jointly. Null: no autocorrelation. |
 | `white_test` | function | `(resid, X)` | Heteroskedasticity test that also catches NONLINEAR variance patterns. |
+
+---
+[← nupyml.signal](signal.md) · [Home](../index.md) · [nupyml.streaming →](streaming.md)

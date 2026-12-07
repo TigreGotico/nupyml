@@ -17,3 +17,6 @@ see: index.md
 | `MinCovDet` | class | `(support_fraction=None, n_trials=30, random_state=None)` | Minimum Covariance Determinant: fit the covariance to the CLEAN core. |
 | `OAS` | class | `()` | Oracle Approximating Shrinkage: a shrinkage formula tuned for Gaussians. |
 | `ShrunkCovariance` | class | `(shrinkage=0.1)` | Blend the sample covariance with a scaled identity, at a FIXED intensity. |
+
+---
+[← nupyml.copula](copula.md) · [Home](../index.md) · [nupyml.cross_decomposition →](cross_decomposition.md)

@@ -1,4 +1,4 @@
-"""Attention scored by the DISTANCE between tokens (Shaw 2018; Dai 2019)."""
+"""Attention scored by the DISTANCE between tokens (Shaw 2018, Dai 2019)."""
 import numpy as np
 from ..autograd import Tensor
 from ..autograd import functional as F
@@ -8,7 +8,7 @@ from .layers import Linear
 
 
 class RelativePositionAttention(Module):
-    """Attention scored by the DISTANCE between tokens (Shaw 2018; Dai 2019).
+    """Attention scored by the DISTANCE between tokens (Shaw 2018, Dai 2019).
 
     Absolute positional encodings tie a token's meaning to WHERE it sits, so a
     pattern learned at position 5 does not transfer to position 50. Relative

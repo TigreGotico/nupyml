@@ -29,3 +29,6 @@ see: index.md
 | `StudentTProcess` | class | `(kernel=None, alpha=1e-06, nu=5.0)` | A heavy-tailed alternative to the Gaussian process (Shah et al., 2014). |
 | `Sum` | class | `(k1, k2)` | Base class: kernels compose with + and *, and scale with a float. |
 | `WhiteKernel` | class | `(noise_level=1.0)` | Independent noise: only contributes on the diagonal of K(X, X). |
+
+---
+[← nupyml.feature_selection](feature_selection.md) · [Home](../index.md) · [nupyml.gnn →](gnn.md)

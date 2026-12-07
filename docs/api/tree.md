@@ -16,3 +16,6 @@ see: index.md
 | `LinearTreeRegressor` | class | `(max_depth=3, min_samples_leaf=10, alpha=1.0)` | A regression tree with LINEAR models in the leaves (piecewise-linear). |
 | `ObliviousDecisionTreeClassifier` | class | `(max_depth=4, n_thresholds=32)` | Oblivious decision tree for classification (majority-vote leaves). |
 | `ObliviousDecisionTreeRegressor` | class | `(max_depth=4, n_thresholds=32)` | Oblivious decision tree for regression (mean-value leaves). |
+
+---
+[← nupyml.topic](topic.md) · [Home](../index.md) · [nupyml.tsclass →](tsclass.md)

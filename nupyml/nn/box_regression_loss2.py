@@ -1,11 +1,11 @@
-"""Refined IoU box-regression losses: EIoU and SIoU (Zhang 2021; Gevorgyan 2022)."""
+"""Refined IoU box-regression losses: EIoU and SIoU (Zhang 2021, Gevorgyan 2022)."""
 import numpy as np
 from ..autograd import Tensor
 from .module import Module
 
 
 class BoxRegressionLoss2(Module):
-    """Refined IoU box-regression losses: EIoU and SIoU (Zhang 2021; Gevorgyan 2022).
+    """Refined IoU box-regression losses: EIoU and SIoU (Zhang 2021, Gevorgyan 2022).
 
     CIoU couples the width/height into a single aspect-ratio term, whose gradient can
     push both the wrong way. ``eiou`` (Efficient IoU) instead penalises the width and

@@ -1,4 +1,4 @@
-"""A smooth, robust L1 (Charbonnier / pseudo-Huber): ``sqrt((y-p)^2 + eps^2)``."""
+"""A smooth L1 that large errors move little (Charbonnier / pseudo-Huber): ``sqrt((y-p)^2 + eps^2)``."""
 import numpy as np
 from ..autograd import Tensor
 from .module import Module
@@ -9,7 +9,7 @@ def _float(t):
 
 
 class CharbonnierLoss(Module):
-    """A smooth, robust L1 (Charbonnier / pseudo-Huber): ``sqrt((y-p)^2 + eps^2)``.
+    """A smooth L1 that large errors move little (Charbonnier / pseudo-Huber): ``sqrt((y-p)^2 + eps^2)``.
 
     L2 is smooth but outlier-sensitive; L1 is robust but has a kink at zero (bad
     gradient there). Charbonnier is L1's smooth cousin -- quadratic near zero (clean

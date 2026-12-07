@@ -13,3 +13,6 @@ see: index.md
 | :--- | :--- | :--- | :--- |
 | `OrdinalLogistic` | class | `(max_iter=200)` | Proportional-odds (cumulative logit) model -- the classic ordinal method. |
 | `OrdinalRidge` | class | `(alpha=1.0)` | A pragmatic ordinal baseline: regress on the ranks, then snap to a class. |
+
+---
+[← nupyml.optimize](optimize.md) · [Home](../index.md) · [nupyml.outlier →](outlier.md)

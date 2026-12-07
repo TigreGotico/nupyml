@@ -20,7 +20,7 @@ see: index.md
 | `LeaveOneOut` | class | `()` |  |
 | `LeavePOut` | class | `(p=2)` |  |
 | `ParameterGrid` | class | `(param_grid)` |  |
-| `ParameterSampler` | class | `(param_distributions, n_iter, random_state=None)` | Sample parameter dicts; values may be lists or scipy frozen dists. |
+| `ParameterSampler` | class | `(param_distributions, n_iter, random_state=None)` | Sample parameter dicts. Values may be lists or scipy frozen dists. |
 | `PredefinedSplit` | class | `(test_fold)` |  |
 | `RandomizedSearchCV` | class | `(estimator, param_distributions, n_iter=10, cv=None, scoring=None, refit=True, random_state=None)` | Base class for all estimators. |
 | `RepeatedKFold` | class | `(n_splits=5, n_repeats=10, random_state=None)` |  |
@@ -31,7 +31,7 @@ see: index.md
 | `StratifiedShuffleSplit` | class | `(n_splits=10, test_size=0.1, train_size=None, random_state=None)` |  |
 | `TPESearchCV` | class | `(estimator, param_distributions, n_iter=30, n_startup=10, gamma=0.25, n_candidates=24, cv=None, scoring=None, refit=True, random_state=None)` | Tree-structured Parzen Estimator: MODEL the good region, sample toward it. |
 | `TimeSeriesSplit` | class | `(n_splits=5, max_train_size=None, test_size=None, gap=0)` |  |
-| `check_scoring` | function | `(scoring)` | None -> None (estimator.score); str -> scorer; callable -> itself. |
+| `check_scoring` | function | `(scoring)` | None -> None (estimator.score), str -> scorer, callable -> itself. |
 | `cross_val_predict` | function | `(estimator, X, y=None, cv=None)` |  |
 | `cross_val_score` | function | `(estimator, X, y=None, cv=None, scoring=None)` |  |
 | `get_scorer` | function | `(name)` |  |
@@ -40,3 +40,6 @@ see: index.md
 | `permutation_importance` | function | `(estimator, X, y, n_repeats=5, scoring=None, random_state=None)` |  |
 | `train_test_split` | function | `(*arrays, test_size=0.25, train_size=None, random_state=None, shuffle=True, stratify=None)` |  |
 | `validation_curve` | function | `(estimator, X, y, param_name, param_range, cv=None, scoring=None)` |  |
+
+---
+[← nupyml.mixture](mixture.md) · [Home](../index.md) · [nupyml.multiclass →](multiclass.md)

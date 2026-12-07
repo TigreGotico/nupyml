@@ -25,3 +25,6 @@ see: index.md
 | `levenshtein` | function | `(a, b)` | Edit distance: fewest single-character insert/delete/substitute edits. |
 | `longest_common_subsequence` | function | `(a, b)` | Length of the longest subsequence common to both (not contiguous). |
 | `needleman_wunsch` | function | `(a, b, match=1, mismatch=-1, gap=-1)` | Global sequence alignment -- edit distance's twin from bioinformatics. |
+
+---
+[← nupyml.semi_supervised](semi_supervised.md) · [Home](../index.md) · [nupyml.signal →](signal.md)

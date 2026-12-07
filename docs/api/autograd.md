@@ -15,3 +15,6 @@ see: index.md
 | `gradcheck` | function | `(fn, inputs, eps=1e-06, rtol=0.0001, atol=1e-06, raise_on_fail=True)` | Check analytic gradients of ``fn(*inputs)`` against central differences. |
 | `is_grad_enabled` | function | `()` |  |
 | `no_grad` | function | `()` | Run a block without recording a graph. |
+
+---
+[← nupyml.anomaly](anomaly.md) · [Home](../index.md) · [nupyml.base →](base.md)

@@ -14,3 +14,6 @@ see: index.md
 | `CCA` | class | `(n_components=2, reg=1e-06)` | Canonical Correlation Analysis: the maximally CORRELATED directions. |
 | `PLSCanonical` | class | `(n_components=2, max_iter=500, tol=1e-08)` | PLS in symmetric (canonical) mode -- both blocks treated as targets. |
 | `PLSRegression` | class | `(n_components=2, max_iter=500, tol=1e-08)` | Partial Least Squares: project X onto directions that predict Y. |
+
+---
+[← nupyml.covariance](covariance.md) · [Home](../index.md) · [nupyml.datasets →](datasets.md)

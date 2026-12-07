@@ -42,3 +42,6 @@ see: index.md
 | `subgradient_method` | function | `(subgrad, x0, step='1/k', step_size=0.1, max_iter=1000, f=None)` | Minimise a CONVEX but non-smooth function using any subgradient (Shor, 1985). |
 | `svrg` | function | `(grad_i, x0, n_samples, lr=0.05, epochs=50, random_state=None)` | SGD with the convergence of full-batch, via a SNAPSHOT (Johnson & Zhang, 2013). |
 | `trust_region_newton_cg` | function | `(f, grad, hessp, x0, max_iter=100, tol=1e-06, max_radius=10.0)` | Second-order steps you can TRUST, by bounding their size (Steihaug, 1983). |
+
+---
+[← nupyml.optimal_transport](optimal_transport.md) · [Home](../index.md) · [nupyml.ordinal →](ordinal.md)

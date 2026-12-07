@@ -15,3 +15,6 @@ see: index.md
 | `Nystroem` | class | `(kernel='rbf', gamma=None, degree=3, coef0=1.0, n_components=100, random_state=None)` | Low-rank kernel approximation from a random subset of training points. |
 | `RBFSampler` | class | `(gamma=1.0, n_components=100, random_state=None)` | Random Fourier features for the RBF kernel (Rahimi & Recht 2007). |
 | `SkewedChi2Sampler` | class | `(skewedness=1.0, n_components=100, random_state=None)` | Random features for the skewed chi-squared kernel. |
+
+---
+[← nupyml.isotonic](isotonic.md) · [Home](../index.md) · [nupyml.linear_model →](linear_model.md)

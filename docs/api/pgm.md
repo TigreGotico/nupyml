@@ -22,3 +22,6 @@ see: index.md
 | `hill_climb_structure` | function | `(X, cardinalities=None, max_parents=3, max_iter=100)` | Greedy DAG search by a penalised-likelihood score (BIC). |
 | `loopy_belief_propagation` | function | `(factors, query, evidence=None, max_iter=50, tol=0.0001, damping=0.0)` | Approximate marginals by passing messages until they stop changing. |
 | `variable_elimination` | function | `(factors, query, evidence=None, elimination_order=None)` | Marginal ``P(query \| evidence)`` by summing out the other variables. |
+
+---
+[← nupyml.patterns](patterns.md) · [Home](../index.md) · [nupyml.pipeline →](pipeline.md)

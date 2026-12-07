@@ -24,3 +24,6 @@ see: index.md
 | `SVDpp` | class | `(n_factors=10, learning_rate=0.01, reg=0.1, n_epochs=50, random_state=None)` | SVD++: factorization that also uses WHICH items a user rated, not just how. |
 | `SlopeOne` | class | `()` | Slope One: predict from the average PAIRWISE rating DIFFERENCE (Lemire, 2005). |
 | `UserBasedCF` | class | `(k=20)` | Predict a rating from what SIMILAR USERS thought of the item. |
+
+---
+[← nupyml.ranking](ranking.md) · [Home](../index.md) · [nupyml.rl →](rl.md)

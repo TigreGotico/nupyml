@@ -50,3 +50,6 @@ see: index.md
 | `rank_selection` | function | `(fitness, n_select, pressure=1.7, rng=None)` | Probability from fitness ORDER, not magnitude. |
 | `roulette_selection` | function | `(fitness, n_select, rng=None)` | Probability proportional to fitness. Included mainly as a cautionary tale. |
 | `tournament_selection` | function | `(fitness, n_select, k=3, rng=None)` | Pick ``k`` at random, return the best. Repeat. |
+
+---
+[← nupyml.ensemble](ensemble.md) · [Home](../index.md) · [nupyml.explain →](explain.md)

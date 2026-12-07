@@ -19,3 +19,6 @@ see: index.md
 | `sigmoid` | function | `(x)` |  |
 | `softmax` | function | `(x, axis=-1)` |  |
 | `unique_labels` | function | `(*ys)` |  |
+
+---
+[← nupyml.tsclass](tsclass.md) · [Home](../index.md)

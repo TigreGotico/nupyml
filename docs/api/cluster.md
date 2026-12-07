@@ -32,3 +32,6 @@ see: index.md
 | `SparseSubspaceClustering` | class | `(n_clusters=2, n_nonzero=5, random_state=None)` | Group points that share a low-dimensional SUBSPACE (Elhamifar & Vidal, 2013). |
 | `SpectralClustering` | class | `(n_clusters=8, affinity='rbf', gamma=1.0, n_neighbors=10, random_state=None)` | Cluster a graph, not a cloud: connectivity instead of compactness. |
 | `SpectralCoclustering` | class | `(n_clusters=3, random_state=None)` | Cluster rows and columns of a matrix JOINTLY (Dhillon, 2001). |
+
+---
+[← nupyml.changepoint](changepoint.md) · [Home](../index.md) · [nupyml.copula →](copula.md)

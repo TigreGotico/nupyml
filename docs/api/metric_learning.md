@@ -16,3 +16,6 @@ see: index.md
 | `LMNN` | class | `(k=3, mu=0.5, max_iter=100, learning_rate=0.001, random_state=None)` | Large Margin Nearest Neighbours: pull targets in, push impostors out. |
 | `NCA` | class | `(n_components=None, max_iter=100, learning_rate=0.01, random_state=None)` | Learn a linear transform that makes leave-one-out kNN work. |
 | `RCA` | class | `(n_components=None)` | Relevant Component Analysis: whiten away WITHIN-chunk variation. |
+
+---
+[← nupyml.meta](meta.md) · [Home](../index.md) · [nupyml.metrics →](metrics.md)

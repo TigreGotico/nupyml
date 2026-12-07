@@ -14,3 +14,6 @@ see: index.md
 | `GaussianRandomProjection` | class | `(n_components='auto', eps=0.1, random_state=None)` | Base class for all estimators. |
 | `SparseRandomProjection` | class | `(n_components='auto', density='auto', eps=0.1, dense_output=True, random_state=None)` | Achlioptas/Li sparse projection: entries are 0 with probability 1-density. |
 | `johnson_lindenstrauss_min_dim` | function | `(n_samples, eps=0.1)` | Minimum dimension preserving pairwise distances within (1 +/- eps). |
+
+---
+[← nupyml.preprocessing](preprocessing.md) · [Home](../index.md) · [nupyml.ranking →](ranking.md)

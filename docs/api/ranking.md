@@ -20,3 +20,6 @@ see: index.md
 | `mean_reciprocal_rank` | function | `(list_of_relevances)` | MRR: average of 1/(rank of the FIRST relevant item) over queries. |
 | `ndcg_at_k` | function | `(relevances, k=None)` | NDCG: DCG divided by the DCG of the IDEAL ordering -> in [0, 1]. |
 | `ndcg_from_scores` | function | `(scores, relevances, k=None)` | Convenience: sort relevances by predicted score, then NDCG@k. |
+
+---
+[← nupyml.random_projection](random_projection.md) · [Home](../index.md) · [nupyml.recommend →](recommend.md)

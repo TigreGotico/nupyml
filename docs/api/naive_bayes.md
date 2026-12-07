@@ -16,3 +16,6 @@ see: index.md
 | `ComplementNB` | class | `(alpha=1.0)` | Multinomial NB corrected for imbalanced classes. |
 | `GaussianNB` | class | `(var_smoothing=1e-09)` | Naive Bayes for continuous features. |
 | `MultinomialNB` | class | `(alpha=1.0)` | Naive Bayes for count features. The classic text classifier. |
+
+---
+[← nupyml.multilabel](multilabel.md) · [Home](../index.md) · [nupyml.neighbors →](neighbors.md)

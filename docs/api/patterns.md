@@ -19,3 +19,6 @@ see: index.md
 | `gsp` | function | `(sequences, min_support=0.5, max_length=None)` | Mine frequent SUBSEQUENCES level by level (Srikant & Agrawal, 1996). |
 | `high_utility_itemsets` | function | `(transactions, external_utility, min_utility)` | Mine itemsets by total UTILITY, where frequency misses the point (Yao et al., 2004). |
 | `prefixspan` | function | `(sequences, min_support=0.5, max_length=None)` | Mine frequent SUBSEQUENCES by growing prefixes (Pei et al., 2001). |
+
+---
+[← nupyml.outlier](outlier.md) · [Home](../index.md) · [nupyml.pgm →](pgm.md)

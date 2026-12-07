@@ -16,3 +16,6 @@ see: index.md
 | `PrototypicalNetwork` | class | `(hidden=32, embed_dim=16, n_way=3, k_shot=5, n_query=5, episodes=300, lr=0.01, random_state=None)` | Classify a query by its nearest class PROTOTYPE (Snell et al., 2017). |
 | `Reptile` | class | `(hidden=40, in_dim=1, inner_lr=0.02, inner_steps=5, meta_lr=0.1, random_state=None)` | Move the initialisation toward each task's fine-tuned weights (Nichol, 2018). |
 | `extract_meta_features` | function | `(X, y=None)` | Return a dict of dataset meta-features (simple, statistical, landmarking). |
+
+---
+[← nupyml.matrix](matrix.md) · [Home](../index.md) · [nupyml.metric_learning →](metric_learning.md)

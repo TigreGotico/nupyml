@@ -25,3 +25,6 @@ see: index.md
 | `partial_dependence` | function | `(estimator, X, feature, grid=None, n_points=50, predict_method='predict')` | How the average prediction moves as one feature sweeps its range. |
 | `permutation_importance` | function | `(estimator, X, y, scoring=None, n_repeats=5, random_state=None)` | Global importance by breaking one feature at a time. |
 | `surrogate_tree` | function | `(model, X, max_depth=3, task='classification', random_state=None)` | Fit an interpretable decision tree to the black box's OWN predictions. |
+
+---
+[← nupyml.evolutionary](evolutionary.md) · [Home](../index.md) · [nupyml.export →](export.md)

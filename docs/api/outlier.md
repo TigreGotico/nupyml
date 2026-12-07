@@ -16,3 +16,6 @@ see: index.md
 | `LocalOutlierFactor` | class | `(n_neighbors=20, contamination=0.1, novelty=False)` | Density ratio against the local neighborhood (Breunig et al. 2000). |
 | `OneClassSVM` | class | `(nu=0.5, kernel='rbf', gamma='scale', degree=3, coef0=0.0, max_iter=1000)` | Schölkopf one-class SVM; the dual is a simplex-constrained QP. |
 | `OutlierMixin` | class | `()` |  |
+
+---
+[← nupyml.ordinal](ordinal.md) · [Home](../index.md) · [nupyml.patterns →](patterns.md)

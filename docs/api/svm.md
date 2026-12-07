@@ -16,3 +16,6 @@ see: index.md
 | `NuSVR` | class | `(nu=0.5, C=1.0, kernel='rbf', gamma='scale', degree=3, coef0=0.0, max_iter=500, tol=0.001)` | SVR where nu bounds the fraction of support vectors. |
 | `SVC` | class | `(C=1.0, kernel='rbf', gamma='scale', degree=3, coef0=0.0, tol=0.001, probability=False, max_iter=-1, random_state=None)` | Kernel SVM classifier (one-vs-one for multiclass). |
 | `SVR` | class | `(C=1.0, epsilon=0.1, kernel='rbf', gamma='scale', degree=3, coef0=0.0, max_iter=2000)` | Epsilon-SVR. |
+
+---
+[← nupyml.survival](survival.md) · [Home](../index.md) · [nupyml.tensor →](tensor.md)

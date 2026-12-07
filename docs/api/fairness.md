@@ -21,3 +21,6 @@ see: index.md
 | `equalized_odds_difference` | function | `(y_true, y_pred, sensitive)` | The larger of the TPR gap and the FPR gap across groups. |
 | `predictive_parity_difference` | function | `(y_true, y_pred, sensitive)` | max - min PRECISION across groups. |
 | `selection_rate` | function | `(y_pred, sensitive)` | Positive-prediction rate within each group (the raw material of parity). |
+
+---
+[← nupyml.export](export.md) · [Home](../index.md) · [nupyml.feature_extraction →](feature_extraction.md)

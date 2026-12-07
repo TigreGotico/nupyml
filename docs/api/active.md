@@ -17,3 +17,6 @@ see: index.md
 | `margin_sampling` | function | `(model, X, n_instances=1)` | Query where the top TWO classes are closest -- the smallest margin. |
 | `query_by_committee` | function | `(models, X, n_instances=1)` | Query where a COMMITTEE of models disagrees most (vote entropy). |
 | `uncertainty_sampling` | function | `(model, X, n_instances=1)` | Query where the model's TOP prediction is least confident. |
+
+---
+[Home](../index.md) · [nupyml.anomaly →](anomaly.md)

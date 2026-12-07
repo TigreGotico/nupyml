@@ -13,3 +13,6 @@ see: index.md
 | :--- | :--- | :--- | :--- |
 | `IsotonicRegression` | class | `(y_min=None, y_max=None, increasing=True, out_of_bounds='clip')` | Base class for all estimators. |
 | `isotonic_regression` | function | `(y, sample_weight=None, increasing=True)` | Pool-adjacent-violators: the L2-closest monotone fit to ``y``. |
+
+---
+[← nupyml.inference](inference.md) · [Home](../index.md) · [nupyml.kernel_approximation →](kernel_approximation.md)

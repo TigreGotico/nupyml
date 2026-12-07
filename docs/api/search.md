@@ -22,3 +22,6 @@ see: index.md
 | `RandomProjectionLSH` | class | `(n_bits=12, n_tables=8, random_state=None)` | LSH for Euclidean/cosine space: random hyperplanes as the hash. |
 | `ReservoirSampler` | class | `(k, random_state=None)` | A uniform sample of ``k`` items from a stream of unknown length. |
 | `TDigest` | class | `(compression=100)` | Streaming quantiles, accurate at the TAILS where it matters most. |
+
+---
+[← nupyml.rl](rl.md) · [Home](../index.md) · [nupyml.semi_supervised →](semi_supervised.md)

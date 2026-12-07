@@ -20,3 +20,6 @@ see: index.md
 | `textrank_keywords` | function | `(tokens, window=4, top_k=5, damping=0.85)` | Extract keywords by running PageRank on a word CO-OCCURRENCE graph. |
 | `textrank_summary` | function | `(sentences, top_k=3, damping=0.85)` | Extractive summarisation: PageRank over a sentence-SIMILARITY graph. |
 | `topic_coherence` | function | `(topics, documents, top_n=10)` | UMass coherence: do a topic's top words actually CO-OCCUR in the corpus? |
+
+---
+[← nupyml.timeseries](timeseries.md) · [Home](../index.md) · [nupyml.tree →](tree.md)

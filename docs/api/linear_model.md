@@ -39,3 +39,6 @@ see: index.md
 | `SGDRegressor` | class | `(alpha=0.0001, max_iter=1000, tol=0.0001, learning_rate=0.01, batch_size=32, random_state=None)` | Base class for all estimators. |
 | `TheilSenRegressor` | class | `(n_subsamples=None, max_subpopulation=1000, fit_intercept=True, max_iter=300, tol=0.001, random_state=None)` | Spatial median of least-squares fits over random subsets: breaks down |
 | `TweedieRegressor` | class | `(power=0.0, alpha=1.0, link='auto', fit_intercept=True, max_iter=200, tol=1e-08)` | Generalized linear model with a Tweedie deviance and a log/identity link. |
+
+---
+[← nupyml.kernel_approximation](kernel_approximation.md) · [Home](../index.md) · [nupyml.manifold →](manifold.md)

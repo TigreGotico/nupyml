@@ -14,7 +14,7 @@ see: index.md
 | `BPETokenizer` | class | `(vocab_size=100, end_of_word='</w>')` | Byte-Pair Encoding: merge the most frequent adjacent pair, repeatedly. |
 | `CategoricalVectorizer` | class | `()` | One-hot encode a list of categorical feature DICTS. |
 | `EntityEmbeddingEncoder` | class | `(embedding_dim=4, hidden=(32,), epochs=150, lr=0.01, batch_size=32, random_state=None)` | Learned dense vectors for high-cardinality categorical COLUMNS. |
-| `FastText` | class | `(dim=32, min_n=3, max_n=5, bucket=2000, epochs=20, lr=0.025, n_negative=5, window=2, random_state=None)` | Word vectors from character n-grams -- OOV-robust (Bojanowski et al., 2017). |
+| `FastText` | class | `(dim=32, min_n=3, max_n=5, bucket=2000, epochs=20, lr=0.025, n_negative=5, window=2, random_state=None)` | Word vectors from character n-grams, with a vector for each unseen word (Bojanowski et al., 2017). |
 | `GloVe` | class | `(n_dim=50, window=5, x_max=100, alpha=0.75, learning_rate=0.05, n_epochs=50, min_count=1, random_state=None)` | Global Vectors: factor the log co-occurrence matrix. |
 | `GraRep` | class | `(dim=16, max_order=3, beta=None)` | Preserve k-STEP proximity, one order at a time (Cao et al., 2015). |
 | `GraphWave` | class | `(scales=(1.0,), n_samples=10, sample_max=2.0)` | Embed a node's structural ROLE from heat diffusion (Donnat et al., 2018). |
@@ -39,3 +39,6 @@ see: index.md
 | `metapath2vec` | class | `(metapath, n_dim=16, n_walks=20, walk_length=40, window=5, epochs=5, random_state=None)` | Embed a HETEROGENEOUS graph by walking typed paths (Dong et al., 2017). |
 | `ppmi_svd` | function | `(sentences, dim=50, window=2, smoothing=0.75)` | Count-based word vectors: PPMI matrix truncated by SVD. |
 | `struc2vec` | class | `(n_dim=16, n_walks=20, walk_length=20, window=5, n_hops=2, epochs=5, random_state=None)` | Embed nodes by their structural ROLE, not their location (Ribeiro, 2017). |
+
+---
+[← nupyml.dummy](dummy.md) · [Home](../index.md) · [nupyml.encoders →](encoders.md)

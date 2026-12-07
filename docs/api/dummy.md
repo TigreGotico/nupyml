@@ -13,3 +13,6 @@ see: index.md
 | :--- | :--- | :--- | :--- |
 | `DummyClassifier` | class | `(strategy='most_frequent', random_state=None)` | Predict without looking at the features -- the classification baseline. |
 | `DummyRegressor` | class | `(strategy='mean', constant=None, quantile=0.5)` | Predict a constant -- the regression baseline. |
+
+---
+[← nupyml.drift](drift.md) · [Home](../index.md) · [nupyml.embed →](embed.md)

@@ -21,7 +21,7 @@ see: index.md
 | `UnigramTokenizer` | class | `(vocab_size=100, max_piece_len=6, n_iter=8, seed_size=400)` | Learn a subword vocabulary by EM over a lattice (Kudo, 2018). |
 | `beam_search` | function | `(score_fn, start, vocab, max_len, beam_width=3, eos=None)` | Decode a high-probability sequence without a full search (classic). |
 | `bleu` | function | `(reference, candidate, max_n=4)` | Modified n-gram PRECISION with a brevity penalty (Papineni, 2002). |
-| `chrf` | function | `(reference, candidate, max_n=6, beta=2.0)` | Character n-gram F-score -- robust to morphology (Popović, 2015). |
+| `chrf` | function | `(reference, candidate, max_n=6, beta=2.0)` | Character n-gram F-score, which tolerates inflected forms (Popović, 2015). |
 | `good_turing_smoothing` | function | `(counts)` | Estimate probability of the UNSEEN from the count of singletons (Good, 1953). |
 | `metaphone` | function | `(word)` | Phonetic code that handles English spelling rules (Philips, 1990). |
 | `meteor` | function | `(reference, candidate, alpha=0.9, gamma=0.5, beta=3.0)` | Score with a RECALL bias and a fragmentation penalty (Banerjee & Lavie, 2005). |
@@ -33,3 +33,6 @@ see: index.md
 | `text_tiling` | function | `(text, block_size=10, gap_step=5, smoothing=1)` | Split a document at TOPIC shifts by lexical cohesion (Hearst, 1997). |
 | `word_movers_distance` | function | `(doc1, doc2, embeddings, reg=0.0)` | Document distance as optimal transport over word embeddings (Kusner, 2015). |
 | `yake_keywords` | function | `(text, top_k=10, ngram=3, window=2)` | Rank keyphrases from STATISTICAL features, unsupervised (Campos et al., 2018). |
+
+---
+[← nupyml.tensor](tensor.md) · [Home](../index.md) · [nupyml.timeseries →](timeseries.md)

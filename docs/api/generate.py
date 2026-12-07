@@ -65,7 +65,7 @@ def collect():
     return surface
 
 
-def page(name, entry):
+def page(name, entry, before, after):
     rows = entry["rows"]
     classes = sum(r["kind"] == "class" for r in rows)
     lines = [
@@ -86,7 +86,12 @@ def page(name, entry):
     ]
     for r in rows:
         lines.append(f"| `{r['name']}` | {r['kind']} | `{cell(r['signature'])}` | {cell(r['summary'])} |")
-    lines.append("")
+    links = ["[Home](../index.md)"]
+    if before:
+        links.insert(0, f"[← nupyml.{before}]({before}.md)")
+    if after:
+        links.append(f"[nupyml.{after} →]({after}.md)")
+    lines += ["", "---", " · ".join(links), ""]
     return "\n".join(lines)
 
 
@@ -126,7 +131,9 @@ def surface_json(surface):
 
 
 def render(surface):
-    files = {f"{name}.md": page(name, entry) for name, entry in surface.items()}
+    names = [None, *surface, None]
+    files = {f"{name}.md": page(name, surface[name], before, after)
+             for before, name, after in zip(names, names[1:], names[2:])}
     files["index.md"] = index_page(surface)
     files["surface.json"] = surface_json(surface)
     return files

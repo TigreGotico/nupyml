@@ -16,3 +16,6 @@ see: index.md
 | `GaussianCopula` | class | `()` | Dependence from a correlation matrix -- but NO tail dependence. |
 | `GumbelCopula` | class | `()` | UPPER-tail dependence: variables spike together, crash independently. |
 | `StudentTCopula` | class | `(df=4)` | Like Gaussian, but with SYMMETRIC tail dependence via heavy t-tails. |
+
+---
+[← nupyml.cluster](cluster.md) · [Home](../index.md) · [nupyml.covariance →](covariance.md)

@@ -24,3 +24,6 @@ see: index.md
 | `SparseCoder` | class | `(dictionary, transform_alpha=1.0, max_iter=100)` | Sparse codes against a fixed, user-supplied dictionary. |
 | `SparsePCA` | class | `(n_components=None, alpha=1.0, ridge_alpha=0.01, max_iter=100, tol=1e-06, random_state=None)` | PCA with an L1 penalty on the components (alternating minimization). |
 | `TruncatedSVD` | class | `(n_components=2)` | Base class for all estimators. |
+
+---
+[← nupyml.datasets](datasets.md) · [Home](../index.md) · [nupyml.discriminant →](discriminant.md)

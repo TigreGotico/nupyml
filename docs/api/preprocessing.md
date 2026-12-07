@@ -27,3 +27,6 @@ see: index.md
 | `RobustScaler` | class | `(quantile_range=(25.0, 75.0))` | Base class for all estimators. |
 | `StandardScaler` | class | `(with_mean=True, with_std=True)` | Base class for all estimators. |
 | `TargetEncoder` | class | `(smoothing=10.0)` | Encode a category by the mean target within it, smoothed toward the prior. |
+
+---
+[← nupyml.pipeline](pipeline.md) · [Home](../index.md) · [nupyml.random_projection →](random_projection.md)

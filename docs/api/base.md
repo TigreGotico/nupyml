@@ -20,3 +20,6 @@ see: index.md
 | `check_is_fitted` | function | `(estimator, attributes=None)` |  |
 | `clone` | function | `(estimator)` | Return an unfitted copy of ``estimator`` with the same parameters. |
 | `is_fitted` | function | `(estimator)` |  |
+
+---
+[← nupyml.autograd](autograd.md) · [Home](../index.md) · [nupyml.calibration →](calibration.md)

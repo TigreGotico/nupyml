@@ -17,3 +17,6 @@ see: index.md
 | `OneVsOneClassifier` | class | `(estimator)` | Base class for all estimators. |
 | `OneVsRestClassifier` | class | `(estimator)` | Base class for all estimators. |
 | `OutputCodeClassifier` | class | `(estimator, code_size=1.5, random_state=None)` | Error-correcting output codes. |
+
+---
+[← nupyml.model_selection](model_selection.md) · [Home](../index.md) · [nupyml.multilabel →](multilabel.md)

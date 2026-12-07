@@ -22,3 +22,6 @@ see: index.md
 | `RareLabelEncoder` | class | `(tol=0.01, rare_label='Rare')` | Fold infrequent categories into a single 'Rare' bucket. |
 | `WOEEncoder` | class | `(smoothing=0.5)` | Weight of Evidence: encode a category by its log-odds against the base. |
 | `Winsorizer` | class | `(lower=5.0, upper=95.0)` | Clip extreme values to percentiles instead of dropping the rows. |
+
+---
+[← nupyml.embed](embed.md) · [Home](../index.md) · [nupyml.ensemble →](ensemble.md)

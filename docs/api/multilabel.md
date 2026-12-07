@@ -16,3 +16,6 @@ see: index.md
 | `LabelPowerset` | class | `(estimator=None)` | Turn each observed label-SET into a single class; do ordinary multiclass. |
 | `MLkNN` | class | `(k=10, smoothing=1.0)` | Multi-label k-nearest-neighbours with a Bayesian decision per label. |
 | `RAkEL` | class | `(estimator=None, labelset_size=3, n_models=10, threshold=0.5, random_state=None)` | RAndom k-labELsets: an ensemble of small label-powersets that vote. |
+
+---
+[← nupyml.multiclass](multiclass.md) · [Home](../index.md) · [nupyml.naive_bayes →](naive_bayes.md)

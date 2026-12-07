@@ -21,3 +21,6 @@ see: index.md
 | `RandomUnderSampler` | class | `(random_state=None)` | Drop majority points until the classes balance. |
 | `SMOTE` | class | `(k_neighbors=5, random_state=None)` | Synthetic Minority Over-sampling: interpolate, do not copy. |
 | `TomekLinks` | class | `()` | Clean the boundary by removing majority points in Tomek links. |
+
+---
+[← nupyml.image](image.md) · [Home](../index.md) · [nupyml.impute →](impute.md)

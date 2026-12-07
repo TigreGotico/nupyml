@@ -21,3 +21,6 @@ see: index.md
 | `sinkhorn_unbalanced` | function | `(a, b, cost, reg=0.1, reg_marginal=1.0, n_iter=200)` | Unbalanced OT: relax the marginal constraints so mass can be created/destroyed. |
 | `sliced_wasserstein` | function | `(X, Y, n_projections=50, p=2, random_state=None)` | Average 1-D Wasserstein distance over many random PROJECTIONS. |
 | `wasserstein_distance` | function | `(x, y, p=2, reg=None)` | The optimal-transport distance between two point sets (uniform weights). |
+
+---
+[← nupyml.nonparametric](nonparametric.md) · [Home](../index.md) · [nupyml.optimize →](optimize.md)

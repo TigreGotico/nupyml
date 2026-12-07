@@ -1,4 +1,4 @@
-"""Character n-gram F-score -- robust to morphology (Popović, 2015)."""
+"""Character n-gram F-score, which tolerates inflected forms (Popović, 2015)."""
 import re
 from collections import Counter, defaultdict
 import numpy as np
@@ -9,7 +9,7 @@ def _ngrams_str(s, n):
 
 
 def chrf(reference, candidate, max_n=6, beta=2.0):
-    """Character n-gram F-score -- robust to morphology (Popović, 2015).
+    """Character n-gram F-score, which tolerates inflected forms (Popović, 2015).
 
     Word-level BLEU misses near-matches: "colour" vs "color" scores zero overlap.
     chrF works on CHARACTER n-grams instead, so shared stems and inflections still

@@ -33,3 +33,6 @@ see: index.md
 | `resource_allocation_index` | function | `(A)` | Adamic-Adar's sibling with a 1/degree weight (a heavier penalty on hubs). |
 | `shortest_path_kernel` | function | `(A1, A2)` | Compare two graphs by their distributions of shortest-path LENGTHS. |
 | `weisfeiler_lehman_kernel` | function | `(graphs, node_labels=None, n_iter=3)` | The Weisfeiler-Lehman subtree kernel: count shared neighbourhood patterns. |
+
+---
+[← nupyml.gnn](gnn.md) · [Home](../index.md) · [nupyml.hmm →](hmm.md)

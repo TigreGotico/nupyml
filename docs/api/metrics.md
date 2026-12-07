@@ -52,3 +52,6 @@ see: index.md
 | `silhouette_score` | function | `(X, labels)` | How well each point sits in its cluster, with no ground truth needed. |
 | `top_k_accuracy_score` | function | `(y_true, y_score, k=2, labels=None)` |  |
 | `v_measure_score` | function | `(labels_true, labels_pred, beta=1.0)` |  |
+
+---
+[← nupyml.metric_learning](metric_learning.md) · [Home](../index.md) · [nupyml.mixture →](mixture.md)

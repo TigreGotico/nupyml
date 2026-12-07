@@ -60,3 +60,6 @@ see: index.md
 | `slic` | function | `(image, n_segments=50, compactness=10.0, n_iter=10)` | SLIC superpixels: cluster pixels into compact, uniform regions |
 | `total_variation_denoise` | function | `(image, weight=0.1, n_iter=100, step=0.2)` | Denoise by making the gradient SPARSE (Rudin-Osher-Fatemi, 1992). |
 | `watershed` | function | `(image, markers, mask=None)` | Flood the intensity landscape from seed MARKERS until basins meet |
+
+---
+[← nupyml.hmm](hmm.md) · [Home](../index.md) · [nupyml.imbalance →](imbalance.md)

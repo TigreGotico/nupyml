@@ -20,3 +20,6 @@ see: index.md
 | `to_onnx` | function | `(obj, example_inputs=None, path=None, *, input_names=None, output_names=None, dynamic_axes=None, dtype=<class 'numpy.float32'>, opset=17, **options)` | Export a module or a fitted sequence tagger to ONNX; returns the ``ModelProto``. |
 | `trace` | function | `(module, example_inputs, input_names=None, output_names=None, dynamic_axes=None)` | Trace ``module`` on ``example_inputs`` and return a ``Graph``. |
 | `write_linear_table` | function | `(tagger, path)` | Write the byte string to ``path`` and the row to ``path`` + ``.json``. |
+
+---
+[← nupyml.explain](explain.md) · [Home](../index.md) · [nupyml.fairness →](fairness.md)

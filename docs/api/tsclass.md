@@ -21,3 +21,6 @@ see: index.md
 | `discord` | function | `(series, window)` | Index of the most anomalous subsequence -- the largest profile value. |
 | `matrix_profile` | function | `(series, window)` | Return (profile, index): for each window, its nearest-neighbour distance |
 | `motif` | function | `(series, window)` | Index pair (i, j) of the most similar subsequences -- a repeated motif. |
+
+---
+[← nupyml.tree](tree.md) · [Home](../index.md) · [nupyml.utils →](utils.md)

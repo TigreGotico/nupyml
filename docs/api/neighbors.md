@@ -19,3 +19,6 @@ see: index.md
 | `NearestCentroid` | class | `(metric='euclidean', shrink_threshold=None)` | Represent each class by ONE point -- its centroid -- and classify by nearest. |
 | `NearestNeighbors` | class | `(n_neighbors=5, radius=1.0)` | Base class for all estimators. |
 | `RadiusNeighborsClassifier` | class | `(radius=1.0, outlier_label=None, metric='euclidean')` | Classify by ALL neighbours within a fixed RADIUS, not a fixed count. |
+
+---
+[← nupyml.naive_bayes](naive_bayes.md) · [Home](../index.md) · [nupyml.nn →](nn.md)

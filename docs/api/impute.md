@@ -15,3 +15,6 @@ see: index.md
 | `KNNImputer` | class | `(n_neighbors=5, weights='uniform', missing_values=nan)` | Impute from the k nearest neighbors under nan-euclidean distance. |
 | `MissingIndicator` | class | `(missing_values=nan, features='missing-only')` | Base class for all estimators. |
 | `SimpleImputer` | class | `(missing_values=nan, strategy='mean', fill_value=None)` | Base class for all estimators. |
+
+---
+[← nupyml.imbalance](imbalance.md) · [Home](../index.md) · [nupyml.inference →](inference.md)

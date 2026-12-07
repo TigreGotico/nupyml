@@ -57,3 +57,6 @@ see: index.md
 | `exclusive_feature_bundles` | function | `(X_binned, max_conflict_rate=0.0)` | Exclusive Feature Bundling: pack mutually-exclusive features into one. |
 | `goss_sample` | function | `(gradients, top_rate=0.2, other_rate=0.1, rng=None)` | Gradient-based One-Side Sampling: keep the big gradients, sample the rest. |
 | `ordered_target_statistic` | function | `(values, y, rng=None, prior_weight=1.0, prior=None)` | Encode a category by the mean target of the rows BEFORE it in an order. |
+
+---
+[← nupyml.encoders](encoders.md) · [Home](../index.md) · [nupyml.evolutionary →](evolutionary.md)

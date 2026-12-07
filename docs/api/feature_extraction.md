@@ -17,3 +17,6 @@ see: index.md
 | `FeatureHasher` | class | `(n_features=1024, alternate_sign=True)` | The hashing trick: map features to columns by HASHING, no vocabulary. |
 | `HashingVectorizer` | class | `(n_features=262144, alternate_sign=True)` | Text vectorization by hashing tokens -- stateless CountVectorizer. |
 | `TfidfVectorizer` | class | `(lowercase=True, ngram_range=(1, 1), min_df=1, max_df=1.0, max_features=None, stop_words=None, norm='l2', smooth_idf=True, sublinear_tf=False)` | Base class for all estimators. |
+
+---
+[← nupyml.fairness](fairness.md) · [Home](../index.md) · [nupyml.feature_selection →](feature_selection.md)

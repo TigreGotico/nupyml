@@ -13,3 +13,6 @@ see: index.md
 | :--- | :--- | :--- | :--- |
 | `LinearDiscriminantAnalysis` | class | `(n_components=None, reg=1e-06)` | Base class for all estimators. |
 | `QuadraticDiscriminantAnalysis` | class | `(reg_param=1e-06)` | Base class for all estimators. |
+
+---
+[← nupyml.decomposition](decomposition.md) · [Home](../index.md) · [nupyml.drift →](drift.md)

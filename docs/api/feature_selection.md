@@ -28,3 +28,6 @@ see: index.md
 | `mutual_info_classif` | function | `(X, y, n_neighbors=3)` |  |
 | `mutual_info_regression` | function | `(X, y, n_neighbors=3)` |  |
 | `relieff` | function | `(X, y, n_neighbors=10, random_state=None)` | ReliefF: score features by how well they separate NEAR MISSES from NEAR HITS. |
+
+---
+[← nupyml.feature_extraction](feature_extraction.md) · [Home](../index.md) · [nupyml.gaussian_process →](gaussian_process.md)

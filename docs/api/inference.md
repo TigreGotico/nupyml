@@ -45,3 +45,6 @@ see: index.md
 | `SliceSampler` | class | `(log_prob, width=1.0, max_stepout=50, random_state=None)` | MCMC with no step-size to tune -- it finds its own (Neal, 2003). |
 | `SparseVariationalGP` | class | `(n_inducing=10, length_scale=1.0, signal_var=1.0, noise=0.1, random_state=None)` | Gaussian-process regression that SCALES via inducing points (Titsias, 2009). |
 | `VennAbersCalibrator` | class | `(estimator, calibration_fraction=0.3, random_state=None)` | Calibrated probabilities WITH a validity guarantee -- as an interval [p0,p1]. |
+
+---
+[← nupyml.impute](impute.md) · [Home](../index.md) · [nupyml.isotonic →](isotonic.md)

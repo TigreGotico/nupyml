@@ -26,3 +26,6 @@ see: index.md
 | `notears_linear` | function | `(X, lambda1=0.1, max_iter=100, h_tol=1e-08, rho_max=1e+16)` | NOTEARS: learn a causal DAG by CONTINUOUS optimization (Zheng et al., 2018). |
 | `propensity_score` | function | `(X, treatment, model=None)` | P(treated \| covariates): each subject's probability of getting treatment. |
 | `uplift_score` | function | `(model_treated, model_control, X)` | Per-subject uplift: how much the treatment changes THIS person's outcome. |
+
+---
+[← nupyml.calibration](calibration.md) · [Home](../index.md) · [nupyml.changepoint →](changepoint.md)
