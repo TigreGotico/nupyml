@@ -1,7 +1,7 @@
 # Export estimators
 <!-- agent-hint
-covers: the ONNX graph of a fitted estimator (linear models, scalers, PCA, Gaussian naive Bayes, k-means, Pipeline), its outputs, errors and limits
-source: nupyml/export/estimators.py, nupyml/export/onnx.py
+covers: the ONNX graph of a fitted estimator (linear models, trees, forests, gradient boosting, scalers, PCA, Gaussian naive Bayes, k-means, Pipeline), its outputs, errors and limits
+source: nupyml/export/estimators.py, nupyml/export/trees.py, nupyml/export/onnx.py
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
 see: 10-export-onnx.md, 02-estimators.md
@@ -72,10 +72,12 @@ for package, names in sorted(by_package.items()):
     print(package, len(names))
 # cluster 1
 # decomposition 2
+# ensemble 6
 # linear_model 27
 # naive_bayes 1
 # pipeline 1
 # preprocessing 5
+# tree 2
 ```
 
 | Package | Classes |
@@ -83,11 +85,32 @@ for package, names in sorted(by_package.items()):
 | `linear_model` | Regressors: `LinearRegression`, `Ridge`, `RidgeCV`, `Lasso`, `LassoCV`, `ElasticNet`, `ElasticNetCV`, `Lars`, `LassoLars`, `OrthogonalMatchingPursuit`, `BayesianRidge`, `ARDRegression`, `HuberRegressor`, `QuantileRegressor`, `TheilSenRegressor`, `SGDRegressor`, `LinearSVR`, `MultiTaskLasso`, `MultiTaskElasticNet`. Generalised linear models: `PoissonRegressor`, `GammaRegressor`, `TweedieRegressor`. Classifiers: `LogisticRegression`, `LogisticRegressionCV`, `SGDClassifier`, `Perceptron`, `RidgeClassifier` |
 | `preprocessing` | `StandardScaler`, `MinMaxScaler`, `MaxAbsScaler`, `RobustScaler`, `Normalizer` |
 | `decomposition` | `PCA`, `TruncatedSVD` |
+| `tree` | `DecisionTreeClassifier`, `DecisionTreeRegressor` |
+| `ensemble` | `RandomForestClassifier`, `RandomForestRegressor`, `ExtraTreesClassifier`, `ExtraTreesRegressor`, `GradientBoostingClassifier`, `GradientBoostingRegressor` |
 | `naive_bayes` | `GaussianNB` |
 | `cluster` | `KMeans` |
 | `pipeline` | `Pipeline` of the classes above |
 
 `EXPORTERS` in `nupyml.export.estimators` maps each exported class to the function that builds its graph. `estimator_graph(model)` returns the graph before it becomes a file.
+
+## Trees, forests and boosting
+
+The file holds the nodes of all trees in one set of tables. Node numbers run across the trees. A table gives, for each node, the feature, the threshold, the side that takes a missing value, the left child, the right child and the leaf value. A leaf is its own left and right child, so a walk that has reached a leaf stays there.
+
+The graph starts every row at the root of every tree. It repeats one step as many times as the depth of the deepest tree (the number of splits on the longest path from the root to a leaf). A step reads the feature of each node, takes that column of `X`, and moves to the left child when `x <= threshold`, or when `x` is `nan` and the node sends missing values left. The steps are in the graph, with no `Loop`. The graph uses operators of the default domain only, so a float64 file takes the same branches as Python and the file needs one opset. The `ai.onnx.ml` operators are not used.
+
+Each class then repeats its Python code on the leaf values:
+
+| Class | Result |
+| :--- | :--- |
+| Tree regressor | The leaf value |
+| Tree classifier | The leaf counts. `probabilities` are the counts divided by their sum. `labels` come from the largest count |
+| Forest classifier | The mean of the probabilities of the trees. `labels` come from the largest mean |
+| Forest regressor | The mean of the leaf values |
+| Gradient boosting regressor | `init_` plus `learning_rate` times the sum of the leaf values |
+| Gradient boosting classifier | `init_` plus `learning_rate` times the sum of the leaf values of each class. `probabilities` are the softmax of that score |
+
+A tree classifier needs `classes_` of integers, as the other classifiers do. The number of graph nodes grows with the depth, not with the number of trees. The tables hold one row for each tree node.
 
 ## Errors
 
@@ -110,9 +133,10 @@ for package, names in sorted(by_package.items()):
 - Classes must be integers. Encode string labels before `fit`, and keep the list of names beside the file.
 - A float32 file holds each input and each fitted value with about 7 digits. When the label depends on digits after the seventh, the file gives wrong labels. This happens with a feature that has a large offset and a small spread, and with a `GaussianNB` column that is almost constant in the training rows. For the offset, centre the data before `fit` and before the file, or use `dtype=np.float64`. For the `GaussianNB` column, use `dtype=np.float64`.
 - onnxruntime and NumPy add the terms of a score in a different order, so a score of the file can differ from the score of Python by the rounding of the sum. That difference follows the sizes of the terms, not the size of the score, and it grows with the number of features. A row whose two best scores are equal in Python, or closer than that difference, can get the other label. When each term and each partial sum is exact, for example with small integers, equal scores go to the same label.
-- The file does not check its input. A row with `nan` or `inf` gets a label from the file, where `predict` raises `ValueError`.
+- The file does not check its input. A row with `nan` or `inf` gets a label from the file, where `predict` raises `ValueError`. Trees and forests accept `nan` in `predict`, and the file sends it to the side that the fit chose. Gradient boosting raises on `nan` in `predict`; the file sends it to the side that each node holds.
+- A float32 file compares each input and each threshold in float32. A row within the rounding of float32 of a threshold can take the other branch, and then gets the value of another leaf. A float64 file takes the same branch as Python for every row, also for a value equal to a threshold.
 - `Normalizer` keeps no fitted values. Its graph takes any number of columns. In a `Pipeline`, the file declares the width of the first step that has a fitted width.
-- Trees, forests, boosting, kernel methods, neighbours and the encoders have no exporter.
+- Kernel methods, neighbours, the encoders, `AdaBoostClassifier` and the bagging and voting ensembles have no exporter.
 
 ---
 [← Export taggers](11-export-taggers.md) · [Home](index.md) · [Save and load →](13-save-load.md)

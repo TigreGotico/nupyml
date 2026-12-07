@@ -51,7 +51,7 @@ print(search.best_params_, search.score(Xte, yte))
 | [Sequence labelling](09-sequence-labelling.md) | Five taggers on hashed feature ids: input forms, weights, fitted tables |
 | [Export to ONNX](10-export-onnx.md) | Write an `nn` module as an ONNX file, read it back, and the classes that export |
 | [Export taggers](11-export-taggers.md) | The ONNX graph of a tagger and the int16 weight table |
-| [Export estimators](12-export-estimators.md) | The ONNX graph of a fitted linear model, scaler, PCA, naive Bayes, k-means or pipeline |
+| [Export estimators](12-export-estimators.md) | The ONNX graph of a fitted linear model, tree, forest, gradient boosting, scaler, PCA, naive Bayes, k-means or pipeline |
 | [Save and load](13-save-load.md) | Write a fitted estimator to one file with no pickle, and read it back |
 | [Tutorials](tutorials/index.md) | One page per family: the ideas behind the algorithms |
 | [API reference](api/index.md) | Every public class and function, generated from the package |

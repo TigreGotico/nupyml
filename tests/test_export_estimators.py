@@ -9,6 +9,9 @@ import pytest
 from nupyml import nn
 from nupyml.cluster import KMeans
 from nupyml.decomposition import PCA, TruncatedSVD
+from nupyml.ensemble import (
+    ExtraTreesClassifier, ExtraTreesRegressor, GradientBoostingClassifier,
+    GradientBoostingRegressor, RandomForestClassifier, RandomForestRegressor)
 from nupyml.export import estimator_graph, to_onnx
 from nupyml.export.estimators import EXPORTERS
 from nupyml.linear_model import (
@@ -21,6 +24,7 @@ from nupyml.naive_bayes import GaussianNB, MultinomialNB
 from nupyml.pipeline import Pipeline
 from nupyml.preprocessing import (MaxAbsScaler, MinMaxScaler, Normalizer, RobustScaler,
                                   StandardScaler)
+from nupyml.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
 N_TRAIN, N_TEST, N_FEATURES = 60, 7, 5
 TOLERANCE = {np.float32: dict(rtol=1e-4, atol=1e-5), np.float64: dict(rtol=1e-9, atol=1e-10)}
@@ -83,6 +87,15 @@ FITS = {
     TruncatedSVD: (None, dict(n_components=3)),
     GaussianNB: ("three", {}),
     KMeans: (None, dict(n_clusters=3, n_init=2, random_state=0)),
+    DecisionTreeClassifier: ("three", dict(max_depth=5, random_state=0)),
+    DecisionTreeRegressor: ("regression", dict(max_depth=5, random_state=0)),
+    RandomForestClassifier: ("three", dict(n_estimators=6, max_depth=5, random_state=0)),
+    RandomForestRegressor: ("regression", dict(n_estimators=6, max_depth=5, random_state=0)),
+    ExtraTreesClassifier: ("three", dict(n_estimators=6, max_depth=5, random_state=0)),
+    ExtraTreesRegressor: ("regression", dict(n_estimators=6, max_depth=5, random_state=0)),
+    GradientBoostingRegressor: ("regression", dict(n_estimators=8, max_depth=3, random_state=0)),
+    GradientBoostingClassifier: ("three", dict(n_estimators=5, learning_rate=0.5, max_depth=3,
+                                              random_state=0)),
 }
 
 
@@ -185,13 +198,19 @@ def test_every_exporter_has_a_case():
 def _sklearn(cls):
     from sklearn import linear_model, preprocessing
 
+    from sklearn import ensemble, tree
+
     return {LinearRegression: lambda: linear_model.LinearRegression(),
+            DecisionTreeClassifier: lambda: tree.DecisionTreeClassifier(max_depth=5),
+            GradientBoostingRegressor: lambda: ensemble.GradientBoostingRegressor(
+                n_estimators=8, max_depth=3, random_state=0),
             LogisticRegression: lambda: linear_model.LogisticRegression(tol=1e-10, max_iter=1000),
             StandardScaler: lambda: preprocessing.StandardScaler()}[cls]()
 
 
 SKLEARN_OUTPUT = {LinearRegression: "predictions", LogisticRegression: "probabilities",
-                  StandardScaler: "transformed"}
+                  StandardScaler: "transformed", DecisionTreeClassifier: "probabilities",
+                  GradientBoostingRegressor: "predictions"}
 
 
 @pytest.mark.parametrize("dtype", DTYPES)
@@ -277,6 +296,159 @@ def test_normalizer_takes_any_width_and_zero_rows():
                                    normalizer.transform(rows), rtol=1e-9, atol=1e-10)
         narrow = outputs_of(proto, rows[:, :2])["transformed"]
         np.testing.assert_allclose(narrow, normalizer.transform(rows[:, :2]), rtol=1e-9)
+
+
+# ----------------------------------------------------------------------------
+# trees, forests and boosting: the walk over the tables
+# ----------------------------------------------------------------------------
+
+def _fit_trees(cls, X, y, **params):
+    return cls(**{**FITS[cls][1], **params}).fit(X, y)
+
+
+def _same_as_python(estimator, X, dtype=np.float64):
+    assert_same(estimator, to_onnx(estimator, dtype=dtype), X, dtype)
+
+
+X_MORE = np.random.default_rng(1).standard_normal((40, N_FEATURES)) * [1, 2, 0.5, 3, 1] + [0, 1, -1, 2, 0]
+X_WITH_NAN = X_TRAIN.copy()
+X_WITH_NAN[::4, 1] = np.nan
+X_WITH_NAN[1::5, 3] = np.nan
+ROWS_WITH_NAN = X_TEST.copy()
+ROWS_WITH_NAN[[0, 2, 3], 1] = np.nan
+ROWS_WITH_NAN[[1, 3], 3] = np.nan
+NAN_CLASSES = [DecisionTreeClassifier, DecisionTreeRegressor, RandomForestClassifier,
+               RandomForestRegressor, ExtraTreesClassifier, ExtraTreesRegressor]
+
+
+@pytest.mark.parametrize("cls", NAN_CLASSES, ids=lambda cls: cls.__name__)
+def test_nan_rows(cls):
+    target = TARGETS[FITS[cls][0]][:N_TRAIN]
+    # missing values in the fit data, and rows with missing values
+    with_nan = _fit_trees(cls, X_WITH_NAN, target)
+    _same_as_python(with_nan, ROWS_WITH_NAN)
+    # a tree fitted with no missing value sends a missing value to its default side
+    without = fitted(cls)
+    assert not np.array_equal(without.predict(ROWS_WITH_NAN), without.predict(X_TEST))
+    _same_as_python(without, ROWS_WITH_NAN)
+
+
+def test_a_missing_value_goes_to_the_side_that_the_fit_chose():
+    target = TARGETS["regression"][:N_TRAIN]
+    tree = _fit_trees(DecisionTreeRegressor, X_WITH_NAN, target)
+    sides = set()
+
+    def collect(node):
+        if not node.is_leaf:
+            sides.add(node.missing_left)
+            collect(node.left)
+            collect(node.right)
+
+    collect(tree.tree_)
+    assert sides == {True, False}
+    _same_as_python(tree, ROWS_WITH_NAN)
+
+
+def test_depth_zero_and_one():
+    constant = np.full(N_TRAIN, 2.5)
+    for cls in (DecisionTreeRegressor, RandomForestRegressor, ExtraTreesRegressor,
+                GradientBoostingRegressor):
+        estimator = _fit_trees(cls, X_TRAIN, constant)
+        got = outputs_of(to_onnx(estimator, dtype=np.float64), X_TEST)["predictions"]
+        np.testing.assert_allclose(got, 2.5, rtol=1e-9)
+    stump = _fit_trees(DecisionTreeRegressor, X_TRAIN, constant)
+    assert stump.get_depth() == 0
+    only_class = np.full(N_TRAIN, 4)
+    tree = _fit_trees(DecisionTreeClassifier, X_TRAIN, only_class)
+    got = outputs_of(to_onnx(tree, dtype=np.float64), X_TEST)
+    assert list(got["labels"]) == [4] * N_TEST
+    np.testing.assert_allclose(got["probabilities"], 1.0)
+    for cls in (DecisionTreeClassifier, DecisionTreeRegressor, RandomForestClassifier,
+                RandomForestRegressor, GradientBoostingRegressor, GradientBoostingClassifier):
+        target = TARGETS[FITS[cls][0]][:N_TRAIN]
+        stumps = _fit_trees(cls, X_TRAIN, target, max_depth=1)
+        _same_as_python(stumps, X_TEST)
+
+
+def test_trees_of_different_depths():
+    target = TARGETS["regression"][:N_TRAIN]
+    forest = _fit_trees(RandomForestRegressor, X_TRAIN, target, max_depth=None, n_estimators=5)
+    depths = {tree.get_depth() for tree in forest.estimators_}
+    assert len(depths) > 1
+    _same_as_python(forest, X_TEST)
+    classifier = _fit_trees(ExtraTreesClassifier, X_TRAIN, TARGETS["three"][:N_TRAIN],
+                            max_depth=None, n_estimators=5)
+    assert len({tree.get_depth() for tree in classifier.estimators_}) > 1
+    _same_as_python(classifier, X_TEST)
+
+
+def test_a_value_equal_to_a_threshold_goes_left():
+    tree = fitted(DecisionTreeRegressor)
+    root = tree.tree_
+    row = X_TEST[:1].copy()
+    row[0, root.feature] = root.threshold
+    just_above = row.copy()
+    just_above[0, root.feature] = np.nextafter(root.threshold, np.inf)
+    both = np.vstack([row, just_above])
+    got = outputs_of(to_onnx(tree, dtype=np.float64), both)["predictions"]
+    np.testing.assert_array_equal(got, tree.predict(both))
+    assert got[0] != got[1]
+    forest = fitted(RandomForestClassifier)
+    first = forest.estimators_[0].tree_
+    both[:, first.feature] = [first.threshold, np.nextafter(first.threshold, np.inf)]
+    _same_as_python(forest, both)
+
+
+BOOSTED_STEP = {GradientBoostingClassifier: dict(learning_rate=1.0)}
+
+
+def test_class_labels_three_seven_nine():
+    labels = np.array([3, 7, 9])[np.digitize(X_TRAIN[:, 0], [-0.5, 0.5])]
+    for cls in (DecisionTreeClassifier, RandomForestClassifier, ExtraTreesClassifier,
+                GradientBoostingClassifier):
+        estimator = _fit_trees(cls, X_TRAIN, labels, **BOOSTED_STEP.get(cls, {}))
+        assert list(estimator.classes_) == [3, 7, 9]
+        got = outputs_of(to_onnx(estimator, dtype=np.float64), X_MORE)
+        assert set(got["labels"]) <= {3, 7, 9} and len(set(got["labels"])) > 1
+        _same_as_python(estimator, X_MORE)
+        np.testing.assert_allclose(got["probabilities"].sum(axis=1), 1.0, rtol=1e-12)
+
+
+def test_two_classes():
+    labels = TARGETS["binary"][:N_TRAIN]
+    for cls in (DecisionTreeClassifier, RandomForestClassifier, GradientBoostingClassifier):
+        estimator = _fit_trees(cls, X_TRAIN, labels)
+        got = outputs_of(to_onnx(estimator, dtype=np.float64), X_TEST)
+        assert got["probabilities"].shape == (N_TEST, 2)
+        _same_as_python(estimator, X_TEST)
+
+
+def test_the_file_is_one_opset_and_walks_in_the_default_domain():
+    proto = to_onnx(fitted(RandomForestClassifier), dtype=np.float64)
+    assert [o.domain for o in proto.opset_import] == [""]
+    assert {n.op_type for n in proto.graph.node} >= {"GatherElements", "Gather", "Where"}
+    assert not any(n.op_type == "Loop" for n in proto.graph.node)
+
+
+def test_an_exported_tree_has_no_value_that_is_not_finite():
+    tree = _fit_trees(DecisionTreeRegressor, X_TRAIN, TARGETS["regression"][:N_TRAIN])
+    tree.tree_.threshold = np.inf
+    with pytest.raises(ValueError, match="not finite"):
+        to_onnx(tree)
+    boosted = _fit_trees(GradientBoostingRegressor, X_TRAIN, TARGETS["regression"][:N_TRAIN])
+    boosted.init_ = np.nan
+    with pytest.raises(ValueError, match="not finite"):
+        to_onnx(boosted)
+
+
+def test_extra_trees_is_its_own_class_row():
+    class Shifted(ExtraTreesRegressor):
+        def predict(self, X):
+            return 1 + super().predict(X)
+
+    shifted = Shifted(n_estimators=2, max_depth=2, random_state=0)
+    with pytest.raises(TypeError, match="cannot export an object of class Shifted"):
+        to_onnx(shifted.fit(X_TRAIN, TARGETS["regression"][:N_TRAIN]))
 
 
 # ----------------------------------------------------------------------------
