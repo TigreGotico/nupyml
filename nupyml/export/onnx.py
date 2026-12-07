@@ -195,10 +195,12 @@ _RUN = {
     "Softmax": lambda x, axis: F.softmax(x, axis=axis),
     "LogSoftmax": lambda x, axis: F.log_softmax(x, axis=axis),
     "LeakyRelu": lambda x, alpha: F.leaky_relu(x, alpha),
+    "Shape": lambda x: np.array(x.shape, dtype=np.int64),
+    "Expand": lambda x, shape: x + np.zeros(tuple(int(i) for i in shape)),
     "Conv": _conv, "MaxPool": _pool(F.max_pool2d), "AveragePool": _pool(F.avg_pool2d),
 }
 _ARRAY_INPUTS = {"Reshape": (1,), "Slice": (1, 2, 3, 4), "Gather": (1,), "Pad": (1, 2),
-                 "Unsqueeze": (1,), "ReduceSum": (1,), "Pow": (1,), "Clip": (1, 2),
+                 "Unsqueeze": (1,), "ReduceSum": (1,), "Pow": (1,), "Clip": (1, 2), "Expand": (1,),
                  "Where": (0,)}
 
 

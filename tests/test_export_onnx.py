@@ -368,6 +368,17 @@ def test_every_row_is_exported_in_the_committed_support_table():
 # emitters that no row of the table reaches
 # ----------------------------------------------------------------------------
 
+@pytest.mark.parametrize("cls", [nn.RNN, nn.GRU, nn.LSTM])
+def test_recurrent_zero_state_does_not_read_the_input_values(cls):
+    x = np.random.default_rng(0).standard_normal((2, 3, 4))
+    x[0, 0, 0] = np.inf
+    out = cls(4, 5, rng=0)(Tensor(x))[0].data
+    assert not np.isnan(out).any()
+    proto = to_onnx(cls(4, 5, rng=0), np.ones((2, 3, 4)), dynamic_axes={"input_0": {0: "batch"}})
+    assert proto.graph.input[0].type.tensor_type.shape.dim[0].dim_param == "batch"
+    assert not np.isnan(_ort(proto, (x,))[0]).any()
+
+
 class PadTwoAxes(nn.Module):
     def forward(self, x):
         return Tensor._wrap(x).pad([(1, 2), (0, 3)], 0.5)

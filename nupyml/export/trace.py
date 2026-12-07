@@ -376,6 +376,14 @@ def emit_embedding(b, n):
     return b.add("Gather", [n.inputs[0], indices], {"axis": 0})
 
 
+def emit_batch_zeros(b, n):
+    size = n.attrs["size"]
+    window = [b.ints(v) for v in ([0], [1], [0], [1])]
+    batch = b.add("Slice", [b.add("Shape", n.inputs)] + window)
+    shape = b.add("Concat", [batch, b.ints([size])], {"axis": 0})
+    return b.add("Expand", [b.const(np.zeros((1, size))), shape])
+
+
 emitters = {
     "add": _direct("Add"), "neg": _direct("Neg"), "sub": _direct("Sub"),
     "mul": _direct("Mul"), "div": _direct("Div"), "pow": emit_pow,
@@ -387,7 +395,7 @@ emitters = {
     "where": emit_where, "softmax": emit_softmax, "log_softmax": emit_log_softmax,
     "leaky_relu": emit_leaky_relu, "gelu": emit_gelu, "conv2d": emit_conv2d,
     "max_pool2d": emit_max_pool2d, "avg_pool2d": emit_avg_pool2d,
-    "embedding": emit_embedding,
+    "embedding": emit_embedding, "batch_zeros": emit_batch_zeros,
 }
 
 

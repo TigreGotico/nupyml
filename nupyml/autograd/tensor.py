@@ -610,6 +610,12 @@ class Tensor:
                             (self,), backward, "pad", {"pad_width": pad_width, "value": value})
 
     @staticmethod
+    def batch_zeros(x, size):
+        """Zeros ``(len(x), size)`` that depend on the shape of ``x`` only, never its values."""
+        return Tensor._make(np.zeros((len(x.data), size)), (x,), lambda g: None, "batch_zeros",
+                            {"size": size})
+
+    @staticmethod
     def concatenate(tensors, axis=0):
         tensors = [Tensor._wrap(t) for t in tensors]
         sizes = [t.data.shape[axis] for t in tensors]
