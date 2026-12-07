@@ -62,7 +62,7 @@ A tagger needs no example input, because its graph does not depend on the data. 
 
 | Name | Kind | Type and shape | Content |
 | :--- | :--- | :--- | :--- |
-| `features` | Input | int64 `[n_tokens, n_slots]` | The feature ids of one sentence. `-1` is an empty slot. An id outside the table adds nothing |
+| `features` | Input | int64 `[n_tokens, n_slots]` | The feature ids of one sentence. `-1` is an empty slot and adds nothing. An id at or above `n_features` adds nothing for a linear tagger. For a slot of `HMMTagger`, it counts as an id that training did not see |
 | `logits` | Output | float32 `[n_tokens, n_labels]` | The emission scores: the bias plus the sum of the table rows of the ids of a token |
 | `transitions` | Output | float32 `[n_labels, n_labels]` | Taggers with a chain. Row = the label before |
 | `start`, `end` | Output | float32 `[n_labels]` | Taggers with a chain |
@@ -127,6 +127,7 @@ flowchart LR
 - The bias is a list of integers at the same scale in the JSON row. Its values can be larger than int16.
 - A token scores the bias plus the sum of the rows of its ids, in integers. The label with the highest sum wins, and the lowest label index wins a tie. The best label does not depend on the scale.
 - An id of `-1`, and an id at or above `n_features`, adds nothing. A reader in another language must apply the same rule.
+- A tagger with a chain decodes in integers. After each step, the reader subtracts the largest score from all scores of that step. The best path stays the same, and the sums fit int64 for a sentence of any length. A driver in another language must do the same, or use wider integers.
 
 ### Keys of the JSON row
 

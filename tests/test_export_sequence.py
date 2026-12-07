@@ -608,3 +608,40 @@ def test_table_refuses_a_chain_value_that_is_not_finite(part):
     run, _ = session(model, decode=True)
     ids = TEST[0][0]
     np.testing.assert_array_equal(run.run(["labels"], {"features": ids})[0], model.predict([ids])[0])
+
+
+def exact_path(weights, row, ids):
+    """Viterbi in Python integers, ties to the lowest label: the labels and the best score."""
+    table = weights.tolist()
+    n = len(row["bias"])
+    emits = [[row["bias"][k] + sum(table[i][k] for i in token if 0 <= i < len(table))
+              for k in range(n)] for token in ids.tolist()]
+    best = [row["start"][k] + emits[0][k] for k in range(n)]
+    back = []
+    for emit in emits[1:]:
+        step, new = [], []
+        for k in range(n):
+            candidates = [best[j] + row["transitions"][j][k] for j in range(n)]
+            top = max(candidates)
+            step.append(candidates.index(top))
+            new.append(top + emit[k])
+        back.append(step)
+        best = new
+    final = [best[k] + row["end"][k] for k in range(n)]
+    label = final.index(max(final))
+    path = [label]
+    for step in reversed(back):
+        label = step[label]
+        path.append(label)
+    return path[::-1], max(final)
+
+
+def test_table_path_score_past_int64_keeps_the_labels():
+    model = copy.deepcopy(fitted("crf"))
+    model.weights_ = model.weights_ * 2.5e-12
+    blob, row = to_linear_table(model)
+    weights = np.frombuffer(blob, "<i2").reshape(N_FEATURES, N_LABELS)
+    ids = np.concatenate(TEST[0] + TRAIN[0])
+    want, score = exact_path(weights, row, ids)
+    assert score > 2 ** 63
+    assert predict_linear_table(weights, row, [ids])[0].tolist() == want
