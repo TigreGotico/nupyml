@@ -12,7 +12,7 @@ from nupyml.autograd import Tensor, gradcheck
 from nupyml.export import to_onnx, trace
 
 import onnx_models as M
-from onnx_models import ROWS, Row, floats
+from onnx_models import ROWS
 
 ROW_IDS = [r.name for r in ROWS]
 
@@ -726,3 +726,18 @@ def test_trained_mlp_classifier_network_matches_predict():
     (scores,) = _ort(proto, (test,))
     np.testing.assert_array_equal(clf.classes_[scores.argmax(axis=1)], clf.predict(test))
     assert len(np.unique(clf.predict(test))) > 1
+
+
+@pytest.mark.parametrize("names", [["input_0", "y"], ["y", "y"], ["a.weight", "y"]])
+def test_an_output_name_that_is_taken_is_refused(names):
+    class Two(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.a = nn.Linear(3, 2, rng=0)
+
+        def forward(self, x0, x1):
+            return self.a(x1), x0 * 2.0
+
+    x = np.ones((2, 3))
+    with pytest.raises(ValueError, match="output name .* is also the name"):
+        to_onnx(Two(), (x, x), output_names=names)

@@ -150,7 +150,7 @@ flowchart LR
 - The graph decodes in float32, and `predict` decodes in float64. On a long input, two paths whose float32 scores are equal can differ.
 - With `decode=True`, an input with no token fails in the runtime. Without `decode`, its logits have the shape `(0, n_labels)`. `predict_linear_table` gives an empty array for a sentence with no token.
 - Both exports raise `ValueError` for a tagger whose weights are not finite.
-- The scale of the integer table comes from the weights alone. `to_linear_table` raises `ValueError` when a bias or a chain value, divided by that scale, does not fit in int32. This occurs only when the weights are very small against the bias.
+- The scale of the integer table comes from the weights alone. `to_linear_table` raises `ValueError` when a bias or a chain value, divided by that scale, is above 2^53. This occurs when the weights are very small against that value.
 - The int16 values round each weight to 1 part in 32767 of the largest weight. A label can change when two scores are closer than that.
 
 ---

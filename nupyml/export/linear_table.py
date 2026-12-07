@@ -30,7 +30,7 @@ from ..sequence import HMMTagger
 from ..sequence._base import ChainTagger
 
 INT16_MAX = 32767
-INT32_MAX = 2 ** 31 - 1
+EXACT_MAX = 2 ** 53  # a float64 and a JSON number hold each integer up to here
 
 
 def _integers(values, scale):
@@ -43,8 +43,8 @@ def _integers(values, scale):
 def _row_integers(values, scale):
     """Bias or chain values as integers at the scale of the table."""
     scaled = np.rint(np.asarray(values) / scale)
-    if np.abs(scaled).max() > INT32_MAX:
-        raise ValueError("a bias or chain value does not fit in int32 at the scale of the table")
+    if np.abs(scaled).max() > EXACT_MAX:
+        raise ValueError("a bias or chain value is above 2^53 at the scale of the table")
     return scaled.astype(np.int64).tolist()
 
 

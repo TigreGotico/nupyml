@@ -559,6 +559,11 @@ def trace(module, example_inputs, input_names=None, output_names=None, dynamic_a
     output_names = list(output_names or [f"output_{i}" for i in range(len(run_a.outputs))])
     if len(output_names) != len(run_a.outputs):
         raise ValueError(f"{len(run_a.outputs)} outputs but {len(output_names)} output names")
+    taken = [*input_names, *params.values(), *buffers]
+    for name in output_names:
+        if name in taken or output_names.count(name) > 1:
+            raise ValueError(f"output name {name!r} is also the name of an input, a parameter, "
+                             "a buffer or another output")
     for name in dynamic_axes:
         if name not in input_names + output_names:
             raise ValueError(f"dynamic_axes names {name!r}, which is no input or output; "
