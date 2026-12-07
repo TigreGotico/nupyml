@@ -219,9 +219,9 @@
    "subpackages": [
     "export"
    ],
-   "summary": "ONNX files for modules and taggers, and the int16 weight table of a tagger",
+   "summary": "ONNX files for modules, taggers and estimators, and the int16 weight table of a tagger",
    "classes": 1,
-   "functions": 8
+   "functions": 9
   }
  ]
 }

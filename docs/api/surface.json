@@ -427,11 +427,12 @@
  },
  "export": {
   "classes": 1,
-  "functions": 8,
+  "functions": 9,
   "class_names": [
    "Graph"
   ],
   "function_names": [
+   "estimator_graph",
    "graph_to_onnx",
    "load_onnx",
    "predict_linear_table",

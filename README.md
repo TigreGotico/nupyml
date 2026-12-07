@@ -52,6 +52,7 @@ print(search.best_params_, search.score(Xte, yte))
 | [Sequence labelling](docs/09-sequence-labelling.md) | Taggers on hashed feature ids |
 | [Export to ONNX](docs/10-export-onnx.md) | Write an `nn` module as an ONNX file and read it back |
 | [Export taggers](docs/11-export-taggers.md) | The ONNX graph of a tagger and the int16 weight table |
+| [Export estimators](docs/12-export-estimators.md) | The ONNX graph of a fitted estimator or pipeline |
 | [Tutorials](docs/tutorials/index.md) | One page per family of algorithms |
 | [API reference](docs/api/index.md) | Every public class and function |
 
