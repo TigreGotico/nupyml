@@ -13,9 +13,9 @@ see: index.md
 | :--- | :--- | :--- | :--- |
 | `ClassifierChain` | class | `(estimator, order=None, random_state=None)` | Chain of binary classifiers; each sees earlier predictions as features. |
 | `MultiOutputClassifier` | class | `(estimator)` | One independent classifier per output column. |
-| `MultiOutputRegressor` | class | `(estimator)` | Base class for all estimators. |
-| `OneVsOneClassifier` | class | `(estimator)` | Base class for all estimators. |
-| `OneVsRestClassifier` | class | `(estimator)` | Base class for all estimators. |
+| `MultiOutputRegressor` | class | `(estimator)` |  |
+| `OneVsOneClassifier` | class | `(estimator)` |  |
+| `OneVsRestClassifier` | class | `(estimator)` |  |
 | `OutputCodeClassifier` | class | `(estimator, code_size=1.5, random_state=None)` | Error-correcting output codes. |
 
 ---

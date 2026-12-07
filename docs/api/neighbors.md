@@ -14,10 +14,10 @@ see: index.md
 | `KDTree` | class | `(leaf_size=16)` | K-dimensional tree for exact k-nearest-neighbour search. |
 | `KNNDensity` | class | `(k=10)` | Density estimate from the distance to the k-th nearest neighbour. |
 | `KNeighborsClassifier` | class | `(n_neighbors=5, weights='uniform')` | Classify by majority vote among the k nearest training points. |
-| `KNeighborsRegressor` | class | `(n_neighbors=5, weights='uniform')` | Base class for all estimators. |
+| `KNeighborsRegressor` | class | `(n_neighbors=5, weights='uniform')` |  |
 | `KernelDensity` | class | `(bandwidth=1.0, kernel='gaussian')` | Estimate a probability density without assuming its shape. |
 | `NearestCentroid` | class | `(metric='euclidean', shrink_threshold=None)` | Represent each class by ONE point -- its centroid -- and classify by nearest. |
-| `NearestNeighbors` | class | `(n_neighbors=5, radius=1.0)` | Base class for all estimators. |
+| `NearestNeighbors` | class | `(n_neighbors=5, radius=1.0)` |  |
 | `RadiusNeighborsClassifier` | class | `(radius=1.0, outlier_label=None, metric='euclidean')` | Classify by ALL neighbours within a fixed RADIUS, not a fixed count. |
 
 ---

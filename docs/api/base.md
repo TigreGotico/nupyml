@@ -16,7 +16,7 @@ see: index.md
 | `ClusterMixin` | class | `()` |  |
 | `DensityMixin` | class | `()` |  |
 | `RegressorMixin` | class | `()` |  |
-| `TransformerMixin` | class | `()` | Opt-in pandas output. pandas stays optional: without it, or without |
+| `TransformerMixin` | class | `()` |  |
 | `check_is_fitted` | function | `(estimator, attributes=None)` |  |
 | `clone` | function | `(estimator)` | Return an unfitted copy of ``estimator`` with the same parameters. |
 | `is_fitted` | function | `(estimator)` |  |

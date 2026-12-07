@@ -13,8 +13,8 @@ see: index.md
 | :--- | :--- | :--- | :--- |
 | `IterativeImputer` | class | `(estimator=None, max_iter=10, tol=0.001, missing_values=nan, random_state=None)` | Round-robin regression imputation (MICE-style, ridge by default). |
 | `KNNImputer` | class | `(n_neighbors=5, weights='uniform', missing_values=nan)` | Impute from the k nearest neighbors under nan-euclidean distance. |
-| `MissingIndicator` | class | `(missing_values=nan, features='missing-only')` | Base class for all estimators. |
-| `SimpleImputer` | class | `(missing_values=nan, strategy='mean', fill_value=None)` | Base class for all estimators. |
+| `MissingIndicator` | class | `(missing_values=nan, features='missing-only')` |  |
+| `SimpleImputer` | class | `(missing_values=nan, strategy='mean', fill_value=None)` |  |
 
 ---
 [← nupyml.imbalance](imbalance.md) · [Home](../index.md) · [nupyml.inference →](inference.md)

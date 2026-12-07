@@ -12,7 +12,7 @@ see: index.md
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
 | `BayesianGaussianMixture` | class | `(n_components=1, covariance_type='full', max_iter=100, tol=0.001, reg_covar=1e-06, weight_concentration_prior_type='dirichlet_process', weight_concentration_prior=None, random_state=None)` | Full-covariance VB-GMM. Unneeded components have their weight driven |
-| `GaussianMixture` | class | `(n_components=1, covariance_type='full', max_iter=100, tol=0.001, n_init=1, reg_covar=1e-06, random_state=None)` | Base class for all estimators. |
+| `GaussianMixture` | class | `(n_components=1, covariance_type='full', max_iter=100, tol=0.001, n_init=1, reg_covar=1e-06, random_state=None)` |  |
 
 ---
 [← nupyml.metrics](metrics.md) · [Home](../index.md) · [nupyml.model_selection →](model_selection.md)

@@ -11,8 +11,8 @@ see: index.md
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
-| `LinearDiscriminantAnalysis` | class | `(n_components=None, reg=1e-06)` | Base class for all estimators. |
-| `QuadraticDiscriminantAnalysis` | class | `(reg_param=1e-06)` | Base class for all estimators. |
+| `LinearDiscriminantAnalysis` | class | `(n_components=None, reg=1e-06)` |  |
+| `QuadraticDiscriminantAnalysis` | class | `(reg_param=1e-06)` |  |
 
 ---
 [← nupyml.decomposition](decomposition.md) · [Home](../index.md) · [nupyml.drift →](drift.md)

@@ -12,8 +12,8 @@ see: index.md
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
 | `DiffusionMap` | class | `(n_components=2, t=1, epsilon=None, alpha=1.0)` | Embed with the eigenvectors of a random walk on the data (Coifman, 2006). |
-| `Isomap` | class | `(n_components=2, n_neighbors=5)` | Base class for all estimators. |
-| `LocallyLinearEmbedding` | class | `(n_components=2, n_neighbors=5, reg=0.001)` | Base class for all estimators. |
+| `Isomap` | class | `(n_components=2, n_neighbors=5)` |  |
+| `LocallyLinearEmbedding` | class | `(n_components=2, n_neighbors=5, reg=0.001)` |  |
 | `MDS` | class | `(n_components=2, metric='smacof', max_iter=300, tol=1e-06, random_state=None)` | Metric MDS via SMACOF (or classical if metric='classical'). |
 | `PHATE` | class | `(n_components=2, t=5, knn=5)` | Diffuse, take the potential, then lay it out (Moon et al., 2019). |
 | `SelfOrganizingMap` | class | `(grid_shape=(10, 10), n_epochs=100, learning_rate=0.5, sigma=None, random_state=None)` | A Kohonen map: neurons on a grid that learn to tile the data. |

@@ -12,7 +12,7 @@ see: index.md
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
 | `BOHBSearchCV` | class | `(estimator, param_distributions, max_resource=1.0, eta=3, min_resource=30, gamma=0.25, cv=None, scoring=None, refit=True, random_state=None)` | BOHB = Hyperband's schedule + TPE's PROPOSALS (Falkner et al., 2018). |
-| `GridSearchCV` | class | `(estimator, param_grid, cv=None, scoring=None, refit=True)` | Base class for all estimators. |
+| `GridSearchCV` | class | `(estimator, param_grid, cv=None, scoring=None, refit=True)` |  |
 | `GroupKFold` | class | `(n_splits=5)` | K-fold with non-overlapping groups, balanced by group size. |
 | `HalvingGridSearchCV` | class | `(estimator, param_grid, factor=3, min_resources=None, cv=None, scoring=None, refit=True, random_state=None)` | Successive halving over a full grid, growing the sample budget. |
 | `HyperbandSearchCV` | class | `(estimator, param_distributions, max_resource=1.0, eta=3, min_resource=30, cv=None, scoring=None, refit=True, random_state=None)` | Hyperband: hedge across DIFFERENT successive-halving aggressions. |
@@ -22,7 +22,7 @@ see: index.md
 | `ParameterGrid` | class | `(param_grid)` |  |
 | `ParameterSampler` | class | `(param_distributions, n_iter, random_state=None)` | Sample parameter dicts. Values may be lists or scipy frozen dists. |
 | `PredefinedSplit` | class | `(test_fold)` |  |
-| `RandomizedSearchCV` | class | `(estimator, param_distributions, n_iter=10, cv=None, scoring=None, refit=True, random_state=None)` | Base class for all estimators. |
+| `RandomizedSearchCV` | class | `(estimator, param_distributions, n_iter=10, cv=None, scoring=None, refit=True, random_state=None)` |  |
 | `RepeatedKFold` | class | `(n_splits=5, n_repeats=10, random_state=None)` |  |
 | `RepeatedStratifiedKFold` | class | `(n_splits=5, n_repeats=10, random_state=None)` |  |
 | `ShuffleSplit` | class | `(n_splits=10, test_size=0.1, train_size=None, random_state=None)` |  |

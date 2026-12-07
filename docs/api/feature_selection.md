@@ -12,15 +12,15 @@ see: index.md
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
 | `Boruta` | class | `(estimator=None, n_iter=30, alpha=0.05, random_state=None)` | All-RELEVANT selection: keep every feature that beats random noise. |
-| `RFE` | class | `(estimator, n_features_to_select=None, step=1)` | Opt-in pandas output. pandas stays optional: without it, or without |
-| `RFECV` | class | `(estimator, step=1, cv=None, scoring=None, min_features_to_select=1)` | Opt-in pandas output. pandas stays optional: without it, or without |
-| `SelectFpr` | class | `(score_func=<function f_classif>, alpha=0.05)` | Opt-in pandas output. pandas stays optional: without it, or without |
-| `SelectFromModel` | class | `(estimator, threshold=None, max_features=None, prefit=False)` | Opt-in pandas output. pandas stays optional: without it, or without |
-| `SelectKBest` | class | `(score_func=<function f_classif>, k=10)` | Opt-in pandas output. pandas stays optional: without it, or without |
-| `SelectPercentile` | class | `(score_func=<function f_classif>, percentile=10)` | Opt-in pandas output. pandas stays optional: without it, or without |
-| `SequentialFeatureSelector` | class | `(estimator, n_features_to_select=None, direction='forward', cv=None, scoring=None)` | Opt-in pandas output. pandas stays optional: without it, or without |
+| `RFE` | class | `(estimator, n_features_to_select=None, step=1)` |  |
+| `RFECV` | class | `(estimator, step=1, cv=None, scoring=None, min_features_to_select=1)` |  |
+| `SelectFpr` | class | `(score_func=<function f_classif>, alpha=0.05)` |  |
+| `SelectFromModel` | class | `(estimator, threshold=None, max_features=None, prefit=False)` |  |
+| `SelectKBest` | class | `(score_func=<function f_classif>, k=10)` |  |
+| `SelectPercentile` | class | `(score_func=<function f_classif>, percentile=10)` |  |
+| `SequentialFeatureSelector` | class | `(estimator, n_features_to_select=None, direction='forward', cv=None, scoring=None)` |  |
 | `StabilitySelection` | class | `(estimator=None, n_bootstrap=50, threshold=0.6, sample_fraction=0.5, random_state=None)` | Keep only features selected CONSISTENTLY across many resamples. |
-| `VarianceThreshold` | class | `(threshold=0.0)` | Opt-in pandas output. pandas stays optional: without it, or without |
+| `VarianceThreshold` | class | `(threshold=0.0)` |  |
 | `chi2` | function | `(X, y)` | Chi-squared statistic between non-negative features and class labels. |
 | `f_classif` | function | `(X, y)` | One-way ANOVA F-value per feature. |
 | `f_regression` | function | `(X, y)` |  |

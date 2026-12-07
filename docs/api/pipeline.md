@@ -12,8 +12,8 @@ see: index.md
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
 | `ColumnTransformer` | class | `(transformers, remainder='drop')` | Apply transformers to column subsets: [(name, transformer, columns)]. |
-| `FeatureUnion` | class | `(transformer_list)` | Base class for all estimators. |
-| `Pipeline` | class | `(steps)` | Base class for all estimators. |
+| `FeatureUnion` | class | `(transformer_list)` |  |
+| `Pipeline` | class | `(steps)` |  |
 | `make_pipeline` | function | `(*steps)` |  |
 
 ---

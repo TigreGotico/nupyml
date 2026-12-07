@@ -11,7 +11,7 @@ see: index.md
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
-| `IsotonicRegression` | class | `(y_min=None, y_max=None, increasing=True, out_of_bounds='clip')` | Base class for all estimators. |
+| `IsotonicRegression` | class | `(y_min=None, y_max=None, increasing=True, out_of_bounds='clip')` |  |
 | `isotonic_regression` | function | `(y, sample_weight=None, increasing=True)` | Pool-adjacent-violators: the L2-closest monotone fit to ``y``. |
 
 ---

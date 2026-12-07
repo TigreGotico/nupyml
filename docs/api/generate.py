@@ -41,7 +41,11 @@ def signature(obj):
 
 
 def first_line(obj):
-    doc = inspect.getdoc(obj)
+    if inspect.isclass(obj):
+        doc = obj.__dict__.get("__doc__")
+        doc = inspect.cleandoc(doc) if doc else None
+    else:
+        doc = inspect.getdoc(obj)
     return doc.strip().splitlines()[0].strip() if doc and doc.strip() else ""
 
 
