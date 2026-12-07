@@ -120,6 +120,47 @@ def test_unrolled_recurrence_with_dynamic_sequence_raises():
         to_onnx(nn.RNN(5, 6, rng=0), x, dynamic_axes={"input_0": {0: "batch", 1: "seq"}})
 
 
+def test_unknown_keywords_of_a_module_export_raise():
+    model, x = nn.Linear(3, 2, rng=0), np.ones((4, 3))
+    with pytest.raises(TypeError, match="dynamic_axis.*opsett|opsett.*dynamic_axis"):
+        to_onnx(model, x, dynamic_axis={0: "batch"}, opsett=17)
+    with pytest.raises(TypeError, match="decode"):
+        to_onnx(model, x, decode=True)
+
+
+@pytest.mark.parametrize("shape", [(2, 3), (1,)])
+def test_all_zero_integer_example_exports(shape):
+    model = nn.Embedding(11, 5, rng=0)
+    proto = to_onnx(model, np.zeros(shape, dtype=np.int64))
+    ids = np.random.default_rng(3).integers(1, 11, size=shape)
+    np.testing.assert_allclose(_ort(proto, (ids,))[0], model.weight.data[ids], atol=1e-6)
+
+
+def test_example_with_no_elements_raises_with_its_name():
+    with pytest.raises(ValueError, match="input_0"):
+        to_onnx(nn.Linear(3, 2, rng=0), np.zeros((0, 3)))
+
+
+def test_dynamic_axes_with_an_unknown_name_raise():
+    with pytest.raises(ValueError, match=r"'x'.*input_0.*output_0"):
+        to_onnx(nn.Linear(3, 2, rng=0), np.ones((4, 3)), dynamic_axes={"x": {0: "batch"}})
+
+
+class ReturnsTwice(nn.Module):
+    def forward(self, x):
+        y = x * 2.0
+        return y, y
+
+
+def test_one_tensor_returned_twice_exports():
+    x = np.random.default_rng(1).standard_normal((2, 3))
+    proto = to_onnx(ReturnsTwice(), x)
+    onnx.checker.check_model(proto, full_check=True)
+    first, second = _ort(proto, (x,))
+    np.testing.assert_allclose(first, x * 2.0, atol=1e-5)
+    np.testing.assert_array_equal(first, second)
+
+
 def test_unused_input_raises_with_its_name():
     a, b = np.ones((2, 3)), np.ones((2, 3))
     with pytest.raises(ValueError, match="input 'input_1' is not used"):
@@ -150,6 +191,33 @@ def _mixed_model():
     model.train()
     model.layers[3].eval()
     return model
+
+
+def test_instance_forward_of_the_caller_survives_a_trace():
+    lin = nn.Linear(3, 2, rng=0)
+    custom = lambda x: nn.Linear.forward(lin, x) * 2.0
+    lin.forward = custom
+    x = np.random.default_rng(1).standard_normal((4, 3))
+    proto = to_onnx(lin, x)
+    assert vars(lin).get("forward") is custom
+    np.testing.assert_allclose(_ort(proto, (x,))[0], custom(Tensor(x)).data, atol=1e-5)
+
+
+class PropertyForward(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.inner = nn.Linear(3, 2, rng=0)
+
+    @property
+    def forward(self):
+        return self.inner.forward
+
+
+def test_failed_patching_leaves_no_forward_behind():
+    outer = nn.Sequential(nn.Linear(3, 3, rng=0), PropertyForward())
+    with pytest.raises(AttributeError):
+        to_onnx(outer, np.ones((2, 3)))
+    assert [type(m).__name__ for m in outer.modules() if "forward" in vars(m)] == []
 
 
 def test_modes_survive_a_successful_export():
@@ -295,6 +363,85 @@ def test_every_row_is_exported_in_the_committed_support_table():
 
 
 # ----------------------------------------------------------------------------
+# emitters that no row of the table reaches
+# ----------------------------------------------------------------------------
+
+@pytest.mark.parametrize("cls", [nn.RNN, nn.GRU, nn.LSTM])
+def test_recurrent_zero_state_does_not_read_the_input_values(cls):
+    x = np.random.default_rng(0).standard_normal((2, 3, 4))
+    x[0, 0, 0] = np.inf
+    out = cls(4, 5, rng=0)(Tensor(x))[0].data
+    assert not np.isnan(out).any()
+    proto = to_onnx(cls(4, 5, rng=0), np.ones((2, 3, 4)), dynamic_axes={"input_0": {0: "batch"}})
+    assert proto.graph.input[0].type.tensor_type.shape.dim[0].dim_param == "batch"
+    assert not np.isnan(_ort(proto, (x,))[0]).any()
+
+
+class PadTwoAxes(nn.Module):
+    def forward(self, x):
+        return Tensor._wrap(x).pad([(1, 2), (0, 3)], 0.5)
+
+
+class ClipBounds(nn.Module):
+    def forward(self, x):
+        return Tensor._wrap(x).clip(-0.5, 0.8)
+
+
+class DropFirstStep(nn.Module):
+    def forward(self, x):
+        x = Tensor._wrap(x)
+        return x[:, 1:x.shape[1]] * 2.0
+
+
+class WhereOnData(nn.Module):
+    def forward(self, x):
+        x = Tensor._wrap(x)
+        return Tensor.where(x.data > 0, x, 0.0)
+
+
+def _compared(model, example, fresh, dynamic=None):
+    """Largest difference to the module of onnxruntime on ``fresh``, and the output shapes."""
+    proto = to_onnx(model, example, dynamic_axes=dynamic)
+    (got,), (want,) = _ort(proto, (fresh,)), _outputs(model, (fresh,))
+    assert got.shape == want.shape
+    return np.abs(got - want).max()
+
+
+def test_conv_with_stride_two():
+    rng = np.random.default_rng(1)
+    conv = nn.Conv2d(2, 3, 3, stride=2, padding=1, rng=0)
+    x = rng.standard_normal((2, 2, 7, 7))
+    assert _compared(conv, x, rng.standard_normal((2, 2, 7, 7))) < 1e-4
+    assert conv(Tensor(x)).data.shape == (2, 3, 4, 4)
+
+
+def test_pad_on_two_axes_with_unequal_sides():
+    rng = np.random.default_rng(1)
+    x = rng.standard_normal((3, 4))
+    assert _compared(PadTwoAxes(), x, rng.standard_normal((3, 4))) < 1e-6
+    loaded = load_onnx(to_onnx(PadTwoAxes(), x, dtype=np.float64))
+    np.testing.assert_array_equal(loaded(Tensor(x)).data, PadTwoAxes()(Tensor(x)).data)
+
+
+def test_clip_bounds():
+    x = np.random.default_rng(1).standard_normal((3, 4)) * 2.0
+    assert _compared(ClipBounds(), x, x * 1.5) < 1e-6
+
+
+def test_slice_to_the_end_of_a_dynamic_axis():
+    rng = np.random.default_rng(1)
+    diff = _compared(DropFirstStep(), rng.standard_normal((3, 5)),
+                     rng.standard_normal((2, 8)), {"input_0": {0: "n", 1: "t"}})
+    assert diff < 1e-6
+
+
+def test_where_on_a_mask_that_depends_on_the_input_raises():
+    x = np.random.default_rng(1).standard_normal((3, 4))
+    with pytest.raises(ValueError, match="computed from the input outside the tape"):
+        to_onnx(WhereOnData(), x)
+
+
+# ----------------------------------------------------------------------------
 # load_onnx
 # ----------------------------------------------------------------------------
 
@@ -360,6 +507,30 @@ def test_anonymous_float_constants_are_not_trained():
     model = nn.LayerNorm(6)
     loaded = load_onnx(to_onnx(model, np.ones((2, 6)), dtype=np.float64))
     assert {n for n, _ in loaded.named_parameters()} == {"weight", "bias"}
+
+
+class ConstGain(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.const_gain = Parameter(np.ones(3))
+        self.w = Parameter(np.ones((3, 3)))
+
+    def forward(self, x):
+        return (x @ self.w) * self.const_gain * 0.5
+
+
+def test_a_parameter_named_const_stays_a_parameter():
+    model = ConstGain()
+    loaded = load_onnx(to_onnx(model, np.ones((2, 3)), dtype=np.float64))
+    assert sorted(n for n, _ in loaded.named_parameters()) == ["const_gain", "w"]
+    x = np.random.default_rng(1).standard_normal((2, 3))
+    np.testing.assert_allclose(loaded(Tensor(x)).data, model(Tensor(x)).data, atol=1e-12)
+
+
+def test_a_file_without_the_constants_entry_uses_the_const_prefix():
+    proto = to_onnx(nn.LayerNorm(6), np.ones((2, 6)), dtype=np.float64)
+    del proto.metadata_props[:]
+    assert {n for n, _ in load_onnx(proto).named_parameters()} == {"weight", "bias"}
 
 
 def test_unknown_operator_is_named():

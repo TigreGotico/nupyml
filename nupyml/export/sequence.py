@@ -23,6 +23,7 @@ from ..base import check_is_fitted
 from ..sequence import HMMTagger
 from ..sequence._base import ChainTagger
 from .graph import Graph
+from .linear_table import check_finite
 
 FLOAT = np.dtype(np.float32)
 TO_FLOAT = 1  # TensorProto.FLOAT
@@ -66,7 +67,8 @@ def _viterbi(b, logits, local):
     """Scan nodes that give the best path of ``logits`` as one sentence.
 
     The forward scan visits every token, the first one included, because
-    onnxruntime cannot scan an empty sequence (a sentence of one token).
+    onnxruntime cannot scan an empty sequence (a sentence of one token). Each
+    step subtracts the best score, so float32 keeps its precision on a long input.
     """
     n_labels = len(b.initializers["start_"])
     n_tokens = b.add("Gather", b.add("Shape", logits), b.const(0))
@@ -83,7 +85,9 @@ def _viterbi(b, logits, local):
     step = normalised(body, body.add("Add", "transitions_", "emit"), 1)
     candidates = body.add("Add", body.add("Unsqueeze", "score", body.const([1])), step)
     body.nodes.append(("ReduceMax", [candidates], ["best"], {"axes": [0], "keepdims": 0}))
-    body.nodes.append(("Where", ["first", opening, "best"], ["next_score"], {}))
+    body.nodes.append(("Where", ["first", opening, "best"], ["chosen"], {}))
+    body.nodes.append(("ReduceMax", ["chosen"], ["peak"], {"keepdims": 0}))
+    body.nodes.append(("Sub", ["chosen", "peak"], ["next_score"], {}))
     body.nodes.append(("ArgMax", [candidates], ["back"], {"axis": 0, "keepdims": 0}))
     forward = body.graph(
         [("score", FLOAT, (n_labels,)), ("emit", FLOAT, (n_labels,)),
@@ -122,6 +126,7 @@ def _quantize(values, scale):
 
 
 def _linear_graph(tagger, weights, decode):
+    check_finite(tagger)
     n_features, n_labels = tagger.weights_.shape
     b = _Builder()
     index = _table_index(b, "features", n_features)
@@ -138,12 +143,11 @@ def _linear_graph(tagger, weights, decode):
         scale = float(np.float32(peak / INT16_MAX)) if peak > 0 else 1.0
         b.initializers["table"] = np.vstack([_quantize(tagger.weights_, scale), zero_row]
                                             ).astype(np.int16)
-        b.initializers["bias"] = np.rint(tagger.bias_ / scale).astype(np.int32)
+        b.initializers["bias"] = tagger.bias_
         b.initializers["scale"] = np.float32(scale)
         rows = b.add("Cast", b.add("Gather", "table", index, axis=0), to=TO_FLOAT)
         total = b.add("ReduceSum", rows, b.const([1]), keepdims=0)
-        counts = b.add("Add", total, b.add("Cast", "bias", to=TO_FLOAT))
-        logits_node = ("Mul", [counts, "scale"], ["logits"], {})
+        logits_node = ("Add", [b.add("Mul", total, "scale"), "bias"], ["logits"], {})
     b.nodes.append(logits_node)
     outputs = [("logits", FLOAT, ("n_tokens", n_labels))]
     if isinstance(tagger, ChainTagger):
@@ -158,9 +162,9 @@ def _hmm_graph(tagger, decode):
     b = _Builder()
     words = b.add("Slice", "features", b.const([0]), b.const([1]), b.const([1]))
     word_row = _table_index(b, words, n_features)
-    seen = np.zeros((n_features + 1, 1))
-    seen[tagger.seen_] = 1.0
-    word_table = np.vstack([np.where(seen[:n_features] > 0, tagger.word_log_prob_,
+    seen = np.zeros((n_features + 1, 1), dtype=bool)
+    seen[tagger.seen_] = True
+    word_table = np.vstack([np.where(seen[:n_features], tagger.word_log_prob_,
                                      tagger.prior_log_prob_),
                             tagger.prior_log_prob_])
     b.initializers.update(word_table=word_table, seen_table=seen,
@@ -168,9 +172,7 @@ def _hmm_graph(tagger, decode):
                                                 np.zeros((1, n_labels))]))
     known_part = b.add("Squeeze", b.add("Gather", "word_table", word_row, axis=0),
                        b.const([1]))
-    unseen = b.add("Sub", b.const(1.0, np.float32),
-                   b.add("Squeeze", b.add("Gather", "seen_table", word_row, axis=0),
-                         b.const([1])))
+    is_seen = b.add("Squeeze", b.add("Gather", "seen_table", word_row, axis=0), b.const([1]))
     slots = b.add("Slice", "features", b.const([1]), b.const([INT64_MAX]), b.const([1]))
     # slot ids: -1 reads the zero row, an id past the table reads the unseen-id row
     empty = b.add("Less", slots, b.const(0))
@@ -179,7 +181,8 @@ def _hmm_graph(tagger, decode):
     slot_row = b.add("Where", empty, b.const(n_features + 1), clipped)
     slot_sum = b.add("ReduceSum", b.add("Gather", "slot_table", slot_row, axis=0),
                      b.const([1]), keepdims=0)
-    b.nodes.append(("Add", [known_part, b.add("Mul", slot_sum, unseen)], ["logits"], {}))
+    b.nodes.append(("Where", [is_seen, known_part, b.add("Add", known_part, slot_sum)],
+                    ["logits"], {}))
     outputs = [("logits", FLOAT, ("n_tokens", n_labels))]
     _add_chain(b, tagger, outputs, decode, "logits")
     return b.graph([_features_input()], outputs)
@@ -189,7 +192,10 @@ def sequence_graph(tagger, *, weights="float32", decode=False):
     """The ``Graph`` and the metadata of a fitted sequence tagger.
 
     ``weights="int16"`` stores the table as int16 at one scale and multiplies
-    the sum by it. ``decode=True`` adds the output ``labels``.
+    the sum by it; the bias stays float32 and is added after the product.
+    ``decode=True`` adds the output ``labels``. The graph decodes in float32
+    and ``predict`` in float64, so on a long input two paths of equal float32
+    score can differ. ``decode=True`` needs an input of one token or more.
     """
     check_is_fitted(tagger, "n_labels_")
     if weights not in ("float32", "int16"):

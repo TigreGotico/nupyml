@@ -55,8 +55,8 @@ class _RecurrentBase(Module):
         self.b = Parameter(np.zeros(g * hidden_size))
 
     def _init_state(self, x):
-        """Zeros of shape (batch, hidden), taken from ``x`` so the tape sees the batch size."""
-        return Tensor._wrap(x)[:, 0, :1] * np.zeros((1, self.hidden_size))
+        """Zeros of shape (batch, hidden); the tape sees the batch size, not the values of ``x``."""
+        return Tensor.batch_zeros(Tensor._wrap(x), self.hidden_size)
 
 
 class RNN(_RecurrentBase):

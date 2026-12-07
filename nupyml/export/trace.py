@@ -67,15 +67,19 @@ class _Run:
     def __init__(self, module, arrays):
         self.owners = {}
         submodules = module.modules()
-        for m in submodules:
-            m.forward = _owned(m, self.owners)
+        own = [(m, vars(m).get("forward")) for m in submodules]
         try:
+            for m in submodules:
+                m.forward = _owned(m, self.owners)
             self.args = [Tensor(a, requires_grad=True) if a.dtype.kind == "f" else a
                          for a in arrays]
             self.outputs = _flatten(module(*self.args))
         finally:
-            for m in submodules:
-                del m.forward
+            for m, forward in own:
+                if forward is None:
+                    vars(m).pop("forward", None)
+                else:
+                    vars(m)["forward"] = forward
         for out in self.outputs:
             if not isinstance(out, Tensor):
                 raise TypeError(f"{type(module).__name__} returned {type(out).__name__}, "
@@ -100,13 +104,14 @@ def _second_inputs(arrays, names, dynamic_axes):
                 raise ValueError(f"dynamic axis {axis} of input {name!r} needs a size "
                                  f"of 2 or more in the example, got {shape[axis]}")
             shape[axis] -= 1
-        while True:
+        if array.size == 0:
+            raise ValueError(f"input {name!r} of the example has no elements")
+        other = array
+        while other.shape == array.shape and np.array_equal(other, array):
             if array.dtype.kind == "f":
                 other = rng.standard_normal(shape).astype(array.dtype)
             else:
-                other = rng.integers(0, max(int(array.max()), 0) + 1, size=shape)
-            if other.shape != array.shape or not np.array_equal(other, array):
-                break
+                other = rng.integers(0, max(int(array.max()), 1) + 1, size=shape)
         second.append(other)
     return second
 
@@ -219,14 +224,16 @@ class _Builder:
     """Collects ONNX nodes and initializers; emitters write through it."""
 
     def __init__(self):
-        self.nodes, self.initializers, self._count = [], {}, 0
+        self.nodes, self.initializers, self.constants, self._count = [], {}, [], 0
 
     def fresh(self, hint):
         self._count += 1
         return f"{hint}_{self._count}"
 
     def const(self, value, name=None):
-        name = name or self.fresh("const")
+        if name is None:
+            name = self.fresh("const")
+            self.constants.append(name)
         self.initializers[name] = np.array(value)
         return name
 
@@ -369,6 +376,14 @@ def emit_embedding(b, n):
     return b.add("Gather", [n.inputs[0], indices], {"axis": 0})
 
 
+def emit_batch_zeros(b, n):
+    size = n.attrs["size"]
+    window = [b.ints(v) for v in ([0], [1], [0], [1])]
+    batch = b.add("Slice", [b.add("Shape", n.inputs)] + window)
+    shape = b.add("Concat", [batch, b.ints([size])], {"axis": 0})
+    return b.add("Expand", [b.const(np.zeros((1, size))), shape])
+
+
 emitters = {
     "add": _direct("Add"), "neg": _direct("Neg"), "sub": _direct("Sub"),
     "mul": _direct("Mul"), "div": _direct("Div"), "pow": emit_pow,
@@ -380,7 +395,7 @@ emitters = {
     "where": emit_where, "softmax": emit_softmax, "log_softmax": emit_log_softmax,
     "leaky_relu": emit_leaky_relu, "gelu": emit_gelu, "conv2d": emit_conv2d,
     "max_pool2d": emit_max_pool2d, "avg_pool2d": emit_avg_pool2d,
-    "embedding": emit_embedding,
+    "embedding": emit_embedding, "batch_zeros": emit_batch_zeros,
 }
 
 
@@ -464,9 +479,11 @@ def _name_outputs(builder, produced, output_names):
     """Give each output its name: rename the node output, or add an Identity."""
     nodes = builder.nodes
     made = {o for _, _, outs, _ in nodes for o in outs}
-    taken = set()
+    given = {}
     for produced_name, name in zip(produced, output_names):
-        if produced_name in made and produced_name not in taken:
+        if produced_name in given:
+            nodes.append(("Identity", [given[produced_name]], [name], {}))
+        elif produced_name in made:
             nodes = [(op, [name if i == produced_name else i for i in ins],
                       [name if o == produced_name else o for o in outs], attrs)
                      for op, ins, outs, attrs in nodes]
@@ -474,7 +491,7 @@ def _name_outputs(builder, produced, output_names):
             made.add(name)
         else:
             nodes.append(("Identity", [produced_name], [name], {}))
-        taken.add(produced_name)
+        given.setdefault(produced_name, name)
     builder.nodes = nodes
 
 
@@ -501,8 +518,10 @@ def trace(module, example_inputs, input_names=None, output_names=None, dynamic_a
     output name to ``{axis: label}``. The module runs twice, in eval mode, on
     the example and on a random input one row shorter along each dynamic axis.
     A graph that differs between the runs depends on the input in a way the
-    tape cannot express, and raises ``ValueError``. The ``training`` flag of
-    every module is restored afterwards.
+    tape cannot express, and raises ``ValueError``. A value that is equal in
+    both runs is written as a constant, so the check cannot see it: an integer
+    division of a dynamic size, a comparison that is true for both inputs, a
+    branch on a size. The ``training`` flag of every module is restored afterwards.
     """
     if not is_grad_enabled():
         raise RuntimeError("trace needs gradient tracking: call it outside no_grad()")
@@ -531,6 +550,10 @@ def trace(module, example_inputs, input_names=None, output_names=None, dynamic_a
     output_names = list(output_names or [f"output_{i}" for i in range(len(run_a.outputs))])
     if len(output_names) != len(run_a.outputs):
         raise ValueError(f"{len(run_a.outputs)} outputs but {len(output_names)} output names")
+    for name in dynamic_axes:
+        if name not in input_names + output_names:
+            raise ValueError(f"dynamic_axes names {name!r}, which is no input or output; "
+                             f"the names are {input_names + output_names}")
     builder, produced = _build(run_a, run_b, input_names, params, buffers, inputs_dynamic)
     _name_outputs(builder, produced, output_names)
 
@@ -549,4 +572,5 @@ def trace(module, example_inputs, input_names=None, output_names=None, dynamic_a
                  for n, a, b in zip(output_names, run_a.outputs, run_b.outputs)],
         nodes=builder.nodes,
         initializers=builder.initializers,
+        constants=builder.constants,
     )

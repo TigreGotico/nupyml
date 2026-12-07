@@ -2,9 +2,11 @@
 brute force over label paths are the oracles; no expected value comes from the
 exporters.
 """
+import copy
 import hashlib
 import itertools
 import struct
+import warnings
 
 import numpy as np
 import onnx
@@ -180,6 +182,22 @@ def test_decode_in_the_graph(name):
         np.testing.assert_array_equal(labels, model.predict([sentence])[0])
 
 
+def test_decode_of_a_long_input_keeps_the_best_path():
+    model = fitted("crf")
+    run, _ = session(model, decode=True)
+    rows, rng = np.concatenate(TEST[0]), np.random.RandomState(4)
+
+    def score(emit, path):
+        return (model.start_[path[0]] + emit[np.arange(len(path)), path].sum()
+                + model.transitions_[path[:-1], path[1:]].sum() + model.end_[path[-1]])
+
+    for _ in range(10):
+        ids = rows[rng.randint(0, len(rows), 6000)]
+        emit = model.emissions([ids])[0]
+        got = run.run(["labels"], {"features": ids})[0]
+        assert score(emit, got) >= score(emit, model.predict([ids])[0]) - 1e-9
+
+
 def test_decode_needs_a_chain():
     with pytest.raises(ValueError, match="chain"):
         to_onnx(fitted("logistic"), decode=True)
@@ -201,7 +219,7 @@ def test_int16_logits_within_rounding(name):
     assert scale == pytest.approx(peak / 32767, rel=1e-6)
     stored = {i.name: i for i in proto.graph.initializer}
     assert stored["table"].data_type == onnx.TensorProto.INT16
-    assert stored["bias"].data_type == onnx.TensorProto.INT32
+    assert stored["bias"].data_type == onnx.TensorProto.FLOAT
     assert float(onnx.numpy_helper.to_array(stored["scale"])) == pytest.approx(scale)
     batches, _ = sentences()
     n_slots = batches[0].shape[1]
@@ -231,6 +249,30 @@ def test_int16_on_a_file(tmp_path):
     assert [o.name for o in run.get_outputs()] == ["logits", "transitions", "start", "end"]
 
 
+def shrunk_tagger():
+    """A fit whose bias is far past int32 at the scale of its tiny weights."""
+    rng = np.random.RandomState(0)
+    y = [np.where(rng.rand(len(a)) < 0.97, 0, a) for a in TRAIN[1]]
+    return HashedLinearTagger(l2=1e6, max_iter=200, n_features=N_FEATURES).fit(TRAIN[0], y)
+
+
+def test_int16_keeps_a_bias_far_past_the_weights():
+    model = shrunk_tagger()
+    assert np.abs(model.bias_).max() / (np.abs(model.weights_).max() / 32767) > 2 ** 31
+    run, _ = session(model, weights="int16")
+    ids = TEST[0][0]
+    logits = run.run(["logits"], {"features": ids})[0]
+    assert np.abs(logits - model.emissions([ids])[0]).max() < 1e-4
+
+
+def test_int16_table_of_zeros_keeps_the_bias():
+    model = copy.deepcopy(fitted("logistic"))
+    model.weights_ = np.zeros_like(model.weights_)
+    run, _ = session(model, weights="int16")
+    logits = run.run(["logits"], {"features": TEST[0][3]})[0]
+    assert np.abs(logits - model.bias_).max() < 1e-6
+
+
 def test_bad_weights_option():
     with pytest.raises(ValueError, match="weights"):
         to_onnx(fitted("crf"), weights="int8")
@@ -257,6 +299,20 @@ def test_hmm_logits_equal_emissions():
         np.testing.assert_allclose(out[0], model.emissions([ids])[0], atol=1e-5)
         np.testing.assert_array_equal(out[1], model.predict([ids])[0])
     assert n_unseen >= 3
+
+
+def test_hmm_without_smoothing_has_no_nan_logits():
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        model = HMMTagger(alpha=0.0, n_features=N_FEATURES).fit(*TRAIN)
+        want = model.emissions([TEST[0][3]])[0]
+    assert np.isneginf(want).any()
+    run, _ = session(model)
+    got = run.run(["logits"], {"features": TEST[0][3]})[0]
+    assert not np.isnan(got).any()
+    np.testing.assert_array_equal(np.isneginf(got), np.isneginf(want))
+    finite = np.isfinite(want)
+    np.testing.assert_allclose(got[finite], want[finite], atol=1e-5)
 
 
 def test_hmm_known_word_ignores_other_slots():
@@ -407,6 +463,53 @@ def test_tie_in_viterbi_goes_to_the_lowest_label():
     assert labels.tolist() == [0, 0, 0]
 
 
+@pytest.mark.parametrize("name", ["logistic", "crf"])
+def test_table_decoder_returns_nothing_for_an_empty_sentence(name):
+    model = fitted(name)
+    blob, row = to_linear_table(model)
+    weights = np.frombuffer(blob, "<i2").reshape(N_FEATURES, N_LABELS)
+    X = [np.zeros((0, 3), np.int64), TEST[0][0], np.zeros((0, 3), np.int64)]
+    got = predict_linear_table(weights, row, X)
+    want = model.predict(X)
+    assert [g.tolist() for g in got] == [w.tolist() for w in want]
+    assert got[0].dtype.kind == "i" and len(got[0]) == 0
+
+
+def test_zero_table_takes_the_scale_from_the_bias():
+    model = copy.deepcopy(fitted("crf"))
+    model.weights_ = np.zeros_like(model.weights_)
+    blob, row = to_linear_table(model)
+    biggest = max(np.abs(a).max() for a in (model.bias_, model.transitions_, model.start_,
+                                           model.end_))
+    assert row["scale"] == pytest.approx(biggest / 32767)
+    weights = np.frombuffer(blob, "<i2").reshape(N_FEATURES, N_LABELS)
+    got = predict_linear_table(weights, row, TEST[0])
+    assert np.concatenate(got).tolist() == np.concatenate(model.predict(TEST[0])).tolist()
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf])
+@pytest.mark.parametrize("field", ["weights_", "bias_"])
+def test_non_finite_weights_are_refused(field, bad):
+    model = copy.deepcopy(fitted("logistic"))
+    getattr(model, field).flat[3] = bad
+    with pytest.raises(ValueError, match="not finite"):
+        to_linear_table(model)
+    with pytest.raises(ValueError, match="not finite"):
+        to_onnx(model)
+
+
+def test_a_tagger_takes_no_example_input(tmp_path):
+    path = tmp_path / "model.onnx"
+    with pytest.raises(TypeError, match="path="):
+        to_onnx(fitted("crf"), path)
+    for name in ("input_names", "output_names", "dynamic_axes"):
+        with pytest.raises(TypeError, match=name):
+            to_onnx(fitted("crf"), **{name: ["x"]})
+    assert not path.exists()
+    to_onnx(fitted("crf"), path=path)
+    assert path.exists()
+
+
 def test_memm_table_has_no_integer_decoder():
     blob, row = to_linear_table(fitted("memm"))
     weights = np.frombuffer(blob, "<i2").reshape(N_FEATURES, N_LABELS)
@@ -417,7 +520,6 @@ def test_memm_table_has_no_integer_decoder():
 
 def test_a_large_bias_does_not_coarsen_the_weights(tmp_path):
     """The scale comes from the weights alone, and the bias is a wider integer."""
-    import copy
     model = copy.deepcopy(fitted(next(iter(MODELS))))
     peak = np.abs(model.weights_).max()
     model.bias_ = np.linspace(-40.0, 40.0, N_LABELS) * peak
@@ -429,5 +531,5 @@ def test_a_large_bias_does_not_coarsen_the_weights(tmp_path):
 
     proto = to_onnx(model, weights="int16")
     stored = {i.name: onnx.numpy_helper.to_array(i) for i in proto.graph.initializer}
-    assert stored["bias"].dtype == np.int32
+    assert stored["bias"].dtype == np.float32
     assert np.abs(stored["table"]).max() == 32767

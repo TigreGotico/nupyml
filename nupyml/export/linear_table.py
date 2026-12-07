@@ -39,6 +39,22 @@ def _integers(values, scale):
     return scaled.astype(np.int64)
 
 
+def check_finite(tagger):
+    if not (np.isfinite(tagger.weights_).all() and np.isfinite(tagger.bias_).all()):
+        raise ValueError("the weights of the tagger are not finite")
+
+
+def _scale(tagger):
+    """``max|W| / 32767``; for a zero table the largest bias or chain value instead, or 1.0."""
+    peak = np.abs(tagger.weights_).max()
+    if peak == 0:
+        parts = [tagger.bias_]
+        if isinstance(tagger, ChainTagger):
+            parts += [tagger.transitions_, tagger.start_, tagger.end_]
+        peak = max(np.abs(part).max() for part in parts)
+    return float(peak / INT16_MAX) if peak > 0 else 1.0
+
+
 def to_linear_table(tagger):
     """Return ``(blob, row)`` of a fitted linear tagger.
 
@@ -48,9 +64,9 @@ def to_linear_table(tagger):
     if isinstance(tagger, HMMTagger):
         raise TypeError("an HMMTagger has no weight matrix: its emission is not a sum of rows")
     check_is_fitted(tagger, "n_labels_")
+    check_finite(tagger)
     weights, bias = tagger.weights_, tagger.bias_
-    peak = np.abs(weights).max()
-    scale = float(peak / INT16_MAX) if peak > 0 else 1.0
+    scale = _scale(tagger)
     blob = _integers(weights, scale).astype("<i2").tobytes()
     row = {"kind": "linear", "n_features": int(weights.shape[0]),
            "n_labels": int(weights.shape[1]), "scale": scale,
@@ -95,6 +111,8 @@ def _scores(weights, bias, ids):
 
 def _viterbi(scores, transitions, start, end):
     """Best path in integers; the lowest label index wins every tie."""
+    if len(scores) == 0:
+        return np.empty(0, dtype=np.int64)
     best = start + scores[0]
     back = []
     for emit in scores[1:]:

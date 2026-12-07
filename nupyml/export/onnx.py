@@ -1,4 +1,6 @@
 """Write a module as an ONNX file. ``onnx`` is imported when a function runs."""
+import json
+
 import numpy as np
 
 from ..autograd import Tensor
@@ -11,6 +13,7 @@ from .sequence import sequence_graph
 from .trace import trace
 
 SUPPORTED_OPSETS = range(13, 18)
+CONSTANTS_KEY = "nupyml_constants"
 
 
 def _element_type(array_dtype, dtype):
@@ -72,7 +75,10 @@ def graph_to_onnx(graph, path=None, *, dtype=np.float32, opset=17, metadata=None
         opset_imports=[helper.make_opsetid("", opset)],
         producer_name="nupyml", producer_version=VERSION_STR)
     proto.ir_version = 9
-    for key, value in (metadata or {}).items():
+    metadata = dict(metadata or {})
+    if graph.constants is not None:
+        metadata[CONSTANTS_KEY] = json.dumps(graph.constants)
+    for key, value in metadata.items():
         entry = proto.metadata_props.add()
         entry.key, entry.value = key, str(value)
     onnx.checker.check_model(proto, full_check=True)
@@ -92,9 +98,18 @@ def to_onnx(obj, example_inputs=None, path=None, *, input_names=None, output_nam
     is given. Any other object raises ``TypeError``.
     """
     if isinstance(obj, Module):
+        if options:
+            raise TypeError(f"unknown keyword arguments for a module: {', '.join(options)}")
         graph = trace(obj, example_inputs, input_names, output_names, dynamic_axes)
         return graph_to_onnx(graph, path, dtype=dtype, opset=opset)
     if isinstance(obj, SequenceTagger):
+        given = [name for name, value in (("example_inputs", example_inputs),
+                                          ("input_names", input_names),
+                                          ("output_names", output_names),
+                                          ("dynamic_axes", dynamic_axes)) if value is not None]
+        if given:
+            raise TypeError(f"a tagger takes no {', '.join(given)}: it needs no example input; "
+                            "give the file as path=")
         graph, metadata = sequence_graph(obj, **options)
         return graph_to_onnx(graph, path, dtype=np.float32, opset=opset, metadata=metadata)
     raise TypeError(f"cannot export an object of class {type(obj).__name__} to ONNX")
@@ -180,10 +195,12 @@ _RUN = {
     "Softmax": lambda x, axis: F.softmax(x, axis=axis),
     "LogSoftmax": lambda x, axis: F.log_softmax(x, axis=axis),
     "LeakyRelu": lambda x, alpha: F.leaky_relu(x, alpha),
+    "Shape": lambda x: np.array(x.shape, dtype=np.int64),
+    "Expand": lambda x, shape: x + np.zeros(tuple(int(i) for i in shape)),
     "Conv": _conv, "MaxPool": _pool(F.max_pool2d), "AveragePool": _pool(F.avg_pool2d),
 }
 _ARRAY_INPUTS = {"Reshape": (1,), "Slice": (1, 2, 3, 4), "Gather": (1,), "Pad": (1, 2),
-                 "Unsqueeze": (1,), "ReduceSum": (1,), "Pow": (1,), "Clip": (1, 2),
+                 "Unsqueeze": (1,), "ReduceSum": (1,), "Pow": (1,), "Clip": (1, 2), "Expand": (1,),
                  "Where": (0,)}
 
 
@@ -195,16 +212,20 @@ class OnnxModule(Module):
     """The graph of an ONNX file, run with ``Tensor`` operations so that it trains.
 
     Float initializers are ``Parameter`` s under their file names, except the
-    anonymous constants ``const_<n>``; integer and bool initializers are arrays.
+    exporter's constants; integer and bool initializers are arrays. ``constants``
+    lists the names of the constants; when it is ``None`` (a file with no such
+    list), the names that start with ``const_`` are constants.
     """
 
-    def __init__(self, graph_proto):
+    def __init__(self, graph_proto, constants=None):
         from onnx import helper, numpy_helper
 
         super().__init__()
         arrays = {i.name: numpy_helper.to_array(i) for i in graph_proto.initializer}
+        if constants is None:
+            constants = [n for n in arrays if n.startswith("const_")]
         self.weights = {n: Parameter(a.astype(np.float64)) for n, a in arrays.items()
-                        if a.dtype.kind == "f" and not n.startswith("const_")}
+                        if a.dtype.kind == "f" and n not in constants}
         self._constants = {n: a for n, a in arrays.items() if n not in self.weights}
         self._inputs = [i.name for i in graph_proto.input]
         self._outputs = [o.name for o in graph_proto.output]
@@ -234,12 +255,14 @@ class OnnxModule(Module):
 
 
 def load_onnx(path_or_model):
-    """Load an ONNX file or ``ModelProto`` written by ``to_onnx`` as a trainable ``Module``.
+    """Load an ONNX file or ``ModelProto`` of a ``Module`` export as a trainable ``Module``.
 
-    Raises ``NotImplementedError`` that names an operator ``to_onnx`` never writes.
+    A tagger file uses operators (``Less``, ``Scan``, ...) outside this set. An
+    unsupported operator raises ``NotImplementedError`` that names it.
     """
     import onnx
 
     model = path_or_model if isinstance(path_or_model, onnx.ModelProto) \
         else onnx.load(str(path_or_model))
-    return OnnxModule(model.graph)
+    listed = {p.key: p.value for p in model.metadata_props}.get(CONSTANTS_KEY)
+    return OnnxModule(model.graph, None if listed is None else json.loads(listed))

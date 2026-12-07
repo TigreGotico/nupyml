@@ -164,7 +164,12 @@ def reference(model, inputs):
 
 
 def session(proto):
-    return onnxruntime.InferenceSession(proto.SerializeToString(),
+    options = onnxruntime.SessionOptions()
+    if proto_float64(proto):
+        # onnxruntime before 1.31 has no float64 kernel for the nodes that its
+        # own optimizer fuses (QuickGelu, FusedMatMul)
+        options.graph_optimization_level = onnxruntime.GraphOptimizationLevel.ORT_ENABLE_BASIC
+    return onnxruntime.InferenceSession(proto.SerializeToString(), options,
                                         providers=["CPUExecutionProvider"])
 
 
