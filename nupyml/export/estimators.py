@@ -8,6 +8,8 @@ Contract with the consumer:
 * a regressor gives ``predictions``, as ``predict`` does;
 * a classifier gives ``labels`` (int64, the values of ``classes_``, which must be
   integers) and, when the class has ``predict_proba``, ``probabilities``;
+* a tree, a forest or a boosted ensemble gives these outputs by its kind. Its graph walks the
+  tables of ``trees.tree_tables`` with operators of the default domain only;
 * a transformer gives ``transformed``;
 * ``KMeans`` gives ``labels`` (int64) and ``distances``, as ``transform`` does;
 * a ``Pipeline`` gives the outputs of its last step.
