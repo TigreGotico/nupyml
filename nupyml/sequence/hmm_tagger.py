@@ -12,7 +12,7 @@ the word id has not occurred in training.
 import numpy as np
 
 from ..base import check_is_fitted
-from ._base import ChainTagger, refuse_empty_sentences
+from ._base import ChainTagger, refuse_empty_sentences, token_weights
 
 RARE_WORD_COUNT = 5
 
@@ -54,8 +54,7 @@ class HMMTagger(ChainTagger):
         refuse_empty_sentences(lengths)
         labels = np.concatenate(y).astype(np.intp)
         n_tokens = len(labels)
-        weight = np.ones(n_tokens) if sample_weight is None \
-            else np.concatenate(sample_weight).astype(float)
+        weight = token_weights(sample_weight, n_tokens)
         self.n_features_ = self.n_features or int(ids.max()) + 1
         self.n_labels_ = n_labels = self.n_labels or int(labels.max()) + 1
         n_features, alpha = self.n_features_, self.alpha
