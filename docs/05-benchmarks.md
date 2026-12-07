@@ -93,6 +93,8 @@ python bench/harness.py digits_classification    # one task
 python bench/harness.py --results                # also writes bench/results.json
 ```
 
+`--results` takes no task name: `bench/results.json` always holds every task.
+
 The harness checks the imports of each submission with `ast`. It never executes the file for that check. A banned import is recorded as `import_violation`. It then runs the submission in a child process with a timeout of 300 seconds. A crash, a hang or an invalid output is recorded with a status and cannot affect another entry. The parent process holds the test labels and never gives them to the child. The status starts with one of `ok`, `import_violation`, `error`, `timeout` and `invalid_output`. Three of them add a detail in parentheses, for example `import_violation(sklearn)`.
 
 ## Test gate

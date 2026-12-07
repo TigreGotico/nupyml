@@ -108,6 +108,19 @@ def test_relative_links_resolve(page):
             assert anchor in anchors(resolved), f"{page.name}: missing anchor {target}"
 
 
+@pytest.mark.parametrize("index, before_first, home", [
+    (DOCS / "index.md", [], "index.md"),
+    (DOCS / "tutorials" / "index.md", ["index.md"], "../index.md"),
+], ids=["pages", "tutorials"])
+def test_footers_follow_the_order_of_the_index(index, before_first, home):
+    names = re.findall(r"^\| \[[^\]]*\]\(([^)/\s]+\.md)\)", index.read_text(encoding="utf-8"), flags=re.M)
+    assert sorted(names) == sorted(p.name for p in index.parent.glob("*.md") if p.name != "index.md")
+    for i, name in enumerate(names):
+        footer = (index.parent / name).read_text(encoding="utf-8").rstrip().splitlines()[-1]
+        targets = [match.group(1) for match in LINK.finditer(footer)]
+        assert targets == (names[i - 1:i] or before_first) + [home] + names[i + 1:i + 2], name
+
+
 def anchors(path):
     found = set()
     body = re.sub(r"```.*?```", "", path.read_text(encoding="utf-8"), flags=re.S)

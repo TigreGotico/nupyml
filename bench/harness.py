@@ -252,6 +252,9 @@ def _write_results_json(all_results):
 def main(argv):
     write_results = "--results" in argv
     argv = [a for a in argv if a != "--results"]
+    if write_results and argv:
+        print("--results writes the scores of every task; give no task name with it")
+        return 1
     tasks = discover_tasks()
     if argv:
         wanted = set(argv)

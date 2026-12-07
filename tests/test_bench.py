@@ -109,3 +109,10 @@ def test_a_crashing_submission_is_isolated(tmp_path):
         assert status.startswith("error")
     finally:
         boom.unlink()
+
+
+def test_results_file_is_only_written_for_every_task(capsys):
+    before = (BENCH_DIR / "results.json").read_bytes()
+    assert harness.main(["--results", "digits_classification"]) == 1
+    assert "every task" in capsys.readouterr().out
+    assert (BENCH_DIR / "results.json").read_bytes() == before

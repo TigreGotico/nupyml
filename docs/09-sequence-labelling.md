@@ -153,6 +153,7 @@ For the L-BFGS trainers and `HMMTagger`, a weight of 2 has the same effect as a 
 
 - `HMMTagger` scores a word that it did not see in training from the label prior and the other slots. A frequent closed class, such as determiners, can attract such words. Give suffix and shape features in the other slots to reduce this.
 - `start_` and `end_` of `LinearChainCRF` have no penalty. A label that never starts a sentence gets a large negative value that depends on `tol` and `max_iter`.
+- `l2` of `LinearChainCRF` is a penalty on the sum of the loss over the sentences, not on its mean. The same `l2` is a weaker penalty on a larger corpus.
 - `HashedLinearTagger(loss="passive_aggressive")` needs `l2` above zero, because the largest step is `1 / l2`.
 - `MEMM` normalises at each token, so its scores have the label bias of that model family. `LinearChainCRF` does not.
 

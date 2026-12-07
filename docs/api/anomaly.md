@@ -28,7 +28,7 @@ see: index.md
 | `energy_score` | function | `(logits, temperature=1.0)` | Turn a classifier's logits into an OOD score (Liu et al., 2020). |
 | `threshold_gesd` | function | `(scores, alpha=0.05, max_outliers=None)` | Generalized ESD test: iteratively remove the most extreme score while a |
 | `threshold_iqr` | function | `(scores, k=1.5)` | Tukey's rule: outliers are scores above Q3 + k*IQR. |
-| `threshold_mad` | function | `(scores, k=3.0)` | Outlier z-score from the median absolute deviation: \|s - median\| / MAD > k. |
+| `threshold_mad` | function | `(scores, k=3.0)` | Modified z-score from the median absolute deviation: \|s - median\| / MAD > k. |
 
 ---
 [← nupyml.active](active.md) · [Home](../index.md) · [nupyml.autograd →](autograd.md)
