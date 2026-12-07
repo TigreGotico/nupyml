@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python -m pytest tests/test_persistence.py tests/test_docs.
 see: 12-export-estimators.md, 03-neural-networks.md, 02-estimators.md
 -->
 
-`nupyml.save` writes a fitted estimator to one file, and `nupyml.load` returns an equal object. The file holds no pickle. The loaded object gives the same values as the original, bit for bit.
+`nupyml.save` writes a fitted estimator to one file, and `nupyml.load` returns an equal object. The file holds no pickle. Each array and each value of the loaded object is equal to the original, bit for bit. An array that is a view is restored as a contiguous copy, so a matrix product can add in another order and the last bits of a result can differ (the round-trip test allows 4 units in the last place).
 
 ## Example
 

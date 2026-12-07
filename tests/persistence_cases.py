@@ -14,22 +14,28 @@ from registry_cases import ARGUMENTS
 METHODS = ("predict", "predict_proba", "decision_function", "transform", "score_samples")
 
 
-def same(a, b):
-    """True when two method results are equal bit for bit, ``nan`` equal to ``nan``."""
+def same(a, b, ulp=0):
+    """True when two results are equal, ``nan`` equal to ``nan``; floats may differ by ``ulp``."""
     if sparse.issparse(a) or sparse.issparse(b):
         return sparse.issparse(a) and sparse.issparse(b) and a.format == b.format \
-            and same(a.toarray(), b.toarray())
+            and same(a.toarray(), b.toarray(), ulp)
     if isinstance(a, np.ndarray) or isinstance(b, np.ndarray):
         a, b = np.asarray(a), np.asarray(b)
         if a.shape != b.shape or a.dtype != b.dtype:
             return False
         if a.dtype.kind in "fc":
-            return bool(np.array_equal(a, b, equal_nan=True))
+            if np.array_equal(a, b, equal_nan=True):
+                return True
+            try:
+                np.testing.assert_array_max_ulp(a, b, maxulp=ulp)
+            except AssertionError:
+                return False
+            return ulp > 0
         return bool(np.array_equal(a, b))
     if isinstance(a, (list, tuple)):
-        return type(a) is type(b) and len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
+        return type(a) is type(b) and len(a) == len(b) and all(same(x, y, ulp) for x, y in zip(a, b))
     if isinstance(a, dict):
-        return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
+        return a.keys() == b.keys() and all(same(a[k], b[k], ulp) for k in a)
     if isinstance(a, float) and isinstance(b, float) and np.isnan(a) and np.isnan(b):
         return True
     return bool(a == b)
@@ -38,6 +44,9 @@ def same(a, b):
 def failure(step, exc):
     text = str(exc).strip().splitlines()[0] if str(exc).strip() else ""
     return {"step": step, "error": f"{type(exc).__name__}: {text[:120]}"}
+
+
+ROUND_TRIP_ULP = 4
 
 
 def round_trip(name, cls):
@@ -66,7 +75,8 @@ def round_trip(name, cls):
                 continue
             try:
                 got = getattr(loaded, method)(X)
-                if not same(expected, got):
+                # a view comes back as a contiguous copy, and BLAS can then add in another order
+                if not same(expected, got, ulp=ROUND_TRIP_ULP):
                     return {"step": "compare", "error": f"{method} differs"}
             except Exception as exc:
                 return failure("compare", exc)
