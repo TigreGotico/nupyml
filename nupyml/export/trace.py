@@ -518,8 +518,10 @@ def trace(module, example_inputs, input_names=None, output_names=None, dynamic_a
     output name to ``{axis: label}``. The module runs twice, in eval mode, on
     the example and on a random input one row shorter along each dynamic axis.
     A graph that differs between the runs depends on the input in a way the
-    tape cannot express, and raises ``ValueError``. The ``training`` flag of
-    every module is restored afterwards.
+    tape cannot express, and raises ``ValueError``. A value that is equal in
+    both runs is written as a constant, so the check cannot see it: an integer
+    division of a dynamic size, a comparison that is true for both inputs, a
+    branch on a size. The ``training`` flag of every module is restored afterwards.
     """
     if not is_grad_enabled():
         raise RuntimeError("trace needs gradient tracking: call it outside no_grad()")
