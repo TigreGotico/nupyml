@@ -91,7 +91,7 @@ print(os.path.getsize(small) < 0.6 * os.path.getsize(path))
 # True
 ```
 
-The logits of a `MEMM` are the scores before its local normalisation. A decoder adds the row of `transitions` for the label before and then normalises. `HMMTagger` has its own graph: the word slot reads a table for each word, and the other slots count only for a word that training did not see.
+The logits of a `MEMM` are the scores before its local normalisation. A decoder adds the row of `transitions` for the label before and then normalises. `HMMTagger` has its own graph: the column `word_slot` reads a table for each word, and the other slots count only for a word that training did not see.
 
 ## The integer table
 

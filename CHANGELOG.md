@@ -1,5 +1,21 @@
 # Changelog
 
+## [3.3.0a1](https://github.com/TigreGotico/nupyml/tree/3.3.0a1) (2026-12-07)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.2.0a1...3.3.0a1)
+
+**Merged pull requests:**
+
+- feat: a word\_slot parameter for HMMTagger [\#46](https://github.com/TigreGotico/nupyml/pull/46) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [3.2.0a1](https://github.com/TigreGotico/nupyml/tree/3.2.0a1) (2026-12-07)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.1.0a1...3.2.0a1)
+
+**Merged pull requests:**
+
+- feat: a registry of the public classes, and the contract check over every estimator [\#42](https://github.com/TigreGotico/nupyml/pull/42) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.1.0a1](https://github.com/TigreGotico/nupyml/tree/3.1.0a1) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.0.2a1...3.1.0a1)
