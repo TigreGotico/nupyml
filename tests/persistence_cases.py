@@ -47,7 +47,7 @@ def round_trip(name, cls):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         _fit(estimator, X, y)
-        with tempfile.TemporaryDirectory(dir=os.path.expanduser("~/tmp")) as folder:
+        with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "model.npz")
             try:
                 nupyml.save(estimator, path)
