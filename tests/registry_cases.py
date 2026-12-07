@@ -66,7 +66,7 @@ _BOX = {"n_var": 2, "bounds": _BOUNDS}
 
 # Keyword arguments that make a small, fast instance.
 ARGUMENTS = {
-    "decomposition.LatentDirichletAllocation": {"n_components": 3, "max_iter": 5},
+    "decomposition.LatentDirichletAllocation": {"n_components": 3, "max_iter": 5, "random_state": 0},
     "ensemble.ExtraTreesRegressor": {"n_estimators": 5},
     "feature_selection.Boruta": {"n_iter": 5},
     "tsclass.RocketClassifier": {"n_kernels": 50},

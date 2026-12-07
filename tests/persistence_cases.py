@@ -26,7 +26,7 @@ def same(a, b, rel=0.0):
         if a.dtype.kind in "fc":
             if np.array_equal(a, b, equal_nan=True):
                 return True
-            scale = max(1.0, float(np.nanmax(np.abs(a), initial=0.0)))
+            scale = max(1.0, float(np.max(np.abs(a[np.isfinite(a)]), initial=0.0)))
             return rel > 0 and bool(np.allclose(a, b, rtol=rel, atol=rel * scale, equal_nan=True))
         return bool(np.array_equal(a, b))
     if isinstance(a, (list, tuple)):
