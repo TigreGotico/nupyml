@@ -121,10 +121,6 @@ def _add_chain(b, tagger, outputs, decode, logits):
         outputs.append(("labels", np.dtype(np.int64), ("n_tokens",)))
 
 
-def _quantize(values, scale):
-    return np.clip(np.rint(values / scale), -INT16_MAX, INT16_MAX)
-
-
 def _linear_graph(tagger, weights, decode):
     check_finite(tagger)
     n_features, n_labels = tagger.weights_.shape
@@ -140,8 +136,8 @@ def _linear_graph(tagger, weights, decode):
         scale = None
     else:
         peak = np.abs(tagger.weights_).max()
-        scale = float(np.float32(peak / INT16_MAX)) if peak > 0 else 1.0
-        b.initializers["table"] = np.vstack([_quantize(tagger.weights_, scale), zero_row]
+        scale = float(peak / INT16_MAX) if peak > 0 else 1.0
+        b.initializers["table"] = np.vstack([np.rint(tagger.weights_ / scale), zero_row]
                                             ).astype(np.int16)
         b.initializers["bias"] = tagger.bias_
         b.initializers["scale"] = np.float32(scale)
