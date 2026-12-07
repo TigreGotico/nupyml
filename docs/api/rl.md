@@ -36,4 +36,4 @@ see: index.md
 | `value_iteration` | function | `(P, R, gamma=0.9, tol=1e-06, max_iter=1000)` | Plan the optimal values when the dynamics are known. |
 
 ---
-[← nupyml.recommend](recommend.md) · [Home](../index.md) · [nupyml.search →](search.md)
+[← nupyml.registry](registry.md) · [Home](../index.md) · [nupyml.search →](search.md)

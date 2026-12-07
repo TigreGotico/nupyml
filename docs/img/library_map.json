@@ -1,5 +1,5 @@
 {
- "subpackages": 76,
+ "subpackages": 77,
  "classes": 808,
  "areas": [
   {
@@ -187,11 +187,12 @@
    "subpackages": [
     "base",
     "utils",
-    "dummy"
+    "dummy",
+    "registry"
    ],
-   "summary": "Base classes, input checks and baseline estimators",
+   "summary": "Base classes, input checks, baseline estimators and the list of public classes",
    "classes": 8,
-   "functions": 11
+   "functions": 14
   },
   {
    "area": "Graphs and transport",

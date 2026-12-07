@@ -48,8 +48,9 @@ print(est.predict(np.zeros((2, 2))))
 2. Store each parameter unchanged in `__init__`. Add no validation there.
 3. Learn in `fit` only. End each learned attribute with an underscore. Return `self`.
 4. Run `check_estimator` on the class. See [Estimators](02-estimators.md).
-5. Export the name in the `__all__` of the subpackage. [The API reference](api/index.md) is built from `__all__`. Run `PYTHONPATH=. python docs/api/generate.py` to rebuild it.
-6. Add a test file `tests/test_<topic>.py`. One file covers one topic.
+5. Export the name in the `__all__` of the subpackage. [The API reference](api/index.md) and `nupyml.registry` are built from `__all__`. Run `PYTHONPATH=. python docs/api/generate.py` to rebuild the reference.
+6. Update the class counts in `tests/test_registry.py`. That test runs `check_estimator` on the class. A class that needs a constructor argument gets an entry in `ARGUMENTS` of `tests/registry_cases.py`.
+7. Add a test file `tests/test_<topic>.py`. One file covers one topic.
 
 ## Add a layer
 

@@ -58,7 +58,9 @@ The mixins give default behaviour. `ClassifierMixin` and `RegressorMixin` give `
 
 ## Check your own estimator
 
-`check_estimator` runs the contract against any estimator. The built-in estimators pass the same suite. It returns the names of the checks that ran and raises `AssertionError` at the first violation.
+`check_estimator` runs the contract against any estimator. It returns the names of the checks that ran and raises `AssertionError` at the first violation.
+
+`nupyml.registry.all_estimators()` lists each public estimator class as `(name, class)`. `tests/test_registry.py` runs `check_estimator` over that list. `tests/conformance_xfail.json` names each class that fails and the first check that it fails. Most of those classes take input that is not a table of numbers, such as text, graphs or sequences, and the check has no data for them.
 
 | Check | Rule |
 | :--- | :--- |

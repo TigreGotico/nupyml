@@ -71,6 +71,7 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.random_projection](random_projection.md) | 2 | 1 |
 | [nupyml.ranking](ranking.md) | 2 | 7 |
 | [nupyml.recommend](recommend.md) | 13 | 0 |
+| [nupyml.registry](registry.md) | 0 | 3 |
 | [nupyml.rl](rl.md) | 20 | 3 |
 | [nupyml.search](search.md) | 11 | 0 |
 | [nupyml.semi_supervised](semi_supervised.md) | 6 | 0 |
