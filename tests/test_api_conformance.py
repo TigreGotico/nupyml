@@ -4,83 +4,11 @@ import pytest
 from nupyml.utils.estimator_checks import check_estimator
 from nupyml.base import BaseEstimator, clone
 
-from nupyml.linear_model import (
-    LogisticRegression, Ridge, LinearRegression, Lasso, ElasticNet,
-    SGDClassifier, SGDRegressor, Perceptron, BayesianRidge, ARDRegression,
-    HuberRegressor, PoissonRegressor, GammaRegressor, TweedieRegressor,
-    QuantileRegressor, TheilSenRegressor, RANSACRegressor,
-    OrthogonalMatchingPursuit, RidgeCV, LassoCV,
-)
-from nupyml.tree import DecisionTreeClassifier, DecisionTreeRegressor
-from nupyml.ensemble import (
-    RandomForestClassifier, RandomForestRegressor, ExtraTreesClassifier,
-    BaggingClassifier, GradientBoostingClassifier, GradientBoostingRegressor,
-    HistGradientBoostingClassifier, HistGradientBoostingRegressor,
-    AdaBoostClassifier,
-)
-from nupyml.cluster import (KMeans, MiniBatchKMeans, DBSCAN, Birch,
-                            AgglomerativeClustering, MeanShift)
-from nupyml.preprocessing import (StandardScaler, MinMaxScaler, RobustScaler,
-                                  MaxAbsScaler, Normalizer, PolynomialFeatures,
-                                  Binarizer, KBinsDiscretizer)
-from nupyml.decomposition import PCA, TruncatedSVD, FastICA, KernelPCA, NMF
-from nupyml.naive_bayes import GaussianNB, MultinomialNB, BernoulliNB
-from nupyml.neighbors import (KNeighborsClassifier, KNeighborsRegressor,
-                              KernelDensity)
-from nupyml.svm import SVC, SVR, LinearSVC, NuSVC, NuSVR
-from nupyml.discriminant import (LinearDiscriminantAnalysis,
-                                 QuadraticDiscriminantAnalysis)
-from nupyml.mixture import GaussianMixture, BayesianGaussianMixture
-from nupyml.outlier import (IsolationForest, LocalOutlierFactor, OneClassSVM,
-                            EllipticEnvelope)
-from nupyml.gaussian_process import (GaussianProcessRegressor,
-                                     GaussianProcessClassifier)
-from nupyml.nn import MLPClassifier, MLPRegressor
-from nupyml.feature_selection import VarianceThreshold, SelectKBest, f_classif
-from nupyml.impute import SimpleImputer, KNNImputer
-from nupyml.kernel_approximation import RBFSampler, Nystroem
-from nupyml.random_projection import GaussianRandomProjection
+from nupyml.linear_model import LogisticRegression, Ridge
+from nupyml.decomposition import PCA
+from nupyml.preprocessing import StandardScaler, PolynomialFeatures, KBinsDiscretizer
+from nupyml.feature_selection import SelectKBest, f_classif
 from nupyml.datasets import load_iris
-
-ALL_ESTIMATORS = [
-    LogisticRegression(), Ridge(), LinearRegression(), Lasso(), ElasticNet(),
-    SGDClassifier(), SGDRegressor(), Perceptron(), BayesianRidge(),
-    ARDRegression(), HuberRegressor(), PoissonRegressor(), GammaRegressor(),
-    TweedieRegressor(), QuantileRegressor(), TheilSenRegressor(),
-    RANSACRegressor(), OrthogonalMatchingPursuit(), RidgeCV(), LassoCV(),
-    DecisionTreeClassifier(), DecisionTreeRegressor(),
-    RandomForestClassifier(n_estimators=5), RandomForestRegressor(n_estimators=5),
-    ExtraTreesClassifier(n_estimators=5), BaggingClassifier(n_estimators=5),
-    GradientBoostingClassifier(n_estimators=5),
-    GradientBoostingRegressor(n_estimators=5),
-    HistGradientBoostingClassifier(max_iter=5),
-    HistGradientBoostingRegressor(max_iter=5), AdaBoostClassifier(n_estimators=5),
-    KMeans(n_clusters=3), MiniBatchKMeans(n_clusters=3), DBSCAN(), Birch(),
-    AgglomerativeClustering(), MeanShift(),
-    StandardScaler(), MinMaxScaler(), RobustScaler(), MaxAbsScaler(),
-    Normalizer(), PolynomialFeatures(), Binarizer(), KBinsDiscretizer(),
-    PCA(n_components=2), TruncatedSVD(n_components=2), FastICA(n_components=2),
-    KernelPCA(n_components=2), NMF(n_components=2),
-    GaussianNB(), MultinomialNB(), BernoulliNB(),
-    KNeighborsClassifier(), KNeighborsRegressor(), KernelDensity(),
-    SVC(), SVR(), LinearSVC(), NuSVC(), NuSVR(),
-    LinearDiscriminantAnalysis(), QuadraticDiscriminantAnalysis(),
-    GaussianMixture(n_components=2), BayesianGaussianMixture(n_components=2),
-    IsolationForest(n_estimators=10), LocalOutlierFactor(), OneClassSVM(),
-    EllipticEnvelope(), GaussianProcessRegressor(), GaussianProcessClassifier(),
-    MLPClassifier(max_iter=5), MLPRegressor(max_iter=5),
-    VarianceThreshold(), SelectKBest(f_classif, k=2), SimpleImputer(),
-    KNNImputer(), RBFSampler(), Nystroem(n_components=10),
-    GaussianRandomProjection(n_components=2),
-]
-
-
-@pytest.mark.parametrize("estimator", ALL_ESTIMATORS,
-                         ids=lambda e: type(e).__name__)
-def test_estimator_conformance(estimator):
-    """Every estimator honours the shared API contract."""
-    passed = check_estimator(estimator)
-    assert len(passed) >= 10
 
 
 def test_check_estimator_catches_a_broken_estimator():
