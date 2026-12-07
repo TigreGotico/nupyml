@@ -95,7 +95,7 @@ class _Run:
 
 def _second_inputs(arrays, names, dynamic_axes):
     """Random inputs of the same dtype; each dynamic axis is one shorter."""
-    rng = np.random.default_rng(0)
+    rng = np.random.default_rng(0x5EC0D)
     second = []
     for name, array in zip(names, arrays):
         shape = list(array.shape)
@@ -536,6 +536,10 @@ def trace(module, example_inputs, input_names=None, output_names=None, dynamic_a
     output_names = list(output_names or [f"output_{i}" for i in range(len(run_a.outputs))])
     if len(output_names) != len(run_a.outputs):
         raise ValueError(f"{len(run_a.outputs)} outputs but {len(output_names)} output names")
+    for name in dynamic_axes:
+        if name not in input_names + output_names:
+            raise ValueError(f"dynamic_axes names {name!r}, which is no input or output; "
+                             f"the names are {input_names + output_names}")
     builder, produced = _build(run_a, run_b, input_names, params, buffers, inputs_dynamic)
     _name_outputs(builder, produced, output_names)
 

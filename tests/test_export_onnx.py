@@ -140,7 +140,12 @@ def test_example_with_no_elements_raises_with_its_name():
 
 def test_example_that_cannot_differ_raises_with_its_name():
     with pytest.raises(ValueError, match="input_0"):
-        to_onnx(nn.Embedding(11, 5, rng=0), np.ones((1,), dtype=np.int64))
+        to_onnx(nn.Embedding(11, 5, rng=0), np.zeros((1,), dtype=np.int64))
+
+
+def test_dynamic_axes_with_an_unknown_name_raise():
+    with pytest.raises(ValueError, match=r"'x'.*input_0.*output_0"):
+        to_onnx(nn.Linear(3, 2, rng=0), np.ones((4, 3)), dynamic_axes={"x": {0: "batch"}})
 
 
 def test_unused_input_raises_with_its_name():
