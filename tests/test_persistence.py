@@ -500,3 +500,54 @@ def test_persistence_xfail_names_are_fittable_estimators():
 @pytest.mark.parametrize("name,cls", _cases())
 def test_registry_estimator_round_trip(name, cls):
     assert round_trip(name, cls) is None
+
+
+# ---- review fixes ---------------------------------------------------------
+
+@pytest.mark.parametrize("umask, mode", [(0o022, 0o644), (0o077, 0o600)])
+def test_the_saved_file_has_the_mode_of_a_plain_open(path, umask, mode):
+    old = os.umask(umask)
+    try:
+        nupyml.save(StandardScaler(), path)
+    finally:
+        os.umask(old)
+    assert os.stat(path).st_mode & 0o777 == mode
+
+
+def test_load_refuses_a_nupyml_name_of_another_package(path):
+    state = {"f_": {"__function__": "cdist", "module": "nupyml.cluster.dp_means"}}
+    write_header(path, crafted([{"__estimator__": "preprocessing.StandardScaler",
+                                 "params": {}, "state": state}]))
+    with pytest.raises(ValueError, match="not a function or class of a trusted package"):
+        nupyml.load(path)
+
+
+def _payload_nan():
+    return np.array([0x7FF8000000000123], dtype=np.uint64).view(np.float64)[0]
+
+
+@pytest.mark.parametrize("value", [
+    np.complex64(1 + 2j), np.complex128(3 - 4j), np.datetime64("2024-03-01T12:00"),
+    np.timedelta64(5, "ms"), np.float32(-0.0), _payload_nan()],
+    ids=["complex64", "complex128", "datetime64", "timedelta64", "float32-zero", "nan-payload"])
+def test_numpy_scalars_keep_dtype_and_bits(path, value):
+    got = holding(path, a_=value).a_
+    assert type(got) is type(value) and got.dtype == value.dtype
+    assert np.asarray(got).tobytes() == np.asarray(value).tobytes()
+    if value.dtype == np.float64:
+        assert np.asarray(got).view(np.uint64) == 0x7FF8000000000123
+
+
+@pytest.mark.parametrize("ref", [-1, 1, True, "0"])
+def test_load_refuses_a_reference_out_of_range(path, ref):
+    write_header(path, crafted([{"__estimator__": "preprocessing.StandardScaler",
+                                 "params": {}, "state": {"r_": {"__ref__": ref}}}]))
+    with pytest.raises(ValueError, match="reference out of range"):
+        nupyml.load(path)
+
+
+@pytest.mark.parametrize("name", ["nupyml.nn.Linear", "nupyml.preprocessing.StandardScaler"])
+def test_load_refuses_a_module_or_estimator_as_object(path, name):
+    write_header(path, crafted([{"__object__": name, "state": {}}]))
+    with pytest.raises(ValueError, match="not a class of nupyml"):
+        nupyml.load(path)

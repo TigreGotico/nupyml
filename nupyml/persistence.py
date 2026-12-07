@@ -122,7 +122,9 @@ class _Writer:
         if isinstance(value, np.generic):
             if value.dtype.kind in "OV":
                 self.refuse(path, value)
-            return {"__scalar__": self.node(value.item(), path), "dtype": value.dtype.str}
+            key = f"a{len(self.arrays)}"
+            self.arrays[key] = np.asarray(value)
+            return {"__scalar__": key}
         if self.sparse_module is not None and self.sparse_module.issparse(value):
             return self.sparse(value, path)
         if self.random_module is None:
@@ -235,9 +237,12 @@ def save(obj, path):
     path = os.fspath(path)
     handle, temporary = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(path)),
                                          prefix=".nupyml-save-")
+    umask = os.umask(0)
+    os.umask(umask)
     try:
         with os.fdopen(handle, "wb") as file:
             np.savez(file, **entries)
+        os.chmod(temporary, 0o666 & ~umask)
         os.replace(temporary, path)
     except BaseException:
         os.unlink(temporary)
@@ -252,6 +257,8 @@ class _Reader:
         self.objects = [None] * len(self.table)
 
     def build_objects(self):
+        from .base import BaseEstimator
+        from .nn import Module
         registry = _registry()
         for i, entry in enumerate(self.table):
             if "__estimator__" in entry:
@@ -263,7 +270,8 @@ class _Reader:
             else:
                 module_name, _, qualname = entry["__object__"].rpartition(".")
                 cls = _lookup(module_name, qualname)
-                if not (inspect.isclass(cls) and cls.__module__.startswith("nupyml.")):
+                if not (inspect.isclass(cls) and cls.__module__.startswith("nupyml.")) \
+                        or issubclass(cls, (BaseEstimator, Module)):
                     raise ValueError(f"the file names {entry['__object__']}, "
                                      "which is not a class of nupyml")
             self.objects[i] = cls.__new__(cls)
@@ -287,16 +295,19 @@ class _Reader:
         if not isinstance(value, dict):
             return value
         if "__ref__" in value:
-            return self.objects[value["__ref__"]]
+            ref = value["__ref__"]
+            if type(ref) is not int or not 0 <= ref < len(self.objects):
+                raise ValueError("the file has a reference out of range")
+            return self.objects[ref]
         if "__array__" in value:
             return self.array(value["__array__"])
         if "__float__" in value:
             return FLOATS[value["__float__"]]
         if "__scalar__" in value:
-            dtype = np.dtype(value["dtype"])
-            if dtype.kind in "OV":
-                raise ValueError(f"the file holds a scalar of dtype {dtype}")
-            return dtype.type(self.node(value["__scalar__"]))
+            scalar = self.array(value["__scalar__"])
+            if scalar.ndim:
+                raise ValueError("the file holds a scalar entry that is not 0-d")
+            return scalar[()]
         if "__tuple__" in value:
             return tuple(self.node(v) for v in value["__tuple__"])
         if "__set__" in value:
