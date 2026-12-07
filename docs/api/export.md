@@ -11,9 +11,9 @@ see: index.md
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
-| `Graph` | class | `(inputs: list, outputs: list, nodes: list = <factory>, initializers: dict = <factory>) -> None` | The input of an ONNX writer. |
+| `Graph` | class | `(inputs: list, outputs: list, nodes: list = <factory>, initializers: dict = <factory>, constants: list = None) -> None` | The input of an ONNX writer. |
 | `graph_to_onnx` | function | `(graph, path=None, *, dtype=<class 'numpy.float32'>, opset=17, metadata=None)` | Build a checked ``ModelProto`` from a ``Graph``, and write it when ``path`` is given. |
-| `load_onnx` | function | `(path_or_model)` | Load an ONNX file or ``ModelProto`` written by ``to_onnx`` as a trainable ``Module``. |
+| `load_onnx` | function | `(path_or_model)` | Load an ONNX file or ``ModelProto`` of a ``Module`` export as a trainable ``Module``. |
 | `predict_linear_table` | function | `(weights, row, X)` | Labels of each sentence of id rows, with integer sums only. |
 | `read_linear_table` | function | `(path)` | Return ``(W, row)``: ``W`` is an int16 array ``(n_features, n_labels)``. |
 | `to_linear_table` | function | `(tagger)` | Return ``(blob, row)`` of a fitted linear tagger. |

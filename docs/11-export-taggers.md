@@ -56,7 +56,7 @@ print(bool(np.abs(logits - crf.emissions([sentence])[0]).max() < 1e-5))
 # True
 ```
 
-A tagger needs no example input, because its graph does not depend on the data.
+A tagger needs no example input, because its graph does not depend on the data. Give the file as `path=`. A second positional argument raises `TypeError`.
 
 ## The ONNX graph
 
@@ -79,8 +79,8 @@ Options of `to_onnx` for a tagger:
 
 | Option | Effect |
 | :--- | :--- |
-| `decode=True` | Adds the output `labels`. The graph runs Viterbi with two `Scan` nodes. Without it, a tagger with a chain needs a decoder in your code |
-| `weights="int16"` | Stores the table as int16 with one scale, and multiplies the sum by the scale. The file is about half the size. `HMMTagger` does not have this option |
+| `decode=True` | Adds the output `labels`. The graph runs Viterbi with two `Scan` nodes, and the input needs one token or more. Without it, a tagger with a chain needs a decoder in your code |
+| `weights="int16"` | Stores the table as int16 with one scale. The graph multiplies the sum of the rows by the scale and then adds the bias, which stays float32. The file is about half the size. `HMMTagger` does not have this option |
 
 ```python
 small = os.path.join(folder, "small.onnx")
@@ -121,7 +121,7 @@ flowchart LR
     V --> S["Real weight = value × scale"]
 ```
 
-- The model has one scale. The largest weight maps to 32767.
+- The model has one scale. The largest weight maps to 32767. For a table of zeros, the largest bias or chain value maps to 32767.
 - The bias is a list of integers at the same scale in the JSON row. Its values can be larger than int16.
 - A token scores the bias plus the sum of the rows of its ids, in integers. The label with the highest sum wins, and the lowest label index wins a tie. The best label does not depend on the scale.
 - An id of `-1`, and an id at or above `n_features`, adds nothing. A reader in another language must apply the same rule.
@@ -145,6 +145,9 @@ flowchart LR
 
 - `to_linear_table` raises `TypeError` for an `HMMTagger`. Its emission is a table of probabilities for each word, not a sum of rows.
 - `predict_linear_table` raises `NotImplementedError` for a `MEMM`. Its chain needs a log normaliser, which integer sums do not give.
+- The graph decodes in float32, and `predict` decodes in float64. On a long input, two paths whose float32 scores are equal can differ.
+- With `decode=True`, an input with no token fails in the runtime. Without `decode`, its logits have the shape `(0, n_labels)`. `predict_linear_table` gives an empty array for a sentence with no token.
+- Both exports raise `ValueError` for a tagger whose weights are not finite.
 - The int16 values round each weight to 1 part in 32767 of the largest weight. A label can change when two scores are closer than that.
 
 ---

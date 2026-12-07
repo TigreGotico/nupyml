@@ -61,7 +61,8 @@ flowchart LR
 1. A forward pass leaves each operation on the autograd tape. The export walks the tape and writes one or more ONNX nodes for each operation.
 2. The module runs two times, on your example and on a random input. The second input is one row shorter along each dynamic axis.
 3. A constant that differs between the two runs depends on the input. The export refuses it, because the file would hold the value of the example.
-4. Each module returns to the `training` state that it had before the call.
+4. A value that is equal in the two runs becomes a constant of the file. The check cannot see such a value: see [Limits](#limits).
+5. Each module returns to the `training` state that it had before the call.
 
 Parameters keep their `named_parameters()` names in the file, and buffers keep their `named_buffers()` names.
 
@@ -83,6 +84,9 @@ Parameters keep their `named_parameters()` names in the file, and buffers keep t
 | :--- | :--- | :--- |
 | `ValueError`: operation ... uses a value computed from the input outside the tape | The module computes a mask or an index with numpy from the input data | Compute the value with `Tensor` operations |
 | `ValueError`: the graph structure depends on the input | A Python loop runs once for each step of a dynamic axis | Remove the axis from `dynamic_axes`, so that the file has a fixed length |
+| `ValueError`: input ... of the example has no elements | An example array has a length of 0 on one axis | Give an example with one row or more |
+| `ValueError`: dynamic_axes names ..., which is no input or output | A key of `dynamic_axes` is not a name of the file | Use the names of `input_names` and `output_names`, or the defaults |
+| `TypeError`: unknown keyword arguments for a module | A keyword that `to_onnx` does not have, for example a spelling error | Correct the keyword |
 | `NotImplementedError`: ... has no ONNX emitter | The tape holds an operation that the export cannot write | Use another layer, or add an emitter in `nupyml/export/trace.py` |
 | `RuntimeError`: trace needs gradient tracking | The call is inside `no_grad()` | Call `to_onnx` outside `no_grad()` |
 
@@ -97,7 +101,7 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 # True
 ```
 
-`load_onnx` returns an `OnnxModule`. Its float weights are parameters under the names of the file, so an optimizer can train them. It reads the operators that `to_onnx` writes. A file with another operator raises `NotImplementedError` that names the operator.
+`load_onnx` returns an `OnnxModule`. Its float weights are parameters under the names of the file, so an optimizer can train them. It reads the operators that the export of a module writes. A file with another operator raises `NotImplementedError` that names the operator. The file of a tagger has such operators (`Scan`, `Less`), so `load_onnx` does not read it.
 
 ## Exported classes
 
@@ -171,6 +175,7 @@ These classes raise an error:
 
 - The export writes the forward pass of eval mode. Dropout is absent from the file, and batch normalisation uses its running statistics.
 - A recurrent layer over a dynamic time axis does not export: the loop over time steps is in Python. Export it with a fixed length.
+- The two runs cannot find a value that is equal in both. Three examples: an integer division of a dynamic length (`T // 2` is 2 for 5 rows and for 4 rows), a comparison of the data that is true for both inputs, and a branch on a size. The file then holds the value of the example. Compare the file with the module on an input of another shape when the module has such code.
 - The file holds no training state. Keep the npz file of `Module.save` to continue training with nupyml.
 
 ---
