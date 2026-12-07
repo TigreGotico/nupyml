@@ -93,7 +93,7 @@ def check_init_does_not_modify_params(name, estimator):
                 if key not in defaults}
     fresh = cls(**required)
     for key, value in required.items():
-        if getattr(fresh, key, None) is not value:
+        if getattr(fresh, key, "<missing>") is not value:
             raise AssertionError(
                 f"{name}: __init__ did not store the required argument "
                 f"{key!r} unchanged")
