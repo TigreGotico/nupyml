@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.1.0a1](https://github.com/TigreGotico/nupyml/tree/3.1.0a1) (2026-12-07)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.0.2a1...3.1.0a1)
+
+**Merged pull requests:**
+
+- feat: ONNX export of fitted estimators [\#41](https://github.com/TigreGotico/nupyml/pull/41) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.0.2a1](https://github.com/TigreGotico/nupyml/tree/3.0.2a1) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.0.1a2...3.0.2a1)
