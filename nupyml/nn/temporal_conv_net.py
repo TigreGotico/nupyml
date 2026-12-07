@@ -27,14 +27,6 @@ class TemporalConvNet(Module):
             self.blocks.append((conv, res))
             c = channels
 
-    def parameters(self):
-        ps = []
-        for conv, res in self.blocks:
-            ps += conv.parameters()
-            if res is not None:
-                ps += list(res.parameters())
-        return ps
-
     def forward(self, x):
         h = Tensor._wrap(x)
         for conv, res in self.blocks:

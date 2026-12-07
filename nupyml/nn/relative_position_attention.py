@@ -29,10 +29,6 @@ class RelativePositionAttention(Module):
         # a learned bias per relative offset in [-(L-1), L-1]
         self.rel_bias = Parameter(r.randn(2 * max_len - 1) * 0.02)
 
-    def parameters(self):
-        return (list(self.q.parameters()) + list(self.k.parameters())
-                + list(self.v.parameters()) + [self.rel_bias])
-
     def _bias_matrix(self, n):
         idx = np.arange(n)
         offset = idx[:, None] - idx[None, :] + (self.max_len - 1)   # map to [0, 2L-2]

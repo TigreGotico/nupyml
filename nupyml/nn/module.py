@@ -11,34 +11,62 @@ class Parameter(Tensor):
         super().__init__(data, requires_grad=True)
 
 
+def _leaves(value, path, is_buffer, seen):
+    """Yield ``(path, leaf)`` for each Parameter, Module and buffer in ``value``."""
+    if isinstance(value, (Parameter, Module)) or (is_buffer and isinstance(value, np.ndarray)):
+        yield path, value
+    elif isinstance(value, (list, tuple, dict)) and id(value) not in seen:
+        seen.add(id(value))
+        items = value.items() if isinstance(value, dict) else enumerate(value)
+        for key, item in items:
+            yield from _leaves(item, f"{path}.{key}", is_buffer, seen)
+
+
 class Module:
-    def __init__(self):
-        object.__setattr__(self, "_parameters", {})
-        object.__setattr__(self, "_modules", {})
-        object.__setattr__(self, "training", True)
+    """Base class. Parameters, child modules and buffers are found by walking
+    the instance attributes, including lists, tuples and dicts of them.
+    ``buffers`` names the ndarray attributes that belong to the saved state.
 
-    def __setattr__(self, name, value):
-        if isinstance(value, Parameter):
-            self._parameters[name] = value
-        elif isinstance(value, Module):
-            self._modules[name] = value
-        object.__setattr__(self, name, value)
+    Each call of ``parameters()``, ``zero_grad()``, ``train()`` or
+    ``state_dict()`` reads every element of those containers, so keep large
+    plain data (a vocabulary, a data set) out of list and dict attributes.
+    ``load_state_dict`` writes a buffer in place and keeps its dtype."""
 
-    def parameters(self):
-        yield from self._parameters.values()
-        for m in self._modules.values():
-            yield from m.parameters()
+    buffers = ()
+    training = True
 
-    def named_parameters(self, prefix=""):
-        for name, p in self._parameters.items():
-            yield f"{prefix}{name}", p
-        for mname, m in self._modules.items():
-            yield from m.named_parameters(prefix=f"{prefix}{mname}.")
+    def _members(self):
+        for name, value in vars(self).items():
+            yield from _leaves(value, name, name in self.buffers, set())
+
+    def _walk(self, prefix, seen):
+        if id(self) in seen:
+            return
+        seen.add(id(self))
+        yield prefix, self
+        for path, value in self._members():
+            if isinstance(value, Module):
+                yield from value._walk(f"{prefix}{path}.", seen)
 
     def modules(self):
-        yield self
-        for m in self._modules.values():
-            yield from m.modules()
+        return [m for _, m in self._walk("", set())]
+
+    def _named(self, kind):
+        seen = set()
+        for prefix, m in self._walk("", set()):
+            for path, value in m._members():
+                if isinstance(value, kind) and id(value) not in seen:
+                    seen.add(id(value))
+                    yield prefix + path, value
+
+    def named_parameters(self):
+        return list(self._named(Parameter))
+
+    def named_buffers(self):
+        return list(self._named(np.ndarray))
+
+    def parameters(self):
+        return [p for _, p in self._named(Parameter)]
 
     def zero_grad(self):
         for p in self.parameters():
@@ -46,27 +74,32 @@ class Module:
 
     def train(self, mode=True):
         for m in self.modules():
-            object.__setattr__(m, "training", mode)
+            m.training = mode
         return self
 
     def eval(self):
         return self.train(False)
 
     def state_dict(self):
-        return {name: p.data.copy() for name, p in self.named_parameters()}
+        return {name: v.data.copy() if isinstance(v, Parameter) else v.copy()
+                for name, v in self.named_parameters() + self.named_buffers()}
 
     def load_state_dict(self, state):
-        own = dict(self.named_parameters())
+        own = dict(self.named_parameters() + self.named_buffers())
         missing = set(own) - set(state)
         unexpected = set(state) - set(own)
         if missing or unexpected:
             raise KeyError(f"state_dict mismatch: missing={sorted(missing)}, "
                            f"unexpected={sorted(unexpected)}")
-        for name, p in own.items():
-            if p.data.shape != state[name].shape:
+        for name, v in own.items():
+            shape = v.data.shape if isinstance(v, Parameter) else v.shape
+            if shape != state[name].shape:
                 raise ValueError(f"shape mismatch for {name}: "
-                                 f"{p.data.shape} vs {state[name].shape}")
-            p.data = np.asarray(state[name], dtype=np.float64).copy()
+                                 f"{shape} vs {state[name].shape}")
+            if isinstance(v, Parameter):
+                v.data = np.array(state[name], dtype=np.float64)
+            else:
+                v[...] = state[name]
 
     def save(self, path):
         np.savez(path, **self.state_dict())
@@ -86,8 +119,6 @@ class Sequential(Module):
     def __init__(self, *layers):
         super().__init__()
         self.layers = list(layers)
-        for i, layer in enumerate(layers):
-            self._modules[str(i)] = layer
 
     def forward(self, x):
         for layer in self.layers:
@@ -104,23 +135,20 @@ class Sequential(Module):
 class ModuleList(Module):
     def __init__(self, modules=()):
         super().__init__()
-        self._list = []
-        for m in modules:
-            self.append(m)
+        self.layers = list(modules)
 
     def append(self, module):
-        self._modules[str(len(self._list))] = module
-        self._list.append(module)
+        self.layers.append(module)
         return self
 
     def __iter__(self):
-        return iter(self._list)
+        return iter(self.layers)
 
     def __getitem__(self, i):
-        return self._list[i]
+        return self.layers[i]
 
     def __len__(self):
-        return len(self._list)
+        return len(self.layers)
 
 
 __all__ = ["Parameter", "Module", "Sequential", "ModuleList"]

@@ -20,6 +20,8 @@ def _made_masks(d, hidden, rng):
 class _MADEConditioner(Module):
     """Outputs (mu, log_scale) per dimension, autoregressively (masked MLP)."""
 
+    buffers = ('masks', 'out_mask')
+
     def __init__(self, d, hidden, rng):
         super().__init__()
         self.d = d
@@ -35,10 +37,6 @@ class _MADEConditioner(Module):
         self.b_mu = Parameter(np.zeros(d))
         self.b_s = Parameter(np.zeros(d))
         self.out_mask = out_mask.T                     # (hidden_last, d)
-
-    def parameters(self):
-        return (self.Ws + self.bs
-                + [self.W_mu, self.W_s, self.b_mu, self.b_s])
 
     def forward(self, x):
         h = x
@@ -73,9 +71,6 @@ class MAF(Module):
         self.lr = lr
         self.n_epochs = n_epochs
         self._rng = rng
-
-    def parameters(self):
-        return [p for t in self.transforms for p in t.parameters()]
 
     def log_prob(self, X):
         x = Tensor._wrap(X)

@@ -63,9 +63,6 @@ class NeuralSplineFlow(Module):
             self.flows.append([Linear(self.d, hidden, rng=r),
                                Linear(hidden, out, rng=r)])
 
-    def parameters(self):
-        return [p for f in self.flows for m in f for p in m.parameters()]
-
     def _params(self, net, n_dim, j):
         # slice out dim j's spline parameters (each a Tensor)
         base = j * (3 * self.n_bins - 1)

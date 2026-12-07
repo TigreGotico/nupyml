@@ -40,9 +40,6 @@ class CapsuleLayer(Module):
         # transform matrix per (input capsule, output capsule)
         self.W = Parameter(r.randn(n_out, n_in, d_out, d_in) * 0.1)
 
-    def parameters(self):
-        return [self.W]
-
     def forward(self, x):
         x = Tensor._wrap(x)
         B = x.shape[0]

@@ -18,9 +18,6 @@ class SiameseNetwork(Module):
         super().__init__()
         self.encoder = encoder
 
-    def parameters(self):
-        return list(self.encoder.parameters())
-
     def encode(self, x):
         return self.encoder(Tensor._wrap(x) if not isinstance(x, Tensor) else x)
 

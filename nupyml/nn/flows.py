@@ -72,10 +72,12 @@ class AffineCoupling(Module):
     expressiveness that stacking gets back.
     """
 
+    buffers = ('mask',)
+
     def __init__(self, dim, mask, hidden=(64,), rng=None):
         super().__init__()
         rng = check_random_state(rng)
-        self.mask = np.asarray(mask, dtype=np.float64)
+        self.mask = np.array(mask, dtype=np.float64)
         self.scale_net = _mlp([dim, *hidden, dim], rng)
         self.shift_net = _mlp([dim, *hidden, dim], rng)
 

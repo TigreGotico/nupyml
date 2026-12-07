@@ -22,9 +22,6 @@ class SqueezeExcitation(Module):
         self.fc1 = Linear(channels, hidden, rng=rng)
         self.fc2 = Linear(hidden, channels, rng=rng)
 
-    def parameters(self):
-        return list(self.fc1.parameters()) + list(self.fc2.parameters())
-
     def forward(self, x):
         x = Tensor._wrap(x)
         gate = self.fc2(self.fc1(x).relu()).sigmoid()   # per-channel importance

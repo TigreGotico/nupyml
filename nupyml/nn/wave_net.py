@@ -36,13 +36,6 @@ class WaveNet(Module):
         self.out1 = Linear(skip_ch, skip_ch, rng=r)
         self.out2 = Linear(skip_ch, out_ch, rng=r)
 
-    def parameters(self):
-        ps = list(self.start.parameters())
-        for group in (self.filters, self.gates, self.res, self.skip):
-            for m in group:
-                ps += list(m.parameters())
-        return ps + list(self.out1.parameters()) + list(self.out2.parameters())
-
     def forward(self, x):
         h = self.start(Tensor._wrap(x))
         skip_total = None

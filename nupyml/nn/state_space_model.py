@@ -27,10 +27,6 @@ class StateSpaceModel(Module):
         self.a = Linear(1, state_dim, rng=rng)
         self.state_dim = state_dim
 
-    def parameters(self):
-        return (list(self.encode.parameters()) + list(self.decode.parameters())
-                + list(self.a.parameters()))
-
     def forward(self, u):
         u = Tensor._wrap(u)
         b, T, _ = u.shape
