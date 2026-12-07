@@ -116,6 +116,8 @@ def test_metrics_regression():
     assert mean_squared_error([1, 2], [1, 4]) == 2.0
     assert r2_score([1, 2, 3], [1, 2, 3]) == 1.0
     assert r2_score([1, 2, 3], [2, 2, 2]) == 0.0
+    assert r2_score(np.ones(20), np.zeros(20)) == 0.0    # a constant target, missed
+    assert r2_score(np.ones(20), np.ones(20)) == 1.0     # a constant target, met
 
 
 def test_clustering_metrics():
