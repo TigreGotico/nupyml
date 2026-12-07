@@ -115,4 +115,4 @@ for package, names in sorted(by_package.items()):
 - Trees, forests, boosting, kernel methods, neighbours and the encoders have no exporter.
 
 ---
-[← Export taggers](11-export-taggers.md) · [Home](index.md)
+[← Export taggers](11-export-taggers.md) · [Home](index.md) · [Save and load →](13-save-load.md)

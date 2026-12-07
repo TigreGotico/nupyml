@@ -21,4 +21,4 @@ see: index.md
 | `prefixspan` | function | `(sequences, min_support=0.5, max_length=None)` | Mine frequent SUBSEQUENCES by growing prefixes (Pei et al., 2001). |
 
 ---
-[← nupyml.outlier](outlier.md) · [Home](../index.md) · [nupyml.pgm →](pgm.md)
+[← nupyml.outlier](outlier.md) · [Home](../index.md) · [nupyml.persistence →](persistence.md)

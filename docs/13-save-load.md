@@ -1,0 +1,130 @@
+# Save and load
+<!-- agent-hint
+covers: nupyml.save and nupyml.load for a fitted estimator, the file layout, the node kinds, the errors and the limits
+source: nupyml/persistence.py
+generated: no
+verify: PYTHONPATH=. python -m pytest tests/test_persistence.py tests/test_docs.py -q
+see: 12-export-estimators.md, 03-neural-networks.md, 02-estimators.md
+-->
+
+`nupyml.save` writes a fitted estimator to one file, and `nupyml.load` returns an equal object. The file holds no pickle. The loaded object gives the same values as the original, bit for bit.
+
+## Example
+
+```python
+import json
+import os
+import tempfile
+
+import numpy as np
+import nupyml
+from nupyml.datasets import load_iris
+from nupyml.decomposition import PCA
+from nupyml.linear_model import LogisticRegression
+from nupyml.pipeline import Pipeline
+from nupyml.preprocessing import StandardScaler
+
+X, y = load_iris(return_X_y=True)
+train, test = np.arange(150) % 5 != 0, np.arange(150) % 5 == 0
+model = Pipeline([("scale", StandardScaler()), ("pca", PCA(n_components=3)),
+                  ("clf", LogisticRegression())]).fit(X[train], y[train])
+
+path = os.path.join(tempfile.mkdtemp(), "iris.npz")
+nupyml.save(model, path)
+loaded = nupyml.load(path)
+print(type(loaded).__name__, [name for name, _ in loaded.steps])
+print(np.array_equal(loaded.predict(X[test]), model.predict(X[test])))
+print(np.array_equal(loaded.predict_proba(X[test]), model.predict_proba(X[test])))
+
+with np.load(path, allow_pickle=False) as archive:
+    header = json.loads(archive["header"].tobytes().decode())
+    print(sorted(archive.files)[:4], len(archive.files))
+print(header["format"], [o["__estimator__"] for o in header["objects"]])
+# Pipeline ['scale', 'pca', 'clf']
+# True
+# True
+# ['a0', 'a1', 'a2', 'a3'] 11
+# 1 ['pipeline.Pipeline', 'preprocessing.StandardScaler', 'decomposition.PCA', 'linear_model.LogisticRegression', 'preprocessing.LabelEncoder']
+```
+
+`save(obj, path)` takes a fitted `BaseEstimator`: a classic estimator, a `Pipeline` or a tagger of `nupyml.sequence`. `load(path)` takes no other argument. `save` adds no suffix to `path`.
+
+## What the file holds
+
+The file is an `.npz` archive that `np.savez` writes without compression.
+
+| Entry | Content |
+| :--- | :--- |
+| `header` | A strict JSON document, stored as a `uint8` array |
+| `a0`, `a1`, ... | One array of the object each |
+
+The header has four keys.
+
+| Key | Content |
+| :--- | :--- |
+| `format` | The file format, 1 |
+| `nupyml` | The version of nupyml that wrote the file |
+| `objects` | One entry for each estimator and each helper object, in the order in which `save` found them |
+| `root` | The node of the saved object |
+
+An object that occurs twice in the tree is stored once, and `load` restores it as one object. This holds for an estimator, a helper object and an array. A cycle of objects ends. A chain of 5000 linked objects needs no recursion, because `save` visits the objects through a queue.
+
+## Node kinds
+
+| Node | Python value |
+| :--- | :--- |
+| JSON scalar | `None`, `bool`, `int`, `float`, `str` |
+| `{"__float__": "nan"}` | A `float` that is `nan`, `inf` or `-inf`, so that the header stays strict JSON |
+| `{"__scalar__": v, "dtype": d}` | A numpy scalar with its dtype |
+| `{"__array__": key}` | A `numpy.ndarray`, in the entry `key` |
+| JSON list | A `list` |
+| `{"__tuple__": [...]}`, `{"__set__": [...]}` | A `tuple`, a `set` |
+| `{"__dict__": {...}}` | A `dict` with only `str` keys |
+| `{"__items__": [[k, v], ...]}` | A `dict` with other keys |
+| `{"__sparse__": format, ...}` | A `scipy.sparse` matrix or array: the format, the dtype and the values stay |
+| `{"__generator__": state}`, `{"__random_state__": state}` | A `numpy.random.Generator` or `RandomState`. The loaded object draws the next numbers of the original |
+| `{"__function__": name, "module": m}` | A function or class that is a module-level name of `nupyml`, `numpy` or `math`, for example `np.tanh` |
+| `{"__ref__": n}` | Entry `n` of `objects` |
+
+An entry of `objects` is `{"__estimator__": name, "params": {...}, "state": {...}}` for an estimator. `name` is the name in `nupyml.registry.all_estimators()`, for example `linear_model.LogisticRegression`. `params` are the entries of `get_params(deep=False)`, and `state` holds the other attributes. An entry for a helper object, such as a tree node, is `{"__object__": "module.Class", "state": {...}}`. The class is defined in a module of `nupyml`.
+
+## What `load` checks
+
+`load` runs no code of the file: it uses no `eval`, no pickle and no import outside `nupyml`, `numpy` and `math`.
+
+- An estimator name must be in the registry.
+- An object class must be defined in a module of `nupyml`.
+- A function must be a callable of a module of `nupyml`, `numpy` or `math`. `load` imports the module only after the name passes this rule.
+- An attribute name between double underscores, such as `__class__`, is refused.
+- An array entry is read with `allow_pickle=False`.
+- The `format` must be 1.
+- A file from another `major.minor` version of nupyml loads with a `UserWarning`, because the attributes of an estimator can change between versions. Save the object again with the installed version.
+
+## Errors
+
+| Error | Cause |
+| :--- | :--- |
+| `TypeError: cannot save Pipeline.steps[1][1].tree_.left: ...` | The value at the attribute path is of a kind that the table above does not list. The path names the attribute |
+| `TypeError: ... is an nn.Module, use Module.save` | The object, or an attribute, is an `nn.Module` |
+| `TypeError: save takes an estimator, not ...` | The object is no `BaseEstimator` |
+| `ValueError: unknown file format ...` | `format` is not 1 |
+| `ValueError: the file names ...` | A function or class is outside the trusted packages, or the name does not exist |
+| `ValueError: the file names the estimator ..., which is not in nupyml.registry` | The estimator name is not in the registry |
+| `ValueError: the file holds an unknown node ...` | A node has no known kind |
+
+A failed `save` leaves no file. `save` writes a temporary file in the folder of `path`, and then renames it.
+
+## Limits
+
+- An estimator that holds a lambda, a closure, a bound method, a `scipy.spatial.cKDTree`, a `bytes` key or an `nn.Module` is refused. Examples are the kernel function of `SVC`, the tree of `KNeighborsClassifier` and the layers of `MLPClassifier`. The list is in `tests/persistence_xfail.json`.
+- A subclass of an estimator that you define yourself is refused, because the file names registry classes only.
+- An array of dtype `object` is refused, because it needs pickle.
+- A module is saved with `Module.save`, see [Neural networks](03-neural-networks.md).
+- For an ONNX file, see [Export estimators](12-export-estimators.md).
+
+## Why no pickle
+
+A pickle file runs code when it loads: it can call any function of any installed package. Opening a model file from another person then runs that person's code. The `.npz` file with a JSON header holds only data. `load` chooses each class and each function from a short list, and it calls none of them.
+
+---
+[← Export estimators](12-export-estimators.md) · [Home](index.md)

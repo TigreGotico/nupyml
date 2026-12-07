@@ -24,4 +24,4 @@ see: index.md
 | `variable_elimination` | function | `(factors, query, evidence=None, elimination_order=None)` | Marginal ``P(query \| evidence)`` by summing out the other variables. |
 
 ---
-[← nupyml.patterns](patterns.md) · [Home](../index.md) · [nupyml.pipeline →](pipeline.md)
+[← nupyml.persistence](persistence.md) · [Home](../index.md) · [nupyml.pipeline →](pipeline.md)
