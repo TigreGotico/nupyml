@@ -92,9 +92,18 @@ def to_onnx(obj, example_inputs=None, path=None, *, input_names=None, output_nam
     is given. Any other object raises ``TypeError``.
     """
     if isinstance(obj, Module):
+        if options:
+            raise TypeError(f"unknown keyword arguments for a module: {', '.join(options)}")
         graph = trace(obj, example_inputs, input_names, output_names, dynamic_axes)
         return graph_to_onnx(graph, path, dtype=dtype, opset=opset)
     if isinstance(obj, SequenceTagger):
+        given = [name for name, value in (("example_inputs", example_inputs),
+                                          ("input_names", input_names),
+                                          ("output_names", output_names),
+                                          ("dynamic_axes", dynamic_axes)) if value is not None]
+        if given:
+            raise TypeError(f"a tagger takes no {', '.join(given)}: it needs no example input; "
+                            "give the file as path=")
         graph, metadata = sequence_graph(obj, **options)
         return graph_to_onnx(graph, path, dtype=np.float32, opset=opset, metadata=metadata)
     raise TypeError(f"cannot export an object of class {type(obj).__name__} to ONNX")

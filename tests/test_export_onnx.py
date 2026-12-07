@@ -120,6 +120,14 @@ def test_unrolled_recurrence_with_dynamic_sequence_raises():
         to_onnx(nn.RNN(5, 6, rng=0), x, dynamic_axes={"input_0": {0: "batch", 1: "seq"}})
 
 
+def test_unknown_keywords_of_a_module_export_raise():
+    model, x = nn.Linear(3, 2, rng=0), np.ones((4, 3))
+    with pytest.raises(TypeError, match="dynamic_axis.*opsett|opsett.*dynamic_axis"):
+        to_onnx(model, x, dynamic_axis={0: "batch"}, opsett=17)
+    with pytest.raises(TypeError, match="decode"):
+        to_onnx(model, x, decode=True)
+
+
 def test_unused_input_raises_with_its_name():
     a, b = np.ones((2, 3)), np.ones((2, 3))
     with pytest.raises(ValueError, match="input 'input_1' is not used"):

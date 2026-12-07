@@ -455,6 +455,18 @@ def test_non_finite_weights_are_refused(field, bad):
         to_onnx(model)
 
 
+def test_a_tagger_takes_no_example_input(tmp_path):
+    path = tmp_path / "model.onnx"
+    with pytest.raises(TypeError, match="path="):
+        to_onnx(fitted("crf"), path)
+    for name in ("input_names", "output_names", "dynamic_axes"):
+        with pytest.raises(TypeError, match=name):
+            to_onnx(fitted("crf"), **{name: ["x"]})
+    assert not path.exists()
+    to_onnx(fitted("crf"), path=path)
+    assert path.exists()
+
+
 def test_memm_table_has_no_integer_decoder():
     blob, row = to_linear_table(fitted("memm"))
     weights = np.frombuffer(blob, "<i2").reshape(N_FEATURES, N_LABELS)
