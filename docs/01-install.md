@@ -1,13 +1,13 @@
 # Install and first model
 <!-- agent-hint
-covers: how to install nupyml from a clone and fit a first model
+covers: how to install nupyml from PyPI or from a clone, and fit a first model
 source: pyproject.toml, nupyml/__init__.py
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
 see: 02-estimators.md
 -->
 
-This page installs nupyml from a clone and fits a first model. The package needs Python 3.10 or later, numpy 2.0 or later and scipy 1.13 or later.
+This page installs nupyml and fits a first model. The package needs Python 3.10 or later, numpy 2.0 or later and scipy 1.13 or later.
 
 ## Example
 
@@ -27,23 +27,23 @@ print(round(model.score(Xte, yte), 4))
 
 ## Steps
 
-1. Clone the repository and install it in a virtual environment.
+1. Install the package from PyPI in a virtual environment. The releases are prereleases, so the installer needs the prerelease option.
+
+   ```bash
+   uv venv && uv pip install --prerelease=allow nupyml
+   ```
+
+   `pip install --pre nupyml` does the same without `uv`.
+
+2. Run the example above. The first call to `load_iris` reads a data set that ships inside the package.
+
+3. To change the code or run the tests, clone the repository and install it with the test extra. The extra adds pytest, scikit-learn, pandas, matplotlib, onnx and onnxruntime. None of them is imported at run time.
 
    ```bash
    git clone https://github.com/TigreGotico/nupyml
    cd nupyml
-   uv venv && uv pip install -e .
+   uv venv && uv pip install -e ".[test]"
    ```
-
-   `pip install -e .` does the same without `uv`.
-
-2. Install the test extra when you want to run the tests. The extra adds scikit-learn, pandas, pytest and matplotlib. scikit-learn and pandas are never imported at run time.
-
-   ```bash
-   uv pip install -e ".[test]"
-   ```
-
-3. Run the example above. The first call to `load_iris` reads a data set that ships inside the package.
 
 4. Run one test file. The full suite takes more than 12 minutes and runs on continuous integration.
 
@@ -75,7 +75,8 @@ pandas is not required. When it is installed, transformers record `feature_names
 | :--- | :--- |
 | Python | 3.10 or later |
 | Run-time dependencies | `numpy>=2.0`, `scipy>=1.13` |
-| Test extra | `pytest`, `scikit-learn>=1.7`, `pandas`, `matplotlib>=3.11` |
+| Test extra | `pytest`, `scikit-learn>=1.7`, `pandas`, `matplotlib>=3.11`, `onnx>=1.17`, `onnxruntime>=1.20` |
+| ONNX extra (`nupyml[onnx]`) | `onnx>=1.17` |
 | License | Apache-2.0 |
 
 ---

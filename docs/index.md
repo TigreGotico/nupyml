@@ -16,9 +16,7 @@ nupyml is a machine learning and neural network library with the scikit-learn AP
 ## Quickstart
 
 ```bash
-git clone https://github.com/TigreGotico/nupyml
-cd nupyml
-uv venv && uv pip install -e .
+uv venv && uv pip install --prerelease=allow nupyml
 ```
 
 ```python
@@ -42,7 +40,7 @@ print(search.best_params_, search.score(Xte, yte))
 
 | Page | What you get there |
 | :--- | :--- |
-| [Install and first model](01-install.md) | Install from a clone and fit a first model |
+| [Install and first model](01-install.md) | Install from PyPI or from a clone, and fit a first model |
 | [Estimators](02-estimators.md) | The estimator contract, pipelines, cross-validation, search, metrics and `check_estimator` |
 | [Neural networks](03-neural-networks.md) | Tensor, Module, a training loop, `gradcheck`, save and load |
 | [Library map](04-library-map.md) | What each area of the library holds, with class counts |

@@ -1,6 +1,6 @@
 # nupyml
 <!-- agent-hint
-covers: what nupyml does, how to install it from a clone, one quickstart and the link table into docs/
+covers: what nupyml does, how to install it, one quickstart and the link table into docs/
 source: pyproject.toml, nupyml/__init__.py
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
@@ -12,12 +12,10 @@ nupyml is a machine learning and neural network library with the scikit-learn AP
 ## Install
 
 ```bash
-git clone https://github.com/TigreGotico/nupyml
-cd nupyml
-pip install -e .
+pip install --pre nupyml
 ```
 
-nupyml needs Python 3.10 or later.
+nupyml needs Python 3.10 or later. The releases are prereleases, so the installer needs `--pre`.
 
 ## Quickstart
 
