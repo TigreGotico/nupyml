@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from nupyml.utils.estimator_checks import check_estimator
+from nupyml.utils.estimator_checks import check_estimator, check_init_does_not_modify_params
 from nupyml.base import BaseEstimator, clone
 
 from nupyml.linear_model import LogisticRegression, Ridge
@@ -177,3 +177,45 @@ def test_repr_html_escapes_parameter_values():
     html = est._repr_html_()
     assert "<script>" not in html
     assert "&lt;script&gt;" in html
+
+
+def _required_argument_class(store):
+    class Estimator(BaseEstimator):
+        def __init__(self, items):
+            store(self, items)
+
+        def fit(self, X, y=None):
+            return self
+
+    return Estimator
+
+
+def _copy(self, items):
+    self.items = list(items)
+
+
+def _replace(self, items):
+    self.items = [1, 2]
+
+
+def _rename(self, items):
+    self.stored = items
+
+
+def _keep(self, items):
+    self.items = items
+
+
+@pytest.mark.parametrize("store", [_copy, _replace, _rename])
+def test_init_check_catches_a_changed_required_argument(store):
+    cls = _required_argument_class(store)
+    estimator = cls.__new__(cls)
+    estimator.items = [1, 2]
+    estimator.stored = [1, 2]
+    with pytest.raises(AssertionError):
+        check_init_does_not_modify_params("Estimator", estimator)
+
+
+def test_init_check_accepts_a_stored_required_argument():
+    cls = _required_argument_class(_keep)
+    check_init_does_not_modify_params("Estimator", cls([1, 2]))
