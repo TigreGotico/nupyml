@@ -611,7 +611,7 @@ def test_table_refuses_a_chain_value_that_is_not_finite(part):
 
 
 def exact_path(weights, row, ids):
-    """Viterbi in Python integers: the lowest label wins a tie. Returns the labels and the best score."""
+    """Viterbi in Python integers, ties to the lowest label: the labels and the best score."""
     table = weights.tolist()
     n = len(row["bias"])
     emits = [[row["bias"][k] + sum(table[i][k] for i in token if 0 <= i < len(table))
