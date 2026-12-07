@@ -7,14 +7,14 @@ from nupyml.base import BaseEstimator
 from nupyml.registry import all_estimators, all_modules, public_classes
 from nupyml.utils.estimator_checks import check_estimator
 
-from registry_cases import ARGUMENTS, NO_BASE, NO_CONSTRUCTOR
+from registry_cases import ARGUMENTS, NO_BASE
 
 XFAIL = json.loads((Path(__file__).parent / "conformance_xfail.json").read_text())
 
 N_CLASSES = 808
 N_ESTIMATORS = 519
-N_MODULES = 166
-N_OTHER = 123
+N_MODULES = 165
+N_OTHER = 124
 
 
 def test_every_public_class_is_in_one_group():
@@ -27,14 +27,37 @@ def test_every_public_class_is_in_one_group():
     assert N_ESTIMATORS + N_MODULES + N_OTHER == N_CLASSES
 
 
-def test_names_are_unique_and_sorted():
+def test_a_second_class_with_one_name_is_an_error(monkeypatch):
+    import nupyml.cluster as cluster
+
+    second = type("KMeans", (), {"__module__": "nupyml.cluster.x"})
+    monkeypatch.setattr(cluster, "SecondKMeans", second, raising=False)
+    monkeypatch.setattr(cluster, "__all__", [*cluster.__all__, "SecondKMeans"])
+    with pytest.raises(ValueError, match="cluster.KMeans"):
+        public_classes()
+
+
+def test_a_class_that_two_subpackages_export_is_listed_once_under_its_owner(monkeypatch):
+    import nupyml.cluster as cluster
+    import nupyml.mixture as mixture
+
+    shared = [name for name in cluster.__all__ if isinstance(getattr(cluster, name), type)][:5]
+    assert len(shared) == 5
+    for name in shared:
+        monkeypatch.setattr(mixture, name, getattr(cluster, name), raising=False)
+    monkeypatch.setattr(mixture, "__all__", [*mixture.__all__, *shared])
     names = [n for n, _ in public_classes()]
-    assert names == sorted(set(names))
+    assert names == sorted(names)
+    for name in shared:
+        assert names.count(f"cluster.{name}") == 1
+        assert f"mixture.{name}" not in names
 
 
-def test_class_is_listed_under_the_subpackage_that_defines_it():
-    for name, cls in public_classes():
-        assert name == f"{cls.__module__.split('.')[1]}.{cls.__name__}"
+def test_the_base_classes_are_in_no_group():
+    from nupyml.nn import Module
+
+    assert BaseEstimator not in [c for _, c in all_estimators()]
+    assert Module not in [c for _, c in all_modules()]
 
 
 def test_no_base_matches_the_registry():
@@ -43,31 +66,17 @@ def test_no_base_matches_the_registry():
     assert NO_BASE == computed
 
 
-def test_no_constructor_names_are_estimators():
-    names = {n for n, _ in all_estimators()}
-    assert set(NO_CONSTRUCTOR) <= names
-    assert set(ARGUMENTS) <= names
-    assert not set(ARGUMENTS) & set(NO_CONSTRUCTOR)
+def test_argument_names_are_estimators():
+    assert set(ARGUMENTS) <= {n for n, _ in all_estimators()}
 
 
-def test_conformance_xfail_names_are_constructible_estimators():
-    names = {n for n, _ in all_estimators()} - set(NO_CONSTRUCTOR)
-    assert set(XFAIL) <= names
-
-
-@pytest.mark.parametrize("name,cls",
-                         [(n, c) for n, c in all_estimators() if n in NO_CONSTRUCTOR],
-                         ids=lambda v: v if isinstance(v, str) else "")
-def test_no_constructor_estimators_need_an_argument(name, cls):
-    with pytest.raises(TypeError):
-        cls()
+def test_conformance_xfail_names_are_estimators():
+    assert set(XFAIL) <= {n for n, _ in all_estimators()}
 
 
 def _cases():
     cases = []
     for name, cls in all_estimators():
-        if name in NO_CONSTRUCTOR:
-            continue
         marks = []
         entry = XFAIL.get(name)
         if entry is None:
