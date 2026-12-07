@@ -1,8 +1,20 @@
 # Changelog
 
+## [2.1.0a1](https://github.com/TigreGotico/nupyml/tree/2.1.0a1) (2026-12-07)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/2.0.0a1...2.1.0a1)
+
+**Merged pull requests:**
+
+- feat: ONNX export of nn modules and sequence taggers, and the integer table of a linear tagger [\#21](https://github.com/TigreGotico/nupyml/pull/21) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [2.0.0a1](https://github.com/TigreGotico/nupyml/tree/2.0.0a1) (2026-12-07)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/1.0.0a1...2.0.0a1)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/1.0.0a2...2.0.0a1)
+
+## [1.0.0a2](https://github.com/TigreGotico/nupyml/tree/1.0.0a2) (2026-12-07)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/1.0.0a1...1.0.0a2)
 
 **Breaking changes:**
 
