@@ -97,7 +97,7 @@ for package, names in sorted(by_package.items()):
 
 The file holds the nodes of all trees in one set of tables. Node numbers run across the trees. A table gives, for each node, the feature, the threshold, the side that takes a missing value, the left child, the right child and the leaf value. A leaf is its own left and right child, so a walk that has reached a leaf stays there.
 
-The graph starts every row at the root of every tree. It repeats one step as many times as the deepest tree has levels. A step reads the feature of each node, takes that column of `X`, and moves to the left child when `x <= threshold`, or when `x` is `nan` and the node sends missing values left. The steps are in the graph, with no `Loop`. The graph uses operators of the default domain only, so a float64 file gives the values of Python and the file needs one opset. The `ai.onnx.ml` operators are not used.
+The graph starts every row at the root of every tree. It repeats one step as many times as the deepest tree has levels. A step reads the feature of each node, takes that column of `X`, and moves to the left child when `x <= threshold`, or when `x` is `nan` and the node sends missing values left. The steps are in the graph, with no `Loop`. The graph uses operators of the default domain only, so a float64 file takes the same branches as Python and the file needs one opset. The `ai.onnx.ml` operators are not used.
 
 Each class then repeats its Python code on the leaf values:
 
@@ -109,7 +109,7 @@ Each class then repeats its Python code on the leaf values:
 | Gradient boosting regressor | `init_` plus `learning_rate` times the sum of the leaf values |
 | Gradient boosting classifier | `init_` plus `learning_rate` times the sum of the leaf values of each class. `probabilities` are the softmax of that score |
 
-A tree classifier needs `classes_` of integers, as the other classifiers do. The number of graph nodes grows with the depth, not with the number of trees: a forest of 10 trees of depth 6 gives 79 graph nodes, and its tables hold one row for each tree node.
+A tree classifier needs `classes_` of integers, as the other classifiers do. The number of graph nodes grows with the depth, not with the number of trees. The tables hold one row for each tree node.
 
 ## Errors
 
@@ -132,8 +132,8 @@ A tree classifier needs `classes_` of integers, as the other classifiers do. The
 - Classes must be integers. Encode string labels before `fit`, and keep the list of names beside the file.
 - A float32 file holds each input and each fitted value with about 7 digits. When the label depends on digits after the seventh, the file gives wrong labels. This happens with a feature that has a large offset and a small spread, and with a `GaussianNB` column that is almost constant in the training rows. For the offset, centre the data before `fit` and before the file, or use `dtype=np.float64`. For the `GaussianNB` column, use `dtype=np.float64`.
 - onnxruntime and NumPy add the terms of a score in a different order, so a score of the file can differ from the score of Python by the rounding of the sum. That difference follows the sizes of the terms, not the size of the score, and it grows with the number of features. A row whose two best scores are equal in Python, or closer than that difference, can get the other label. When each term and each partial sum is exact, for example with small integers, equal scores go to the same label.
-- The file does not check its input. A row with `nan` or `inf` gets a label from the file, where `predict` raises `ValueError`. Trees and forests accept `nan` in `predict`, and the file sends it to the side that the fit chose. Gradient boosting raises on `nan` in `predict`; the file sends it left.
-- A float32 file compares each input and each threshold in float32. A row within the rounding of float32 of a threshold can take the other branch, and then gets the value of another leaf. A forest of 10 trees of depth 6 on 5000 random rows gave no label that differs from Python. When the feature of the first split of the first tree is within 1e-8 of its threshold in every row, 12 percent of the labels differ. A float64 file takes the same branch as Python for every row, also for a value equal to a threshold.
+- The file does not check its input. A row with `nan` or `inf` gets a label from the file, where `predict` raises `ValueError`. Trees and forests accept `nan` in `predict`, and the file sends it to the side that the fit chose. Gradient boosting raises on `nan` in `predict`; the file sends it to the side that each node holds.
+- A float32 file compares each input and each threshold in float32. A row within the rounding of float32 of a threshold can take the other branch, and then gets the value of another leaf. A float64 file takes the same branch as Python for every row, also for a value equal to a threshold.
 - `Normalizer` keeps no fitted values. Its graph takes any number of columns. In a `Pipeline`, the file declares the width of the first step that has a fitted width.
 - Kernel methods, neighbours, the encoders, `AdaBoostClassifier` and the bagging and voting ensembles have no exporter.
 
