@@ -87,7 +87,7 @@ Use a hash that gives the same id in each process, such as `zlib.crc32`. The bui
 | `scipy.sparse` matrix | `(n_tokens, n_features)` | Each value multiplies its table row |
 | Float array | `(n_tokens, n_features)` | The same as the sparse form |
 
-An integer array is always read as ids. Give one-hot rows or count rows as floats. `HMMTagger` takes the id form only, and slot 0 must be the word id.
+An integer array is always read as ids. Give one-hot rows or count rows as floats. `HMMTagger` takes the id form only. The parameter `word_slot` (default 0) is the column that holds the word id. The other columns are the slots of the model of unknown words.
 
 The three forms give the same model:
 
