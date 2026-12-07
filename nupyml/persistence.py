@@ -1,0 +1,345 @@
+"""Save and load a fitted estimator in one ``.npz`` file, with no pickle.
+
+The file has one entry ``header``, a strict JSON document stored as ``uint8``,
+and one entry per array (``a0``, ``a1``, ...). ``load`` reads it with
+``allow_pickle=False`` and builds only registry estimators, classes of the
+``nupyml`` package and module-level names of ``nupyml``, ``numpy`` and ``math``.
+It runs no code of the file.
+
+The header is ``{"format": 1, "nupyml": version, "objects": [...], "root": node}``.
+Each estimator and each helper object is one entry of ``objects`` and a node
+refers to it as ``{"__ref__": n}``. A function is ``{"__function__": name,
+"module": module}``. An object that occurs twice is stored once, a
+cycle ends, and a chain of 5000 linked nodes needs no recursion: the writer
+visits objects through a queue, and the nesting of the JSON stays shallow.
+"""
+import importlib
+import inspect
+import json
+import math
+import os
+import sys
+import warnings
+from functools import cache
+
+import numpy as np
+
+from .version import VERSION_STR
+
+__all__ = ["save", "load"]
+
+FORMAT = 1
+TRUSTED_ROOTS = ("nupyml", "numpy", "math")
+FLOATS = {"nan": math.nan, "inf": math.inf, "-inf": -math.inf}
+BIT_GENERATORS = ("PCG64", "PCG64DXSM", "MT19937", "Philox", "SFC64")
+
+
+@cache
+def _registry():
+    from .registry import all_estimators
+    return dict(all_estimators())
+
+
+def _estimator_name(cls):
+    return f"{cls.__module__.split('.')[1]}.{cls.__name__}"
+
+
+def _version_line(text):
+    return tuple(text.split(".")[:2])
+
+
+def _is_trusted(module_name):
+    return module_name is not None and module_name.split(".")[0] in TRUSTED_ROOTS
+
+
+def _lookup(module_name, qualname):
+    """Return the module-level function or class that a header names."""
+    if not _is_trusted(module_name):
+        raise ValueError(f"the file names {module_name}.{qualname}, "
+                         f"outside {', '.join(TRUSTED_ROOTS)}")
+    try:
+        found = importlib.import_module(module_name)
+        for i, part in enumerate(qualname.split(".")):
+            if i and not inspect.isclass(found):
+                raise ValueError(f"the file names {module_name}.{qualname}, "
+                                 "which is not a module-level function or class")
+            found = getattr(found, part)
+    except (ImportError, AttributeError) as exc:
+        raise ValueError(f"the file names {module_name}.{qualname}, which does not exist") from exc
+    owner = getattr(found, "__module__", "numpy" if isinstance(found, np.ufunc) else None)
+    if not callable(found) or not _is_trusted(owner):
+        raise ValueError(f"the file names {module_name}.{qualname}, "
+                         "which is not a function or class of a trusted package")
+    return found
+
+
+def _slot_names(cls):
+    names = []
+    for klass in cls.__mro__:
+        slots = klass.__dict__.get("__slots__", ())
+        names += [slots] if isinstance(slots, str) else slots
+    return [n for n in names if n not in ("__dict__", "__weakref__")]
+
+
+class _Writer:
+    def __init__(self):
+        from .nn import Module
+        self.module_type = Module
+        self.arrays = {}
+        self.array_keys = {}
+        self.objects = []
+        self.object_ids = {}
+        self.queue = []
+        self.sources = []
+        self.sparse_module = sys.modules.get("scipy.sparse")
+        self.random_module = sys.modules.get("numpy.random")
+
+    def node(self, value, path):
+        kind = type(value)
+        if value is None or kind in (bool, int, str):
+            return value
+        if kind is float:
+            if math.isfinite(value):
+                return value
+            return {"__float__": "nan" if math.isnan(value) else "inf" if value > 0 else "-inf"}
+        if kind is list:
+            return [self.node(v, f"{path}[{i}]") for i, v in enumerate(value)]
+        if kind is tuple:
+            return {"__tuple__": [self.node(v, f"{path}[{i}]") for i, v in enumerate(value)]}
+        if kind is set:
+            try:
+                value = sorted(value)
+            except TypeError:
+                value = list(value)
+            return {"__set__": [self.node(v, f"{path}{{}}") for v in value]}
+        if kind is dict:
+            if all(type(k) is str for k in value):
+                return {"__dict__": {k: self.node(v, f"{path}[{k!r}]") for k, v in value.items()}}
+            return {"__items__": [[self.node(k, f"{path} key"), self.node(v, f"{path}[{k!r}]")]
+                                  for k, v in value.items()]}
+        if kind is np.ndarray:
+            return self.array(value, path)
+        if isinstance(value, np.generic):
+            if value.dtype.kind in "OV":
+                self.refuse(path, value)
+            return {"__scalar__": self.node(value.item(), path), "dtype": value.dtype.str}
+        if self.sparse_module is not None and self.sparse_module.issparse(value):
+            return self.sparse(value, path)
+        if self.random_module is None:
+            return self.other(value, path)
+        if isinstance(value, np.random.Generator):
+            return {"__generator__": self.node(value.bit_generator.state, path)}
+        if isinstance(value, np.random.RandomState):
+            return {"__random_state__": self.node(value.get_state(legacy=False), path)}
+        return self.other(value, path)
+
+    def other(self, value, path):
+        if callable(value):
+            node = self.function(value)
+            if node is not None:
+                return node
+        return self.object(value, path)
+
+    def refuse(self, path, value):
+        raise TypeError(f"cannot save {path}: {type(value).__name__}")
+
+    def array(self, value, path):
+        if value.dtype.kind in "OV":
+            self.refuse(path, value)
+        key = self.array_keys.get(id(value))
+        if key is None:
+            key = f"a{len(self.arrays)}"
+            self.arrays[key] = value
+            self.array_keys[id(value)] = key
+        return {"__array__": key}
+
+    def sparse(self, value, path):
+        csr = value.tocsr()
+        family = "array" if isinstance(value, self.sparse_module.sparray) else "matrix"
+        return {"__sparse__": value.format, "family": family, "shape": list(value.shape),
+                "data": self.array(csr.data, path), "indices": self.array(csr.indices, path),
+                "indptr": self.array(csr.indptr, path)}
+
+    def function(self, value):
+        """The node of a module-level function or class, or None for any other callable."""
+        module_name = getattr(value, "__module__", "numpy" if isinstance(value, np.ufunc) else None)
+        qualname = getattr(value, "__qualname__", getattr(value, "__name__", None))
+        try:
+            if _lookup(module_name, qualname) is value:
+                return {"__function__": qualname, "module": module_name}
+        except ValueError:
+            pass
+        return None
+
+    def object(self, value, path):
+        from .base import BaseEstimator
+        known = self.object_ids.get(id(value))
+        if known is not None:
+            return {"__ref__": known}
+        cls = type(value)
+        if isinstance(value, self.module_type):
+            raise TypeError(f"cannot save {path}: {cls.__name__} is an nn.Module, "
+                            "use Module.save")
+        if isinstance(value, BaseEstimator):
+            if not cls.__module__.startswith("nupyml.") \
+                    or _registry().get(_estimator_name(cls)) is not cls:
+                self.refuse(path, value)
+        elif not (cls.__module__.startswith("nupyml.") and cls.__qualname__ == cls.__name__):
+            self.refuse(path, value)
+        self.object_ids[id(value)] = len(self.objects)
+        self.objects.append(None)
+        self.sources.append(value)
+        self.queue.append((len(self.objects) - 1, value, path))
+        return {"__ref__": len(self.objects) - 1}
+
+    def fill(self, index, value, path):
+        from .base import BaseEstimator
+        cls = type(value)
+        if isinstance(value, BaseEstimator):
+            params = value.get_params(deep=False)
+            state = {k: v for k, v in vars(value).items() if k not in params}
+            head = {"__estimator__": _estimator_name(cls),
+                    "params": self.attributes(params, path)}
+        else:
+            state = dict(vars(value)) if hasattr(value, "__dict__") else {}
+            state.update({n: getattr(value, n) for n in _slot_names(cls) if hasattr(value, n)})
+            head = {"__object__": f"{cls.__module__}.{cls.__qualname__}"}
+        head["state"] = self.attributes(state, path)
+        self.objects[index] = head
+
+    def attributes(self, mapping, path):
+        return {k: self.node(v, f"{path}.{k}") for k, v in mapping.items()}
+
+    def run(self, root):
+        top = self.node(root, type(root).__name__)
+        while self.queue:
+            self.fill(*self.queue.pop(0))
+        return top
+
+
+def save(obj, path):
+    """Write the fitted estimator ``obj`` to ``path``. ``load`` reads it back."""
+    from .base import BaseEstimator
+    from .nn import Module
+    if isinstance(obj, Module):
+        raise TypeError(f"cannot save {type(obj).__name__}: an nn.Module "
+                        "is saved with Module.save")
+    if not isinstance(obj, BaseEstimator):
+        raise TypeError(f"save takes an estimator, not {type(obj).__name__}")
+    import tempfile
+    writer = _Writer()
+    root = writer.run(obj)
+    header = {"format": FORMAT, "nupyml": VERSION_STR, "objects": writer.objects, "root": root}
+    text = json.dumps(header, allow_nan=False, separators=(",", ":"))
+    entries = {"header": np.frombuffer(text.encode("utf-8"), dtype=np.uint8), **writer.arrays}
+    path = os.fspath(path)
+    handle, temporary = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(path)),
+                                         prefix=".nupyml-save-")
+    try:
+        with os.fdopen(handle, "wb") as file:
+            np.savez(file, **entries)
+        os.replace(temporary, path)
+    except BaseException:
+        os.unlink(temporary)
+        raise
+
+
+class _Reader:
+    def __init__(self, header, archive):
+        self.archive = archive
+        self.arrays = {}
+        self.table = header["objects"]
+        self.objects = [None] * len(self.table)
+
+    def build_objects(self):
+        registry = _registry()
+        for i, entry in enumerate(self.table):
+            if "__estimator__" in entry:
+                name = entry["__estimator__"]
+                if name not in registry:
+                    raise ValueError(f"the file names the estimator {name}, "
+                                     "which is not in nupyml.registry")
+                cls = registry[name]
+            else:
+                module_name, _, qualname = entry["__object__"].rpartition(".")
+                cls = _lookup(module_name, qualname)
+                if not (inspect.isclass(cls) and cls.__module__.startswith("nupyml.")):
+                    raise ValueError(f"the file names {entry['__object__']}, "
+                                     "which is not a class of nupyml")
+            self.objects[i] = cls.__new__(cls)
+        for obj, entry in zip(self.objects, self.table):
+            for part in ("params", "state"):
+                for name, value in entry.get(part, {}).items():
+                    if name.startswith("__") and name.endswith("__"):
+                        raise ValueError(f"the file sets the attribute {name}")
+                    setattr(obj, name, self.node(value))
+
+    def array(self, key):
+        if key not in self.arrays:
+            if key not in self.archive.files:
+                raise ValueError(f"the file has no array {key}")
+            self.arrays[key] = self.archive[key]
+        return self.arrays[key]
+
+    def node(self, value):
+        if isinstance(value, list):
+            return [self.node(v) for v in value]
+        if not isinstance(value, dict):
+            return value
+        if "__ref__" in value:
+            return self.objects[value["__ref__"]]
+        if "__array__" in value:
+            return self.array(value["__array__"])
+        if "__float__" in value:
+            return FLOATS[value["__float__"]]
+        if "__scalar__" in value:
+            dtype = np.dtype(value["dtype"])
+            if dtype.kind in "OV":
+                raise ValueError(f"the file holds a scalar of dtype {dtype}")
+            return dtype.type(self.node(value["__scalar__"]))
+        if "__tuple__" in value:
+            return tuple(self.node(v) for v in value["__tuple__"])
+        if "__set__" in value:
+            return {self.node(v) for v in value["__set__"]}
+        if "__dict__" in value:
+            return {k: self.node(v) for k, v in value["__dict__"].items()}
+        if "__items__" in value:
+            return {self.node(k): self.node(v) for k, v in value["__items__"]}
+        if "__sparse__" in value:
+            import scipy.sparse as sparse
+            build = sparse.csr_array if value["family"] == "array" else sparse.csr_matrix
+            csr = build((self.node(value["data"]), self.node(value["indices"]),
+                         self.node(value["indptr"])), shape=tuple(value["shape"]))
+            return csr.asformat(value["__sparse__"])
+        if "__generator__" in value:
+            state = self.node(value["__generator__"])
+            if state["bit_generator"] not in BIT_GENERATORS:
+                raise ValueError(f"unknown bit generator {state['bit_generator']!r}")
+            bits = getattr(np.random, state["bit_generator"])()
+            bits.state = state
+            return np.random.Generator(bits)
+        if "__random_state__" in value:
+            state = np.random.RandomState()
+            state.set_state(self.node(value["__random_state__"]))
+            return state
+        if "__function__" in value:
+            return _lookup(value["module"], value["__function__"])
+        raise ValueError(f"the file holds an unknown node: {sorted(value)}")
+
+
+def load(path):
+    """Return the estimator that ``save`` wrote to ``path``.
+
+    A file from another ``major.minor`` version of nupyml loads with a warning.
+    """
+    with np.load(path, allow_pickle=False) as archive:
+        header = json.loads(archive["header"].tobytes().decode("utf-8"))
+        if header.get("format") != FORMAT:
+            raise ValueError(f"unknown file format {header.get('format')!r}, "
+                             f"this nupyml reads format {FORMAT}")
+        if _version_line(header["nupyml"]) != _version_line(VERSION_STR):
+            warnings.warn(f"the file was written by nupyml {header['nupyml']}, "
+                          f"this is {VERSION_STR}", UserWarning, stacklevel=2)
+        reader = _Reader(header, archive)
+        reader.build_objects()
+        return reader.node(header["root"])
