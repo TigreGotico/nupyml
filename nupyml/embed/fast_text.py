@@ -1,4 +1,4 @@
-"""Word vectors from character n-grams -- OOV-robust (Bojanowski et al., 2017)."""
+"""Word vectors from character n-grams, with a vector for each unseen word (Bojanowski et al., 2017)."""
 from zlib import crc32
 
 import numpy as np
@@ -11,7 +11,7 @@ def _sigmoid(z):
 
 
 class FastText(BaseEstimator):
-    """Word vectors from character n-grams -- OOV-robust (Bojanowski et al., 2017).
+    """Word vectors from character n-grams, with a vector for each unseen word (Bojanowski et al., 2017).
 
     word2vec has one vector per word and is helpless on a word it never saw.
     FastText represents each word as the sum of its CHARACTER n-gram vectors (plus

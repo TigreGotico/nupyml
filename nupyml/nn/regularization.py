@@ -57,7 +57,7 @@ def mixup(X, y, alpha=0.2, n_classes=None, rng=None):
 
 
 def cutmix(X, y, alpha=1.0, n_classes=None, rng=None):
-    """Paste a PATCH of one image onto another; mix labels by patch area.
+    """Paste a PATCH of one image onto another, and mix labels by patch area.
 
     THE VARIATION ON MIXUP
     ----------------------

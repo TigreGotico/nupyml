@@ -73,7 +73,7 @@ def get_scorer(name):
 
 
 def check_scoring(scoring):
-    """None -> None (estimator.score); str -> scorer; callable -> itself."""
+    """None -> None (estimator.score), str -> scorer, callable -> itself."""
     if scoring is None or callable(scoring):
         return scoring
     return get_scorer(scoring)

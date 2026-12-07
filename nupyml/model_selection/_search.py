@@ -18,7 +18,7 @@ def _index(X, idx):
 
 
 class ParameterSampler:
-    """Sample parameter dicts; values may be lists or scipy frozen dists."""
+    """Sample parameter dicts. Values may be lists or scipy frozen dists."""
 
     def __init__(self, param_distributions, n_iter, random_state=None):
         self.param_distributions = param_distributions

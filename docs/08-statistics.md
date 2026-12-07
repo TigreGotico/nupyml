@@ -1,0 +1,106 @@
+# Statistics and inference
+<!-- agent-hint
+covers: the stats package (regression with inference, diagnostics) and the inference package (MCMC, variational methods, conformal prediction)
+source: nupyml/stats/regression.py, nupyml/stats/diagnostics.py, nupyml/inference/
+generated: no
+verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
+see: index.md
+-->
+
+Most of the library predicts. The `stats` and `inference` packages quantify uncertainty: standard errors, p-values, confidence intervals and coverage guarantees.
+
+## Example
+
+```python
+import numpy as np
+from nupyml.ensemble import RandomForestRegressor
+from nupyml.inference import ConformalRegressor
+from nupyml.stats import OLS
+
+rng = np.random.RandomState(0)
+X = rng.normal(size=(100, 2))
+y = 1.0 + 2.0 * X[:, 0] - 0.5 * X[:, 1] + rng.normal(scale=0.5, size=100)
+model = OLS().fit(X, y)
+print(model.summary())
+print(model.conf_int().round(3))
+
+X_big = rng.normal(size=(600, 2))
+y_big = 1.0 + 2.0 * X_big[:, 0] - 0.5 * X_big[:, 1] + rng.normal(scale=0.5, size=600)
+X_new = rng.normal(size=(2000, 2))
+y_new = 1.0 + 2.0 * X_new[:, 0] - 0.5 * X_new[:, 1] + rng.normal(scale=0.5, size=2000)
+cp = ConformalRegressor(RandomForestRegressor(n_estimators=20, random_state=0), random_state=0).fit(X_big, y_big)
+lo, hi = cp.predict_interval(X_new, coverage=0.9)
+print(round(float(((y_new >= lo) & (y_new <= hi)).mean()), 3))
+# OLS   n=100   R2=0.9553   adjR2=0.9543   AIC=139.5   BIC=147.3
+# --------------------------------------------------------------
+# term              coef   std err       t    P>|t|    [0.025    0.975]
+# const           0.9743    0.0484   20.14    0.000    0.8783    1.0703
+# x0              2.0552    0.0469   43.84    0.000    1.9622    2.1483
+# x1             -0.5270    0.0472  -11.17    0.000   -0.6206   -0.4334
+# [[ 0.878  1.07 ]
+#  [ 1.962  2.148]
+#  [-0.621 -0.433]]
+# 0.892
+```
+
+## stats: inference, not only point estimates
+
+Every other regression in nupyml returns coefficients. The `stats` models return coefficients with the numbers that you need to reason about them.
+
+| Class | Model |
+| :--- | :--- |
+| `OLS` | Least squares. Standard errors from the closed form `sigma^2 (X'X)^-1`. `cov_type` selects the covariance: `"nonrobust"`, `"HC0"`, `"HC1"`, `"HC2"` or `"HC3"` |
+| `WLS` | Weighted least squares |
+| `GLM` | Generalised linear model fitted by IRLS. `family` is `"gaussian"`, `"binomial"`, `"poisson"` or `"gamma"` |
+| `Logit`, `Probit`, `Poisson` | Discrete-choice models fitted by maximum likelihood |
+
+`summary()` returns the coefficient table as a string, with the standard error, t statistic, p-value and 95 percent interval of each term. For `OLS` and `WLS` the header has R squared, adjusted R squared, AIC and BIC, and the model holds `rsquared_`, `rsquared_adj_`, `fvalue_` and `f_pvalue_`. The header of `GLM`, `Logit` and `Poisson` has the log-likelihood, AIC and deviance. The fitted model also holds `bse_`, `tvalues_`, `pvalues_`, `aic_` and `bic_`. `fvalue_` is the overall F test: are the slopes jointly zero. `conf_int(alpha)` returns the interval of each coefficient. `anova_lm(*models)` compares nested `OLS` models with an F test.
+
+The HC0 to HC3 sandwich estimators keep the standard errors valid when the error variance is not constant. The default is `"nonrobust"`. Use `"HC3"` for a small sample.
+
+### Diagnostics
+
+The tests that tell whether the assumptions of a regression hold.
+
+| Function | Checks for |
+| :--- | :--- |
+| `durbin_watson(resid)`, `ljung_box` | Autocorrelation in the residuals |
+| `breusch_pagan(resid, X)`, `white_test` | Heteroskedasticity |
+| `jarque_bera(x)` | Non-normal residuals |
+| `adf_test`, `kpss_test` | Non-stationarity and stationarity. The two tests have opposite null hypotheses |
+| `granger_causality` | Whether one series helps to predict another |
+
+The tests compare these functions with closed-form values and with `scipy.stats`, not with statsmodels.
+
+## inference: Bayesian and distribution-free uncertainty
+
+### Sampling and approximate inference
+
+| Group | Classes |
+| :--- | :--- |
+| MCMC | `MetropolisHastings`, `GibbsSampler`, `HamiltonianMC`, `NUTS` (self-tuning HMC), `SliceSampler` (no tuning), `NestedSampling` (Bayesian evidence) |
+| Variational and particle | `MeanFieldVI` (ADVI style), `SVGD` (Stein variational gradient descent), `ExpectationPropagationClassifier` (moment matching for a probit posterior) |
+| Simulation based | `SequentialMonteCarlo`, `ABC`, `GPLVM`, `EnsembleKalmanFilter`, `RaoBlackwellisedParticleFilter`, `MarkovSwitchingModel`, `BayesianPMF` |
+| Sparse and neural Bayes | `RelevanceVectorMachine`, `BayesianNeuralNetwork` (MC dropout), `SparseVariationalGP`, `BayesianQuadrature`, `DeterminantalPointProcess` |
+| Optimisation | `BayesianOptimization` over a `GaussianProcessRegressor` |
+
+### Conformal prediction
+
+Conformal prediction wraps any model and gives prediction intervals or label sets with a guaranteed coverage rate. The guarantee needs only exchangeability. It needs no model of the noise, and it survives a badly misspecified predictor. A model that reports intervals from a model of the noise, such as a Gaussian process, is only as calibrated as that model.
+
+| Class | Gives |
+| :--- | :--- |
+| `ConformalRegressor`, `ConformalClassifier` | Split-conformal intervals and label sets |
+| `MondrianConformalRegressor` | Group-conditional intervals that adapt width across regions |
+| `ConformalizedQuantileRegression` | Intervals with adaptive width and exact finite-sample coverage, from a pair of quantile regressors |
+| `VennAbersCalibrator` | Probabilities as an interval `[p0, p1]`. The width signals the certainty of the calibration |
+| `AdaptiveConformalInference` | Online conformal inference that keeps the long-run miss rate on target when the stream drifts |
+| `APS`, `RAPS` | Adaptive prediction sets for classification |
+| `JackknifePlus` | Jackknife+ and CV+ without a held-out split |
+| `EnbPI` | Intervals for time series |
+| `DeepEnsemble` | Epistemic uncertainty from an ensemble |
+
+`ConformalRegressor(estimator, calibration_fraction=0.3)` holds out part of the data to calibrate. The call `predict_interval(X, coverage=0.9)` returns the lower and upper bounds. The guarantee is on the average over data sets. The coverage of one data set is close to the target but not equal to it.
+
+---
+[← Contributing](07-contributing.md) · [Home](index.md) · [Sequence labelling →](09-sequence-labelling.md)
