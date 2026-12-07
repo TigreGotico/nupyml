@@ -155,6 +155,10 @@
     "check": "check_transform_shape",
     "error": "TypeError: len() of unsized object"
   },
+  "evolutionary.AgeFitnessParetoOptimization": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'AgeFitnessParetoOptimization' object has no attribute 'fit'"
+  },
   "evolutionary.AntColonyOptimization": {
     "check": "check_fit_returns_self",
     "error": "ValueError: operands could not be broadcast together with shapes (90,4) (90,90)"
@@ -163,9 +167,49 @@
     "check": "check_fit_returns_self",
     "error": "AttributeError: 'CompactGA' object has no attribute 'fit'"
   },
+  "evolutionary.CooperativeCoevolution": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'CooperativeCoevolution' object has no attribute 'fit'"
+  },
+  "evolutionary.GrammaticalEvolution": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: GrammaticalEvolution.fit() takes 1 positional argument but 2 were given"
+  },
+  "evolutionary.GreyWolfOptimizer": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'GreyWolfOptimizer' object has no attribute 'fit'"
+  },
+  "evolutionary.HarmonySearch": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'HarmonySearch' object has no attribute 'fit'"
+  },
+  "evolutionary.MOEAD": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: MOEAD.fit() takes 1 positional argument but 2 were given"
+  },
+  "evolutionary.MemeticAlgorithm": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'MemeticAlgorithm' object has no attribute 'fit'"
+  },
+  "evolutionary.SHADE": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'SHADE' object has no attribute 'fit'"
+  },
+  "evolutionary.SPEA2": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: SPEA2.fit() takes 1 positional argument but 2 were given"
+  },
+  "evolutionary.SurrogateAssistedEA": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'SurrogateAssistedEA' object has no attribute 'fit'"
+  },
   "evolutionary.UMDA": {
     "check": "check_fit_returns_self",
     "error": "AttributeError: 'UMDA' object has no attribute 'fit'"
+  },
+  "evolutionary.WhaleOptimization": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'WhaleOptimization' object has no attribute 'fit'"
   },
   "fairness.CorrelationRemover": {
     "check": "check_fit_returns_self",
@@ -267,9 +311,53 @@
     "check": "check_fit_returns_self",
     "error": "AttributeError: 'TomekLinks' object has no attribute 'fit'"
   },
+  "inference.BayesianOptimization": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'BayesianOptimization' object has no attribute 'fit'"
+  },
   "inference.BayesianPMF": {
     "check": "check_predict_before_fit_raises",
     "error": "TypeError: BayesianPMF.predict() missing 1 required positional argument: 'j'"
+  },
+  "inference.DeterminantalPointProcess": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'DeterminantalPointProcess' object has no attribute 'fit'"
+  },
+  "inference.EnsembleKalmanFilter": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'EnsembleKalmanFilter' object has no attribute 'fit'"
+  },
+  "inference.GibbsSampler": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'GibbsSampler' object has no attribute 'fit'"
+  },
+  "inference.HamiltonianMC": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'HamiltonianMC' object has no attribute 'fit'"
+  },
+  "inference.MetropolisHastings": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'MetropolisHastings' object has no attribute 'fit'"
+  },
+  "inference.NUTS": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'NUTS' object has no attribute 'fit'"
+  },
+  "inference.NestedSampling": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'NestedSampling' object has no attribute 'fit'"
+  },
+  "inference.RaoBlackwellisedParticleFilter": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'RaoBlackwellisedParticleFilter' object has no attribute 'fit'"
+  },
+  "inference.SVGD": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'SVGD' object has no attribute 'fit'"
+  },
+  "inference.SliceSampler": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'SliceSampler' object has no attribute 'fit'"
   },
   "isotonic.IsotonicRegression": {
     "check": "check_fit_returns_self",
@@ -375,6 +463,10 @@
     "check": "check_init_does_not_modify_params",
     "error": "AssertionError: BayesianNetwork: __init__ changed parameter 'edges' from its default None to []; validation belongs in fit"
   },
+  "pgm.GaussianBayesianNetwork": {
+    "check": "check_fit_returns_self",
+    "error": "IndexError: only integers, slices (`:`), ellipsis (`...`), numpy.newaxis (`None`) and integer or boolean arrays are valid indices"
+  },
   "pgm.MarkovChain": {
     "check": "check_fit_returns_self",
     "error": "ValueError: The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()"
@@ -425,7 +517,7 @@
   },
   "recommend.GRU4Rec": {
     "check": "check_fit_returns_self",
-    "error": "IndexError: index 10 is out of bounds for axis 0 with size 10"
+    "error": "IndexError: index 11 is out of bounds for axis 0 with size 10"
   },
   "recommend.ItemBasedCF": {
     "check": "check_fit_returns_self",
@@ -591,6 +683,22 @@
     "check": "check_predict_shape_and_dtype",
     "error": "ValueError: maximum supported dimension for an ndarray is currently 64, found 90"
   },
+  "timeseries.ExtendedKalmanFilter": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'ExtendedKalmanFilter' object has no attribute 'fit'"
+  },
+  "timeseries.KalmanFilter": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'KalmanFilter' object has no attribute 'fit'"
+  },
+  "timeseries.MSTL": {
+    "check": "check_init_does_not_modify_params",
+    "error": "AssertionError: MSTL: __init__ did not store the required argument 'periods' unchanged"
+  },
+  "timeseries.ParticleFilter": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'ParticleFilter' object has no attribute 'fit'"
+  },
   "timeseries.ProphetForecaster": {
     "check": "check_predict_shape_and_dtype",
     "error": "ValueError: matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 12 is different from 48)"
@@ -606,6 +714,10 @@
   "timeseries.Theta": {
     "check": "check_predict_shape_and_dtype",
     "error": "ValueError: The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()"
+  },
+  "timeseries.UnscentedKalmanFilter": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'UnscentedKalmanFilter' object has no attribute 'fit'"
   },
   "topic.LatentSemanticAnalysis": {
     "check": "check_fit_returns_self",

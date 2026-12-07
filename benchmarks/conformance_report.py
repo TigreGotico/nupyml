@@ -3,7 +3,8 @@
 Usage: python benchmarks/conformance_report.py [--only SUBPACKAGE]
 
 The result merges into ``tests/conformance_xfail.json``: the classes that this
-run covers are replaced, the other entries stay.
+run covers are replaced, the entries of other registered classes stay, and the
+entries of a class that is not in the registry go away.
 """
 import argparse
 import json
@@ -16,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
 
-from registry_cases import ARGUMENTS, NO_CONSTRUCTOR  # noqa: E402
+from registry_cases import ARGUMENTS  # noqa: E402
 from nupyml.registry import all_estimators  # noqa: E402
 from nupyml.utils.estimator_checks import check_estimator  # noqa: E402
 
@@ -60,9 +61,9 @@ def main():
     parser.add_argument("--only", help="run one subpackage, for example ensemble")
     args = parser.parse_args()
 
-    entries = [(n, c) for n, c in all_estimators()
-               if n not in NO_CONSTRUCTOR
-               and (args.only is None or n.split(".")[0] == args.only)]
+    estimators = all_estimators()
+    entries = [(n, c) for n, c in estimators
+               if args.only is None or n.split(".")[0] == args.only]
     results = {}
     passed = 0
     for name, cls in entries:
@@ -82,7 +83,8 @@ def main():
 
     merged = json.loads(XFAIL.read_text()) if XFAIL.exists() else {}
     covered = {n for n, _ in entries}
-    merged = {n: v for n, v in merged.items() if n not in covered}
+    known = {n for n, _ in estimators}
+    merged = {n: v for n, v in merged.items() if n in known and n not in covered}
     merged.update(results)
     XFAIL.write_text(json.dumps(dict(sorted(merged.items())), indent=2) + "\n")
 

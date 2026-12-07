@@ -1,4 +1,6 @@
 """Test data for the registry tests: how to make an instance of each estimator."""
+import numpy as np
+
 from nupyml.decomposition import PCA
 from nupyml.feature_selection import f_classif
 from nupyml.linear_model import LogisticRegression, Ridge
@@ -16,6 +18,50 @@ def _regressors():
 
 def _named(estimators):
     return [(f"e{i}", e) for i, e in enumerate(estimators)]
+
+
+def sphere(x):
+    return float(np.sum(np.asarray(x, float) ** 2))
+
+
+def neg_sphere(x):
+    return -sphere(x)
+
+
+def grad_neg_sphere(x):
+    return -2 * np.asarray(x, float)
+
+
+def group(X):
+    return (np.asarray(X)[:, 0] > 0).astype(int)
+
+
+def linear(X, params):
+    return np.asarray(X) @ params[:-1] + params[-1]
+
+
+def prior_sampler(rng):
+    return rng.normal(size=1)
+
+
+def simulator(theta, rng):
+    return theta + rng.normal(size=1)
+
+
+def conditional(x, rng):
+    return rng.normal()
+
+
+def identity(x, *args):
+    return x
+
+
+def jacobian(x, *args):
+    return np.eye(1)
+
+
+_BOUNDS = (-1.0, 1.0)
+_BOX = {"n_var": 2, "bounds": _BOUNDS}
 
 
 # Keyword arguments that make a small, fast instance.
@@ -124,44 +170,49 @@ ARGUMENTS = {
     "semi_supervised.SelfTrainingClassifier": {"estimator": LogisticRegression()},
     "streaming.Hedge": {"n_experts": 3},
     "timeseries.MSTL": {"periods": [7]},
-}
-
-# Estimators that need an argument only a caller can give.
-NO_CONSTRUCTOR = {
-    "decomposition.SparseCoder": "needs a dictionary matrix",
-    "embed.metapath2vec": "needs a metapath over typed graph nodes",
-    "evolutionary.AgeFitnessParetoOptimization": "needs a fitness function",
-    "evolutionary.CooperativeCoevolution": "needs a fitness function",
-    "evolutionary.GrammaticalEvolution": "needs a grammar and a fitness function",
-    "evolutionary.GreyWolfOptimizer": "needs a fitness function",
-    "evolutionary.HarmonySearch": "needs a fitness function",
-    "evolutionary.MOEAD": "needs objective functions",
-    "evolutionary.MemeticAlgorithm": "needs a fitness function",
-    "evolutionary.SHADE": "needs a fitness function",
-    "evolutionary.SPEA2": "needs objective functions",
-    "evolutionary.SurrogateAssistedEA": "needs a fitness function",
-    "evolutionary.WhaleOptimization": "needs a fitness function",
-    "inference.ABC": "needs a prior sampler and a simulator",
-    "inference.BayesianOptimization": "needs an objective function",
-    "inference.DeterminantalPointProcess": "needs a kernel matrix",
-    "inference.EnsembleKalmanFilter": "needs transition and observation functions",
-    "inference.GibbsSampler": "needs conditional samplers",
-    "inference.HamiltonianMC": "needs a log density and its gradient",
-    "inference.MeanFieldVI": "needs a log density",
-    "inference.MetropolisHastings": "needs a log density",
-    "inference.MondrianConformalRegressor": "needs a grouping function",
-    "inference.NUTS": "needs a log density and its gradient",
-    "inference.NestedSampling": "needs a log likelihood",
-    "inference.RaoBlackwellisedParticleFilter": "needs model matrices",
-    "inference.SVGD": "needs a gradient of a log density",
-    "inference.SequentialMonteCarlo": "needs a log prior and a log likelihood",
-    "inference.SliceSampler": "needs a log density",
-    "nonparametric.NonlinearLeastSquares": "needs a model function and a start point",
-    "pgm.GaussianBayesianNetwork": "needs a graph structure",
-    "timeseries.ExtendedKalmanFilter": "needs model functions and Jacobians",
-    "timeseries.KalmanFilter": "needs model matrices",
-    "timeseries.ParticleFilter": "needs transition and likelihood functions",
-    "timeseries.UnscentedKalmanFilter": "needs model functions",
+    "decomposition.SparseCoder": {"dictionary": np.eye(4)},
+    "embed.metapath2vec": {"metapath": ["a", "b", "a"]},
+    "evolutionary.AgeFitnessParetoOptimization": {"fitness": sphere, **_BOX},
+    "evolutionary.CooperativeCoevolution": {"fitness": sphere, **_BOX},
+    "evolutionary.GrammaticalEvolution": {"grammar": {"<e>": [["x"], ["<e>", "+", "<e>"]]},
+                                          "fitness": sphere},
+    "evolutionary.GreyWolfOptimizer": {"fitness": sphere, **_BOX},
+    "evolutionary.HarmonySearch": {"fitness": sphere, **_BOX},
+    "evolutionary.MOEAD": {"objectives": [sphere, sphere], **_BOX},
+    "evolutionary.MemeticAlgorithm": {"fitness": sphere, **_BOX},
+    "evolutionary.SHADE": {"fitness": sphere, **_BOX},
+    "evolutionary.SPEA2": {"objectives": [sphere, sphere], **_BOX},
+    "evolutionary.SurrogateAssistedEA": {"fitness": sphere, **_BOX},
+    "evolutionary.WhaleOptimization": {"fitness": sphere, **_BOX},
+    "inference.ABC": {"prior_sampler": prior_sampler, "simulator": simulator, "epsilon": 0.5,
+                      "n_accept": 20, "max_trials": 2000},
+    "inference.BayesianOptimization": {"func": sphere, "bounds": np.array([[-1.0, 1.0]])},
+    "inference.DeterminantalPointProcess": {"L": np.eye(4)},
+    "inference.EnsembleKalmanFilter": {"transition": identity, "observation": identity,
+                                       "process_cov": np.eye(1), "obs_cov": np.eye(1)},
+    "inference.GibbsSampler": {"conditional_samplers": [conditional, conditional]},
+    "inference.HamiltonianMC": {"log_prob": neg_sphere, "grad_log_prob": grad_neg_sphere},
+    "inference.MeanFieldVI": {"log_prob": neg_sphere, "dim": 2, "n_iter": 20},
+    "inference.MetropolisHastings": {"log_prob": neg_sphere},
+    "inference.MondrianConformalRegressor": {"estimator": Ridge(), "group_fn": group},
+    "inference.NUTS": {"log_prob": neg_sphere, "grad_log_prob": grad_neg_sphere},
+    "inference.NestedSampling": {"log_likelihood": neg_sphere,
+                                 "bounds": np.array([[-1.0, 1.0], [-1.0, 1.0]])},
+    "inference.RaoBlackwellisedParticleFilter": {"A": np.eye(1), "modes": [np.eye(1)],
+                                                 "process_cov": np.eye(1), "obs_cov": np.eye(1)},
+    "inference.SVGD": {"grad_log_prob": grad_neg_sphere},
+    "inference.SequentialMonteCarlo": {"log_prior": neg_sphere, "log_likelihood": neg_sphere,
+                                       "dim": 2, "n_particles": 20, "n_steps": 3},
+    "inference.SliceSampler": {"log_prob": neg_sphere},
+    "nonparametric.NonlinearLeastSquares": {"model": linear, "p0": np.zeros(5)},
+    "pgm.GaussianBayesianNetwork": {"structure": {"a": [], "b": ["a"]}},
+    "timeseries.ExtendedKalmanFilter": {"f": identity, "h": identity, "F_jac": jacobian,
+                                        "H_jac": jacobian, "Q": np.eye(1), "R": np.eye(1),
+                                        "x0": np.zeros(1)},
+    "timeseries.KalmanFilter": {"F": np.eye(1), "H": np.eye(1), "Q": np.eye(1), "R": np.eye(1)},
+    "timeseries.ParticleFilter": {"transition": identity, "likelihood": identity},
+    "timeseries.UnscentedKalmanFilter": {"f": identity, "h": identity, "Q": np.eye(1),
+                                         "R": np.eye(1), "x0": np.zeros(1)},
 }
 
 # Public classes with a fit method that do not subclass BaseEstimator.
