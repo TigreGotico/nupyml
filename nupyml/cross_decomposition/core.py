@@ -5,6 +5,13 @@ from ..base import BaseEstimator, RegressorMixin, TransformerMixin, check_is_fit
 from ..utils import check_array
 
 
+def _as_columns(Y, n_samples):
+    """A 1-D target as one column; a target of another length or rank is an error."""
+    if Y.ndim > 2 or len(Y) != n_samples:
+        raise ValueError(f"Y has shape {Y.shape}; expected {n_samples} rows and at most 2 dimensions")
+    return Y.reshape(n_samples, -1)
+
+
 class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
     """Partial Least Squares: project X onto directions that predict Y.
 
@@ -36,7 +43,9 @@ class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
 
     def fit(self, X, Y):
         X = check_array(X)
-        Y = check_array(Y).reshape(len(X), -1)
+        Y = check_array(Y, ensure_2d=False)
+        self._y_is_1d = Y.ndim == 1
+        Y = _as_columns(Y, len(X))
         self._x_mean, self._y_mean = X.mean(axis=0), Y.mean(axis=0)
         self._x_std = X.std(axis=0)
         self._x_std[self._x_std == 0] = 1.0
@@ -82,7 +91,7 @@ class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
         check_is_fitted(self, "coef_")
         Xd = (check_array(X) - self._x_mean) / self._x_std
         out = Xd @ self.coef_ + self._y_mean
-        return out.ravel() if out.shape[1] == 1 else out
+        return out.ravel() if self._y_is_1d else out
 
     def transform(self, X):
         """Project X onto the learned latent components."""
@@ -133,7 +142,7 @@ class CCA(BaseEstimator, TransformerMixin):
 
     def fit(self, X, Y):
         X = check_array(X)
-        Y = check_array(Y).reshape(len(X), -1)
+        Y = _as_columns(check_array(Y, ensure_2d=False), len(X))
         self._x_mean, self._y_mean = X.mean(axis=0), Y.mean(axis=0)
         Xc, Yc = X - self._x_mean, Y - self._y_mean
         n = len(X)
@@ -167,7 +176,7 @@ class CCA(BaseEstimator, TransformerMixin):
         Xs = (check_array(X) - self._x_mean) @ self.x_weights_
         if Y is None:
             return Xs
-        Ys = (check_array(Y).reshape(len(X), -1) - self._y_mean) @ self.y_weights_
+        Ys = (_as_columns(check_array(Y, ensure_2d=False), len(X)) - self._y_mean) @ self.y_weights_
         return Xs, Ys
 
 

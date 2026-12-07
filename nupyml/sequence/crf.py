@@ -1,285 +1,179 @@
-"""Linear-chain CRF and the structured perceptron: labelling a whole sequence.
+"""Linear-chain conditional random field (Lafferty, McCallum and Pereira, 2001).
 
-THE PROBLEM
------------
-Tag every word in a sentence with its part of speech; every pixel-row with
-whether it is text; every time step with the activity. The catch is that the tags
-DEPEND ON EACH OTHER: a determiner is usually followed by a noun, a "B-name" tag
-by an "I-name" tag. Predict each label independently and you get locally
-plausible, globally incoherent nonsense -- a sequence of tags no valid sentence
-would ever carry.
+A CRF scores a whole label path, so the labels of a sentence are decided
+together. The score of a path is the sum of the emissions of its labels, the
+transitions between neighbours, a start score and an end score. The model is
+discriminative: it needs no model of the features, so any feature of the
+sentence may enter the emissions. It is a logistic regression over paths.
 
-The fix is to score and predict the WHOLE label sequence jointly, so the
-transitions between labels are part of what is optimised.
-
-WHY NOT JUST AN HMM
--------------------
-An HMM also models label transitions, so why the CRF? Because an HMM is
-GENERATIVE -- it models how the observations are produced, ``P(words, tags)``, and
-to stay tractable it must assume each word depends only on its own tag. That
-forbids the overlapping, arbitrary features that actually help: "is this word
-capitalised", "does it end in -ing", "is the previous word 'the'".
-
-A CRF is DISCRIMINATIVE. It models ``P(tags | words)`` directly, so it never has
-to explain how the words arose and is free to use any features of the entire
-input at any position. Same chain structure, but it spends its modelling budget
-on the question you actually care about. This is the same generative-vs-
-discriminative split as naive Bayes versus logistic regression -- and the CRF is
-precisely the sequence-shaped logistic regression.
-
-THE ENGINE
-----------
-Two dynamic programs, both shared with the HMM:
-
-* **Viterbi** finds the single best label sequence (for prediction).
-* **Forward-backward** sums over ALL label sequences to get the normaliser and
-  the marginals (for the gradient during training).
-
-That the same two algorithms power the HMM, the CRF, and -- in ``nn/ctc.py`` --
-connectionist temporal classification is the deep point worth carrying away.
-
-Lafferty, McCallum & Pereira (2001).
+The gradient of the log-likelihood is the observed minus the expected feature
+counts. Forward-backward in ``_chain`` gives the expectations.
 """
 import numpy as np
-from scipy.special import logsumexp
 
-from ..base import BaseEstimator, check_is_fitted
 from ..utils import check_random_state
+from ._base import (ChainTagger, compact_rows, minimize_lbfgs, pack, token_ranges,
+                    unpack)
+from . import _chain
+
+ADAGRAD_EPSILON = 1e-8
 
 
-class LinearChainCRF(BaseEstimator):
-    """A conditional random field over a chain, trained by gradient ascent.
+def negative_log_likelihood(emissions, lengths, labels, token_weight,
+                            sentence_weight, transitions, start, end):
+    """Weighted negative log-likelihood and its gradient before the features.
 
-    Features are provided as arrays: ``X`` is a list of sequences, each of shape
-    ``(length, n_features)``. The model learns emission weights (feature -> label)
-    and transition weights (label -> label). Prediction is Viterbi; training
-    maximises the conditional log-likelihood, whose gradient is the classic
-    "observed minus expected feature counts".
+    Returns ``(loss, d_emissions (N, K), d_transitions, d_start, d_end)``.
+    """
+    n_tokens, n_labels = emissions.shape
+    first = np.cumsum(lengths) - lengths
+    last = first + lengths - 1
+    log_z, log_node, expected_edge = _chain.forward_backward(
+        emissions, lengths, transitions, start, end, sentence_weight)
+    node = np.exp(log_node)
+
+    inner = np.ones(n_tokens, dtype=bool)
+    inner[first] = False
+    after = np.flatnonzero(inner)
+    before_label, after_label = labels[after - 1], labels[after]
+    pair_weight = token_weight[after]
+    observed_edge = np.bincount(
+        before_label * n_labels + after_label, pair_weight,
+        minlength=n_labels ** 2).reshape(n_labels, n_labels)
+
+    rows = np.arange(n_tokens)
+    gold = ((token_weight * emissions[rows, labels]).sum()
+            + (sentence_weight * (start[labels[first]] + end[labels[last]])).sum()
+            + (pair_weight * transitions[before_label, after_label]).sum())
+    loss = (sentence_weight * log_z).sum() - gold
+
+    d_emissions = token_weight[:, None] * node
+    d_emissions[rows, labels] -= token_weight
+    d_start = (sentence_weight[:, None] * node[first]).sum(axis=0) - np.bincount(
+        labels[first], sentence_weight, minlength=n_labels)
+    d_end = (sentence_weight[:, None] * node[last]).sum(axis=0) - np.bincount(
+        labels[last], sentence_weight, minlength=n_labels)
+    return loss, d_emissions, expected_edge - observed_edge, d_start, d_end
+
+
+class LinearChainCRF(ChainTagger):
+    """A linear-chain CRF over sentences of feature rows.
+
+    Parameters
+    ----------
+    solver : ``"lbfgs"`` (full batch, ``max_iter`` iterations) or ``"adagrad"``
+        (mini-batches of ``batch_size`` sentences, ``max_iter`` epochs, step
+        ``learning_rate``).
+    l2 : penalty ``0.5 * l2 * ||params||^2`` on the weights and the
+        transitions; bias, start and end are free. The objective is divided by
+        the total sentence weight. AdaGrad reads only the weight rows of the
+        features of a batch, and gives a row the penalty of the batches it
+        missed when it next reads the row.
+    n_features, n_labels : table size and label count; inferred when None.
+
+    ``fit(X, y, sample_weight)`` takes one weight per token; the mean weight of
+    a sentence is the weight of that sentence.
     """
 
-    def __init__(self, n_states, learning_rate=0.1, n_epochs=50, l2=0.01,
-                 random_state=None):
-        self.n_states = n_states
-        self.learning_rate = learning_rate
-        self.n_epochs = n_epochs
+    def __init__(self, solver="lbfgs", l2=1.0, max_iter=100, tol=1e-5,
+                 batch_size=512, learning_rate=0.1, n_features=None,
+                 n_labels=None, random_state=None):
+        self.solver = solver
         self.l2 = l2
+        self.max_iter = max_iter
+        self.tol = tol
+        self.batch_size = batch_size
+        self.learning_rate = learning_rate
+        self.n_features = n_features
+        self.n_labels = n_labels
         self.random_state = random_state
 
-    def _scores(self, X_seq):
-        """Emission scores: for each position, a score per label.
+    def _objective(self, corpus):
+        """The full-batch objective ``theta -> (value, gradient)``."""
+        n_features, n_labels = self.n_features_, self.n_labels_
+        shapes = [(n_features, n_labels), (n_labels,), (n_labels, n_labels),
+                  (n_labels,), (n_labels,)]
+        total = corpus.sentence_weight.sum()
+        A_t = corpus.A.T.tocsr()
 
-        ``(length, n_states)``. Transition scores are position-independent and
-        held separately in ``self.transitions_``.
-        """
-        return X_seq @ self.emissions_.T
+        def objective(theta):
+            weights, bias, transitions, start, end = unpack(theta, *shapes)
+            emissions = corpus.A @ weights + bias
+            loss, d_emit, d_trans, d_start, d_end = negative_log_likelihood(
+                emissions, corpus.lengths, corpus.labels, corpus.token_weight,
+                corpus.sentence_weight, transitions, start, end)
+            penalty = 0.5 * self.l2 * ((weights ** 2).sum() + (transitions ** 2).sum())
+            gradient = pack(A_t @ d_emit + self.l2 * weights, d_emit.sum(axis=0),
+                            d_trans + self.l2 * transitions, d_start, d_end)
+            return (loss + penalty) / total, gradient / total
 
-    def _forward_backward(self, emit):
-        """Log-space forward and backward passes -> log Z and marginals.
+        return objective, shapes
 
-        Log space throughout, via ``logsumexp``: the raw probabilities underflow
-        to zero within a dozen steps, and this is the exact same numerical care
-        the HMM needs. ``alpha`` accumulates from the left, ``beta`` from the
-        right; their combination gives every position's label posterior.
-        """
-        T = len(emit)
-        trans = self.transitions_
-
-        alpha = np.zeros((T, self.n_states))
-        alpha[0] = emit[0]
-        for t in range(1, T):
-            # sum over previous labels, in log space
-            alpha[t] = emit[t] + logsumexp(alpha[t - 1][:, None] + trans, axis=0)
-
-        beta = np.zeros((T, self.n_states))
-        for t in range(T - 2, -1, -1):
-            beta[t] = logsumexp(trans + emit[t + 1] + beta[t + 1], axis=1)
-
-        log_Z = logsumexp(alpha[-1])
-        # node marginals: P(label at t) given the whole sequence
-        node_marg = np.exp(alpha + beta - log_Z)
-        return log_Z, node_marg, alpha, beta
-
-    def _edge_marginals(self, emit, alpha, beta, log_Z):
-        """P(label t = i, label t+1 = j) for the transition gradient."""
-        T = len(emit)
-        trans = self.transitions_
-        edge = np.zeros((self.n_states, self.n_states))
-        for t in range(T - 1):
-            m = (alpha[t][:, None] + trans + emit[t + 1] + beta[t + 1]) - log_Z
-            edge += np.exp(m)
-        return edge
-
-    def fit(self, X, y):
+    def _fit_adagrad(self, corpus):
+        n_features, n_labels = self.n_features_, self.n_labels_
         rng = check_random_state(self.random_state)
-        n_features = X[0].shape[1]
-        # small random init; symmetric weights would give every label the same
-        # score and the gradient nothing to break
-        self.emissions_ = rng.normal(0, 0.01, size=(self.n_states, n_features))
-        self.transitions_ = rng.normal(0, 0.01, size=(self.n_states, self.n_states))
-        self.log_likelihood_ = []
+        params = [np.zeros((n_features, n_labels)), np.zeros(n_labels),
+                  np.zeros((n_labels, n_labels)), np.zeros(n_labels),
+                  np.zeros(n_labels)]
+        squares = [np.zeros_like(p) for p in params]
+        weights, bias, transitions, start, end = params
+        total = corpus.sentence_weight.sum()
+        penalty = self.l2 / total
+        sentences = np.arange(len(corpus.lengths))
+        penalised_at = np.zeros(n_features, dtype=np.intp)
+        step = 0
+        previous = np.inf
+        for epoch in range(self.max_iter):
+            rng.shuffle(sentences)
+            epoch_loss = 0.0
+            for lo in range(0, len(sentences), self.batch_size):
+                batch = sentences[lo:lo + self.batch_size]
+                tokens = token_ranges(corpus.offsets, corpus.lengths, batch)
+                A, columns = compact_rows(corpus.A[tokens])
+                sentence_weight = corpus.sentence_weight[batch]
+                step += 1
+                loss, d_emit, d_trans, d_start, d_end = negative_log_likelihood(
+                    A @ weights[columns] + bias, corpus.lengths[batch],
+                    corpus.labels[tokens], corpus.token_weight[tokens],
+                    sentence_weight, transitions, start, end)
+                epoch_loss += loss
+                # The batch stands for the corpus, so a sentence weight counts
+                # against all sentences and not only those of its batch.
+                scale = len(sentences) / (len(batch) * total)
+                missed = (step - penalised_at[columns])[:, None]
+                penalised_at[columns] = step
+                grad = (A.T @ d_emit) * scale + penalty * missed * weights[columns]
+                squares[0][columns] += grad ** 2
+                weights[columns] -= self.learning_rate * grad / (
+                    np.sqrt(squares[0][columns]) + ADAGRAD_EPSILON)
+                for i, grad in ((1, d_emit.sum(axis=0) * scale),
+                                (2, d_trans * scale + penalty * transitions),
+                                (3, d_start * scale), (4, d_end * scale)):
+                    squares[i] += grad ** 2
+                    params[i] -= self.learning_rate * grad / (
+                        np.sqrt(squares[i]) + ADAGRAD_EPSILON)
+            epoch_loss /= total
+            if abs(previous - epoch_loss) < self.tol * max(1.0, abs(epoch_loss)):
+                break
+            previous = epoch_loss
+        self.n_iter_ = epoch + 1
+        return params
 
-        for _ in range(self.n_epochs):
-            total_ll = 0.0
-            grad_emit = np.zeros_like(self.emissions_)
-            grad_trans = np.zeros_like(self.transitions_)
-
-            for X_seq, y_seq in zip(X, y):
-                emit = self._scores(X_seq)
-                log_Z, node_marg, alpha, beta = self._forward_backward(emit)
-
-                # score of the TRUE path minus the normaliser = log P(y | x)
-                true_score = sum(emit[t, y_seq[t]] for t in range(len(y_seq)))
-                true_score += sum(self.transitions_[y_seq[t], y_seq[t + 1]]
-                                  for t in range(len(y_seq) - 1))
-                total_ll += true_score - log_Z
-
-                # the gradient is OBSERVED minus EXPECTED feature counts -- the
-                # same shape as logistic regression's, lifted to sequences
-                for t in range(len(y_seq)):
-                    grad_emit[y_seq[t]] += X_seq[t]          # observed
-                    grad_emit -= node_marg[t][:, None] * X_seq[t]   # expected
-                edge = self._edge_marginals(emit, alpha, beta, log_Z)
-                for t in range(len(y_seq) - 1):
-                    grad_trans[y_seq[t], y_seq[t + 1]] += 1.0    # observed
-                grad_trans -= edge                                # expected
-
-            # L2 shrinks the weights; ascent, so subtract the penalty gradient
-            grad_emit -= self.l2 * self.emissions_
-            grad_trans -= self.l2 * self.transitions_
-            self.emissions_ += self.learning_rate * grad_emit / len(X)
-            self.transitions_ += self.learning_rate * grad_trans / len(X)
-            self.log_likelihood_.append(total_ll / len(X))
-
-        return self
-
-    def _viterbi(self, emit):
-        """The single best label sequence -- max, not sum, over paths."""
-        T = len(emit)
-        trans = self.transitions_
-        score = np.zeros((T, self.n_states))
-        back = np.zeros((T, self.n_states), dtype=int)
-        score[0] = emit[0]
-        for t in range(1, T):
-            # for each label, the best previous label to have come from
-            m = score[t - 1][:, None] + trans
-            back[t] = np.argmax(m, axis=0)
-            score[t] = emit[t] + np.max(m, axis=0)
-
-        # backtrack from the best final label
-        path = [int(np.argmax(score[-1]))]
-        for t in range(T - 1, 0, -1):
-            path.append(int(back[t, path[-1]]))
-        return path[::-1]
-
-    def predict(self, X):
-        check_is_fitted(self, "emissions_")
-        return [self._viterbi(self._scores(seq)) for seq in X]
-
-    def score(self, X, y):
-        """Token-level accuracy over all sequences."""
-        preds = self.predict(X)
-        correct = sum(p == t for pred, true in zip(preds, y)
-                      for p, t in zip(pred, true))
-        total = sum(len(t) for t in y)
-        return correct / total
-
-
-class StructuredPerceptron(BaseEstimator):
-    """The CRF's cheap cousin: perceptron updates over whole sequences.
-
-    THE SHORTCUT
-    ------------
-    The CRF's gradient needs forward-backward to compute EXPECTED feature counts
-    -- a sum over all label sequences. The structured perceptron replaces that
-    expectation with the single BEST WRONG sequence, found by Viterbi::
-
-        predict the best sequence; if it is wrong, add the true sequence's
-        features and subtract the predicted sequence's.
-
-    So training needs only Viterbi (a max), never forward-backward (a sum). It is
-    dramatically simpler and often nearly as accurate -- the same relationship the
-    plain perceptron has to logistic regression, lifted to structured output.
-
-    AVERAGING IS NOT OPTIONAL
-    -------------------------
-    Like the plain perceptron, the last weight vector is jumpy -- it lurches on
-    whichever sequence it saw last. AVERAGING the weights over all updates is what
-    makes it competitive; the averaged vector is far more stable, and Collins
-    showed it comes with a real generalisation bound. Skipping it is the usual
-    reason a structured perceptron "does not work".
-
-    Collins (2002).
-    """
-
-    def __init__(self, n_states, n_epochs=20, average=True, random_state=None):
-        self.n_states = n_states
-        self.n_epochs = n_epochs
-        self.average = average
-        self.random_state = random_state
-
-    def _viterbi(self, emit, trans):
-        T = len(emit)
-        score = np.zeros((T, self.n_states))
-        back = np.zeros((T, self.n_states), dtype=int)
-        score[0] = emit[0]
-        for t in range(1, T):
-            m = score[t - 1][:, None] + trans
-            back[t] = np.argmax(m, axis=0)
-            score[t] = emit[t] + np.max(m, axis=0)
-        path = [int(np.argmax(score[-1]))]
-        for t in range(T - 1, 0, -1):
-            path.append(int(back[t, path[-1]]))
-        return path[::-1]
-
-    def fit(self, X, y):
-        rng = check_random_state(self.random_state)
-        n_features = X[0].shape[1]
-        emit_w = np.zeros((self.n_states, n_features))
-        trans_w = np.zeros((self.n_states, self.n_states))
-        # running sums for the averaged weights
-        emit_sum = np.zeros_like(emit_w)
-        trans_sum = np.zeros_like(trans_w)
-        n_updates = 0
-
-        for _ in range(self.n_epochs):
-            order = rng.permutation(len(X))
-            for i in order:
-                X_seq, y_seq = X[i], y[i]
-                emit = X_seq @ emit_w.T
-                pred = self._viterbi(emit, trans_w)
-
-                if pred != list(y_seq):
-                    # push weights toward the truth, away from the prediction --
-                    # only where they disagree, which is the perceptron rule
-                    for t in range(len(y_seq)):
-                        emit_w[y_seq[t]] += X_seq[t]
-                        emit_w[pred[t]] -= X_seq[t]
-                    for t in range(len(y_seq) - 1):
-                        trans_w[y_seq[t], y_seq[t + 1]] += 1
-                        trans_w[pred[t], pred[t + 1]] -= 1
-                n_updates += 1
-                emit_sum += emit_w
-                trans_sum += trans_w
-
-        if self.average:
-            # the averaged weights -- the version that actually generalises
-            self.emissions_ = emit_sum / n_updates
-            self.transitions_ = trans_sum / n_updates
+    def fit(self, X, y, sample_weight=None):
+        corpus = self._corpus(X, y, sample_weight, per_sentence=True)
+        if self.solver == "lbfgs":
+            objective, shapes = self._objective(corpus)
+            result = minimize_lbfgs(objective, np.zeros(sum(map(np.prod, shapes))),
+                                    self.max_iter, self.tol)
+            params = unpack(result.x, *shapes)
+            self.n_iter_ = result.nit
+        elif self.solver == "adagrad":
+            params = self._fit_adagrad(corpus)
         else:
-            self.emissions_ = emit_w
-            self.transitions_ = trans_w
+            raise ValueError(f"unknown solver {self.solver!r}")
+        (self.weights_, self.bias_, self.transitions_, self.start_,
+         self.end_) = params
         return self
 
-    def predict(self, X):
-        check_is_fitted(self, "emissions_")
-        return [self._viterbi(seq @ self.emissions_.T, self.transitions_)
-                for seq in X]
 
-    def score(self, X, y):
-        preds = self.predict(X)
-        correct = sum(p == t for pred, true in zip(preds, y)
-                      for p, t in zip(pred, true))
-        return correct / sum(len(t) for t in y)
-
-
-__all__ = ["LinearChainCRF", "StructuredPerceptron"]
+__all__ = ["LinearChainCRF"]

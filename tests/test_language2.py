@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from nupyml.text import (UnigramTokenizer, beam_search, word_movers_distance,
-                         AveragedPerceptronTagger, bleu, rouge_n, rouge_l)
+                         bleu, rouge_n, rouge_l)
 
 
 def test_unigram_tokenizer_learns_pieces():
@@ -54,14 +54,6 @@ def test_word_movers_distance_ranks_paraphrase():
     close = word_movers_distance('the king', 'the queen', emb)
     far = word_movers_distance('the king', 'the woman', emb)
     assert close < far
-
-
-def test_averaged_perceptron_tagger():
-    sents = [['the', 'cat', 'runs'], ['the', 'dog', 'sleeps'],
-             ['a', 'cat', 'sleeps'], ['a', 'dog', 'runs']] * 10
-    tags = [['D', 'N', 'V']] * 40
-    apt = AveragedPerceptronTagger(epochs=15, random_state=0).fit(sents, tags)
-    assert apt.predict(['the', 'dog', 'runs']) == ['D', 'N', 'V']
 
 
 def test_bleu_and_rouge():
