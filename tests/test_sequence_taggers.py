@@ -619,3 +619,13 @@ def test_one_online_update_has_the_documented_step(loss, l2, step, token_weight)
     expected[2] = [-step * token_weight, step * token_weight, 0.0]
     np.testing.assert_allclose(model.weights_, expected, atol=1e-12)
     np.testing.assert_allclose(model.bias_, expected[2], atol=1e-12)
+
+
+@pytest.mark.parametrize("make", LINEAR_MODELS + [
+    lambda: LinearChainCRF(solver="adagrad", max_iter=2, random_state=0)])
+def test_fit_refuses_sample_weights_that_sum_to_zero(make):
+    rng = np.random.RandomState(5)
+    X = random_ids(rng, 6, 7)
+    y = random_labels(rng, X, 3)
+    with pytest.raises(ValueError, match="sample weights sum to 0"):
+        make().fit(X, y, [np.zeros(len(s)) for s in X])

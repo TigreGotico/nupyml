@@ -127,6 +127,8 @@ class SequenceTagger(BaseEstimator):
             token_weight = np.ones(len(labels))
         else:
             token_weight = np.concatenate(sample_weight).astype(float)
+            if not token_weight.sum() > 0:
+                raise ValueError("the sample weights sum to 0, so there is nothing to fit")
         if per_sentence:
             sentence_weight = np.add.reduceat(token_weight, offsets) / lengths
             token_weight = np.repeat(sentence_weight, lengths)

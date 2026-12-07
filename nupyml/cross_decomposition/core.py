@@ -12,6 +12,15 @@ def _as_columns(Y, n_samples):
     return Y.reshape(n_samples, -1)
 
 
+def _deviations(A, scale):
+    """Column deviations to divide by: 1 for a constant column or with ``scale`` off."""
+    if not scale:
+        return np.ones(A.shape[1])
+    std = A.std(axis=0, ddof=1)
+    std[std == 0] = 1.0
+    return std
+
+
 class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
     """Partial Least Squares: project X onto directions that predict Y.
 
@@ -33,11 +42,16 @@ class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
     exactly where OLS fails. ``n_components`` is the one real knob -- too few
     underfits, too many reintroduces the noise PLS was avoiding.
 
+    ``scale=True`` divides each column of X and of Y by its deviation before
+    the fit, so a target column with a large unit does not dominate the
+    components. ``scale=False`` only centres both blocks.
+
     Wold (1975).
     """
 
-    def __init__(self, n_components=2, max_iter=500, tol=1e-8):
+    def __init__(self, n_components=2, scale=True, max_iter=500, tol=1e-8):
         self.n_components = n_components
+        self.scale = scale
         self.max_iter = max_iter
         self.tol = tol
 
@@ -47,10 +61,9 @@ class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
         self._y_is_1d = Y.ndim == 1
         Y = _as_columns(Y, len(X))
         self._x_mean, self._y_mean = X.mean(axis=0), Y.mean(axis=0)
-        self._x_std = X.std(axis=0)
-        self._x_std[self._x_std == 0] = 1.0
+        self._x_std, y_std = _deviations(X, self.scale), _deviations(Y, self.scale)
         Xd = (X - self._x_mean) / self._x_std
-        Yd = Y - self._y_mean
+        Yd = (Y - self._y_mean) / y_std
 
         n_comp = self.n_components
         self.x_weights_ = np.zeros((X.shape[1], n_comp))
@@ -84,7 +97,7 @@ class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
 
         # fold the components into a single coefficient matrix in original space
         W, P, Q = self.x_weights_, self.x_loadings_, self.y_loadings_
-        self.coef_ = W @ np.linalg.pinv(P.T @ W) @ Q.T
+        self.coef_ = W @ np.linalg.pinv(P.T @ W) @ Q.T * y_std
         return self
 
     def predict(self, X):
@@ -176,8 +189,10 @@ class CCA(BaseEstimator, TransformerMixin):
         Xs = (check_array(X) - self._x_mean) @ self.x_weights_
         if Y is None:
             return Xs
-        Ys = (_as_columns(check_array(Y, ensure_2d=False), len(X)) - self._y_mean) @ self.y_weights_
-        return Xs, Ys
+        Y = _as_columns(check_array(Y, ensure_2d=False), len(X))
+        if Y.shape[1] != len(self._y_mean):
+            raise ValueError(f"Y has {Y.shape[1]} columns; the fit had {len(self._y_mean)}")
+        return Xs, (Y - self._y_mean) @ self.y_weights_
 
 
 __all__ = ["PLSRegression", "CCA", "PLSCanonical"]
