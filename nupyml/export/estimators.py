@@ -248,7 +248,7 @@ _FAMILIES = [
     ((KMeans,), _kmeans, "cluster_centers_"),
     ((Pipeline,), _pipeline, None),
 ]
-_EXPORTERS = {cls: export for classes, export, _ in _FAMILIES for cls in classes}
+EXPORTERS = {cls: export for classes, export, _ in _FAMILIES for cls in classes}
 _WIDTH_FROM = {cls: attribute for classes, _, attribute in _FAMILIES for cls in classes}
 
 
@@ -262,11 +262,11 @@ def _width(estimator):
 
 def _export(b, estimator, x):
     cls = type(estimator)
-    if cls not in _EXPORTERS:
+    if cls not in EXPORTERS:
         raise TypeError(f"cannot export an object of class {cls.__name__} to ONNX")
     if cls is not Normalizer and not is_fitted(estimator):
         raise ValueError("the estimator is not fitted")
-    return _EXPORTERS[cls](b, estimator, x)
+    return EXPORTERS[cls](b, estimator, x)
 
 
 def estimator_graph(estimator):

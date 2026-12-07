@@ -9,7 +9,7 @@ import pytest
 from nupyml.cluster import KMeans
 from nupyml.decomposition import PCA, TruncatedSVD
 from nupyml.export import estimator_graph, to_onnx
-from nupyml.export.estimators import _EXPORTERS
+from nupyml.export.estimators import EXPORTERS
 from nupyml.linear_model import (
     ARDRegression, BayesianRidge, ElasticNet, ElasticNetCV, GammaRegressor, HuberRegressor,
     Lars, Lasso, LassoCV, LassoLars, LinearRegression, LinearSVR, LogisticRegression,
@@ -173,8 +173,8 @@ def test_matches_python(cls, dtype):
 
 
 def test_every_exporter_has_a_case():
-    assert len(CASES) == len(_EXPORTERS)
-    assert set(CASES) == set(_EXPORTERS)
+    assert len(CASES) == len(EXPORTERS)
+    assert set(CASES) == set(EXPORTERS)
 
 
 # ----------------------------------------------------------------------------
