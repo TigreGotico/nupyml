@@ -1,6 +1,8 @@
 """Vectorise arbitrary features into a fixed size by HASHING (Weinberger, 2009)."""
 import numpy as np
 
+from ..feature_extraction._hashing import _hash
+
 
 def feature_hashing(records, n_features=256, seed=0):
     """Vectorise arbitrary features into a fixed size by HASHING (Weinberger, 2009).
@@ -17,9 +19,9 @@ def feature_hashing(records, n_features=256, seed=0):
     for i, rec in enumerate(records):
         items = rec.items() if isinstance(rec, dict) else ((tok, 1.0) for tok in rec)
         for key, val in items:
-            h = hash((seed, str(key)))
+            h = _hash(key, seed)
             col = h % n_features
-            sign = 1.0 if (h >> 1) % 2 == 0 else -1.0    # sign hash cancels collisions
+            sign = 1.0 if h >> 63 else -1.0     # top bit; the column uses the low bits
             out[i, col] += sign * val
     return out
 

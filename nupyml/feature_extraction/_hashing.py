@@ -15,8 +15,8 @@ from ..base import BaseEstimator, TransformerMixin
 
 def _hash(s, seed=0):
     import hashlib
-    h = hashlib.blake2b(str(s).encode(), digest_size=8,
-                        salt=(seed % 65536).to_bytes(2, "little"))
+    h = hashlib.blake2b(str(s).encode("utf-8", "surrogatepass"), digest_size=8,
+                        salt=(int(seed) % 2 ** 64).to_bytes(8, "little"))
     return int.from_bytes(h.digest(), "little")
 
 
@@ -61,8 +61,8 @@ class FeatureHasher(BaseEstimator, TransformerMixin):
             for name, value in items:
                 h = _hash(name)
                 col = h % self.n_features
-                # a second hash bit sets the sign, so collisions cancel on average
-                sign = 1 if (not self.alternate_sign or (h >> 1) & 1) else -1
+                # the top bit sets the sign; the column uses the low bits
+                sign = 1 if (not self.alternate_sign or h >> 63) else -1
                 rows.append(i)
                 cols.append(col)
                 data.append(sign * value)
@@ -137,7 +137,7 @@ class HashingVectorizer(BaseEstimator, TransformerMixin):
                 counts[token] = counts.get(token, 0) + 1
             for token, count in counts.items():
                 h = _hash(token)
-                sign = 1 if (not self.alternate_sign or (h >> 1) & 1) else -1
+                sign = 1 if (not self.alternate_sign or h >> 63) else -1
                 rows.append(i)
                 cols.append(h % self.n_features)
                 data.append(sign * count)

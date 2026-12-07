@@ -56,7 +56,7 @@ import itertools
 
 import numpy as np
 
-from ..base import clone
+from ..base import BaseEstimator, clone
 from ..utils import check_random_state, column_or_1d
 
 
@@ -222,23 +222,13 @@ class ParameterGrid:
         )
 
 
-class GridSearchCV:
+class GridSearchCV(BaseEstimator):
     def __init__(self, estimator, param_grid, cv=None, scoring=None, refit=True):
         self.estimator = estimator
         self.param_grid = param_grid
         self.cv = cv
         self.scoring = scoring
         self.refit = refit
-
-    # BaseEstimator-style params for nesting
-    def get_params(self, deep=True):
-        return {"estimator": self.estimator, "param_grid": self.param_grid,
-                "cv": self.cv, "scoring": self.scoring, "refit": self.refit}
-
-    def set_params(self, **params):
-        for k, v in params.items():
-            setattr(self, k, v)
-        return self
 
     def fit(self, X, y=None):
         results = {"params": [], "mean_test_score": [], "std_test_score": []}

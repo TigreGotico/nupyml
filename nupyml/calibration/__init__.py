@@ -107,7 +107,7 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
     ``cv="prefit"`` calibrates an already-fitted estimator on the given data.
     """
 
-    def __init__(self, estimator=None, method="sigmoid", cv=5):
+    def __init__(self, estimator, method="sigmoid", cv=5):
         self.estimator = estimator
         self.method = method
         self.cv = cv
