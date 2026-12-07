@@ -365,6 +365,74 @@ def test_every_row_is_exported_in_the_committed_support_table():
 
 
 # ----------------------------------------------------------------------------
+# emitters that no row of the table reaches
+# ----------------------------------------------------------------------------
+
+class PadTwoAxes(nn.Module):
+    def forward(self, x):
+        return Tensor._wrap(x).pad([(1, 2), (0, 3)], 0.5)
+
+
+class ClipBounds(nn.Module):
+    def forward(self, x):
+        return Tensor._wrap(x).clip(-0.5, 0.8)
+
+
+class DropFirstStep(nn.Module):
+    def forward(self, x):
+        x = Tensor._wrap(x)
+        return x[:, 1:x.shape[1]] * 2.0
+
+
+class WhereOnData(nn.Module):
+    def forward(self, x):
+        x = Tensor._wrap(x)
+        return Tensor.where(x.data > 0, x, 0.0)
+
+
+def _compared(model, example, fresh, dynamic=None):
+    """Largest difference to the module of onnxruntime on ``fresh``, and the output shapes."""
+    proto = to_onnx(model, example, dynamic_axes=dynamic)
+    (got,), (want,) = _ort(proto, (fresh,)), _outputs(model, (fresh,))
+    assert got.shape == want.shape
+    return np.abs(got - want).max()
+
+
+def test_conv_with_stride_two():
+    rng = np.random.default_rng(1)
+    conv = nn.Conv2d(2, 3, 3, stride=2, padding=1, rng=0)
+    x = rng.standard_normal((2, 2, 7, 7))
+    assert _compared(conv, x, rng.standard_normal((2, 2, 7, 7))) < 1e-4
+    assert conv(Tensor(x)).data.shape == (2, 3, 4, 4)
+
+
+def test_pad_on_two_axes_with_unequal_sides():
+    rng = np.random.default_rng(1)
+    x = rng.standard_normal((3, 4))
+    assert _compared(PadTwoAxes(), x, rng.standard_normal((3, 4))) < 1e-6
+    loaded = load_onnx(to_onnx(PadTwoAxes(), x, dtype=np.float64))
+    np.testing.assert_array_equal(loaded(Tensor(x)).data, PadTwoAxes()(Tensor(x)).data)
+
+
+def test_clip_bounds():
+    x = np.random.default_rng(1).standard_normal((3, 4)) * 2.0
+    assert _compared(ClipBounds(), x, x * 1.5) < 1e-6
+
+
+def test_slice_to_the_end_of_a_dynamic_axis():
+    rng = np.random.default_rng(1)
+    diff = _compared(DropFirstStep(), rng.standard_normal((3, 5)),
+                     rng.standard_normal((2, 8)), {"input_0": {0: "n", 1: "t"}})
+    assert diff < 1e-6
+
+
+def test_where_on_a_mask_that_depends_on_the_input_raises():
+    x = np.random.default_rng(1).standard_normal((3, 4))
+    with pytest.raises(ValueError, match="computed from the input outside the tape"):
+        to_onnx(WhereOnData(), x)
+
+
+# ----------------------------------------------------------------------------
 # load_onnx
 # ----------------------------------------------------------------------------
 
