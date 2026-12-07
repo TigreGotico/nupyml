@@ -159,9 +159,9 @@ def _hmm_graph(tagger, decode):
     b = _Builder()
     words = b.add("Slice", "features", b.const([0]), b.const([1]), b.const([1]))
     word_row = _table_index(b, words, n_features)
-    seen = np.zeros((n_features + 1, 1))
-    seen[tagger.seen_] = 1.0
-    word_table = np.vstack([np.where(seen[:n_features] > 0, tagger.word_log_prob_,
+    seen = np.zeros((n_features + 1, 1), dtype=bool)
+    seen[tagger.seen_] = True
+    word_table = np.vstack([np.where(seen[:n_features], tagger.word_log_prob_,
                                      tagger.prior_log_prob_),
                             tagger.prior_log_prob_])
     b.initializers.update(word_table=word_table, seen_table=seen,
@@ -169,9 +169,7 @@ def _hmm_graph(tagger, decode):
                                                 np.zeros((1, n_labels))]))
     known_part = b.add("Squeeze", b.add("Gather", "word_table", word_row, axis=0),
                        b.const([1]))
-    unseen = b.add("Sub", b.const(1.0, np.float32),
-                   b.add("Squeeze", b.add("Gather", "seen_table", word_row, axis=0),
-                         b.const([1])))
+    is_seen = b.add("Squeeze", b.add("Gather", "seen_table", word_row, axis=0), b.const([1]))
     slots = b.add("Slice", "features", b.const([1]), b.const([INT64_MAX]), b.const([1]))
     # slot ids: -1 reads the zero row, an id past the table reads the unseen-id row
     empty = b.add("Less", slots, b.const(0))
@@ -180,7 +178,8 @@ def _hmm_graph(tagger, decode):
     slot_row = b.add("Where", empty, b.const(n_features + 1), clipped)
     slot_sum = b.add("ReduceSum", b.add("Gather", "slot_table", slot_row, axis=0),
                      b.const([1]), keepdims=0)
-    b.nodes.append(("Add", [known_part, b.add("Mul", slot_sum, unseen)], ["logits"], {}))
+    b.nodes.append(("Where", [is_seen, known_part, b.add("Add", known_part, slot_sum)],
+                    ["logits"], {}))
     outputs = [("logits", FLOAT, ("n_tokens", n_labels))]
     _add_chain(b, tagger, outputs, decode, "logits")
     return b.graph([_features_input()], outputs)

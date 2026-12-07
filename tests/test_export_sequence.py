@@ -6,6 +6,7 @@ import copy
 import hashlib
 import itertools
 import struct
+import warnings
 
 import numpy as np
 import onnx
@@ -282,6 +283,20 @@ def test_hmm_logits_equal_emissions():
         np.testing.assert_allclose(out[0], model.emissions([ids])[0], atol=1e-5)
         np.testing.assert_array_equal(out[1], model.predict([ids])[0])
     assert n_unseen >= 3
+
+
+def test_hmm_without_smoothing_has_no_nan_logits():
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        model = HMMTagger(alpha=0.0, n_features=N_FEATURES).fit(*TRAIN)
+        want = model.emissions([TEST[0][3]])[0]
+    assert np.isneginf(want).any()
+    run, _ = session(model)
+    got = run.run(["logits"], {"features": TEST[0][3]})[0]
+    assert not np.isnan(got).any()
+    np.testing.assert_array_equal(np.isneginf(got), np.isneginf(want))
+    finite = np.isfinite(want)
+    np.testing.assert_allclose(got[finite], want[finite], atol=1e-5)
 
 
 def test_hmm_known_word_ignores_other_slots():
