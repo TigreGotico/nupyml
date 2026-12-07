@@ -48,7 +48,7 @@ Counts are public classes. A public name is an entry of `__all__`.
 | Estimator contract | `base`, `utils`, `dummy` | 8 | Base classes, input checks and baseline estimators. |
 | Graphs and transport | `graph`, `optimal_transport`, `metric_learning` | 8 | Graph algorithms, optimal transport and learned distances. |
 | Vision | `image` | 3 | Descriptors, filters, segmentation and geometry. |
-| Export | `export` | 1 | ONNX files for modules and taggers, and the int16 weight table of a tagger. |
+| Export | `export` | 1 | ONNX files for modules, taggers and estimators, and the int16 weight table of a tagger. |
 
 ## How to find a class
 

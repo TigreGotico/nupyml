@@ -87,6 +87,9 @@ Parameters keep their `named_parameters()` names in the file, and buffers keep t
 | `ValueError`: dynamic axis ... needs a size of 2 or more | The example has fewer than 2 rows on a dynamic axis | Give 2 rows or more on each dynamic axis |
 | `ValueError`: input ... of the example has no elements | An example array has a length of 0 on one axis | Give an example with one row or more |
 | `ValueError`: dynamic_axes names ..., which is no input or output | A key of `dynamic_axes` is not a name of the file | Use the names of `input_names` and `output_names`, or the defaults |
+| `ValueError`: a value of the graph is outside the range of float32 | A weight is finite, but it is `inf` as float32 | Export with `dtype=np.float64` |
+| `ValueError`: a divisor of the graph is 0 in float32 | A divisor is not 0, but it is 0 as float32 | Export with `dtype=np.float64` |
+| `ValueError`: dtype must be np.float32 or np.float64 | `dtype` is another type | Use `np.float32` or `np.float64` |
 | `TypeError`: unknown keyword arguments for a module | A keyword that `to_onnx` does not have, for example a spelling error | Correct the keyword |
 | `NotImplementedError`: ... has no ONNX emitter | The tape holds an operation that the export cannot write | Use another layer, or add an emitter in `nupyml/export/trace.py` |
 | `RuntimeError`: trace needs gradient tracking | The call is inside `no_grad()` | Call `to_onnx` outside `no_grad()` |

@@ -95,7 +95,11 @@ for package, names in sorted(by_package.items()):
 | :--- | :--- |
 | `TypeError: cannot export an object of class ...` | The class has no exporter. A subclass of an exported class has none: it can change `predict` |
 | `ValueError: the estimator is not fitted` | `fit` did not run |
-| `ValueError: the classes are not integers ...` | `classes_` holds strings or floats |
+| `ValueError: the classes are not integers ...` | `classes_` holds strings, floats or booleans |
+| `ValueError: a class is above the range of int64` | `classes_` holds an unsigned integer above 2**63 - 1 |
+| `ValueError: a value of the graph is outside the range of float32; export with dtype=np.float64` | A fitted value is finite, but it is `inf` as float32 |
+| `ValueError: a divisor of the graph is 0 in float32; export with dtype=np.float64` | A fitted divisor, for example a `scale_`, is not 0, but it is 0 as float32 |
+| `ValueError: dtype must be np.float32 or np.float64` | `dtype` is another type |
 | `ValueError: the fitted values of the estimator are not finite` | A fitted array holds `nan` or `inf` |
 | `ValueError: cannot whiten a component with no variance` | `PCA(whiten=True)` with a component of variance 0 |
 | `TypeError: the step ... of the pipeline gives no transformed values` | A step before the last one is no transformer |
@@ -104,7 +108,9 @@ for package, names in sorted(by_package.items()):
 ## Limits
 
 - Classes must be integers. Encode string labels before `fit`, and keep the list of names beside the file.
-- In a float32 file, a row whose two best scores differ by less than about 1e-5 can get the other label. Use `dtype=np.float64` when exact agreement is necessary.
+- A float32 file holds each input and each fitted value with about 7 digits. When the label depends on digits after the seventh, the file gives wrong labels. This happens with a feature that has a large offset and a small spread, and with a `GaussianNB` column that is almost constant in the training rows. Centre the data before `fit` and before the file, or use `dtype=np.float64`.
+- In a float64 file, a row whose two best scores are within about 1e-15 of each other (relative) can get the other label, because onnxruntime and NumPy add in a different order. A row with equal scores gets the same label.
+- The file does not check its input. A row with `nan` or `inf` gets a label from the file, where `predict` raises `ValueError`.
 - `Normalizer` keeps no fitted values. Its graph takes any number of columns.
 - Trees, forests, boosting, kernel methods, neighbours and the encoders have no exporter.
 
