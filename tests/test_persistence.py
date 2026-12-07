@@ -1,0 +1,502 @@
+"""``nupyml.save`` and ``nupyml.load``: each node kind, each refusal, fitted values, and the registry."""
+import collections
+import json
+import os
+import warnings
+from pathlib import Path
+
+import numpy as np
+import pytest
+from scipy import sparse
+
+import nupyml
+from nupyml.base import BaseEstimator
+from nupyml.datasets import make_blobs, make_regression
+from nupyml.decomposition import PCA
+from nupyml.ensemble import GradientBoostingRegressor, RandomForestClassifier
+from nupyml.ensemble._hist_gb import _HistNode
+from nupyml.cluster import KMeans
+from nupyml.linear_model import LogisticRegression
+from nupyml.pipeline import Pipeline
+from nupyml.preprocessing import StandardScaler
+from nupyml.registry import all_estimators
+from nupyml.sequence import (HashedLinearTagger, HMMTagger, LinearChainCRF, MEMM,
+                             StructuredPerceptron)
+from nupyml.utils.estimator_checks import _make_data
+
+from persistence_cases import round_trip, same
+
+XFAIL = json.loads((Path(__file__).parent / "persistence_xfail.json").read_text())
+UNFITTABLE = json.loads((Path(__file__).parent / "conformance_xfail.json").read_text())
+
+
+@pytest.fixture
+def path(tmp_path):
+    return str(tmp_path / "model.npz")
+
+
+def roundtrip(obj, path):
+    nupyml.save(obj, path)
+    return nupyml.load(path)
+
+
+def holding(path, **attributes):
+    """Save a ``StandardScaler`` with the given extra attributes and load it."""
+    scaler = StandardScaler()
+    for name, value in attributes.items():
+        setattr(scaler, name, value)
+    return roundtrip(scaler, path)
+
+
+def write_header(path, header):
+    text = json.dumps(header).encode()
+    np.savez(path, header=np.frombuffer(text, dtype=np.uint8))
+
+
+def crafted(objects, root=None, **extra):
+    return {"format": 1, "nupyml": nupyml.__version__, "objects": objects,
+            "root": root or {"__ref__": 0}, **extra}
+
+
+# ---- node kinds -----------------------------------------------------------
+
+def test_python_scalars(path):
+    values = dict(a_=None, b_=True, c_=3, d_=2.5, e_="text", f_=2 ** 70, g_=-0.0)
+    loaded = holding(path, **values)
+    for name, value in values.items():
+        got = getattr(loaded, name)
+        assert type(got) is type(value) and got == value
+    assert np.signbit(loaded.g_)
+
+
+def test_nan_and_inf_keep_the_header_strict_json(path):
+    loaded = holding(path, a_=float("nan"), b_=float("inf"), c_=float("-inf"),
+                     d_=[float("nan")])
+    assert np.isnan(loaded.a_) and loaded.b_ == np.inf and loaded.c_ == -np.inf
+    assert np.isnan(loaded.d_[0])
+
+    def refuse(token):
+        raise AssertionError(token)
+
+    with np.load(path, allow_pickle=False) as archive:
+        json.loads(archive["header"].tobytes().decode(), parse_constant=refuse)
+
+
+@pytest.mark.parametrize("value", [
+    np.float32(1.5), np.float64(-2.25), np.int8(-3), np.uint64(2 ** 63 + 5), np.bool_(True),
+    np.str_("abc"), np.float32("nan"), np.int64(7)])
+def test_numpy_scalars_keep_their_dtype(path, value):
+    got = holding(path, a_=value).a_
+    assert type(got) is type(value) and got.dtype == value.dtype
+    assert same(np.asarray(got), np.asarray(value))
+
+
+@pytest.mark.parametrize("array", [
+    np.array([1.5, np.nan, -np.inf], dtype=np.float32),
+    np.arange(12, dtype=np.int64).reshape(3, 4),
+    np.array([True, False, True]),
+    np.array(["ab", "cde", ""], dtype="<U5"),
+    np.array(3.25),
+    np.empty((0, 3)),
+    np.asfortranarray(np.arange(6.0).reshape(2, 3)),
+    np.array([1 + 2j, 3 - 1j]),
+])
+def test_arrays_keep_dtype_shape_and_values(path, array):
+    got = holding(path, a_=array).a_
+    assert type(got) is np.ndarray and same(got, array)
+
+
+def test_tuple_set_and_both_dict_forms(path):
+    loaded = holding(
+        path, t_=(1, (2, "x"), [3, (4,)]), s_={3, 1, 2}, d_={"a": 1, "b": [2, 3]},
+        k_={1: "one", (2, 3): np.arange(2), "s": None, 2.5: (1,)}, e_={}, n_=())
+    assert loaded.t_ == (1, (2, "x"), [3, (4,)]) and type(loaded.t_[1]) is tuple
+    assert loaded.s_ == {1, 2, 3} and type(loaded.s_) is set
+    assert loaded.d_ == {"a": 1, "b": [2, 3]}
+    assert list(loaded.k_) == [1, (2, 3), "s", 2.5]
+    assert same(loaded.k_[(2, 3)], np.arange(2)) and loaded.k_[2.5] == (1,)
+    assert loaded.e_ == {} and loaded.n_ == ()
+
+
+@pytest.mark.parametrize("matrix", [
+    sparse.csr_matrix(np.array([[0, 1.5, 0], [2, 0, 0]], dtype=np.float32)),
+    sparse.csc_matrix(np.array([[0, 1, 0], [2, 0, 5]])),
+    sparse.coo_matrix(np.array([[0, 1.5], [2, 0], [0, 0]])),
+    sparse.csr_array(np.array([[1, 0], [0, 2]], dtype=np.int16)),
+    sparse.lil_matrix(np.eye(3)),
+    sparse.bsr_matrix(np.kron(np.eye(2), np.ones((2, 2)))),
+    sparse.csr_matrix((3, 4)),
+])
+def test_sparse_matrices_keep_format_dtype_and_values(path, matrix):
+    got = holding(path, a_=matrix).a_
+    assert type(got) is type(matrix) and got.format == matrix.format
+    assert got.dtype == matrix.dtype and got.shape == matrix.shape
+    assert same(got.toarray(), matrix.toarray())
+
+
+@pytest.mark.parametrize("make", [
+    lambda: np.random.default_rng(5),
+    lambda: np.random.Generator(np.random.MT19937(7)),
+    lambda: np.random.Generator(np.random.Philox(3)),
+])
+def test_generator_draws_the_same_next_numbers(path, make):
+    rng = make()
+    rng.normal(size=3)
+    got = holding(path, rng_=rng).rng_
+    assert type(got.bit_generator) is type(rng.bit_generator)
+    assert same(got.normal(size=5), rng.normal(size=5))
+    assert same(got.integers(0, 100, size=5), rng.integers(0, 100, size=5))
+
+
+def test_random_state_draws_the_same_next_numbers(path):
+    rng = np.random.RandomState(4)
+    rng.normal(size=3)
+    got = holding(path, rng_=rng).rng_
+    assert same(got.normal(size=5), rng.normal(size=5))
+    assert same(got.randint(0, 100, size=5), rng.randint(0, 100, size=5))
+
+
+def test_functions_of_trusted_packages(path):
+    from nupyml.metrics import accuracy_score
+    loaded = holding(path, a_=np.tanh, b_=accuracy_score, c_=np.linalg.norm, d_=np.float64,
+                     e_=StandardScaler)
+    assert loaded.a_ is np.tanh and loaded.b_ is accuracy_score
+    assert loaded.c_ is np.linalg.norm and loaded.d_ is np.float64
+    assert loaded.e_ is StandardScaler
+
+
+def test_pipeline_of_nested_estimators(path):
+    X, y = make_blobs(n_samples=60, n_features=4, centers=3, random_state=0)
+    model = Pipeline([("scale", StandardScaler()), ("clf", LogisticRegression())]).fit(X, y)
+    loaded = roundtrip(model, path)
+    assert [n for n, _ in loaded.steps] == ["scale", "clf"]
+    assert type(loaded.steps[1][1]) is LogisticRegression
+    assert same(loaded.predict_proba(X), model.predict_proba(X))
+    assert repr(loaded) == repr(model)
+
+
+def test_one_array_is_written_once_and_restored_as_one_object(path):
+    shared = np.arange(5.0)
+    scaler = StandardScaler()
+    scaler.a_, scaler.b_, scaler.c_ = shared, shared, [shared]
+    loaded = roundtrip(scaler, path)
+    assert loaded.a_ is loaded.b_ is loaded.c_[0]
+    with np.load(path) as archive:
+        assert sorted(archive.files) == ["a0", "header"]
+
+
+def test_one_estimator_is_restored_as_one_object_and_a_cycle_ends(path):
+    inner = LogisticRegression(C=3.0)
+    outer = StandardScaler()
+    outer.x_, outer.y_, outer.me_ = inner, [inner], outer
+    inner.back_ = outer
+    loaded = roundtrip(outer, path)
+    assert loaded.x_ is loaded.y_[0] and loaded.x_.C == 3.0
+    assert loaded.me_ is loaded and loaded.x_.back_ is loaded
+
+
+def chain(length):
+    head = _HistNode(0.0)
+    node = head
+    for i in range(1, length):
+        node.left = _HistNode(float(i))
+        node = node.left
+    return head
+
+
+@pytest.mark.parametrize("length", [200, 5000])
+def test_a_deep_chain_of_objects_needs_no_recursion(path, length):
+    got = holding(path, tree_=chain(length)).tree_
+    count = 0
+    while got is not None:
+        assert type(got) is _HistNode and got.value == float(count)
+        got, count = got.left, count + 1
+    assert count == length
+
+
+def test_a_saved_file_holds_no_pickle(path):
+    X, y = make_blobs(n_samples=60, n_features=4, centers=3, random_state=0)
+    nupyml.save(RandomForestClassifier(n_estimators=3, random_state=0).fit(X, y), path)
+    with np.load(path, allow_pickle=False) as archive:
+        for key in archive.files:
+            assert archive[key].dtype.kind != "O"
+    assert Path(path).read_bytes()[:2] == b"PK"
+
+
+def test_the_path_gets_no_suffix_and_a_failed_save_leaves_nothing(tmp_path):
+    target = tmp_path / "model.bin"
+    nupyml.save(StandardScaler(), target)
+    assert sorted(os.listdir(tmp_path)) == ["model.bin"]
+    scaler = StandardScaler()
+    scaler.bad_ = lambda x: x
+    with pytest.raises(TypeError):
+        nupyml.save(scaler, tmp_path / "other.npz")
+    assert sorted(os.listdir(tmp_path)) == ["model.bin"]
+    before = target.read_bytes()
+    with pytest.raises(TypeError):
+        nupyml.save(scaler, target)
+    assert target.read_bytes() == before
+
+
+# ---- refusals of save -----------------------------------------------------
+
+def test_save_names_the_attribute_path(path):
+    scaler = StandardScaler()
+    scaler.bad_ = lambda x: x
+    with pytest.raises(TypeError, match=r"cannot save StandardScaler\.bad_: function"):
+        nupyml.save(scaler, path)
+    scaler.bad_ = np.array([object()], dtype=object)
+    with pytest.raises(TypeError, match=r"cannot save StandardScaler\.bad_: ndarray"):
+        nupyml.save(scaler, path)
+    scaler.bad_ = collections.OrderedDict(a=1)
+    with pytest.raises(TypeError, match=r"cannot save StandardScaler\.bad_: OrderedDict"):
+        nupyml.save(scaler, path)
+    scaler.bad_ = {"k": [1, (2, object())]}
+    with pytest.raises(TypeError, match=r"StandardScaler\.bad_\['k'\]\[1\]\[1\]: object"):
+        nupyml.save(scaler, path)
+    scaler.bad_ = [].append
+    with pytest.raises(TypeError, match=r"StandardScaler\.bad_"):
+        nupyml.save(scaler, path)
+
+
+def test_save_names_a_path_through_a_pipeline_and_an_object(path):
+    pipe = Pipeline([("a", StandardScaler()), ("b", StandardScaler())])
+    pipe.steps[1][1].tree_ = chain(3)
+    pipe.steps[1][1].tree_.left.left.left = lambda: 0
+    with pytest.raises(TypeError, match=r"Pipeline\.steps\[1\]\[1\]\.tree_\.left\.left\.left: function"):
+        nupyml.save(pipe, path)
+
+
+def test_a_function_of_another_package_is_refused(path):
+    scaler = StandardScaler()
+    scaler.bad_ = os.getcwd
+    with pytest.raises(TypeError, match=r"StandardScaler\.bad_"):
+        nupyml.save(scaler, path)
+    scaler.bad_ = json.dumps
+    with pytest.raises(TypeError, match=r"StandardScaler\.bad_"):
+        nupyml.save(scaler, path)
+
+
+def test_a_module_is_refused_with_the_name_of_module_save(path):
+    from nupyml.nn import Linear
+    with pytest.raises(TypeError, match=r"Module\.save"):
+        nupyml.save(Linear(2, 3), path)
+    scaler = StandardScaler()
+    scaler.layer_ = Linear(2, 3)
+    with pytest.raises(TypeError, match=r"StandardScaler\.layer_.*Module\.save"):
+        nupyml.save(scaler, path)
+
+
+def test_a_non_estimator_and_a_subclass_are_refused(path):
+    with pytest.raises(TypeError, match="takes an estimator"):
+        nupyml.save({"a": 1}, path)
+
+    class Mine(StandardScaler):
+        pass
+
+    with pytest.raises(TypeError, match=r"cannot save Mine: Mine"):
+        nupyml.save(Mine(), path)
+
+
+# ---- refusals of load -----------------------------------------------------
+
+@pytest.mark.parametrize("module, name", [
+    ("os", "system"), ("builtins", "eval"), ("subprocess", "Popen"), ("nupyml.persistence", "os.system"),
+    ("nupyml.persistence", "os"), ("nupyml.persistence", "json"), ("numpy", "os"),
+    ("nupyml.tree", "np.load"),
+])
+def test_load_refuses_a_function_outside_the_trusted_set(path, module, name):
+    state = {"f_": {"__function__": name, "module": module}}
+    write_header(path, crafted([{"__estimator__": "preprocessing.StandardScaler",
+                                 "params": {}, "state": state}]))
+    with pytest.raises(ValueError, match="the file names"):
+        nupyml.load(path)
+
+
+def test_load_refuses_a_class_of_another_package_as_object(path):
+    write_header(path, crafted([{"__object__": "collections.OrderedDict", "state": {}}]))
+    with pytest.raises(ValueError, match="outside nupyml, numpy, math"):
+        nupyml.load(path)
+    write_header(path, crafted([{"__object__": "numpy.ndarray", "state": {}}]))
+    with pytest.raises(ValueError, match="not a class of nupyml"):
+        nupyml.load(path)
+
+
+def test_load_refuses_a_class_outside_the_registry(path):
+    for name in ("os.system", "preprocessing.Nothing", "base.BaseEstimator"):
+        write_header(path, crafted([{"__estimator__": name, "params": {}, "state": {}}]))
+        with pytest.raises(ValueError, match="not in nupyml.registry"):
+            nupyml.load(path)
+
+
+def test_load_refuses_an_unknown_format_and_unknown_nodes(path):
+    write_header(path, {"format": 2, "nupyml": nupyml.__version__, "objects": [], "root": None})
+    with pytest.raises(ValueError, match="unknown file format 2"):
+        nupyml.load(path)
+    write_header(path, crafted([], root={"__eval__": "1+1"}))
+    with pytest.raises(ValueError, match="unknown node"):
+        nupyml.load(path)
+
+
+def test_load_refuses_a_dunder_attribute_and_a_missing_array(path):
+    entry = {"__estimator__": "preprocessing.StandardScaler", "params": {},
+             "state": {"__class__": {"__function__": "StandardScaler", "module": "nupyml.preprocessing"}}}
+    write_header(path, crafted([entry]))
+    with pytest.raises(ValueError, match="sets the attribute __class__"):
+        nupyml.load(path)
+    entry["state"] = {"a_": {"__array__": "a9"}}
+    write_header(path, crafted([entry]))
+    with pytest.raises(ValueError, match="no array a9"):
+        nupyml.load(path)
+
+
+def test_load_refuses_a_pickled_array(path):
+    entry = {"__estimator__": "preprocessing.StandardScaler", "params": {},
+             "state": {"a_": {"__array__": "a0"}}}
+    text = json.dumps(crafted([entry])).encode()
+    np.savez(path, header=np.frombuffer(text, dtype=np.uint8),
+             a0=np.array([{"x": 1}], dtype=object))
+    with pytest.raises(ValueError, match="pickle"):
+        nupyml.load(path)
+
+
+def test_load_warns_for_another_version_line(path):
+    nupyml.save(StandardScaler(), path)
+    with np.load(path) as archive:
+        header = json.loads(archive["header"].tobytes().decode())
+    header["nupyml"] = "0.1.0"
+    write_header(path, header)
+    with pytest.warns(UserWarning, match="written by nupyml 0.1.0"):
+        nupyml.load(path)
+    header["nupyml"] = nupyml.__version__.split(".")[0] + "." + nupyml.__version__.split(".")[1] + ".99"
+    write_header(path, header)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        nupyml.load(path)
+
+
+# ---- fitted values --------------------------------------------------------
+
+def blobs():
+    return make_blobs(n_samples=90, n_features=4, centers=3, random_state=0)
+
+
+def regression():
+    X, y = make_regression(n_samples=80, n_features=4, noise=1.0, random_state=0)
+    return X, y / np.abs(y).max()
+
+
+def ids(n_sentences, n_features, n_labels, seed, holes=True):
+    rng = np.random.RandomState(seed)
+    X, y = [], []
+    for _ in range(n_sentences):
+        rows = rng.randint(0, n_features, size=(rng.randint(2, 7), 3))
+        if holes:
+            rows[rng.uniform(size=rows.shape) < 0.2] = -1
+        X.append(rows.astype(np.int64))
+        y.append(rng.randint(0, n_labels, size=len(rows)))
+    return X, y
+
+
+MODELS = {
+    "LogisticRegression": (lambda: LogisticRegression(), blobs),
+    "RandomForestClassifier": (lambda: RandomForestClassifier(n_estimators=5, random_state=0), blobs),
+    "GradientBoostingRegressor": (lambda: GradientBoostingRegressor(n_estimators=8, random_state=0),
+                                  regression),
+    "KMeans": (lambda: KMeans(n_clusters=3, random_state=0), blobs),
+    "Pipeline": (lambda: Pipeline([("scale", StandardScaler()), ("pca", PCA(n_components=3)),
+                                   ("clf", LogisticRegression())]), blobs),
+}
+TAGGERS = {
+    "LinearChainCRF": lambda: LinearChainCRF(max_iter=5),
+    "StructuredPerceptron": lambda: StructuredPerceptron(max_iter=3, random_state=0),
+    "MEMM": lambda: MEMM(max_iter=5),
+    "HashedLinearTagger": lambda: HashedLinearTagger(max_iter=5),
+    "HashedLinearTagger_perceptron": lambda: HashedLinearTagger(loss="perceptron", max_iter=2,
+                                                               random_state=0),
+    "HMMTagger": lambda: HMMTagger(),
+}
+METHODS = ("predict", "predict_proba", "predict_scores", "transform", "decision_function",
+           "score_samples", "emissions")
+
+
+def check_same_results(a, b, X):
+    seen = 0
+    for method in METHODS:
+        try:
+            expected = getattr(a, method)(X)
+        except (AttributeError, TypeError):
+            continue
+        assert same(expected, getattr(b, method)(X)), method
+        seen += 1
+    assert seen >= 1
+
+
+def fit(model, X, y):
+    return model.fit(X, y) if y is not None else model.fit(X)
+
+
+@pytest.mark.parametrize("name", MODELS)
+def test_fitted_estimator_gives_equal_results(path, name):
+    make, data = MODELS[name]
+    X, y = data()
+    model = fit(make(), X, y)
+    loaded = roundtrip(model, path)
+    check_same_results(model, loaded, X)
+    assert repr(loaded) == repr(model)
+    if name != "Pipeline":
+        assert same(dict(loaded.get_params()), dict(model.get_params()))
+    fit(model, X, y)
+    fit(loaded, X, y)
+    check_same_results(model, loaded, X)
+
+
+@pytest.mark.parametrize("name", TAGGERS)
+def test_fitted_tagger_gives_equal_results(path, name):
+    X, y = ids(30, 8, 3, seed=1, holes=name != "HMMTagger")
+    model = TAGGERS[name]().fit(X, y)
+    loaded = roundtrip(model, path)
+    check_same_results(model, loaded, X)
+    assert same(dict(loaded.get_params()), dict(model.get_params()))
+    X2, y2 = ids(20, 8, 3, seed=2, holes=name != "HMMTagger")
+    model.fit(X2, y2)
+    loaded.fit(X2, y2)
+    check_same_results(model, loaded, X)
+    check_same_results(model, loaded, X2)
+
+
+def test_a_loaded_forest_has_the_trees_of_the_original(path):
+    X, y = blobs()
+    model = RandomForestClassifier(n_estimators=4, random_state=0, max_depth=6).fit(X, y)
+    loaded = roundtrip(model, path)
+    assert same(loaded.feature_importances_, model.feature_importances_)
+    assert same(loaded.predict(X[::-1]), model.predict(X[::-1]))
+
+
+# ---- the registry ---------------------------------------------------------
+
+def _cases():
+    cases = []
+    for name, cls in all_estimators():
+        if name in UNFITTABLE:
+            continue
+        marks = []
+        entry = XFAIL.get(name)
+        if entry is None:
+            pass
+        elif entry["step"] == "timeout":
+            marks.append(pytest.mark.skip(reason=f"timeout: {entry['error']}"))
+        else:
+            marks.append(pytest.mark.xfail(strict=True, reason=f"{entry['step']}: {entry['error']}"))
+        cases.append(pytest.param(name, cls, id=name, marks=marks))
+    return cases
+
+
+def test_persistence_xfail_names_are_fittable_estimators():
+    names = {n for n, _ in all_estimators()}
+    assert set(XFAIL) <= names - set(UNFITTABLE)
+
+
+@pytest.mark.parametrize("name,cls", _cases())
+def test_registry_estimator_round_trip(name, cls):
+    assert round_trip(name, cls) is None
