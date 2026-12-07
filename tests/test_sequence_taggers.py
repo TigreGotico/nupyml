@@ -574,6 +574,55 @@ def test_hmm_refuses_a_word_id_outside_the_table():
         HMMTagger(n_features=4).fit([np.array([[7, 1]])], [np.array([0])])
 
 
+def word_first_corpus(seed, n_sentences=30, n_features=40, n_slots=4):
+    """Column 0 is a word id from a small set, so that some words are rare."""
+    rng = np.random.RandomState(seed)
+    X = random_ids(rng, n_sentences, n_features, n_slots)
+    for ids in X:
+        ids[:, 0] = rng.randint(0, 12, len(ids))
+    return X, random_labels(rng, X, 3)
+
+
+def move_word(X, word_slot):
+    """Swap column 0 with column ``word_slot``: the word id lands in ``word_slot``."""
+    order = list(range(X[0].shape[1]))
+    order[0], order[word_slot] = order[word_slot], order[0]
+    return [ids[:, order] for ids in X]
+
+
+@pytest.mark.parametrize("word_slot", [1, 2, 3])
+def test_hmm_word_slot_equals_word_in_column_zero(word_slot):
+    X, y = word_first_corpus(0)
+    test, _ = word_first_corpus(1, 20)
+    for ids in test:
+        ids[::2, 0] = 30 + ids[::2, 1] % 5
+    base = HMMTagger(n_features=40, n_labels=3).fit(X, y)
+    moved = HMMTagger(n_features=40, n_labels=3, word_slot=word_slot).fit(
+        move_word(X, word_slot), y)
+    for name in ["word_log_prob_", "slot_log_prob_", "prior_log_prob_", "transitions_",
+                 "start_", "end_", "seen_"]:
+        np.testing.assert_array_equal(getattr(moved, name), getattr(base, name))
+    seen = set(base.seen_.tolist())
+    assert sum(int(w) not in seen for ids in test for w in ids[:, 0]) >= 5
+    test_moved = move_word(test, word_slot)
+    for got, want in zip(moved.predict(test_moved), base.predict(test)):
+        np.testing.assert_array_equal(got, want)
+    for got, want in zip(moved.predict_scores(test_moved), base.predict_scores(test)):
+        np.testing.assert_array_equal(got, want)
+
+
+@pytest.mark.parametrize("word_slot", [-1, 3, 1.5])
+def test_hmm_refuses_a_word_slot_outside_the_slots(word_slot):
+    X, y = word_first_corpus(0, n_slots=3)
+    with pytest.raises(ValueError, match="word_slot must be in"):
+        HMMTagger(n_features=40, word_slot=word_slot).fit(X, y)
+
+
+def test_hmm_word_slot_error_names_the_slot():
+    with pytest.raises(ValueError, match="slot 1 is the word id"):
+        HMMTagger(n_features=4, word_slot=1).fit([np.array([[1, 7]])], [np.array([0])])
+
+
 def test_memm_token_weight_equals_repeated_sentence():
     rng = np.random.RandomState(0)
     X = random_ids(rng, 8, 12)
