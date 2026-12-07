@@ -135,7 +135,7 @@ print(crf.score(X, y))
 
 For the L-BFGS trainers and `HMMTagger`, a weight of 2 has the same effect as a second copy of the token or the sentence. The perceptron and passive-aggressive trainers multiply the update by the weight. Use weights to mix a small trusted corpus with a large one of lower quality.
 
-`fit` raises `ValueError` for a weight that is below 0 or not finite. Each tagger except `HMMTagger` also raises it for weights that sum to 0.
+`fit` raises `ValueError` for a weight that is below 0 or not finite, and for weights that sum to 0.
 
 ## Fitted attributes
 

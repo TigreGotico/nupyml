@@ -548,8 +548,9 @@
    "status": "exported"
   },
   "SiameseNetwork": {
-   "reason": "no row in the table",
-   "status": "not exported"
+   "max_diff_float32": 6.504703495835429e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
   },
   "Sigmoid": {
    "max_diff_float32": 5.771805511312067e-08,
@@ -653,8 +654,9 @@
    "status": "not exported"
   },
   "VAE": {
-   "reason": "no row in the table",
-   "status": "not exported"
+   "max_diff_float32": 5.375635812043811e-07,
+   "max_diff_float64": 1.1796119636642288e-16,
+   "status": "exported"
   },
   "VAELoss": {
    "reason": "no row in the table",
@@ -848,6 +850,11 @@
    "max_diff_float64": 7.105427357601002e-15,
    "status": "exported"
   },
+  "ModuleListLoop": {
+   "max_diff_float32": 4.56877363497199e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
   "MultiHeadAttention": {
    "max_diff_float32": 5.134460565603405e-07,
    "max_diff_float64": 8.881784197001252e-16,
@@ -898,9 +905,19 @@
    "max_diff_float64": 1.6653345369377348e-16,
    "status": "exported"
   },
+  "SiameseNetwork": {
+   "max_diff_float32": 6.504703495835429e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
   "Sigmoid": {
    "max_diff_float32": 5.771805511312067e-08,
    "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
+  },
+  "SimSiamEncode": {
+   "max_diff_float32": 3.8207107788679195e-07,
+   "max_diff_float64": 0.0,
    "status": "exported"
   },
   "Softmax": {
@@ -941,6 +958,26 @@
   "TransformerEncoderLayer": {
    "max_diff_float32": 1.3794668545230593e-06,
    "max_diff_float64": 3.552713678800501e-15,
+   "status": "exported"
+  },
+  "TransformerEncoderLayerCausalMask": {
+   "max_diff_float32": 8.24690699730013e-07,
+   "max_diff_float64": 3.1086244689504383e-15,
+   "status": "exported"
+  },
+  "VAE": {
+   "max_diff_float32": 5.375635812043811e-07,
+   "max_diff_float64": 1.1796119636642288e-16,
+   "status": "exported"
+  },
+  "VAEDecode": {
+   "max_diff_float32": 9.464413619486578e-08,
+   "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
+  },
+  "VAEEncode": {
+   "max_diff_float32": 2.3082889266667905e-07,
+   "max_diff_float64": 0.0,
    "status": "exported"
   },
   "VisionTransformer": {

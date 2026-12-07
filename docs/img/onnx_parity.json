@@ -38,9 +38,19 @@
    "float64": 5.218369902859621e-10
   },
   {
+   "class": "SiameseNetwork",
+   "float32": 6.504703495835429e-07,
+   "float64": 0.0
+  },
+  {
    "class": "ResidualBlock",
    "float32": 5.547795978166903e-07,
    "float64": 4.440892098500626e-16
+  },
+  {
+   "class": "VAE",
+   "float32": 5.375635812043811e-07,
+   "float64": 1.1796119636642288e-16
   },
   {
    "class": "MultiHeadAttention",
@@ -258,6 +268,6 @@
    "reason": "operation concatenate in CausalConv1d uses a value computed from the input outside the tape"
   }
  ],
- "untested": 111,
+ "untested": 109,
  "untested_losses": 66
 }
