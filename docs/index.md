@@ -57,4 +57,4 @@ print(search.best_params_, search.score(Xte, yte))
 
 ## Design in one paragraph
 
-Every estimator follows one contract: `fit`, `predict` or `transform`, parameters set in `__init__` and never changed there, and learned attributes with a trailing underscore. Estimators therefore compose in a `Pipeline` and work with the `*SearchCV` classes. `check_estimator` enforces the contract. Where the fast way differs from the obvious way, the code says why.
+Every estimator follows one contract: `fit`, `predict` or `transform`, parameters set in `__init__` and never changed there, and learned attributes with a trailing underscore. Estimators therefore compose in a `Pipeline` and work with the `*SearchCV` classes. `check_estimator` runs the checks of the contract on an estimator. Each class that fails a check is listed in `tests/conformance_xfail.json`. Where the fast way differs from the obvious way, the code says why.

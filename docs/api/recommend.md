@@ -26,4 +26,4 @@ see: index.md
 | `UserBasedCF` | class | `(k=20)` | Predict a rating from what SIMILAR USERS thought of the item. |
 
 ---
-[← nupyml.ranking](ranking.md) · [Home](../index.md) · [nupyml.rl →](rl.md)
+[← nupyml.ranking](ranking.md) · [Home](../index.md) · [nupyml.registry →](registry.md)

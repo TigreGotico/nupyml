@@ -1413,6 +1413,16 @@
   ],
   "function_names": []
  },
+ "registry": {
+  "classes": 0,
+  "functions": 3,
+  "class_names": [],
+  "function_names": [
+   "all_estimators",
+   "all_modules",
+   "public_classes"
+  ]
+ },
  "rl": {
   "classes": 20,
   "functions": 3,

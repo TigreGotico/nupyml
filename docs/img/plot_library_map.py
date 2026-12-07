@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from plot_style import save  # noqa: E402
 
 AREAS = {
-    "Estimator contract": (["base", "utils", "dummy"], "Base classes, input checks and baseline estimators"),
+    "Estimator contract": (["base", "utils", "dummy", "registry"], "Base classes, input checks, baseline estimators and the list of public classes"),
     "Linear, kernel and nonparametric models": (
         ["linear_model", "svm", "discriminant", "kernel_approximation", "random_projection",
          "gaussian_process", "nonparametric", "ordinal", "isotonic"],

@@ -89,7 +89,14 @@ def check_init_does_not_modify_params(name, estimator):
         for p in inspect.signature(cls.__init__).parameters.values()
         if p.name != "self" and p.default is not inspect.Parameter.empty
     }
-    fresh = cls()
+    required = {key: value for key, value in estimator.get_params(deep=False).items()
+                if key not in defaults}
+    fresh = cls(**required)
+    for key, value in required.items():
+        if getattr(fresh, key, "<missing>") is not value:
+            raise AssertionError(
+                f"{name}: __init__ did not store the required argument "
+                f"{key!r} unchanged")
     for key, default in defaults.items():
         stored = getattr(fresh, key, "<missing>")
         if not _equal(stored, default):
@@ -102,7 +109,7 @@ def check_init_does_not_modify_params(name, estimator):
         if probe is None:
             continue
         try:
-            est = cls(**{key: probe})
+            est = cls(**required, **{key: probe})
         except (TypeError, ValueError):
             continue
         if not _equal(getattr(est, key, "<missing>"), probe):

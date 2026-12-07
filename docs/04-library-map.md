@@ -21,7 +21,7 @@ print(nupyml.cluster.__doc__.splitlines()[0])
 # Clustering: finding structure without labels.
 ```
 
-![Public classes by library area: Neural networks has the most at 212, and Export has the fewest at 1. The library has 808 public classes in 76 modules. Bars add the public functions of each area.](img/library_map.png)
+![Public classes by library area: Neural networks has the most at 212, and Export has the fewest at 1. The library has 808 public classes in 77 modules. Bars add the public functions of each area.](img/library_map.png)
 
 `img/plot_library_map.py` makes this figure from `api/surface.json`.
 
@@ -45,7 +45,7 @@ Counts are public classes. A public name is an entry of `__all__`.
 | Anomaly and drift | `anomaly`, `outlier`, `drift` | 24 | Outlier scores, out-of-distribution detection and stream drift detectors. |
 | Search and streaming | `search`, `streaming`, `patterns` | 17 | Nearest-neighbour indexes, sketches, online learners and pattern mining. |
 | Recommendation and ranking | `recommend`, `ranking` | 15 | Matrix factorisation, neural recommenders and learning to rank. |
-| Estimator contract | `base`, `utils`, `dummy` | 8 | Base classes, input checks and baseline estimators. |
+| Estimator contract | `base`, `utils`, `dummy`, `registry` | 8 | Base classes, input checks, baseline estimators and the list of public classes. |
 | Graphs and transport | `graph`, `optimal_transport`, `metric_learning` | 8 | Graph algorithms, optimal transport and learned distances. |
 | Vision | `image` | 3 | Descriptors, filters, segmentation and geometry. |
 | Export | `export` | 1 | ONNX files for modules, taggers and estimators, and the int16 weight table of a tagger. |

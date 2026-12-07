@@ -1,0 +1,228 @@
+"""Test data for the registry tests: how to make an instance of each estimator."""
+import numpy as np
+
+from nupyml.decomposition import PCA
+from nupyml.feature_selection import f_classif
+from nupyml.linear_model import LogisticRegression, Ridge
+from nupyml.preprocessing import MinMaxScaler, StandardScaler
+from nupyml.tree import DecisionTreeClassifier, DecisionTreeRegressor
+
+
+def _classifiers():
+    return [LogisticRegression(), DecisionTreeClassifier(max_depth=3)]
+
+
+def _regressors():
+    return [Ridge(), DecisionTreeRegressor(max_depth=3)]
+
+
+def _named(estimators):
+    return [(f"e{i}", e) for i, e in enumerate(estimators)]
+
+
+def sphere(x):
+    return float(np.sum(np.asarray(x, float) ** 2))
+
+
+def neg_sphere(x):
+    return -sphere(x)
+
+
+def grad_neg_sphere(x):
+    return -2 * np.asarray(x, float)
+
+
+def group(X):
+    return (np.asarray(X)[:, 0] > 0).astype(int)
+
+
+def linear(X, params):
+    return np.asarray(X) @ params[:-1] + params[-1]
+
+
+def prior_sampler(rng):
+    return rng.normal(size=1)
+
+
+def simulator(theta, rng):
+    return theta + rng.normal(size=1)
+
+
+def conditional(x, rng):
+    return rng.normal()
+
+
+def identity(x, *args):
+    return x
+
+
+def jacobian(x, *args):
+    return np.eye(1)
+
+
+_BOUNDS = (-1.0, 1.0)
+_BOX = {"n_var": 2, "bounds": _BOUNDS}
+
+
+# Keyword arguments that make a small, fast instance.
+ARGUMENTS = {
+    "decomposition.LatentDirichletAllocation": {"n_components": 3, "max_iter": 5},
+    "ensemble.ExtraTreesRegressor": {"n_estimators": 5},
+    "feature_selection.Boruta": {"n_iter": 5},
+    "tsclass.RocketClassifier": {"n_kernels": 50},
+    "graph.DeepWalk": {"n_dim": 8, "walk_length": 10, "n_walks": 2, "n_epochs": 1},
+    "inference.GPLVM": {"n_iter": 10},
+    "manifold.TSNEBarnesHut": {"max_iter": 50},
+    "manifold.UMAP": {"n_epochs": 20},
+    "metric_learning.LMNN": {"max_iter": 10},
+    "nonparametric.BARTRegressor": {"n_trees": 5, "n_draws": 20, "burn_in": 10},
+    "cluster.KMeans": {"n_clusters": 3},
+    "cluster.MiniBatchKMeans": {"n_clusters": 3},
+    "decomposition.FastICA": {"n_components": 2},
+    "decomposition.KernelPCA": {"n_components": 2},
+    "decomposition.NMF": {"n_components": 2},
+    "decomposition.PCA": {"n_components": 2},
+    "decomposition.TruncatedSVD": {"n_components": 2},
+    "ensemble.AdaBoostClassifier": {"n_estimators": 5},
+    "ensemble.BaggingClassifier": {"n_estimators": 5},
+    "ensemble.ExtraTreesClassifier": {"n_estimators": 5},
+    "ensemble.GradientBoostingClassifier": {"n_estimators": 5},
+    "ensemble.GradientBoostingRegressor": {"n_estimators": 5},
+    "ensemble.HistGradientBoostingClassifier": {"max_iter": 5},
+    "ensemble.HistGradientBoostingRegressor": {"max_iter": 5},
+    "ensemble.RandomForestClassifier": {"n_estimators": 5},
+    "ensemble.RandomForestRegressor": {"n_estimators": 5},
+    "feature_selection.SelectKBest": {"score_func": f_classif, "k": 2},
+    "kernel_approximation.Nystroem": {"n_components": 10},
+    "mixture.BayesianGaussianMixture": {"n_components": 2},
+    "mixture.GaussianMixture": {"n_components": 2},
+    "nn.MLPClassifier": {"max_iter": 5},
+    "nn.MLPRegressor": {"max_iter": 5},
+    "outlier.IsolationForest": {"n_estimators": 10},
+    "random_projection.GaussianRandomProjection": {"n_components": 2},
+    "calibration.CalibratedClassifierCV": {"estimator": LogisticRegression()},
+    "encoders.CyclicalEncoder": {"period": 12},
+    "ensemble.BayesianCommitteeMachine": {"estimators": _regressors()},
+    "ensemble.BayesianModelAveraging": {"estimators": _regressors()},
+    "ensemble.EnsembleSelectionClassifier": {"estimators": _classifiers()},
+    "ensemble.EnsembleSelectionRegressor": {"estimators": _regressors()},
+    "ensemble.FeatureWeightedLinearStacking": {"estimators": _regressors()},
+    "ensemble.KNORA": {"estimators": _classifiers()},
+    "ensemble.StackingClassifier": {"estimators": _named(_classifiers())},
+    "ensemble.StackingRegressor": {"estimators": _named(_regressors())},
+    "ensemble.SuperLearner": {"estimators": _regressors()},
+    "ensemble.VotingClassifier": {"estimators": _named(_classifiers())},
+    "ensemble.VotingRegressor": {"estimators": _named(_regressors())},
+    "evolutionary.CompactGA": {"n_bits": 8},
+    "evolutionary.GAFeatureSelector": {"estimator": LogisticRegression(), "population_size": 6, "n_generations": 3},
+    "evolutionary.GASearchCV": {"estimator": LogisticRegression(),
+                                "param_space": {"C": (0.1, 10.0)}, "population_size": 6, "n_generations": 3},
+    "evolutionary.NEAT": {"n_inputs": 4, "n_outputs": 1},
+    "evolutionary.UMDA": {"n_bits": 8},
+    "fairness.ExponentiatedGradientReduction": {"estimator": LogisticRegression()},
+    "fairness.ThresholdOptimizer": {"estimator": LogisticRegression()},
+    "feature_selection.RFE": {"estimator": Ridge()},
+    "feature_selection.RFECV": {"estimator": Ridge()},
+    "feature_selection.SelectFromModel": {"estimator": Ridge()},
+    "feature_selection.SequentialFeatureSelector": {"estimator": Ridge()},
+    "inference.APS": {"estimator": LogisticRegression()},
+    "inference.ConformalClassifier": {"estimator": LogisticRegression()},
+    "inference.ConformalRegressor": {"estimator": Ridge()},
+    "inference.DeepEnsemble": {"estimator": Ridge()},
+    "inference.EnbPI": {"estimator": Ridge()},
+    "inference.JackknifePlus": {"estimator": Ridge()},
+    "inference.RAPS": {"estimator": LogisticRegression()},
+    "inference.VennAbersCalibrator": {"estimator": LogisticRegression()},
+    "model_selection.BOHBSearchCV": {"estimator": LogisticRegression(),
+                                     "param_distributions": {"C": [0.1, 1.0, 10.0]}},
+    "model_selection.GridSearchCV": {"estimator": LogisticRegression(),
+                                     "param_grid": {"C": [0.1, 1.0]}},
+    "model_selection.HalvingGridSearchCV": {"estimator": LogisticRegression(),
+                                            "param_grid": {"C": [0.1, 1.0]}},
+    "model_selection.HyperbandSearchCV": {"estimator": LogisticRegression(),
+                                          "param_distributions": {"C": [0.1, 1.0, 10.0]}},
+    "model_selection.RandomizedSearchCV": {"estimator": LogisticRegression(),
+                                           "param_distributions": {"C": [0.1, 1.0, 10.0]}},
+    "model_selection.TPESearchCV": {"estimator": LogisticRegression(),
+                                    "param_distributions": {"C": [0.1, 1.0, 10.0]}},
+    "multiclass.ClassifierChain": {"estimator": LogisticRegression()},
+    "multiclass.MultiOutputClassifier": {"estimator": LogisticRegression()},
+    "multiclass.MultiOutputRegressor": {"estimator": Ridge()},
+    "multiclass.OneVsOneClassifier": {"estimator": LogisticRegression()},
+    "multiclass.OneVsRestClassifier": {"estimator": LogisticRegression()},
+    "multiclass.OutputCodeClassifier": {"estimator": LogisticRegression()},
+    "pipeline.ColumnTransformer": {"transformers": [("scale", StandardScaler(), [0, 1])]},
+    "pipeline.FeatureUnion": {"transformer_list": [("scale", StandardScaler()),
+                                                   ("minmax", MinMaxScaler())]},
+    "pipeline.Pipeline": {"steps": [("scale", StandardScaler()), ("pca", PCA(n_components=2)),
+                                    ("lr", LogisticRegression())]},
+    "recommend.GRU4Rec": {"n_items": 10},
+    "rl.ActorCritic": {"n_features": 4, "n_actions": 2},
+    "rl.EXP3": {"n_arms": 3},
+    "rl.EpsilonGreedy": {"n_arms": 3},
+    "rl.ExpectedSARSA": {"n_states": 5, "n_actions": 2},
+    "rl.LinUCB": {"n_arms": 3, "n_features": 4},
+    "rl.QLearning": {"n_states": 5, "n_actions": 2},
+    "rl.REINFORCE": {"n_features": 4, "n_actions": 2},
+    "rl.SARSA": {"n_states": 5, "n_actions": 2},
+    "rl.ThompsonSampling": {"n_arms": 3},
+    "rl.UCB1": {"n_arms": 3},
+    "semi_supervised.SelfTrainingClassifier": {"estimator": LogisticRegression()},
+    "streaming.Hedge": {"n_experts": 3},
+    "timeseries.MSTL": {"periods": [7]},
+    "decomposition.SparseCoder": {"dictionary": np.eye(4)},
+    "embed.metapath2vec": {"metapath": ["a", "b", "a"]},
+    "evolutionary.AgeFitnessParetoOptimization": {"fitness": sphere, **_BOX},
+    "evolutionary.CooperativeCoevolution": {"fitness": sphere, **_BOX},
+    "evolutionary.GrammaticalEvolution": {"grammar": {"<e>": [["x"], ["<e>", "+", "<e>"]]},
+                                          "fitness": sphere},
+    "evolutionary.GreyWolfOptimizer": {"fitness": sphere, **_BOX},
+    "evolutionary.HarmonySearch": {"fitness": sphere, **_BOX},
+    "evolutionary.MOEAD": {"objectives": [sphere, sphere], **_BOX},
+    "evolutionary.MemeticAlgorithm": {"fitness": sphere, **_BOX},
+    "evolutionary.SHADE": {"fitness": sphere, **_BOX},
+    "evolutionary.SPEA2": {"objectives": [sphere, sphere], **_BOX},
+    "evolutionary.SurrogateAssistedEA": {"fitness": sphere, **_BOX},
+    "evolutionary.WhaleOptimization": {"fitness": sphere, **_BOX},
+    "inference.ABC": {"prior_sampler": prior_sampler, "simulator": simulator, "epsilon": 0.5,
+                      "n_accept": 20, "max_trials": 2000},
+    "inference.BayesianOptimization": {"func": sphere, "bounds": np.array([[-1.0, 1.0]])},
+    "inference.DeterminantalPointProcess": {"L": np.eye(4)},
+    "inference.EnsembleKalmanFilter": {"transition": identity, "observation": identity,
+                                       "process_cov": np.eye(1), "obs_cov": np.eye(1)},
+    "inference.GibbsSampler": {"conditional_samplers": [conditional, conditional]},
+    "inference.HamiltonianMC": {"log_prob": neg_sphere, "grad_log_prob": grad_neg_sphere},
+    "inference.MeanFieldVI": {"log_prob": neg_sphere, "dim": 2, "n_iter": 20},
+    "inference.MetropolisHastings": {"log_prob": neg_sphere},
+    "inference.MondrianConformalRegressor": {"estimator": Ridge(), "group_fn": group},
+    "inference.NUTS": {"log_prob": neg_sphere, "grad_log_prob": grad_neg_sphere},
+    "inference.NestedSampling": {"log_likelihood": neg_sphere,
+                                 "bounds": np.array([[-1.0, 1.0], [-1.0, 1.0]])},
+    "inference.RaoBlackwellisedParticleFilter": {"A": np.eye(1), "modes": [np.eye(1)],
+                                                 "process_cov": np.eye(1), "obs_cov": np.eye(1)},
+    "inference.SVGD": {"grad_log_prob": grad_neg_sphere},
+    "inference.SequentialMonteCarlo": {"log_prior": neg_sphere, "log_likelihood": neg_sphere,
+                                       "dim": 2, "n_particles": 20, "n_steps": 3},
+    "inference.SliceSampler": {"log_prob": neg_sphere},
+    "nonparametric.NonlinearLeastSquares": {"model": linear, "p0": np.zeros(5)},
+    "pgm.GaussianBayesianNetwork": {"structure": {"a": [], "b": ["a"]}},
+    "timeseries.ExtendedKalmanFilter": {"f": identity, "h": identity, "F_jac": jacobian,
+                                        "H_jac": jacobian, "Q": np.eye(1), "R": np.eye(1),
+                                        "x0": np.zeros(1)},
+    "timeseries.KalmanFilter": {"F": np.eye(1), "H": np.eye(1), "Q": np.eye(1), "R": np.eye(1)},
+    "timeseries.ParticleFilter": {"transition": identity, "likelihood": identity},
+    "timeseries.UnscentedKalmanFilter": {"f": identity, "h": identity, "Q": np.eye(1),
+                                         "R": np.eye(1), "x0": np.zeros(1)},
+}
+
+# Public classes with a fit method that do not subclass BaseEstimator.
+NO_BASE = [
+    "embed.BPETokenizer",
+    "embed.WordPieceTokenizer",
+    "nn.KnowledgeDistillation",
+    "nn.MAF",
+    "text.SpellCorrector",
+    "text.UnigramTokenizer",
+    "topic.NGramLanguageModel",
+    "topic.SIFEmbedding",
+]

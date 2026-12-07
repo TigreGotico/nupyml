@@ -1,0 +1,738 @@
+{
+  "calibration.HistogramBinning": {
+    "check": "check_fit_returns_self",
+    "error": "IndexError: too many indices for array: array is 1-dimensional, but 2 were indexed"
+  },
+  "causal.CausalForest": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: CausalForest.fit() missing 1 required positional argument: 'y'"
+  },
+  "causal.DoubleML": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: DoubleML.fit() missing 1 required positional argument: 'y'"
+  },
+  "causal.DoublyRobust": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: DoublyRobust.fit() missing 1 required positional argument: 'outcome'"
+  },
+  "causal.InstrumentalVariables": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: InstrumentalVariables.fit() missing 1 required positional argument: 'y'"
+  },
+  "causal.InversePropensityWeighting": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: InversePropensityWeighting.fit() missing 1 required positional argument: 'outcome'"
+  },
+  "causal.PropensityMatching": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: PropensityMatching.fit() missing 1 required positional argument: 'outcome'"
+  },
+  "causal.RLearner": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: RLearner.fit() missing 1 required positional argument: 'y'"
+  },
+  "causal.RegressionDiscontinuity": {
+    "check": "check_fit_returns_self",
+    "error": "IndexError: boolean index did not match indexed array along axis 0; size of axis is 90 but size of corresponding boolean axis is 360"
+  },
+  "causal.SyntheticControl": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: Expected 2D array, got 1D array instead: array([0., 2., 0., 0., 0., 1., 0., 1., 1., 0., 2., 1., 0., 1., 2., 1., 2.,"
+  },
+  "causal.TLearner": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: TLearner.fit() missing 1 required positional argument: 'y'"
+  },
+  "causal.XLearner": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: XLearner.fit() missing 1 required positional argument: 'y'"
+  },
+  "copula.ClaytonCopula": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: Archimedean copulas here are bivariate"
+  },
+  "copula.FrankCopula": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: Archimedean copulas here are bivariate"
+  },
+  "copula.GumbelCopula": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: Archimedean copulas here are bivariate"
+  },
+  "decomposition.MiniBatchNMF": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: MiniBatchNMF input must be non-negative"
+  },
+  "drift.ADWIN": {
+    "check": "check_clone_is_independent",
+    "error": "AssertionError: ADWIN: clone carried over fitted attributes"
+  },
+  "drift.DDM": {
+    "check": "check_clone_is_independent",
+    "error": "AssertionError: DDM: clone carried over fitted attributes"
+  },
+  "drift.EDDM": {
+    "check": "check_clone_is_independent",
+    "error": "AssertionError: EDDM: clone carried over fitted attributes"
+  },
+  "drift.KSWIN": {
+    "check": "check_clone_is_independent",
+    "error": "AssertionError: KSWIN: clone carried over fitted attributes"
+  },
+  "drift.PageHinkley": {
+    "check": "check_clone_is_independent",
+    "error": "AssertionError: PageHinkley: clone carried over fitted attributes"
+  },
+  "embed.CategoricalVectorizer": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'numpy.ndarray' object has no attribute 'keys'"
+  },
+  "embed.FastText": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: can only concatenate str (not \"numpy.float64\") to str"
+  },
+  "embed.GraRep": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: operands could not be broadcast together with shapes (90,5) (4,)"
+  },
+  "embed.GraphWave": {
+    "check": "check_init_does_not_modify_params",
+    "error": "AssertionError: GraphWave: __init__ changed parameter 'scales' from its default (1.0,) to [1.0]; validation belongs in fit"
+  },
+  "embed.HOPE": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: operands could not be broadcast together with shapes (90,90) (90,4)"
+  },
+  "embed.Item2Vec": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'numpy.ndarray' object has no attribute 'count'"
+  },
+  "embed.LabelGuidedEmbeddings": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'numpy.ndarray' object has no attribute 'keys'"
+  },
+  "embed.LorentzEmbedding": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: too many values to unpack (expected 2)"
+  },
+  "embed.NetMF": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: operands could not be broadcast together with shapes (90,90) (90,4) (90,90)"
+  },
+  "embed.PersonalizedPageRankEmbedding": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: operands could not be broadcast together with shapes (90,90) (90,4)"
+  },
+  "embed.PoincareEmbedding": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: too many values to unpack (expected 2)"
+  },
+  "embed.SDNE": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: operands could not be broadcast together with shapes (90,90) (90,4)"
+  },
+  "embed.Sent2Vec": {
+    "check": "check_transform_shape",
+    "error": "TypeError: cannot use 'numpy.ndarray' as a dict key (unhashable type: 'numpy.ndarray')"
+  },
+  "embed.StarSpace": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: 'numpy.float64' object cannot be interpreted as an integer"
+  },
+  "embed.struc2vec": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 90 is different from 4)"
+  },
+  "encoders.DateTimeFeatures": {
+    "check": "check_transform_shape",
+    "error": "AssertionError: DateTimeFeatures: transform changed the number of rows"
+  },
+  "ensemble.BayesianCommitteeMachine": {
+    "check": "check_predict_shape_and_dtype",
+    "error": "TypeError: Ridge.predict() got an unexpected keyword argument 'return_std'"
+  },
+  "ensemble.RandomTreesEmbedding": {
+    "check": "check_transform_shape",
+    "error": "TypeError: len() of unsized object"
+  },
+  "evolutionary.AgeFitnessParetoOptimization": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'AgeFitnessParetoOptimization' object has no attribute 'fit'"
+  },
+  "evolutionary.AntColonyOptimization": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: operands could not be broadcast together with shapes (90,4) (90,90)"
+  },
+  "evolutionary.CompactGA": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'CompactGA' object has no attribute 'fit'"
+  },
+  "evolutionary.CooperativeCoevolution": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'CooperativeCoevolution' object has no attribute 'fit'"
+  },
+  "evolutionary.GrammaticalEvolution": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: GrammaticalEvolution.fit() takes 1 positional argument but 2 were given"
+  },
+  "evolutionary.GreyWolfOptimizer": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'GreyWolfOptimizer' object has no attribute 'fit'"
+  },
+  "evolutionary.HarmonySearch": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'HarmonySearch' object has no attribute 'fit'"
+  },
+  "evolutionary.MOEAD": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: MOEAD.fit() takes 1 positional argument but 2 were given"
+  },
+  "evolutionary.MemeticAlgorithm": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'MemeticAlgorithm' object has no attribute 'fit'"
+  },
+  "evolutionary.SHADE": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'SHADE' object has no attribute 'fit'"
+  },
+  "evolutionary.SPEA2": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: SPEA2.fit() takes 1 positional argument but 2 were given"
+  },
+  "evolutionary.SurrogateAssistedEA": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'SurrogateAssistedEA' object has no attribute 'fit'"
+  },
+  "evolutionary.UMDA": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'UMDA' object has no attribute 'fit'"
+  },
+  "evolutionary.WhaleOptimization": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'WhaleOptimization' object has no attribute 'fit'"
+  },
+  "fairness.CorrelationRemover": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: cannot reshape array of size 1 into shape (90,newaxis)"
+  },
+  "fairness.ExponentiatedGradientReduction": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: ExponentiatedGradientReduction.fit() missing 1 required positional argument: 'sensitive'"
+  },
+  "fairness.Reweighing": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: Reweighing.fit() missing 1 required positional argument: 'sensitive'"
+  },
+  "fairness.ThresholdOptimizer": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: ThresholdOptimizer.fit() missing 1 required positional argument: 'sensitive'"
+  },
+  "feature_extraction.CountVectorizer": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'numpy.ndarray' object has no attribute 'lower'"
+  },
+  "feature_extraction.DictVectorizer": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'numpy.ndarray' object has no attribute 'items'"
+  },
+  "feature_extraction.FeatureHasher": {
+    "check": "check_transform_shape",
+    "error": "TypeError: len() of unsized object"
+  },
+  "feature_extraction.HashingVectorizer": {
+    "check": "check_transform_shape",
+    "error": "AttributeError: 'numpy.ndarray' object has no attribute 'lower'"
+  },
+  "feature_extraction.TfidfVectorizer": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'numpy.ndarray' object has no attribute 'lower'"
+  },
+  "feature_selection.SelectFromModel": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape ()"
+  },
+  "gaussian_process.DeepKernelGP": {
+    "check": "check_fit_is_deterministic",
+    "error": "AssertionError: DeepKernelGP: same random_state produced different predictions"
+  },
+  "gaussian_process.MultiOutputGaussianProcessRegressor": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: Expected 2D array, got 1D array instead: array([ 0.98799897,  0.41956908,  0.30726293,  0.3060137 ,  0.2052379 ,"
+  },
+  "graph.Node2Vec": {
+    "check": "check_get_params_returns_init_args",
+    "error": "AttributeError: 'Node2Vec' object has no attribute 'p'"
+  },
+  "hmm.GaussianHMM": {
+    "check": "check_fit_returns_self",
+    "error": "IndexError: index 0 is out of bounds for axis 0 with size 0"
+  },
+  "hmm.MultinomialHMM": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: too many values to unpack (expected 2, got 3)"
+  },
+  "image.BagOfVisualWords": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: need at least one array to stack"
+  },
+  "image.MeanShiftSegmentation": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'MeanShiftSegmentation' object has no attribute 'fit'"
+  },
+  "image.ViolaJones": {
+    "check": "check_fit_returns_self",
+    "error": "AxisError: axis 1 is out of bounds for array of dimension 1"
+  },
+  "imbalance.ADASYN": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'ADASYN' object has no attribute 'fit'"
+  },
+  "imbalance.BorderlineSMOTE": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'BorderlineSMOTE' object has no attribute 'fit'"
+  },
+  "imbalance.NearMiss": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'NearMiss' object has no attribute 'fit'"
+  },
+  "imbalance.RandomOverSampler": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'RandomOverSampler' object has no attribute 'fit'"
+  },
+  "imbalance.RandomUnderSampler": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'RandomUnderSampler' object has no attribute 'fit'"
+  },
+  "imbalance.SMOTE": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'SMOTE' object has no attribute 'fit'"
+  },
+  "imbalance.TomekLinks": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'TomekLinks' object has no attribute 'fit'"
+  },
+  "inference.BayesianOptimization": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'BayesianOptimization' object has no attribute 'fit'"
+  },
+  "inference.BayesianPMF": {
+    "check": "check_predict_before_fit_raises",
+    "error": "TypeError: BayesianPMF.predict() missing 1 required positional argument: 'j'"
+  },
+  "inference.DeterminantalPointProcess": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'DeterminantalPointProcess' object has no attribute 'fit'"
+  },
+  "inference.EnsembleKalmanFilter": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'EnsembleKalmanFilter' object has no attribute 'fit'"
+  },
+  "inference.GibbsSampler": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'GibbsSampler' object has no attribute 'fit'"
+  },
+  "inference.HamiltonianMC": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'HamiltonianMC' object has no attribute 'fit'"
+  },
+  "inference.MetropolisHastings": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'MetropolisHastings' object has no attribute 'fit'"
+  },
+  "inference.NUTS": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'NUTS' object has no attribute 'fit'"
+  },
+  "inference.NestedSampling": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'NestedSampling' object has no attribute 'fit'"
+  },
+  "inference.RaoBlackwellisedParticleFilter": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'RaoBlackwellisedParticleFilter' object has no attribute 'fit'"
+  },
+  "inference.SVGD": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'SVGD' object has no attribute 'fit'"
+  },
+  "inference.SliceSampler": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'SliceSampler' object has no attribute 'fit'"
+  },
+  "isotonic.IsotonicRegression": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape (80, 4)"
+  },
+  "kernel_approximation.AdditiveChi2Sampler": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: AdditiveChi2Sampler requires non-negative X"
+  },
+  "kernel_approximation.SkewedChi2Sampler": {
+    "check": "check_transform_shape",
+    "error": "ValueError: X must be >= -skewedness"
+  },
+  "linear_model.MultiTaskElasticNet": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: Expected 2D array, got 1D array instead: array([ 0.98799897,  0.41956908,  0.30726293,  0.3060137 ,  0.2052379 ,"
+  },
+  "linear_model.MultiTaskLasso": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: Expected 2D array, got 1D array instead: array([ 0.98799897,  0.41956908,  0.30726293,  0.3060137 ,  0.2052379 ,"
+  },
+  "manifold.Isomap": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: Isomap graph is not connected; increase n_neighbors"
+  },
+  "meta.MatchingNetwork": {
+    "check": "check_predict_before_fit_raises",
+    "error": "TypeError: MatchingNetwork.predict() missing 2 required positional arguments: 'support_y' and 'query_X'"
+  },
+  "meta.PrototypicalNetwork": {
+    "check": "check_predict_before_fit_raises",
+    "error": "TypeError: PrototypicalNetwork.predict() missing 2 required positional arguments: 'support_y' and 'query_X'"
+  },
+  "model_selection.BOHBSearchCV": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape ()"
+  },
+  "model_selection.GridSearchCV": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape ()"
+  },
+  "model_selection.HalvingGridSearchCV": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape ()"
+  },
+  "model_selection.HyperbandSearchCV": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape ()"
+  },
+  "model_selection.RandomizedSearchCV": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape ()"
+  },
+  "model_selection.TPESearchCV": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape ()"
+  },
+  "multiclass.ClassifierChain": {
+    "check": "check_fit_returns_self",
+    "error": "IndexError: tuple index out of range"
+  },
+  "multiclass.MultiOutputClassifier": {
+    "check": "check_fit_returns_self",
+    "error": "IndexError: tuple index out of range"
+  },
+  "multiclass.MultiOutputRegressor": {
+    "check": "check_fit_returns_self",
+    "error": "IndexError: tuple index out of range"
+  },
+  "multilabel.BinaryRelevance": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: Expected 2D array, got 1D array instead: array([0., 2., 0., 0., 0., 1., 0., 1., 1., 0., 2., 1., 0., 1., 2., 1., 2.,"
+  },
+  "multilabel.ClassifierChain": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: Expected 2D array, got 1D array instead: array([0., 2., 0., 0., 0., 1., 0., 1., 1., 0., 2., 1., 0., 1., 2., 1., 2.,"
+  },
+  "multilabel.LabelPowerset": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: Expected 2D array, got 1D array instead: array([0., 2., 0., 0., 0., 1., 0., 1., 1., 0., 2., 1., 0., 1., 2., 1., 2.,"
+  },
+  "multilabel.MLkNN": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: Expected 2D array, got 1D array instead: array([0., 2., 0., 0., 0., 1., 0., 1., 1., 0., 2., 1., 0., 1., 2., 1., 2.,"
+  },
+  "multilabel.RAkEL": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: Expected 2D array, got 1D array instead: array([0., 2., 0., 0., 0., 1., 0., 1., 1., 0., 2., 1., 0., 1., 2., 1., 2.,"
+  },
+  "naive_bayes.CategoricalNB": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: CategoricalNB requires non-negative integer features"
+  },
+  "nonparametric.GAMClassifier": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: GAMClassifier supports binary targets only"
+  },
+  "nonparametric.LOESS": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: LOESS is implemented for a single feature; use LocalLinearRegression or GAM for more"
+  },
+  "pgm.BayesianNetwork": {
+    "check": "check_init_does_not_modify_params",
+    "error": "AssertionError: BayesianNetwork: __init__ changed parameter 'edges' from its default None to []; validation belongs in fit"
+  },
+  "pgm.GaussianBayesianNetwork": {
+    "check": "check_fit_returns_self",
+    "error": "IndexError: only integers, slices (`:`), ellipsis (`...`), numpy.newaxis (`None`) and integer or boolean arrays are valid indices"
+  },
+  "pgm.MarkovChain": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()"
+  },
+  "pgm.MarkovRandomField": {
+    "check": "check_get_params_returns_init_args",
+    "error": "AttributeError: 'MarkovRandomField' object has no attribute 'potentials'"
+  },
+  "pipeline.Pipeline": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape ()"
+  },
+  "preprocessing.LabelBinarizer": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape (90, 4)"
+  },
+  "preprocessing.LabelEncoder": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: y should be a 1d array, got shape (90, 4)"
+  },
+  "ranking.LambdaMART": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: LambdaMART.fit() missing 1 required positional argument: 'groups'"
+  },
+  "ranking.RankNet": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: RankNet.fit() missing 1 required positional argument: 'groups'"
+  },
+  "recommend.ALS": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: too many values to unpack (expected 3)"
+  },
+  "recommend.BPR": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: too many values to unpack (expected 2)"
+  },
+  "recommend.CoClusteringCF": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: too many values to unpack (expected 3)"
+  },
+  "recommend.DeepFM": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: too many values to unpack (expected 3)"
+  },
+  "recommend.FactorizationMachine": {
+    "check": "check_predict_proba_is_a_distribution",
+    "error": "AssertionError: FactorizationMachine: predict_proba rows must sum to 1"
+  },
+  "recommend.GRU4Rec": {
+    "check": "check_fit_returns_self",
+    "error": "IndexError: index 11 is out of bounds for axis 0 with size 10"
+  },
+  "recommend.ItemBasedCF": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: too many values to unpack (expected 3)"
+  },
+  "recommend.MatrixFactorization": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: too many values to unpack (expected 3)"
+  },
+  "recommend.NeuralCF": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: too many values to unpack (expected 3)"
+  },
+  "recommend.SLIM": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: too many values to unpack (expected 3)"
+  },
+  "recommend.SVDpp": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: too many values to unpack (expected 3)"
+  },
+  "recommend.SlopeOne": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: too many values to unpack (expected 3)"
+  },
+  "recommend.UserBasedCF": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: too many values to unpack (expected 3)"
+  },
+  "rl.ActorCritic": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'ActorCritic' object has no attribute 'fit'"
+  },
+  "rl.EXP3": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'EXP3' object has no attribute 'fit'"
+  },
+  "rl.EpsilonGreedy": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'EpsilonGreedy' object has no attribute 'fit'"
+  },
+  "rl.ExpectedSARSA": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'ExpectedSARSA' object has no attribute 'fit'"
+  },
+  "rl.LinUCB": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'LinUCB' object has no attribute 'fit'"
+  },
+  "rl.QLearning": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'QLearning' object has no attribute 'fit'"
+  },
+  "rl.REINFORCE": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'REINFORCE' object has no attribute 'fit'"
+  },
+  "rl.SARSA": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'SARSA' object has no attribute 'fit'"
+  },
+  "rl.ThompsonSampling": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'ThompsonSampling' object has no attribute 'fit'"
+  },
+  "rl.UCB1": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'UCB1' object has no attribute 'fit'"
+  },
+  "search.ProductQuantizer": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: n_features (4) must be divisible by n_subvectors (8)"
+  },
+  "sequence.HMMTagger": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: HMMTagger takes sentences of int id rows only"
+  },
+  "sequence.HashedLinearTagger": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: zero-dimensional arrays cannot be concatenated"
+  },
+  "sequence.LinearChainCRF": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: zero-dimensional arrays cannot be concatenated"
+  },
+  "sequence.MEMM": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: zero-dimensional arrays cannot be concatenated"
+  },
+  "sequence.StructuredPerceptron": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: zero-dimensional arrays cannot be concatenated"
+  },
+  "streaming.FTRLProximal": {
+    "check": "check_refit_overwrites",
+    "error": "AssertionError: FTRLProximal: refitting did not reset the model state"
+  },
+  "streaming.Hedge": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'Hedge' object has no attribute 'fit'"
+  },
+  "streaming.HoeffdingTree": {
+    "check": "check_fit_returns_self",
+    "error": "IndexError: index 2 is out of bounds for axis 0 with size 2"
+  },
+  "survival.AFT": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: AFT.fit() missing 1 required positional argument: 'events'"
+  },
+  "survival.AalenAdditiveHazards": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: AalenAdditiveHazards.fit() missing 1 required positional argument: 'events'"
+  },
+  "survival.AalenJohansen": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: operands could not be broadcast together with shapes (90,4) (90,)"
+  },
+  "survival.CoxPH": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: CoxPH.fit() missing 1 required positional argument: 'events'"
+  },
+  "survival.KaplanMeier": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: operands could not be broadcast together with shapes (90,4) (90,)"
+  },
+  "survival.NelsonAalen": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: operands could not be broadcast together with shapes (90,4) (90,)"
+  },
+  "survival.RandomSurvivalForest": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: RandomSurvivalForest.fit() missing 1 required positional argument: 'events'"
+  },
+  "survival.WeibullAFT": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: WeibullAFT.fit() missing 1 required positional argument: 'events'"
+  },
+  "text.KneserNeyLM": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'numpy.ndarray' object has no attribute 'lower'"
+  },
+  "text.LanguageDetector": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'numpy.ndarray' object has no attribute 'lower'"
+  },
+  "text.LexRank": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'numpy.ndarray' object has no attribute 'lower'"
+  },
+  "text.TextRank": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'numpy.ndarray' object has no attribute 'lower'"
+  },
+  "timeseries.Croston": {
+    "check": "check_predict_shape_and_dtype",
+    "error": "ValueError: maximum supported dimension for an ndarray is currently 64, found 90"
+  },
+  "timeseries.CrostonSBA": {
+    "check": "check_predict_shape_and_dtype",
+    "error": "ValueError: maximum supported dimension for an ndarray is currently 64, found 90"
+  },
+  "timeseries.CrostonTSB": {
+    "check": "check_predict_shape_and_dtype",
+    "error": "ValueError: maximum supported dimension for an ndarray is currently 64, found 90"
+  },
+  "timeseries.ExtendedKalmanFilter": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'ExtendedKalmanFilter' object has no attribute 'fit'"
+  },
+  "timeseries.KalmanFilter": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'KalmanFilter' object has no attribute 'fit'"
+  },
+  "timeseries.MSTL": {
+    "check": "check_init_does_not_modify_params",
+    "error": "AssertionError: MSTL: __init__ did not store the required argument 'periods' unchanged"
+  },
+  "timeseries.ParticleFilter": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'ParticleFilter' object has no attribute 'fit'"
+  },
+  "timeseries.ProphetForecaster": {
+    "check": "check_predict_shape_and_dtype",
+    "error": "ValueError: matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 12 is different from 48)"
+  },
+  "timeseries.SSA": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: operands could not be broadcast together with shapes (30,) (120,1830)"
+  },
+  "timeseries.TBATS": {
+    "check": "check_init_does_not_modify_params",
+    "error": "AssertionError: TBATS: __init__ changed parameter 'periods' from its default (12,) to [12]; validation belongs in fit"
+  },
+  "timeseries.Theta": {
+    "check": "check_predict_shape_and_dtype",
+    "error": "ValueError: The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()"
+  },
+  "timeseries.UnscentedKalmanFilter": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'UnscentedKalmanFilter' object has no attribute 'fit'"
+  },
+  "topic.LatentSemanticAnalysis": {
+    "check": "check_fit_returns_self",
+    "error": "AttributeError: 'numpy.ndarray' object has no attribute 'lower'"
+  },
+  "tsclass.BOSS": {
+    "check": "check_fit_returns_self",
+    "error": "IndexError: too many indices for array: array is 1-dimensional, but 2 were indexed"
+  },
+  "tsclass.ShapeletTransform": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: high <= 0"
+  },
+  "tsclass.ShapeletTransformClassifier": {
+    "check": "check_fit_returns_self",
+    "error": "ValueError: high <= 0"
+  }
+}
