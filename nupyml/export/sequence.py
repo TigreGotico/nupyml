@@ -23,6 +23,7 @@ from ..base import check_is_fitted
 from ..sequence import HMMTagger
 from ..sequence._base import ChainTagger
 from .graph import Graph
+from .linear_table import check_finite
 
 FLOAT = np.dtype(np.float32)
 TO_FLOAT = 1  # TensorProto.FLOAT
@@ -122,6 +123,7 @@ def _quantize(values, scale):
 
 
 def _linear_graph(tagger, weights, decode):
+    check_finite(tagger)
     n_features, n_labels = tagger.weights_.shape
     b = _Builder()
     index = _table_index(b, "features", n_features)
@@ -138,12 +140,11 @@ def _linear_graph(tagger, weights, decode):
         scale = float(np.float32(peak / INT16_MAX)) if peak > 0 else 1.0
         b.initializers["table"] = np.vstack([_quantize(tagger.weights_, scale), zero_row]
                                             ).astype(np.int16)
-        b.initializers["bias"] = np.rint(tagger.bias_ / scale).astype(np.int32)
+        b.initializers["bias"] = tagger.bias_
         b.initializers["scale"] = np.float32(scale)
         rows = b.add("Cast", b.add("Gather", "table", index, axis=0), to=TO_FLOAT)
         total = b.add("ReduceSum", rows, b.const([1]), keepdims=0)
-        counts = b.add("Add", total, b.add("Cast", "bias", to=TO_FLOAT))
-        logits_node = ("Mul", [counts, "scale"], ["logits"], {})
+        logits_node = ("Add", [b.add("Mul", total, "scale"), "bias"], ["logits"], {})
     b.nodes.append(logits_node)
     outputs = [("logits", FLOAT, ("n_tokens", n_labels))]
     if isinstance(tagger, ChainTagger):
@@ -189,7 +190,8 @@ def sequence_graph(tagger, *, weights="float32", decode=False):
     """The ``Graph`` and the metadata of a fitted sequence tagger.
 
     ``weights="int16"`` stores the table as int16 at one scale and multiplies
-    the sum by it. ``decode=True`` adds the output ``labels``.
+    the sum by it; the bias stays float32 and is added after the product.
+    ``decode=True`` adds the output ``labels``.
     """
     check_is_fitted(tagger, "n_labels_")
     if weights not in ("float32", "int16"):
