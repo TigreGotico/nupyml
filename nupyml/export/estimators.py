@@ -8,6 +8,8 @@ Contract with the consumer:
 * a regressor gives ``predictions``, as ``predict`` does;
 * a classifier gives ``labels`` (int64, the values of ``classes_``, which must be
   integers) and, when the class has ``predict_proba``, ``probabilities``;
+* a tree, a forest or a boosted ensemble gives the outputs of its kind; its graph
+  walks the tables of ``trees.tree_tables``;
 * a transformer gives ``transformed``;
 * ``KMeans`` gives ``labels`` (int64) and ``distances``, as ``transform`` does;
 * a ``Pipeline`` gives the outputs of its last step.
@@ -15,11 +17,16 @@ Contract with the consumer:
 Each graph repeats the Python ``predict``, ``predict_proba`` and ``transform``
 of the class, so that a tie of exact sums goes to the same label.
 """
+from operator import attrgetter
+
 import numpy as np
 
 from ..base import is_fitted
 from ..cluster import KMeans
 from ..decomposition import PCA, TruncatedSVD
+from ..ensemble import (
+    ExtraTreesClassifier, ExtraTreesRegressor, GradientBoostingClassifier,
+    GradientBoostingRegressor, RandomForestClassifier, RandomForestRegressor)
 from ..linear_model import (
     ARDRegression, BayesianRidge, ElasticNet, ElasticNetCV, GammaRegressor, HuberRegressor,
     Lars, Lasso, LassoCV, LassoLars, LinearRegression, LinearSVR, LogisticRegression,
@@ -29,7 +36,9 @@ from ..linear_model import (
 from ..naive_bayes import GaussianNB
 from ..pipeline import Pipeline
 from ..preprocessing import MaxAbsScaler, MinMaxScaler, Normalizer, RobustScaler, StandardScaler
+from ..tree import DecisionTreeClassifier, DecisionTreeRegressor
 from .graph import GraphBuilder
+from .trees import tree_tables
 
 FLOAT = np.dtype(np.float64)  # stands for the float type of the file
 INT64 = np.dtype(np.int64)
@@ -212,6 +221,89 @@ def _kmeans(b, estimator, x):
 
 
 # ----------------------------------------------------------------------------
+# trees, forests, boosting
+# ----------------------------------------------------------------------------
+
+def _leaf_values(b, x, roots):
+    """The leaf ``value`` that each row reaches in each tree: ``[n_samples, n_trees, n_out]``.
+
+    All trees walk together over the tables of ``tree_tables``, ``depth`` steps; a leaf
+    stays in place. A row goes left when ``x <= threshold``, or when ``x`` is ``nan`` and
+    the node has ``missing_left``.
+    """
+    t = tree_tables(roots)
+    feature, left, right = b.const(t.feature), b.const(t.left), b.const(t.right)
+    threshold, missing_left = _param(b, t.threshold), b.const(t.missing_left, bool)
+    rows = b.add("Gather", b.add("Shape", x), b.const([0]), axis=0)
+    node = b.add("Expand", b.const(t.roots),
+                 b.add("Concat", rows, b.const([len(t.roots)]), axis=0))
+
+    def at(table):
+        return b.add("Gather", table, node, axis=0)
+
+    for _ in range(t.depth):
+        column = b.add("GatherElements", x, at(feature), axis=1)
+        missing = b.add("And", b.add("IsNaN", column), at(missing_left))
+        go_left = b.add("Or", missing, b.add("LessOrEqual", column, at(threshold)))
+        node = b.add("Where", go_left, at(left), at(right))
+    return b.add("Gather", _param(b, t.value), node, axis=0)
+
+
+def _per_tree(b, x, trees):
+    """``[n_samples, n_trees]``, the prediction of each regression tree."""
+    return b.add("Squeeze", _leaf_values(b, x, [tree.tree_ for tree in trees]), b.const([2]))
+
+
+def _probabilities_of(b, counts):
+    return b.add("Div", counts, _sum_over(b, counts, -1, keepdims=1))
+
+
+def _class_outputs(b, estimator, scores, probabilities):
+    labels = _labels(b, estimator, _arg_max(b, scores))
+    return {"labels": (labels, INT64, ()),
+            "probabilities": (probabilities, FLOAT, (len(estimator.classes_),))}
+
+
+def _tree_regressor(b, estimator, x):
+    predictions = b.add("Squeeze", _per_tree(b, x, [estimator]), b.const([1]))
+    return {"predictions": (predictions, FLOAT, ())}
+
+
+def _tree_classifier(b, estimator, x):
+    counts = b.add("Squeeze", _leaf_values(b, x, [estimator.tree_]), b.const([1]))
+    return _class_outputs(b, estimator, counts, _probabilities_of(b, counts))
+
+
+def _forest_regressor(b, estimator, x):
+    mean = b.add("ReduceMean", _per_tree(b, x, estimator.estimators_), axes=[1], keepdims=0)
+    return {"predictions": (mean, FLOAT, ())}
+
+
+def _forest_classifier(b, estimator, x):
+    values = _leaf_values(b, x, [tree.tree_ for tree in estimator.estimators_])
+    total = _sum_over(b, _probabilities_of(b, values), 1)
+    probabilities = b.add("Div", total, b.const(float(len(estimator.estimators_)), np.float64))
+    return _class_outputs(b, estimator, probabilities, probabilities)
+
+
+def _boosted_regressor(b, estimator, x):
+    steps = _sum_over(b, _per_tree(b, x, estimator.estimators_), 1)
+    scaled = b.add("Mul", steps, _param(b, estimator.learning_rate))
+    return {"predictions": (b.add("Add", scaled, _param(b, estimator.init_)), FLOAT, ())}
+
+
+def _boosted_classifier(b, estimator, x):
+    """One tree per class in each round, in the order of ``estimators_``."""
+    n_rounds, n_classes = len(estimator.estimators_), len(estimator.classes_)
+    values = _leaf_values(
+        b, x, [tree.tree_ for round_ in estimator.estimators_ for tree in round_])
+    by_round = b.add("Reshape", values, b.const([0, n_rounds, n_classes]))
+    steps = b.add("Mul", _sum_over(b, by_round, 1), _param(b, estimator.learning_rate))
+    scores = b.add("Add", steps, _param(b, estimator.init_))
+    return _class_outputs(b, estimator, scores, b.add("Softmax", scores, axis=1))
+
+
+# ----------------------------------------------------------------------------
 # pipeline
 # ----------------------------------------------------------------------------
 
@@ -237,7 +329,13 @@ _LINEAR_REGRESSORS = (
     ElasticNetCV, OrthogonalMatchingPursuit, Lars, LassoLars, LinearSVR, MultiTaskLasso,
     MultiTaskElasticNet)
 
-# (classes, graph function, fitted attribute whose last axis is the input width)
+def _first_tree_width(estimator):
+    first = estimator.estimators_[0]
+    return (first[0] if isinstance(first, list) else first).n_features_in_
+
+
+# (classes, graph function, input width: the fitted attribute whose last axis is the width,
+# or a function of the estimator)
 _FAMILIES = [
     (_LINEAR_REGRESSORS, _regressor, "coef_"),
     ((PoissonRegressor, GammaRegressor, TweedieRegressor), _glm, "coef_"),
@@ -253,6 +351,12 @@ _FAMILIES = [
     ((TruncatedSVD,), _truncated_svd, "components_"),
     ((GaussianNB,), _gaussian_nb, "theta_"),
     ((KMeans,), _kmeans, "cluster_centers_"),
+    ((DecisionTreeClassifier,), _tree_classifier, attrgetter("n_features_in_")),
+    ((DecisionTreeRegressor,), _tree_regressor, attrgetter("n_features_in_")),
+    ((RandomForestClassifier, ExtraTreesClassifier), _forest_classifier, _first_tree_width),
+    ((RandomForestRegressor, ExtraTreesRegressor), _forest_regressor, _first_tree_width),
+    ((GradientBoostingRegressor,), _boosted_regressor, _first_tree_width),
+    ((GradientBoostingClassifier,), _boosted_classifier, _first_tree_width),
     ((Pipeline,), _pipeline, None),
 ]
 EXPORTERS = {cls: export for classes, export, _ in _FAMILIES for cls in classes}
@@ -265,7 +369,11 @@ def _width(estimator):
         widths = (_width(step) for _, step in estimator.steps)
         return next((w for w in widths if w != DYNAMIC_WIDTH), DYNAMIC_WIDTH)
     attribute = _WIDTH_FROM[type(estimator)]
-    return DYNAMIC_WIDTH if attribute is None else np.shape(getattr(estimator, attribute))[-1]
+    if attribute is None:
+        return DYNAMIC_WIDTH
+    if callable(attribute):
+        return attribute(estimator)
+    return np.shape(getattr(estimator, attribute))[-1]
 
 
 def _export(b, estimator, x):
