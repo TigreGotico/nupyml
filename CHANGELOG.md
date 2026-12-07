@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.4.0a1](https://github.com/TigreGotico/nupyml/tree/3.4.0a1) (2026-12-07)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.3.1a1...3.4.0a1)
+
+**Merged pull requests:**
+
+- feat: ONNX export of trees, forests and gradient boosting [\#47](https://github.com/TigreGotico/nupyml/pull/47) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.3.1a1](https://github.com/TigreGotico/nupyml/tree/3.3.1a1) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.3.0a1...3.3.1a1)
