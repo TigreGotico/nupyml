@@ -59,7 +59,7 @@ def softmax(x, axis=-1):
             # dL/dx = s * (g - sum(g*s))
             dot = (g * out_data).sum(axis=axis, keepdims=True)
             x._accumulate(out_data * (g - dot))
-    return Tensor._make(out_data, (x,), backward, "softmax")
+    return Tensor._make(out_data, (x,), backward, "softmax", {"axis": axis})
 
 
 def log_softmax(x, axis=-1):
@@ -88,7 +88,7 @@ def log_softmax(x, axis=-1):
     def backward(g):
         if x.requires_grad:
             x._accumulate(g - s * g.sum(axis=axis, keepdims=True))
-    return Tensor._make(out_data, (x,), backward, "log_softmax")
+    return Tensor._make(out_data, (x,), backward, "log_softmax", {"axis": axis})
 
 
 def leaky_relu(x, negative_slope=0.01):
@@ -98,7 +98,7 @@ def leaky_relu(x, negative_slope=0.01):
     def backward(g):
         if x.requires_grad:
             x._accumulate(g * scale)
-    return Tensor._make(x.data * scale, (x,), backward, "leaky_relu")
+    return Tensor._make(x.data * scale, (x,), backward, "leaky_relu", {"slope": negative_slope})
 
 
 def gelu(x):
@@ -240,7 +240,7 @@ def conv2d(x, weight, bias=None, stride=1, padding=0):
             gx = _col2im(gcols, x.data.shape, kh, kw, stride, padding)
             x._accumulate(gx)
 
-    return Tensor._make(out_data, parents, backward, "conv2d")
+    return Tensor._make(out_data, parents, backward, "conv2d", {"stride": stride, "padding": padding})
 
 
 def max_pool2d(x, kernel_size=2, stride=None):
@@ -285,7 +285,7 @@ def max_pool2d(x, kernel_size=2, stride=None):
         np.add.at(gx, (ni, ci, oi * s + ii, oj * s + jj), g)
         x._accumulate(gx)
 
-    return Tensor._make(out_data, (x,), backward, "max_pool2d")
+    return Tensor._make(out_data, (x,), backward, "max_pool2d", {"kernel": k, "stride": s})
 
 
 def avg_pool2d(x, kernel_size=2, stride=None):
@@ -315,7 +315,7 @@ def avg_pool2d(x, kernel_size=2, stride=None):
                 gx_view += gshare
         x._accumulate(gx)
 
-    return Tensor._make(out_data, (x,), backward, "avg_pool2d")
+    return Tensor._make(out_data, (x,), backward, "avg_pool2d", {"kernel": k, "stride": s})
 
 
 def embedding(indices, weight):
@@ -338,7 +338,7 @@ def embedding(indices, weight):
             gw = np.zeros_like(weight.data)
             np.add.at(gw, idx.ravel(), g.reshape(-1, weight.data.shape[1]))
             weight._accumulate(gw)
-    return Tensor._make(weight.data[idx], (weight,), backward, "embedding")
+    return Tensor._make(weight.data[idx], (weight,), backward, "embedding", {"indices": idx})
 
 
 def dropout(x, p=0.5, training=True, rng=None):
@@ -369,7 +369,7 @@ def dropout(x, p=0.5, training=True, rng=None):
     def backward(g):
         if x.requires_grad:
             x._accumulate(g * mask)
-    return Tensor._make(x.data * mask, (x,), backward, "dropout")
+    return Tensor._make(x.data * mask, (x,), backward, "dropout", {"p": p})
 
 
 __all__ = ["softmax", "log_softmax", "leaky_relu", "gelu", "conv2d",
