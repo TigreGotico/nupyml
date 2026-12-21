@@ -150,7 +150,8 @@ class Tensor:
     def __init__(self, data, requires_grad=False, _prev=(), _op=""):
         if isinstance(data, Tensor):
             data = data.data
-        self.data = np.asarray(data, dtype=np.float64)
+        array = np.asarray(data)
+        self.data = array if array.dtype == np.float32 else array.astype(np.float64, copy=False)
         self.grad = None
         self.requires_grad = requires_grad
         self._backward = None
