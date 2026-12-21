@@ -58,6 +58,24 @@ print(gradcheck(lambda a: (a @ a.T).sum(), [w]))
 6. Call `model.eval()` before you predict. Dropout and batch normalisation behave differently in training and in inference.
 7. Check a new operation with `gradcheck(fn, inputs)`. It compares the analytic gradient with central differences. The test suite checks every operation of the engine this way.
 
+## Dtype
+
+`Tensor` keeps a float32 input as float32. Other inputs become float64. Python scalar operands keep the dtype of the tensor. `Module.astype(dtype)` casts the floating-point parameters and buffers of a module in place and returns the module. Integer buffers keep their dtype.
+
+```python
+import numpy as np
+from nupyml import nn
+from nupyml.autograd import Tensor
+
+model = nn.Sequential(nn.Linear(2, 3, rng=np.random.RandomState(0)))
+model.astype(np.float32)
+x = Tensor(np.ones((1, 2), dtype=np.float32))
+print(model(x).dtype)
+# float32
+```
+
+`gradcheck` makes float64 copies of its inputs for the finite differences. It does not change the dtype of the caller's tensors.
+
 ## Write your own layer
 
 A layer subclasses `nn.Module`, stores `nn.Parameter` values and child modules as attributes and defines `forward` with `Tensor` operations. No layer writes its own backward pass. Assign each child module to an attribute so that `parameters()`, `state_dict()` and `eval()` reach it.

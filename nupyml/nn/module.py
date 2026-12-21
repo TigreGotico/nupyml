@@ -58,7 +58,9 @@ class Module:
     Each call of ``parameters()``, ``zero_grad()``, ``train()`` or
     ``state_dict()`` reads every element of those containers, so keep large
     plain data (a vocabulary, a data set) out of list and dict attributes.
-    ``load_state_dict`` writes a buffer in place and keeps its dtype."""
+    ``load_state_dict`` writes a buffer in place and keeps its dtype.
+    ``astype`` casts floating-point parameters and buffers in place; integer
+    buffers keep their dtype."""
 
     buffers = ()
     training = True
