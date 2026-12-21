@@ -75,3 +75,37 @@ def test_float32_sigmoid_matches_numpy_and_preserves_gradient_dtype():
     np.testing.assert_allclose(result.data, expected, rtol=1e-6, atol=0)
     assert x.grad.dtype == np.dtype(np.float32)
     np.testing.assert_allclose(x.grad, expected * (1.0 - expected), rtol=1e-6, atol=0)
+
+
+def test_float32_lstm_state_and_output_match_numpy():
+    lstm = nn.LSTM(2, 3, rng=0).astype(np.float32)
+    data = np.array([[[0.5, -1.0], [0.25, 2.0]]], dtype=np.float32)
+    x = Tensor(data, requires_grad=True)
+
+    result, (h, c) = lstm(x)
+
+    assert result.dtype == np.dtype(np.float32)
+    assert h.dtype == np.dtype(np.float32)
+    assert c.dtype == np.dtype(np.float32)
+
+    # Independent NumPy evaluation of the same two LSTM steps.
+    hidden = np.zeros((1, 3), dtype=np.float32)
+    cell = np.zeros((1, 3), dtype=np.float32)
+    expected_steps = []
+    for t in range(data.shape[1]):
+        gates = data[:, t, :] @ lstm.W_ih.data + hidden @ lstm.W_hh.data + lstm.b.data
+        i = 1.0 / (1.0 + np.exp(-gates[:, :3]))
+        f = 1.0 / (1.0 + np.exp(-gates[:, 3:6]))
+        g = np.tanh(gates[:, 6:9])
+        o = 1.0 / (1.0 + np.exp(-gates[:, 9:]))
+        cell = f * cell + i * g
+        hidden = o * np.tanh(cell)
+        expected_steps.append(hidden)
+    expected = np.stack(expected_steps, axis=1)
+    np.testing.assert_allclose(result.data, expected, rtol=1e-6, atol=1e-6)
+    np.testing.assert_allclose(h.data, hidden, rtol=1e-6, atol=1e-6)
+    np.testing.assert_allclose(c.data, cell, rtol=1e-6, atol=1e-6)
+
+    result.sum().backward()
+    assert x.grad.dtype == np.dtype(np.float32)
+    assert lstm.W_ih.grad.dtype == np.dtype(np.float32)

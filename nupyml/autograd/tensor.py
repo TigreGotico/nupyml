@@ -617,7 +617,7 @@ class Tensor:
     @staticmethod
     def batch_zeros(x, size):
         """Zeros ``(len(x), size)`` that depend on the shape of ``x`` only, never its values."""
-        return Tensor._make(np.zeros((len(x.data), size)), (x,), lambda g: None, "batch_zeros",
+        return Tensor._make(np.zeros((len(x.data), size), dtype=x.data.dtype), (x,), lambda g: None, "batch_zeros",
                             {"size": size})
 
     @staticmethod
