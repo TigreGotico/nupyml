@@ -124,3 +124,38 @@ def test_gradcheck_uses_float64_without_changing_input_dtype():
     assert checked_dtypes
     assert all(dtype == np.dtype(np.float64) for dtype in checked_dtypes)
     assert x.dtype == np.dtype(np.float32)
+
+
+def test_module_astype_keeps_integer_buffers():
+    class Counter(Module):
+        buffers = ("steps",)
+
+        def __init__(self):
+            self.steps = np.array([2**60 + 1], dtype=np.int64)
+            self.weight = Parameter(np.ones(3))
+
+    model = Counter()
+    model.astype(np.float32)
+
+    assert model.steps.dtype == np.int64
+    assert int(model.steps[0]) == 2**60 + 1
+    assert model.weight.data.dtype == np.dtype(np.float32)
+
+
+def test_module_astype_casts_buffers_inside_containers():
+    class Masked(Module):
+        buffers = ("masks",)
+
+        def __init__(self):
+            self.masks = [np.ones(3), {"inner": np.zeros(2)}]
+            self.weight = Parameter(np.ones(2))
+
+    model = Masked()
+    model.astype(np.float32)
+
+    assert model.masks[0].dtype == np.dtype(np.float32)
+    assert model.masks[1]["inner"].dtype == np.dtype(np.float32)
+    state = model.state_dict()
+    assert state["masks.0"].dtype == np.dtype(np.float32)
+    assert state["masks.1.inner"].dtype == np.dtype(np.float32)
+    assert model.weight.data.dtype == np.dtype(np.float32)

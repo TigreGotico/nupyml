@@ -22,6 +22,34 @@ def _leaves(value, path, is_buffer, seen):
             yield from _leaves(item, f"{path}.{key}", is_buffer, seen)
 
 
+def _cast_leaves(value, dtype, is_buffer, seen):
+    """Return ``value`` with its floating-point leaves cast to ``dtype``.
+
+    Parameters are cast in place. Buffer arrays are cast only when their
+    dtype is floating point, so integer buffers keep their dtype. A
+    container is rebuilt only when a leaf inside it changed.
+    """
+    if isinstance(value, Parameter):
+        value.data = value.data.astype(dtype, copy=False)
+        return value
+    if is_buffer and isinstance(value, np.ndarray):
+        if np.issubdtype(value.dtype, np.floating):
+            return value.astype(dtype, copy=False)
+        return value
+    if isinstance(value, (list, tuple, dict)) and id(value) not in seen:
+        seen.add(id(value))
+        if isinstance(value, dict):
+            cast = {k: _cast_leaves(v, dtype, is_buffer, seen) for k, v in value.items()}
+            if all(cast[k] is v for k, v in value.items()):
+                return value
+            return cast
+        cast = [_cast_leaves(v, dtype, is_buffer, seen) for v in value]
+        if all(new is old for new, old in zip(cast, value)):
+            return value
+        return tuple(cast) if isinstance(value, tuple) else cast
+    return value
+
+
 class Module:
     """Base class. Parameters, child modules and buffers are found by walking
     the instance attributes, including lists, tuples and dicts of them.
@@ -81,14 +109,13 @@ class Module:
         return self.train(False)
 
     def astype(self, dtype):
-        """Cast parameters and buffers in place and return this module."""
+        """Cast floating-point parameters and buffers in place and return this module."""
         dtype = np.dtype(dtype)
         for _, module in self._walk("", set()):
-            for path, value in module._members():
-                if isinstance(value, Parameter):
-                    value.data = value.data.astype(dtype, copy=False)
-                elif isinstance(value, np.ndarray) and path in module.buffers:
-                    setattr(module, path, value.astype(dtype, copy=False))
+            for name, value in vars(module).items():
+                cast = _cast_leaves(value, dtype, name in module.buffers, set())
+                if cast is not value:
+                    setattr(module, name, cast)
         return self
 
     def state_dict(self):
