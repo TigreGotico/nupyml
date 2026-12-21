@@ -202,6 +202,9 @@ class PCA(BaseEstimator, TransformerMixin):
         else:
             k = min(int(k_req), len(singular))
 
+        if self.whiten and not (explained[:k] > 0).all():
+            raise ValueError("cannot whiten a component with no variance")
+
         self.components_ = _deterministic_signs(components[:k])
         self.singular_values_ = singular[:k]
         self.explained_variance_ = explained[:k]
