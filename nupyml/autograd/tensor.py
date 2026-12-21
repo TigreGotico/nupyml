@@ -268,7 +268,7 @@ class Tensor:
                 raise RuntimeError("grad must be specified for non-scalar tensors")
             grad = np.ones_like(self.data)
         else:
-            grad = np.asarray(grad, dtype=np.float64)
+            grad = np.asarray(grad, dtype=self.data.dtype)
 
         # depth-first post-order gives reverse topological order when reversed.
         # the `processed` flag emulates the "visit children, then me" moment
@@ -301,18 +301,22 @@ class Tensor:
         is also why training loops must call ``zero_grad()`` -- otherwise the
         next step's gradients pile on top of the last step's.
         """
-        grad = _unbroadcast(np.asarray(grad, dtype=np.float64), self.data.shape)
+        grad = _unbroadcast(np.asarray(grad, dtype=self.data.dtype), self.data.shape)
         self.grad = grad if self.grad is None else self.grad + grad
 
     # ------------------------------------------------------------------
     # elementwise arithmetic
     # ------------------------------------------------------------------
     @staticmethod
-    def _wrap(other):
-        return other if isinstance(other, Tensor) else Tensor(other)
+    def _wrap(other, dtype=None):
+        if isinstance(other, Tensor):
+            return other
+        if dtype is not None and isinstance(other, (int, float)) and not isinstance(other, np.generic):
+            other = np.asarray(other, dtype=dtype)
+        return Tensor(other)
 
     def __add__(self, other):
-        other = self._wrap(other)
+        other = self._wrap(other, self.data.dtype)
         def backward(g):
             if self.requires_grad:
                 self._accumulate(g)
@@ -341,7 +345,7 @@ class Tensor:
         return self._wrap(other) - self
 
     def __mul__(self, other):
-        other = self._wrap(other)
+        other = self._wrap(other, self.data.dtype)
         def backward(g):
             if self.requires_grad:
                 self._accumulate(g * other.data)
