@@ -9,8 +9,12 @@ def gradcheck(fn, inputs, eps=1e-6, rtol=1e-4, atol=1e-6, raise_on_fail=True):
 
     ``inputs`` is a sequence of Tensors with ``requires_grad=True``; ``fn``
     must return a Tensor of any shape (it is reduced with ``sum`` internally).
+    The check uses float64 copies so finite differences keep their precision;
+    the caller's tensors and their dtypes are not changed.
     """
-    inputs = [t if isinstance(t, Tensor) else Tensor(t, requires_grad=True)
+    inputs = [Tensor(np.array(t.data if isinstance(t, Tensor) else t,
+                              dtype=np.float64, copy=True),
+                     requires_grad=t.requires_grad if isinstance(t, Tensor) else True)
               for t in inputs]
     for t in inputs:
         t.zero_grad()

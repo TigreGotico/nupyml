@@ -1,7 +1,8 @@
 import numpy as np
 
 from nupyml import nn
-from nupyml.autograd import Tensor
+from nupyml.autograd import Tensor, gradcheck
+from nupyml.nn.module import Module, Parameter
 
 
 def test_tensor_preserves_float32_input():
@@ -109,3 +110,17 @@ def test_float32_lstm_state_and_output_match_numpy():
     result.sum().backward()
     assert x.grad.dtype == np.dtype(np.float32)
     assert lstm.W_ih.grad.dtype == np.dtype(np.float32)
+
+
+def test_gradcheck_uses_float64_without_changing_input_dtype():
+    x = Tensor(np.array([0.0, 0.5, -0.5], dtype=np.float32), requires_grad=True)
+    checked_dtypes = []
+
+    def fn(a):
+        checked_dtypes.append(a.dtype)
+        return a.tanh()
+
+    assert gradcheck(fn, [x])
+    assert checked_dtypes
+    assert all(dtype == np.dtype(np.float64) for dtype in checked_dtypes)
+    assert x.dtype == np.dtype(np.float32)
