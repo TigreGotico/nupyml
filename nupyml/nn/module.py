@@ -80,6 +80,17 @@ class Module:
     def eval(self):
         return self.train(False)
 
+    def astype(self, dtype):
+        """Cast parameters and buffers in place and return this module."""
+        dtype = np.dtype(dtype)
+        for _, module in self._walk("", set()):
+            for path, value in module._members():
+                if isinstance(value, Parameter):
+                    value.data = value.data.astype(dtype, copy=False)
+                elif isinstance(value, np.ndarray) and path in module.buffers:
+                    setattr(module, path, value.astype(dtype, copy=False))
+        return self
+
     def state_dict(self):
         return {name: v.data.copy() if isinstance(v, Parameter) else v.copy()
                 for name, v in self.named_parameters() + self.named_buffers()}

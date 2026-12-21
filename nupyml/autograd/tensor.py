@@ -333,7 +333,7 @@ class Tensor:
         return Tensor._make(-self.data, (self,), backward, "neg")
 
     def __sub__(self, other):
-        other = self._wrap(other)
+        other = self._wrap(other, self.data.dtype)
         def backward(g):
             if self.requires_grad:
                 self._accumulate(g)
@@ -342,7 +342,7 @@ class Tensor:
         return Tensor._make(self.data - other.data, (self, other), backward, "sub")
 
     def __rsub__(self, other):
-        return self._wrap(other) - self
+        return self._wrap(other, self.data.dtype) - self
 
     def __mul__(self, other):
         other = self._wrap(other, self.data.dtype)
@@ -356,7 +356,7 @@ class Tensor:
     __rmul__ = __mul__
 
     def __truediv__(self, other):
-        other = self._wrap(other)
+        other = self._wrap(other, self.data.dtype)
         def backward(g):
             if self.requires_grad:
                 self._accumulate(g / other.data)
@@ -365,7 +365,7 @@ class Tensor:
         return Tensor._make(self.data / other.data, (self, other), backward, "div")
 
     def __rtruediv__(self, other):
-        return self._wrap(other) / self
+        return self._wrap(other, self.data.dtype) / self
 
     def __pow__(self, exponent):
         assert isinstance(exponent, (int, float)), "only scalar powers supported"
