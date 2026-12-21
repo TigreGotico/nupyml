@@ -332,3 +332,40 @@ def test_kernel_repr_and_clone_independence():
     c.theta = np.log([5.0, 5.0])
     assert k.k1.constant_value == 2.0     # clone must not alias the original
     assert "RBF" in repr(k)
+
+
+# PCA whitening regression tests
+
+@pytest.mark.parametrize("solver", ["full", "covariance_eigh"])
+def test_pca_whiten_rejects_zero_variance(solver):
+    X = np.random.default_rng(0).standard_normal((40, 3))
+    Z = np.column_stack([X, np.zeros(40)])
+
+    with pytest.raises(ValueError, match="no variance"):
+        PCA(n_components=4, whiten=True,
+            svd_solver=solver).fit(Z)
+
+
+def test_pca_whiten_positive_variance():
+    X = np.random.default_rng(0).standard_normal((40, 3))
+    pca = PCA(n_components=3, whiten=True).fit(X)
+    Xt = pca.transform(X)
+
+    assert np.isfinite(Xt).all()
+    np.testing.assert_allclose(
+        Xt.var(axis=0, ddof=1), 1.0, atol=1e-8)
+    np.testing.assert_allclose(
+        pca.inverse_transform(Xt), X, atol=1e-8)
+
+
+def test_pca_without_whitening_allows_zero_variance():
+    X = np.random.default_rng(0).standard_normal((40, 3))
+    Z = np.column_stack([X, np.zeros(40)])
+
+    pca = PCA(n_components=4, whiten=False).fit(Z)
+    Xt = pca.transform(Z)
+
+    assert np.isfinite(Xt).all()
+    np.testing.assert_allclose(Xt[:, -1], 0.0, atol=1e-8)
+    np.testing.assert_allclose(
+        pca.inverse_transform(Xt), Z, atol=1e-8)
