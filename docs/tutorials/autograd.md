@@ -49,7 +49,7 @@ The closure is a vector-Jacobian product (VJP). It never builds the Jacobian. Fo
 
 ## Gradient checking
 
-`gradcheck(fn, inputs)` compares the analytic gradient of `fn` with central differences. It returns `True` when the two agree and raises an `AssertionError` otherwise. The test suite checks every operation in this package with it.
+`gradcheck(fn, inputs)` compares the analytic gradient of `fn` with central differences. It returns `True` when the two agree and raises an `AssertionError` otherwise. The check temporarily uses float64 data for each input, so finite differences keep their precision. It restores the original arrays and dtypes before it returns, and the caller's tensors receive the analytic gradient. The test suite checks every operation in this package with it.
 
 ```python
 import numpy as np
