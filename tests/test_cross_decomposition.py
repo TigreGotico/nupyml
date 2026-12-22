@@ -2,6 +2,7 @@ import warnings
 
 import numpy as np
 import pytest
+from sklearn.cross_decomposition import CCA as CCAReference
 from sklearn.cross_decomposition import PLSCanonical as CanonicalReference
 from sklearn.cross_decomposition import PLSRegression as Reference
 
@@ -193,3 +194,19 @@ def test_pls_counts_the_iterations_of_each_component():
         warnings.simplefilter("error")
         model = PLSRegression(n_components=3, max_iter=2).fit(X, Y[:, 0])
     assert model.n_iter_ == expected == [1, 1, 1]
+
+
+@pytest.mark.xfail(strict=True, reason="#29")
+@pytest.mark.parametrize("n_samples,n_targets,n_components,limit", [
+    (300, 2, 3, 2),
+    (300, 1, 2, 1),
+    (2, 3, 3, 2),
+    (300, 3, 0, 3),
+])
+def test_cca_refuses_a_component_count_that_scikit_learn_refuses(n_samples, n_targets, n_components, limit):
+    X, Y = three_targets()
+    X, Y = X[:n_samples], Y[:n_samples, :n_targets]
+    with pytest.raises(ValueError):
+        CCAReference(n_components=n_components).fit(X, Y)
+    with pytest.raises(ValueError, match=f"n_components={n_components} must be between 1 and {limit}"):
+        CCA(n_components=n_components).fit(X, Y)
