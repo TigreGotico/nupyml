@@ -9,6 +9,7 @@ from nupyml.decomposition import PCA
 from nupyml.preprocessing import StandardScaler, PolynomialFeatures, KBinsDiscretizer
 from nupyml.feature_selection import SelectKBest, f_classif
 from nupyml.datasets import load_iris
+from nupyml.timeseries import SPOT, Croston, CrostonSBA, CrostonTSB
 
 
 def test_check_estimator_catches_a_broken_estimator():
@@ -256,3 +257,38 @@ def test_init_check_catches_a_changed_required_argument(store):
 def test_init_check_accepts_a_stored_required_argument():
     cls = _required_argument_class(_keep)
     check_init_does_not_modify_params("Estimator", cls([1, 2]))
+
+
+def _broken(*args, **kwargs):
+    raise ZeroDivisionError
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F1")
+@pytest.mark.parametrize("cls,method", [(CrostonSBA, "forecast"), (CrostonTSB, "forecast"),
+                                        (Croston, "forecast"), (SPOT, "predict")])
+def test_a_series_estimator_with_a_broken_method_fails_the_check(monkeypatch, cls, method):
+    monkeypatch.setattr(cls, method, _broken)
+    with pytest.raises(ZeroDivisionError):
+        check_estimator(cls())
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F1")
+@pytest.mark.parametrize("cls", [CrostonSBA, CrostonTSB])
+def test_forecast_is_predict(cls):
+    assert cls.forecast is cls.predict
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F1")
+def test_a_series_estimator_with_no_forecast_must_give_one_row_for_each_value():
+    class Short(BaseEstimator):
+        _estimator_tags = {"input": "series"}
+
+        def fit(self, y):
+            self.n_ = len(y)
+            return self
+
+        def predict(self, y):
+            return np.zeros(3)
+
+    with pytest.raises(AssertionError, match="predict returned 3 rows"):
+        check_estimator(Short())

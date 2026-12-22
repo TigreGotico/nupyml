@@ -138,14 +138,13 @@ def test_counter_and_defaultdict_keep_their_type_order_and_factory(path):
     values = dict(counts_=counts, nested_=nested,
                   ints_=collections.defaultdict(int, {"k": 3}),
                   sets_=collections.defaultdict(set, {"k": {1, 2}}),
-                  function_=collections.defaultdict(np.zeros),
                   plain_=collections.defaultdict(None, {1: 2}))
     loaded = holding(path, **values)
     for name, value in values.items():
         got = getattr(loaded, name)
         assert type(got) is type(value) and got == value
         assert list(got) == list(value)
-    for name in ("nested_", "ints_", "sets_", "function_", "plain_"):
+    for name in ("nested_", "ints_", "sets_", "plain_"):
         assert getattr(loaded, name).default_factory is values[name].default_factory
     assert type(loaded.nested_[("x",)]) is collections.Counter
     assert loaded.counts_.most_common() == [("b", 2), (("a", "c"), 2), ("z", 1)]
@@ -157,11 +156,90 @@ def test_a_default_factory_that_is_a_lambda_is_refused(path):
         holding(path, bad_=collections.defaultdict(lambda: 0))
 
 
-@pytest.mark.parametrize("factory", ["eval", {"__function__": "system", "module": "os"}])
-def test_load_refuses_a_default_factory_outside_the_trusted_set(path, factory):
-    write_header(path, crafted([{"__estimator__": "preprocessing.StandardScaler", "params": {},
-                                 "state": {"bad_": {"__defaultdict__": [], "factory": factory}}}]))
+def recorder_for_numpy_test(monkeypatch):
+    """Put a recorder in place of ``numpy.test``, and return its list of calls."""
+    calls = []
+
+    def recorder(*args, **kwargs):
+        calls.append(args)
+        return {}
+
+    recorder.__module__, recorder.__qualname__ = "numpy", "test"
+    monkeypatch.setattr(np, "test", recorder)
+    return calls
+
+
+NUMPY_TEST = {"__function__": "test", "module": "numpy"}
+
+
+def scaler_entry(**state):
+    return {"__estimator__": "preprocessing.StandardScaler", "params": {}, "state": state}
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F2")
+@pytest.mark.parametrize("kind", ["__generator__", "__random_state__"])
+def test_load_calls_no_function_that_a_defaultdict_names(path, monkeypatch, kind):
+    calls = recorder_for_numpy_test(monkeypatch)
+    node = {"__defaultdict__": [], "factory": NUMPY_TEST}
+    write_header(path, crafted([scaler_entry(rng_={kind: node})]))
     with pytest.raises(ValueError):
+        nupyml.load(path)
+    assert calls == []
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F2")
+def test_load_calls_no_function_through_a_property_of_the_class(path, monkeypatch):
+    calls = recorder_for_numpy_test(monkeypatch)
+    kernels = "nupyml.gaussian_process"
+    write_header(path, crafted([
+        {"__object__": f"{kernels}.kernels.ConstantKernel", "state": {"exp": NUMPY_TEST}},
+        {"__object__": f"{kernels}.spectral_mixture_kernel.SpectralMixtureKernel",
+         "state": {"n_components": 1, "theta": {"__ref__": 0}}},
+    ], root={"__ref__": 1}))
+    with pytest.raises(ValueError):
+        nupyml.load(path)
+    assert calls == []
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F2")
+@pytest.mark.parametrize("factory", [
+    NUMPY_TEST, {"__ref__": 0}, ["int"], 1, {"__dict__": {}}, {"__set__": []},
+    {"__items__": []}, True, "eval"])
+def test_load_refuses_a_default_factory_that_is_not_a_listed_name(path, factory):
+    node = {"__defaultdict__": [], "factory": factory}
+    write_header(path, crafted([scaler_entry(bad_=node)]))
+    with pytest.raises(ValueError, match="default factory"):
+        nupyml.load(path)
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F2")
+def test_save_refuses_a_function_as_default_factory(path):
+    with pytest.raises(TypeError, match=r"cannot save StandardScaler\.bad_\.default_factory"):
+        holding(path, bad_=collections.defaultdict(np.zeros))
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F2")
+@pytest.mark.parametrize("state", [
+    1, "PCG64", [], {"__ref__": 0}, {"__counter__": []}, {"__defaultdict__": [], "factory": "int"},
+    {"__dict__": {}}, {"__dict__": {"bit_generator": {"__ref__": 0}}},
+    {"__dict__": {"bit_generator": "PCG64", "state": {"__ref__": 0}}},
+    {"__dict__": {"bit_generator": "PCG64",
+                  "state": {"__defaultdict__": [], "factory": "int"}}}])
+@pytest.mark.parametrize("kind", ["__generator__", "__random_state__"])
+def test_load_refuses_a_generator_state_that_is_not_plain(path, kind, state):
+    write_header(path, crafted([scaler_entry(rng_={kind: state})]))
+    with pytest.raises(ValueError, match="generator state"):
+        nupyml.load(path)
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F2")
+@pytest.mark.parametrize("node", [
+    {"__sparse__": "csr", "family": "array", "shape": [1, 1],
+     "data": {"__ref__": 0}, "indices": [0], "indptr": [0, 1]},
+    {"__kdtree__": {"data": {"__ref__": 0}, "leafsize": 16, "boxsize": None}}])
+def test_load_gives_scipy_only_arrays(path, node):
+    write_header(path, crafted([scaler_entry(bad_=node)]))
+    with pytest.raises(ValueError, match="is not an array"):
         nupyml.load(path)
 
 
