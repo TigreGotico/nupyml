@@ -315,6 +315,8 @@ class BernoulliNB(_DiscreteNB):
             return X
         if sp.issparse(X) and self.binarize >= 0:
             X = X.copy()
+            # entries stored twice for one cell add up to the value of the cell
+            X.sum_duplicates()
             X.data = (X.data > self.binarize).astype(np.float64)
             return X
         X = X.toarray() if sp.issparse(X) else X

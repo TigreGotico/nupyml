@@ -145,6 +145,21 @@ def test_bernoulli_binarize_on_csr_equals_dense(binarize):
     assert_same_model(dense_model, sparse_model, X, sp.csr_matrix(X))
 
 
+@pytest.mark.parametrize("value,binarize", [(1.0, 0.0), (0.4, 0.5)])
+def test_bernoulli_on_csr_with_duplicate_entries_equals_dense(value, binarize):
+    # every cell of the first column is stored twice
+    data = [value, value, 1.0, value, value]
+    X = sp.csr_matrix((data, [0, 0, 1, 0, 0], [0, 3, 5]), shape=(2, 2))
+    dense = X.toarray()
+    model = nb.BernoulliNB(binarize=binarize).fit(X, [0, 1])
+    expected = sk_nb.BernoulliNB(binarize=binarize).fit(dense, [0, 1])
+    np.testing.assert_allclose(model.feature_log_prob_,
+                               expected.feature_log_prob_, atol=TOL)
+    np.testing.assert_allclose(model.predict_proba(X),
+                               expected.predict_proba(dense), atol=TOL)
+    np.testing.assert_array_equal(X.data, data)
+
+
 @pytest.mark.parametrize("cls", [sk_nb.MultinomialNB, sk_nb.ComplementNB,
                                  sk_nb.BernoulliNB], ids=lambda c: c.__name__)
 def test_discrete_naive_bayes_on_csr_matches_scikit_learn(cls):
