@@ -9,7 +9,8 @@ from nupyml.cluster import (Birch, OPTICS, AffinityPropagation, HDBSCAN,
                             KMeans, DBSCAN)
 from nupyml.mixture import BayesianGaussianMixture, GaussianMixture
 from nupyml.manifold import SpectralEmbedding, TSNEBarnesHut, TSNE
-from nupyml.manifold.tsne_barnes_hut import _barnes_hut_repulsion
+from nupyml.manifold.tsne_barnes_hut import (_barnes_hut_repulsion,
+                                             _joint_probabilities_nn)
 from nupyml.metrics import adjusted_rand_score as ari
 from nupyml.datasets import make_blobs, make_moons, make_circles
 
@@ -291,6 +292,20 @@ def test_barnes_hut_tsne_separates_tight_blobs():
                         random_state=0).fit_transform(X)
     labels = KMeans(n_clusters=3, random_state=0).fit(emb).labels_
     assert ari(y, labels) > 0.9
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="issue #16")
+def test_barnes_hut_duplicate_point_is_not_its_own_neighbour():
+    X = np.repeat(np.random.RandomState(0).normal(size=(20, 5)), 3, axis=0)
+    P = _joint_probabilities_nn(X, 5, 15)
+    assert P.diagonal().sum() == 0
+    assert np.isclose(P.sum(), 1)
+    emb = TSNEBarnesHut(perplexity=5, max_iter=500,
+                        random_state=0).fit_transform(X)
+    sk = skman.TSNE(perplexity=5, max_iter=500, init="random",
+                    random_state=0).fit_transform(X)
+    assert (skman.trustworthiness(X, emb)
+            > skman.trustworthiness(X, sk) - 0.005)
 
 
 def test_barnes_hut_matches_exact_tsne_quality():
