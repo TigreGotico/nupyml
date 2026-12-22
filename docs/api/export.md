@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-1 classes and 9 functions. Read the docstring of each name for its parameters.
+1 classes and 10 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
@@ -19,6 +19,7 @@ see: index.md
 | `read_linear_table` | function | `(path)` | Return ``(W, row)``: ``W`` is an int16 array ``(n_features, n_labels)``. |
 | `to_linear_table` | function | `(tagger)` | Return ``(blob, row)`` of a fitted linear tagger. |
 | `to_onnx` | function | `(obj, example_inputs=None, path=None, *, input_names=None, output_names=None, dynamic_axes=None, dtype=<class 'numpy.float32'>, opset=17, **options)` | Export a module, a fitted sequence tagger or a fitted estimator to ONNX. |
+| `to_torch` | function | `(obj, *, exact=False)` | Return a ``torch.nn.Module`` in eval mode that computes what ``obj`` computes. |
 | `trace` | function | `(module, example_inputs, input_names=None, output_names=None, dynamic_axes=None)` | Trace ``module`` on ``example_inputs`` and return a ``Graph``. |
 | `write_linear_table` | function | `(tagger, path)` | Write the byte string to ``path`` and the row to ``path`` + ``.json``. |
 

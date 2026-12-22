@@ -427,7 +427,7 @@
  },
  "export": {
   "classes": 1,
-  "functions": 9,
+  "functions": 10,
   "class_names": [
    "Graph"
   ],
@@ -439,6 +439,7 @@
    "read_linear_table",
    "to_linear_table",
    "to_onnx",
+   "to_torch",
    "trace",
    "write_linear_table"
   ]
