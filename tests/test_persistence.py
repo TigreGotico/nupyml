@@ -132,6 +132,28 @@ def test_bytes_values_and_dict_keys(path):
     assert type(loaded.d_[b"key"][1]) is bytes
 
 
+@pytest.mark.xfail(strict=True, raises=TypeError,
+                   reason="roadmap 1.3: nupyml.save refuses Counter and defaultdict")
+def test_counter_and_defaultdict_keep_their_type_order_and_factory(path):
+    counts = collections.Counter({"b": 2, ("a", "c"): 2, "z": 1})
+    nested = collections.defaultdict(collections.Counter, {("x",): collections.Counter("yy")})
+    values = dict(counts_=counts, nested_=nested,
+                  ints_=collections.defaultdict(int, {"k": 3}),
+                  sets_=collections.defaultdict(set, {"k": {1, 2}}),
+                  function_=collections.defaultdict(np.zeros),
+                  plain_=collections.defaultdict(None, {1: 2}))
+    loaded = holding(path, **values)
+    for name, value in values.items():
+        got = getattr(loaded, name)
+        assert type(got) is type(value) and got == value
+        assert list(got) == list(value)
+    for name in ("nested_", "ints_", "sets_", "function_", "plain_"):
+        assert getattr(loaded, name).default_factory is values[name].default_factory
+    assert type(loaded.nested_[("x",)]) is collections.Counter
+    assert loaded.counts_.most_common() == [("b", 2), (("a", "c"), 2), ("z", 1)]
+    assert loaded.ints_["new"] == 0 and loaded.sets_["new"] == set()
+
+
 def test_cdtree_round_trip(path):
     X = np.random.RandomState(0).rand(20, 3)
     boxsize = np.array([1.0, 1.0, 1.0])
