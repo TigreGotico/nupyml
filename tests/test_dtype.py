@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from nupyml import nn
 from nupyml.autograd import Tensor, gradcheck
@@ -159,3 +160,63 @@ def test_module_astype_casts_buffers_inside_containers():
     assert state["masks.0"].dtype == np.dtype(np.float32)
     assert state["masks.1.inner"].dtype == np.dtype(np.float32)
     assert model.weight.data.dtype == np.dtype(np.float32)
+
+
+def test_gradcheck_rejects_a_wrong_backward_through_a_closure():
+    w = Tensor(np.array([1.0, 2.0], dtype=np.float32), requires_grad=True)
+    original = w.data
+
+    def wrong_square(a):
+        return Tensor._make(
+            a.data * a.data,
+            (a,),
+            lambda g: a._accumulate(g * 3.0 * a.data),
+            "wrong_square",
+        )
+
+    assert not gradcheck(lambda _a: wrong_square(w).sum(), [w], raise_on_fail=False)
+    assert w.data is original
+    assert w.dtype == np.dtype(np.float32)
+
+
+def test_gradcheck_sets_the_caller_gradient_and_restores_float32_data():
+    w = Tensor(np.array([1.0, 2.0], dtype=np.float32), requires_grad=True)
+    original = w.data
+
+    assert gradcheck(lambda a: (a * a).sum(), [w])
+
+    np.testing.assert_allclose(w.grad, np.array([2.0, 4.0]))
+    assert w.data is original
+    assert w.dtype == np.dtype(np.float32)
+
+
+def test_float32_save_load_round_trip_preserves_dtypes(tmp_path):
+    a = nn.Sequential(
+        nn.Linear(2, 3, rng=np.random.RandomState(0)),
+        nn.BatchNorm1d(3),
+    ).astype(np.float32)
+    b = nn.Sequential(
+        nn.Linear(2, 3, rng=np.random.RandomState(1)),
+        nn.BatchNorm1d(3),
+    ).astype(np.float32)
+    x = Tensor(np.ones((4, 2), dtype=np.float32))
+    a.eval()
+    expected = a(x).data
+    path = tmp_path / "float32-model.npz"
+    a.save(path)
+
+    b.load(path)
+    b.eval()
+
+    assert all(parameter.data.dtype == np.dtype(np.float32) for parameter in b.parameters())
+    assert all(buffer.dtype == np.dtype(np.float32) for _, buffer in b.named_buffers())
+    assert b(x).dtype == np.dtype(np.float32)
+    np.testing.assert_array_equal(b(x).data, expected)
+
+
+@pytest.mark.parametrize("dtype", [np.int32, np.float16])
+def test_module_astype_rejects_unsupported_dtypes(dtype):
+    model = nn.Linear(2, 2, rng=np.random.RandomState(0))
+
+    with pytest.raises(ValueError, match="float32.*float64"):
+        model.astype(dtype)
