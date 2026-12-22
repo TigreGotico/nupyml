@@ -1,3 +1,5 @@
+import weakref
+
 import numpy as np
 import pytest
 
@@ -244,6 +246,83 @@ def test_truth_of_a_comparison_is_its_value():
         bool(t(3) > 0)
     with pytest.raises(TypeError, match="NoneType"):
         a < None
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#71")
+@pytest.mark.parametrize("compare, numpy_compare", [
+    (lambda x, y: x == y, np.equal), (lambda x, y: x != y, np.not_equal),
+], ids=["eq", "ne"])
+def test_equality_compares_elements(compare, numpy_compare):
+    x = np.array([-1.0, 0.0, 2.0, np.nan], dtype=np.float32)
+    y = np.array([-1.0, 1.0, 2.0, np.nan], dtype=np.float32)
+    a = Tensor(x, requires_grad=True)
+    for left, right, expected in (
+            (a, Tensor(y), numpy_compare(x, y)), (a, y, numpy_compare(x, y)),
+            (y, a, numpy_compare(y, x)), (a, 2.0, numpy_compare(x, 2.0)),
+            (np.float32(2.0), a, numpy_compare(2.0, x)), (a, list(y), numpy_compare(x, y))):
+        mask = compare(left, right)
+        assert isinstance(mask, Tensor) and mask.dtype == np.float32 and not mask.requires_grad
+        np.testing.assert_array_equal(mask.data, expected)
+
+
+def test_equality_with_a_value_that_is_not_numeric_is_the_python_answer():
+    a = Tensor([1.0, 2.0])
+    for other in (None, "a", object()):
+        assert (a == other) is False and (a != other) is True
+        assert (other == a) is False and (other != a) is True
+    assert hash(a) == object.__hash__(a) and a in {a}
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#71")
+def test_numpy_reduction_of_a_mask_equality_names_data():
+    z = Tensor([-1.0, 2.0, 3.0, -4.0], requires_grad=True)
+    y = np.array([0.0, 1.0, 0.0, 0.0])
+    for reduce in (np.mean, np.sum):
+        for mask in ((z > 0) == y, (z > 0) != y, y == (z > 0)):
+            with pytest.raises(TypeError, match=r"\.data"):
+                reduce(mask)
+    assert ((z > 0) == y).data.mean() == 0.75
+    assert np.count_nonzero((z > 0) == y) == 3
+    assert not np.array_equal(z > 0, y) and np.array_equal(z > 0, [0, 1, 1, 0])
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#71")
+def test_a_count_of_a_mask_keeps_no_graph():
+    w = Tensor(np.ones((3, 3)), requires_grad=True)
+    pos, activations = 0, []
+    for _ in range(3):
+        out = w * 2.0
+        activations.append(weakref.ref(out.data))
+        pos = pos + (out > 0).sum()
+        del out
+    assert pos.data == 27 and pos._prev == ()
+    assert [ref() for ref in activations] == [None, None, None]
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#70")
+@pytest.mark.parametrize("scalar_first", [False, True])
+@pytest.mark.parametrize("operand", [np.asarray, Tensor], ids=["array", "tensor"])
+def test_where_with_a_scalar_takes_the_dtype_of_the_other_operand(operand, scalar_first):
+    x = operand(np.array([1.0, 2.0, 3.0], dtype=np.float32))
+    cond = np.array([True, False, True])
+    out = Tensor.where(cond, 0.5, x) if scalar_first else Tensor.where(cond, x, 0.5)
+    assert out.dtype == np.float32
+    np.testing.assert_array_equal(out.data, [0.5, 2, 0.5] if scalar_first else [1, 0.5, 3])
+
+
+def test_where_with_two_scalars_is_float64():
+    out = Tensor.where(np.array([True, False]), 1, 0.1)
+    assert out.dtype == np.float64
+    np.testing.assert_array_equal(out.data, [1.0, 0.1])
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#68")
+def test_gradcheck_restores_every_input_when_a_gradient_overflows_float32():
+    a = Tensor(np.array([1.0], dtype=np.float32), requires_grad=True)
+    b = Tensor(np.array([1.0], dtype=np.float32), requires_grad=True)
+    with np.errstate(over="raise"), pytest.raises(FloatingPointError):
+        gradcheck(lambda x, y: (x * 1e39).sum() + y.sum(), [a, b], raise_on_fail=False)
+    assert a.data.dtype == np.float32 and b.data.dtype == np.float32
 
 
 # ---------------------------------------------------------------------------
