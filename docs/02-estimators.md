@@ -77,6 +77,8 @@ print(MultinomialNB().fit(X, y).predict(X))
 
 A prediction of a linear model is a product with `X`, so `X` stays sparse. `BayesianRidge`, `RANSACRegressor`, `GaussianNB` and `CategoricalNB` make a dense copy to predict. `BernoulliNB` makes a dense copy when `binarize` is below 0, because each zero then becomes 1. A sparse `X` that contains NaN or infinity raises the same `ValueError` as a dense `X`.
 
+The splitters of `nupyml.model_selection` and `train_test_split` accept CSR input. The folds are equal to the folds of the dense copy. A 1-D sparse array raises the same `ValueError` as a 1-D dense array.
+
 The sequence taggers accept sparse sentences too. Refer to [Sequence labelling](09-sequence-labelling.md).
 
 ## Check your own estimator
