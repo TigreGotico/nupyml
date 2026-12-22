@@ -37,13 +37,36 @@ context.
 import numpy as np
 
 from ..autograd import Tensor
-from ..utils import check_random_state
+from ..utils import check_random_state, sigmoid
 from .module import Module, Parameter
 from . import init
 
 
+def length_mask(lengths, n_sequences, n_steps):
+    """Bool ``(n_sequences, n_steps)``: True at the real steps; ``None`` means no padding."""
+    if lengths is None:
+        return np.ones((n_sequences, n_steps), dtype=bool)
+    lengths = np.asarray(lengths)
+    if (lengths.shape != (n_sequences,) or lengths.dtype.kind not in "iu"
+            or lengths.min() < 1 or lengths.max() > n_steps):
+        raise ValueError(f"lengths must hold {n_sequences} integers from 1 to {n_steps}")
+    return np.arange(n_steps) < lengths[:, None]
+
+
+def _or_zero(live, x):
+    """``x`` with zeros at the padded steps."""
+    return Tensor.where(live[:, :, None], x, np.zeros((), dtype=x.dtype))
+
+
 class _RecurrentBase(Module):
-    """Processes (N, T, D) input, returns (all hidden states, final state)."""
+    """Processes (N, T, D) input, returns (all hidden states, final state).
+
+    ``forward(x, state, lengths, reverse)``: ``lengths`` gives the number of
+    real steps of each sequence in a batch padded on the right. The outputs of
+    the padded steps are 0, and the final state is the state at the last real
+    step. ``reverse=True`` reads from the last real step to the first; the
+    outputs keep the order of the input.
+    """
 
     def __init__(self, input_size, hidden_size, n_gates, rng=None):
         super().__init__()
@@ -54,9 +77,29 @@ class _RecurrentBase(Module):
         self.W_hh = Parameter(init.xavier_uniform((hidden_size, g * hidden_size), rng))
         self.b = Parameter(np.zeros(g * hidden_size))
 
-    def _init_state(self, x):
-        """Zeros of shape (batch, hidden); the tape sees the batch size, not the values of ``x``."""
-        return Tensor.batch_zeros(Tensor._wrap(x), self.hidden_size)
+    def _masked(self, x, lengths):
+        """The input with zeros at the padded steps, and the mask of the real steps."""
+        x = Tensor._wrap(x)
+        if lengths is None:
+            return x, None
+        live = length_mask(lengths, *x.shape[:2])
+        return _or_zero(live, x), live
+
+    def _unroll(self, x, state, live, reverse):
+        """All states ``(N, T, S)`` and the final state; a padded step keeps the state."""
+        n_steps = x.shape[1]
+        states = [None] * n_steps
+        for t in range(n_steps - 1, -1, -1) if reverse else range(n_steps):
+            state = self._step(x, state, t, None if live is None else live[:, t])
+            states[t] = state
+        return Tensor.stack(states, axis=1), state
+
+    def forward(self, x, h0=None, lengths=None, reverse=False):
+        x, live = self._masked(x, lengths)
+        # The tape sees the batch size, not the values of x.
+        h = h0 if h0 is not None else Tensor.batch_zeros(x, self.hidden_size)
+        out, h = self._unroll(x, h, live, reverse)
+        return out if live is None else _or_zero(live, out), h
 
 
 class RNN(_RecurrentBase):
@@ -74,15 +117,9 @@ class RNN(_RecurrentBase):
     def __init__(self, input_size, hidden_size, rng=None):
         super().__init__(input_size, hidden_size, n_gates=1, rng=rng)
 
-    def forward(self, x, h0=None):
-        T = x.shape[1]
-        h = h0 if h0 is not None else self._init_state(x)
-        outs = []
-        for t in range(T):
-            xt = x[:, t, :]
-            h = (xt @ self.W_ih + h @ self.W_hh + self.b).tanh()
-            outs.append(h)
-        return Tensor.stack(outs, axis=1), h
+    def _step(self, x, h, t, live):
+        new = (x[:, t, :] @ self.W_ih + h @ self.W_hh + self.b).tanh()
+        return new if live is None else Tensor.where(live[:, None], new, h)
 
 
 class GRU(_RecurrentBase):
@@ -103,21 +140,55 @@ class GRU(_RecurrentBase):
     def __init__(self, input_size, hidden_size, rng=None):
         super().__init__(input_size, hidden_size, n_gates=3, rng=rng)
 
-    def forward(self, x, h0=None):
-        T = x.shape[1]
+    def _step(self, x, h, t, live):
         H = self.hidden_size
-        h = h0 if h0 is not None else self._init_state(x)
-        outs = []
-        for t in range(T):
-            xt = x[:, t, :]
-            gi = xt @ self.W_ih + self.b
-            gh = h @ self.W_hh
-            r = (gi[:, :H] + gh[:, :H]).sigmoid()
-            z = (gi[:, H:2 * H] + gh[:, H:2 * H]).sigmoid()
-            nout = (gi[:, 2 * H:] + r * gh[:, 2 * H:]).tanh()
-            h = (1.0 - z) * nout + z * h
-            outs.append(h)
-        return Tensor.stack(outs, axis=1), h
+        gi = x[:, t, :] @ self.W_ih + self.b
+        gh = h @ self.W_hh
+        r = (gi[:, :H] + gh[:, :H]).sigmoid()
+        z = (gi[:, H:2 * H] + gh[:, H:2 * H]).sigmoid()
+        nout = (gi[:, 2 * H:] + r * gh[:, 2 * H:]).tanh()
+        new = (1.0 - z) * nout + z * h
+        return new if live is None else Tensor.where(live[:, None], new, h)
+
+
+def _lstm_step(drive, state, weight, t, live):
+    """One LSTM time step as one tape node: ``[h, c]`` before to ``[h, c]`` after.
+
+    ``drive`` is ``(N, T, 4H)``, the part of the gate inputs that comes from
+    ``x``. It must be a tensor that only these steps read, because the VJP adds
+    the gradient of step ``t`` in place. A new array for each step would make
+    the backward pass quadratic in the sequence length.
+    """
+    H = weight.data.shape[0]
+    h, c = state.data[:, :H], state.data[:, H:]
+    gates = drive.data[:, t] + h @ weight.data
+    i, f, o = (sigmoid(gates[:, k * H:(k + 1) * H]) for k in (0, 1, 3))
+    g = np.tanh(gates[:, 2 * H:3 * H])
+    cell = f * c + i * g
+    squashed = np.tanh(cell)
+    out = np.concatenate([o * squashed, cell], axis=1)
+    if live is not None:
+        live = live[:, None]
+        out = np.where(live, out, state.data)
+
+    def backward(grad):
+        d_out = grad if live is None else grad * live
+        dh = d_out[:, :H]
+        dc = d_out[:, H:] + dh * o * (1 - squashed ** 2)
+        d_gates = np.concatenate([dc * g * i * (1 - i), dc * c * f * (1 - f),
+                                  dc * i * (1 - g ** 2), dh * squashed * o * (1 - o)], axis=1)
+        if drive.requires_grad:
+            if drive.grad is None:
+                drive.grad = np.zeros_like(drive.data)
+            drive.grad[:, t] += d_gates
+        if weight.requires_grad:
+            weight._accumulate(h.T @ d_gates)
+        if state.requires_grad:
+            d_state = np.concatenate([d_gates @ weight.data.T, dc * f], axis=1)
+            state._accumulate(d_state if live is None else d_state + grad * ~live)
+
+    return Tensor._make(out, (drive, state, weight), backward, "lstm_step",
+                        {"step": t, "live": live})
 
 
 class LSTM(_RecurrentBase):
@@ -143,30 +214,25 @@ class LSTM(_RecurrentBase):
     All four gate pre-activations are computed in ONE matmul and then sliced,
     which is why ``n_gates=4`` sizes the weights: one large matrix product is far
     faster than four small ones.
+
+    One time step is one node on the tape, with a hand-written VJP
+    (``_lstm_step``). The same step from ``Tensor`` operations is about 20 nodes.
     """
 
     def __init__(self, input_size, hidden_size, rng=None):
         super().__init__(input_size, hidden_size, n_gates=4, rng=rng)
 
-    def forward(self, x, state=None):
-        T = x.shape[1]
+    def _step(self, drive, state, t, live):
+        return _lstm_step(drive, state, self.W_hh, t, live)
+
+    def forward(self, x, state=None, lengths=None, reverse=False):
         H = self.hidden_size
-        if state is None:
-            h, c = self._init_state(x), self._init_state(x)
-        else:
-            h, c = state
-        outs = []
-        for t in range(T):
-            xt = x[:, t, :]
-            gates = xt @ self.W_ih + h @ self.W_hh + self.b
-            i = gates[:, :H].sigmoid()
-            f = gates[:, H:2 * H].sigmoid()
-            g = gates[:, 2 * H:3 * H].tanh()
-            o = gates[:, 3 * H:].sigmoid()
-            c = f * c + i * g
-            h = o * c.tanh()
-            outs.append(h)
-        return Tensor.stack(outs, axis=1), (h, c)
+        x, live = self._masked(x, lengths)
+        start = (Tensor.batch_zeros(x, 2 * H) if state is None
+                 else Tensor.concatenate(state, axis=1))
+        states, last = self._unroll(x @ self.W_ih + self.b, start, live, reverse)
+        out = states[:, :, :H]
+        return out if live is None else _or_zero(live, out), (last[:, :H], last[:, H:])
 
 
 __all__ = ["RNN", "GRU", "LSTM"]

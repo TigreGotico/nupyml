@@ -110,9 +110,9 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 
 ## Exported classes
 
-`benchmarks/onnx_support.py` exports one model for each row and compares onnxruntime with nupyml on an input that differs from the example. `nupyml.nn` has 163 public module classes: 47 export, 7 raise an error, and 109 have no row in the script. Of those 109, 66 are losses, which take a target and are not part of a deployed model.
+`benchmarks/onnx_support.py` exports one model for each row and compares onnxruntime with nupyml on an input that differs from the example. `nupyml.nn` has 165 public module classes: 49 export, 6 raise an error, and 110 have no row in the script. Of those 110, 66 are losses, which take a target and are not part of a deployed model.
 
-![Largest float32 difference between onnxruntime and nupyml for the 47 exported classes: the largest is MixtureDensityNetwork at 2.5e-06, and the test limit is 1.0e-04.](img/onnx_parity.png)
+![Largest float32 difference between onnxruntime and nupyml for the 49 exported classes: the largest is MixtureDensityNetwork at 2.5e-06, and the test limit is 1.0e-04.](img/onnx_parity.png)
 
 `img/plot_onnx_parity.py` makes this figure and the two tables from `benchmarks/results/onnx_support.json`.
 
@@ -147,6 +147,7 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 | `MaskedLinear` | 1.5e-07 | 0.0e+00 |
 | `Softplus` | 1.2e-07 | 2.2e-16 |
 | `RMSNorm` | 1.1e-07 | 2.2e-16 |
+| `SequenceTagger` | 9.8e-08 | 3.1e-16 |
 | `Embedding` | 9.5e-08 | 0.0e+00 |
 | `BatchNorm1d` | 9.4e-08 | 0.0e+00 |
 | `SELU` | 9.4e-08 | 2.2e-16 |
@@ -155,6 +156,7 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 | `Sequential` | 8.8e-08 | 2.2e-16 |
 | `GELU` | 7.8e-08 | 1.1e-16 |
 | `GRU` | 7.1e-08 | 2.2e-16 |
+| `Bidirectional` | 6.5e-08 | 1.1e-16 |
 | `ELU` | 6.4e-08 | 2.2e-16 |
 | `Sigmoid` | 5.8e-08 | 1.1e-16 |
 | `Flatten` | 5.6e-08 | 0.0e+00 |
@@ -170,7 +172,6 @@ These classes raise an error:
 
 | Class | Reason |
 | :--- | :--- |
-| `Bidirectional` | getitem with an index of type ndarray has no ONNX emitter |
 | `CausalConv1d` | operation concatenate in CausalConv1d uses a value computed from the input outside the tape |
 | `CausalLanguageModel` | operation embedding in Embedding uses a value computed from the input outside the tape |
 | `RelativePositionAttention` | getitem with an index of type ndarray has no ONNX emitter |

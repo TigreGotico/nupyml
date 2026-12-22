@@ -393,6 +393,26 @@ def emit_batch_zeros(b, n):
     return b.add("Expand", [b.const(np.zeros((1, size))), shape])
 
 
+def emit_lstm_step(b, n):
+    drive, state, weight = n.inputs
+    size = n.shape[1] // 2
+
+    def part(value, k):
+        return b.add("Slice", [value] + [b.ints(v) for v in
+                                         ([k * size], [(k + 1) * size], [1], [1])])
+
+    now = b.add("Gather", [drive, b.ints(n.attrs["step"])], {"axis": 1})
+    gates = b.add("Add", [now, b.add("MatMul", [part(state, 0), weight])])
+    write, keep, read = (b.add("Sigmoid", [part(gates, k)]) for k in (0, 1, 3))
+    candidate = b.add("Tanh", [part(gates, 2)])
+    cell = b.add("Add", [b.add("Mul", [keep, part(state, 1)]), b.add("Mul", [write, candidate])])
+    hidden = b.add("Mul", [read, b.add("Tanh", [cell])])
+    new = b.add("Concat", [hidden, cell], {"axis": 1})
+    if n.attrs["live"] is None:
+        return new
+    return b.add("Where", [b.const(n.attrs["live"]), new, state])
+
+
 emitters = {
     "add": _direct("Add"), "neg": _direct("Neg"), "sub": _direct("Sub"),
     "mul": _direct("Mul"), "div": _direct("Div"), "pow": emit_pow,
@@ -405,6 +425,7 @@ emitters = {
     "leaky_relu": emit_leaky_relu, "gelu": emit_gelu, "conv2d": emit_conv2d,
     "max_pool2d": emit_max_pool2d, "avg_pool2d": emit_avg_pool2d,
     "embedding": emit_embedding, "batch_zeros": emit_batch_zeros,
+    "lstm_step": emit_lstm_step,
 }
 
 

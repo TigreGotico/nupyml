@@ -1,10 +1,10 @@
 """Neural networks: composable layers over the autograd engine.
 
-Everything here is built from ``nupyml.autograd`` -- no layer computes its own
-gradient, because it does not have to. Define the forward pass with Tensor
-operations and the backward pass follows from the tape. That is the whole payoff
-of writing an autodiff engine, and it is why adding a new layer here means
-writing one ``forward`` method.
+Nearly everything here is built from ``nupyml.autograd`` -- a layer computes its
+own gradient only where that saves time (the LSTM step, CTC, the CRF). Define
+the forward pass with Tensor operations and the backward pass follows from the
+tape. That is the whole payoff of writing an autodiff engine, and it is why
+adding a new layer here means writing one ``forward`` method.
 
 THE PIECES
 ----------
@@ -13,6 +13,8 @@ THE PIECES
 * ``layers.py``    -- Linear, Conv2d, normalization, dropout, embeddings.
 * ``recurrent.py`` -- RNN, GRU, LSTM, and the vanishing-gradient problem gates
   exist to solve.
+* ``crf.py``, ``sequence_tagger.py`` -- a CRF as a layer, and the BiLSTM-CRF
+  tagger built on it.
 * ``attention.py`` -- attention and transformer blocks.
 * ``losses.py``    -- what "wrong" means, and why the classification losses take
   logits rather than probabilities. Focal, label smoothing, Dice/Tversky,
@@ -157,6 +159,8 @@ from .crps_ensemble import crps_ensemble
 from .list_net_loss import ListNetLoss
 from .proxy_anchor_loss import ProxyAnchorLoss
 from .bidirectional import Bidirectional
+from .crf import CRF
+from .sequence_tagger import SequenceTagger
 from .differentiable_neural_computer import DifferentiableNeuralComputer
 from .neural_spline_flow import NeuralSplineFlow
 from .modern_hopfield_network import ModernHopfieldNetwork
@@ -244,7 +248,7 @@ __all__ = [
     "Adagrad", "Nadam", "RAdam", "Lion", "Lookahead",
     "RotaryPositionalEmbedding", "ALiBi",
     "mixup", "cutmix", "StochasticDepth", "drop_path",
-    "RNN", "GRU", "LSTM",
+    "RNN", "GRU", "LSTM", "CRF", "SequenceTagger",
     "scaled_dot_product_attention", "MultiHeadAttention", "causal_mask",
     "TransformerEncoderLayer", "PositionalEncoding",
     "DataLoader", "MLPClassifier", "MLPRegressor", "init",
