@@ -490,11 +490,11 @@ def test_predict_refuses_a_1d_sparse_array(cls):
     X, y = case(cls.__name__)
     model = make(cls).fit(X, y)
     with pytest.raises(ValueError, match="Expected 2D array"):
-        model.predict(sp.csr_array(X)[0])
+        model.predict(sp.coo_array(X[0]))
 
 
 @pytest.mark.parametrize("cls", ESTIMATORS, ids=lambda c: c.__name__)
 def test_fit_refuses_a_1d_sparse_array(cls):
     X, y = case(cls.__name__)
     with pytest.raises(ValueError, match="Expected 2D array"):
-        make(cls).fit(sp.csr_array(X)[:, 0], y)
+        make(cls).fit(sp.coo_array(X[:, 0]), y)

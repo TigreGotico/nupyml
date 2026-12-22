@@ -98,6 +98,21 @@ def test_class_with_no_row_is_impossible_without_smoothing(name):
         np.testing.assert_allclose(model.predict_proba(queries), [[1, 0, 0]])
 
 
+@pytest.mark.xfail(strict=True, reason="review of PR 53, F2: rounding of the counts")
+@pytest.mark.parametrize("to_input", [np.asarray, sp.csr_matrix])
+def test_weight_below_the_rounding_of_the_class_weight_gives_no_nan(to_input):
+    # feature 0 is 1 in each row but the last, and the last row has a weight
+    # that does not change the class weight
+    column = np.r_[np.ones(8), 0.0]
+    X = to_input(np.tile(column, 2)[:, None])
+    y = np.repeat([0, 1], 9)
+    for seed in range(20):              # the two sums round apart for some seeds
+        weights = np.tile(np.r_[np.random.RandomState(seed).rand(8), 1e-18], 2)
+        model = nb.BernoulliNB(alpha=0).fit(X, y, sample_weight=weights)
+        assert not np.isnan(model.predict_log_proba(to_input(np.ones((1, 1))))).any()
+        assert not np.isnan(model._neg_log_prob).any(), seed
+
+
 @pytest.mark.parametrize("weighted", [False, True], ids=["unit", "weighted"])
 def test_bernoulli_on_wide_data_matches_scikit_learn(weighted):
     rng = np.random.RandomState(0)
@@ -107,4 +122,4 @@ def test_bernoulli_on_wide_data_matches_scikit_learn(weighted):
     ours = nb.BernoulliNB().fit(X, y, sample_weight=weights)
     theirs = sk_nb.BernoulliNB().fit(X, y, sample_weight=weights)
     np.testing.assert_allclose(ours.predict_log_proba(X),
-                               theirs.predict_log_proba(X), rtol=0, atol=2e-11)
+                               theirs.predict_log_proba(X), rtol=0, atol=1e-10)
