@@ -64,16 +64,19 @@ class MAF(Module, BaseEstimator):
     def __init__(self, n_features, n_transforms=5, hidden=(32, 32), lr=0.01,
                  n_epochs=200, random_state=None):
         super().__init__()
-        from ..utils import check_random_state
         self.n_features = n_features
         self.n_transforms = n_transforms
         self.hidden = hidden
         self.lr = lr
         self.n_epochs = n_epochs
         self.random_state = random_state
-        rng = check_random_state(random_state)
-        self.transforms = [_MADEConditioner(n_features, hidden, rng)
-                           for _ in range(n_transforms)]
+        self._build_transforms()
+
+    def _build_transforms(self):
+        from ..utils import check_random_state
+        rng = check_random_state(self.random_state)
+        self.transforms = [_MADEConditioner(self.n_features, self.hidden, rng)
+                           for _ in range(self.n_transforms)]
 
     def log_prob(self, X):
         x = Tensor._wrap(X)
@@ -93,6 +96,7 @@ class MAF(Module, BaseEstimator):
     def fit(self, X):
         from .optim import Adam
         X = np.asarray(X, float)
+        self._build_transforms()               # set_params may have changed them
         opt = Adam(self.parameters(), lr=self.lr)
         for _ in range(self.n_epochs):
             opt.zero_grad()

@@ -57,3 +57,12 @@ def test_conditional_kde_recovers_bimodal_distribution():
     assert modes[0] < -1 and modes[-1] > 1             # near -2 and +2
     # the conditional mean sits between the modes (where no data is)
     assert abs(ckde.conditional_mean(np.array([[0.0]]))[0]) < 0.5
+
+
+def test_maf_fit_uses_the_parameters_from_set_params():
+    X = np.random.RandomState(0).randn(30, 3)
+    maf = MAF(3, n_transforms=2, hidden=(8,), n_epochs=2, random_state=0)
+    maf.set_params(n_transforms=5).fit(X)
+    fresh = MAF(3, n_transforms=5, hidden=(8,), n_epochs=2, random_state=0).fit(X)
+    assert len(maf.transforms) == 5
+    np.testing.assert_array_equal(maf.score_samples(X), fresh.score_samples(X))
