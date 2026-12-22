@@ -2,7 +2,7 @@
 import numpy as np
 
 from ..base import BaseEstimator, check_is_fitted, clone
-from ..utils import check_random_state
+from ..utils import check_random_state, num_samples
 from ._scoring import check_scoring
 
 
@@ -52,6 +52,8 @@ class _BaseSearchCV(BaseEstimator):
     A ``nan`` score is never the best, and ``fit`` raises ``ValueError`` if no
     candidate has a score.
     """
+
+    refit = True    # for a search that was saved before its class had the parameter
 
     def __init__(self, estimator, cv=None, scoring=None, refit=True):
         self.estimator = estimator
@@ -151,7 +153,7 @@ class HalvingGridSearchCV(_BaseSearchCV):
         from . import ParameterGrid
         rng = check_random_state(self.random_state)
         candidates = list(ParameterGrid(self.param_grid))
-        n = len(X) if not hasattr(X, "shape") else X.shape[0]
+        n = num_samples(X)
         n_resources = self.min_resources or max(20, n // (self.factor **
                                                           max(1, int(np.log(len(candidates)) / np.log(self.factor)))))
         all_results = {"params": [], "mean_test_score": [], "std_test_score": [],

@@ -1,9 +1,9 @@
 """Count the public classes of nupyml without the registry, and compare.
 
-The rule for a public class comes from PEP 8, section "Public and Internal
-Interfaces": a name is internal when it, or a namespace that holds it
-(package, module or class), starts with an underscore. An imported name is
-internal, except in a package ``__init__`` that exposes its submodules.
+PEP 8, section "Public and Internal Interfaces", says when a name is internal:
+it, or a namespace that holds it (package, module or class), starts with an
+underscore, or it is imported, except in a package ``__init__`` that exposes its
+submodules. That each other name is public is the rule of this project.
 
 This script finds the public classes in two ways that do not read
 ``__all__``:

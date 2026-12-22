@@ -365,7 +365,8 @@ def check_predict_proba_is_a_distribution(name, estimator):
 
 
 def check_fit_is_deterministic(name, estimator):
-    if "random_state" not in type(estimator)._get_param_names():
+    if get_tags(estimator)["non_deterministic"] \
+            or "random_state" not in type(estimator)._get_param_names():
         return
     X, y = _make_data(estimator)
     a = clone(estimator).set_params(random_state=0)

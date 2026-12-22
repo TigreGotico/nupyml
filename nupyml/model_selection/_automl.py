@@ -8,7 +8,7 @@ hyperparameters have been working and samples toward them.
 import numpy as np
 
 from ..base import clone
-from ..utils import check_random_state
+from ..utils import check_random_state, num_samples
 from ._search import _BaseSearchCV, _index, ParameterSampler
 
 
@@ -45,7 +45,7 @@ class HyperbandSearchCV(_BaseSearchCV):
 
     def fit(self, X, y=None):
         rng = check_random_state(self.random_state)
-        n = X.shape[0] if hasattr(X, "shape") else len(X)
+        n = num_samples(X)
         max_r = max(2, int(self.max_resource * n))
         # every subsample must be large enough for the CV split to see each class
         floor = min(max_r, self.min_resource)
@@ -250,7 +250,7 @@ class BOHBSearchCV(_BaseSearchCV):
 
     def fit(self, X, y=None):
         rng = check_random_state(self.random_state)
-        n = X.shape[0] if hasattr(X, "shape") else len(X)
+        n = num_samples(X)
         max_r = max(2, int(self.max_resource * n))
         floor = min(max_r, self.min_resource)
         s_max = int(np.log(max(2, max_r // floor)) / np.log(self.eta))

@@ -252,3 +252,61 @@ def test_ga_search_with_only_minus_infinity_scores_skips_failed_candidates():
                  population_size=6, n_generations=3).fit(X, y)
     assert np.isnan(search.cv_results_["mean_test_score"]).any()
     assert search.best_params_["alpha"] <= 0.5
+
+
+def test_ga_search_saved_without_refit_still_works():
+    from nupyml.base import clone
+
+    X, y = _regression_data()
+    search = _ga(nupyml.linear_model.Ridge()).fit(X, y)
+    expected = search.predict(X)
+    del search.__dict__["refit"]        # the state of a search saved before it had refit
+    np.testing.assert_array_equal(search.predict(X), expected)
+    assert search.get_params()["refit"] is True
+    assert clone(search).refit is True
+    assert "GASearchCV" in repr(search)
+    np.testing.assert_array_equal(search.fit(X, y).predict(X), expected)
+
+
+@pytest.mark.parametrize("name", SEARCHES)
+def test_search_refits_with_the_best_parameters(name):
+    kwargs = {"population_size": 10} if name == "GASearchCV" else {}
+    search, X, y = _search(name, scoring=lambda est, X, y: -est.C, **kwargs)
+    search.fit(X, y)
+    assert search.best_params_ == {"C": 0.1}     # the default of C is 1.0
+    assert search.best_estimator_.C == 0.1
+
+
+class _NonDeterministic(nupyml.base.BaseEstimator, nupyml.base.RegressorMixin):
+    """Predicts a different value after each fit, whatever the seed."""
+
+    _estimator_tags = {"non_deterministic": True}
+    fits = 0
+
+    def __init__(self, random_state=None):
+        self.random_state = random_state
+
+    def fit(self, X, y):
+        type(self).fits += 1
+        self.value_ = float(type(self).fits)
+        return self
+
+    def predict(self, X):
+        nupyml.base.check_is_fitted(self, "value_")
+        return np.full(len(X), self.value_)
+
+
+def test_check_estimator_accepts_different_results_with_the_non_deterministic_tag():
+    from nupyml.utils.estimator_checks import check_estimator
+
+    check_estimator(_NonDeterministic())
+
+
+def test_library_map_alt_text_names_every_area_in_a_tie():
+    path = ROOT / "docs" / "img" / "plot_library_map.py"
+    spec = importlib.util.spec_from_file_location("plot_library_map", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    areas = [{"area": a, "classes": n} for a, n in (("Trees", 9), ("Export", 3), ("Vision", 3))]
+    text = module.alt({"areas": areas, "classes": 15, "subpackages": 3})
+    assert "Trees has the most at 9, and Export and Vision have the fewest at 3." in text

@@ -1755,7 +1755,7 @@
  },
  "utils": {
   "classes": 0,
-  "functions": 8,
+  "functions": 9,
   "class_names": [],
   "function_names": [
    "check_X_y",
@@ -1763,6 +1763,7 @@
    "check_consistent_length",
    "check_random_state",
    "column_or_1d",
+   "num_samples",
    "sigmoid",
    "softmax",
    "unique_labels"
