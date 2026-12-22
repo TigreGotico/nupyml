@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.6.2a1](https://github.com/TigreGotico/nupyml/tree/3.6.2a1) (2026-12-22)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.6.0a1...3.6.2a1)
+
+**Merged pull requests:**
+
+- fix: finish save and load round trips without pickle [\#67](https://github.com/TigreGotico/nupyml/pull/67) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: restore gradcheck gradient dtype [\#59](https://github.com/TigreGotico/nupyml/pull/59) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.6.0a1](https://github.com/TigreGotico/nupyml/tree/3.6.0a1) (2026-12-22)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.5.0a1...3.6.0a1)
