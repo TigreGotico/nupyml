@@ -41,6 +41,46 @@ def test_check_estimator_generate_only():
 
 
 # ---------------------------------------------------------------------------
+# gaps of nupyml#45
+# ---------------------------------------------------------------------------
+
+@pytest.mark.xfail(strict=True, reason="nupyml#45")
+def test_check_estimator_gives_y_to_a_fit_with_a_y_default():
+    """A search class has ``fit(X, y=None)`` and needs ``y``."""
+    from nupyml.model_selection import GridSearchCV
+    check_estimator(GridSearchCV(LogisticRegression(), {"C": [0.1, 1.0]}))
+
+
+@pytest.mark.xfail(strict=True, reason="nupyml#45")
+def test_init_check_reports_an_init_that_raises_for_a_value_set_params_accepts():
+    class Validating(BaseEstimator):
+        def __init__(self, alpha=1.0):
+            if alpha > 1.0:
+                raise ValueError("alpha must be at most 1")
+            self.alpha = alpha
+
+        def fit(self, X, y=None):
+            return self
+
+    assert Validating().set_params(alpha=1.5).alpha == 1.5
+    with pytest.raises(AssertionError, match="raised ValueError for alpha=1.5"):
+        check_init_does_not_modify_params("Validating", Validating())
+
+
+@pytest.mark.xfail(strict=True, reason="nupyml#56")
+def test_init_check_catches_an_init_that_converts_a_nested_list():
+    class Converting(BaseEstimator):
+        def __init__(self, L):
+            self.L = np.asarray(L)
+
+        def fit(self, X, y=None):
+            return self
+
+    with pytest.raises(AssertionError, match="nested list"):
+        check_init_does_not_modify_params("Converting", Converting(np.eye(2)))
+
+
+# ---------------------------------------------------------------------------
 # feature names
 # ---------------------------------------------------------------------------
 
