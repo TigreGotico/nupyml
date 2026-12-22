@@ -72,6 +72,15 @@ class MAF(Module, BaseEstimator):
         self.random_state = random_state
         self._build_transforms()
 
+    def __setstate__(self, state):
+        if "d" in state:    # a pickle from before MAF stored its parameters
+            transforms = state["transforms"]
+            state.update(n_features=state.pop("d"), n_transforms=len(transforms),
+                         hidden=tuple(b.data.shape[0] for b in transforms[0].bs),
+                         random_state=None)
+            del state["_rng"]
+        self.__dict__.update(state)
+
     def _build_transforms(self):
         from ..utils import check_random_state
         rng = check_random_state(self.random_state)

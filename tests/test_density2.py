@@ -71,7 +71,6 @@ def test_maf_fit_uses_the_parameters_from_set_params():
     np.testing.assert_array_equal(maf.score_samples(X), fresh.score_samples(X))
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: an old MAF pickle")
 def test_a_maf_pickled_before_it_stored_its_parameters_still_works():
     X = np.random.RandomState(0).randn(30, 3)
     maf = MAF(3, n_transforms=2, hidden=(8, 6), n_epochs=2, random_state=0).fit(X)
