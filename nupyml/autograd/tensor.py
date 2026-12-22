@@ -407,6 +407,9 @@ class Tensor:
                     gb = np.outer(a, g) if b.ndim == 2 else a[..., None] * g
                 elif b.ndim == 1:
                     gb = np.swapaxes(a, -1, -2) @ g
+                elif b.ndim == 2:
+                    # One product over all rows, not one (D, K) array per batch entry.
+                    gb = a.reshape(-1, a.shape[-1]).T @ g.reshape(-1, g.shape[-1])
                 else:
                     gb = np.swapaxes(a, -1, -2) @ g
                 other._accumulate(gb.reshape(b.shape) if gb.shape != b.shape and gb.size == b.size else gb)
@@ -599,10 +602,15 @@ class Tensor:
         return self.transpose(*axes)
 
     def __getitem__(self, idx):
+        basic = all(isinstance(i, (int, np.integer, slice)) and not isinstance(i, bool)
+                    for i in (idx if isinstance(idx, tuple) else (idx,)))
         def backward(g):
             if self.requires_grad:
                 full = np.zeros_like(self.data)
-                np.add.at(full, idx, g)
+                if basic:
+                    full[idx] = g
+                else:
+                    np.add.at(full, idx, g)  # an index array can repeat an element
                 self._accumulate(full)
         return Tensor._make(self.data[idx], (self,), backward, "getitem", {"idx": idx})
 

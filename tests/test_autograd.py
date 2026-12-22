@@ -66,6 +66,17 @@ def test_matmul_vec():
 
 def test_matmul_batched():
     assert gradcheck(lambda a, b: a @ b, [t(2, 3, 4), t(2, 4, 5)])
+    assert gradcheck(lambda a, b: a @ b, [t(2, 3, 4), t(4, 5)])
+    assert gradcheck(lambda a, b: a @ b, [t(2, 1, 3, 4), t(4, 5)])
+
+
+@pytest.mark.parametrize("idx", [
+    1, -1, slice(1, 3), (slice(None), 2), (slice(None, None, 2), slice(1, None)),
+    [0, 0, 2], (slice(None), [1, 1]), np.arange(4) % 2 == 0,
+], ids=str)
+def test_getitem(idx):
+    weight = rng.normal(size=np.zeros((4, 5))[idx].shape)
+    assert gradcheck(lambda a: a[idx] * weight, [t(4, 5)])
 
 
 # ---------------------------------------------------------------------------
