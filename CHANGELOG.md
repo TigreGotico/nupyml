@@ -1,8 +1,8 @@
 # Changelog
 
-## [3.6.1a1](https://github.com/TigreGotico/nupyml/tree/3.6.1a1) (2026-12-22)
+## [3.6.2a1](https://github.com/TigreGotico/nupyml/tree/3.6.2a1) (2026-12-22)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.6.0a1...3.6.1a1)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.6.0a1...3.6.2a1)
 
 **Merged pull requests:**
 
