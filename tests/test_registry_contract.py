@@ -136,21 +136,18 @@ class _FailingRidge(nupyml.linear_model.Ridge):
         raise ValueError("the fit of this candidate failed")
 
 
-@pytest.mark.xfail(strict=True, reason="review of #55, F1")
 def test_ga_search_without_refit_rejects_an_unknown_parameter():
     X, y = _regression_data()
     with pytest.raises(ValueError, match="Invalid parameter 'alhpa'"):
         _ga(nupyml.linear_model.Ridge(), {"alhpa": (0.1, 1.0)}, refit=False).fit(X, y)
 
 
-@pytest.mark.xfail(strict=True, reason="review of #55, N2")
 def test_ga_search_raises_when_every_candidate_fails():
     X, y = _regression_data()
     with pytest.raises(ValueError, match="the fit of this candidate failed"):
         _ga(_FailingRidge(), refit=False).fit(X, y)
 
 
-@pytest.mark.xfail(strict=True, reason="review of #55, N2")
 def test_ga_search_raises_when_every_score_is_nan():
     X, y = _regression_data()
     with pytest.raises(ValueError, match="every candidate"):
@@ -158,14 +155,12 @@ def test_ga_search_raises_when_every_score_is_nan():
             refit=False).fit(X, y)
 
 
-@pytest.mark.xfail(strict=True, reason="review of #55, N2")
 def test_ga_search_rejects_a_misspelled_scoring():
     X, y = _regression_data()
     with pytest.raises(ValueError, match="^Unknown scoring 'r3'"):
         _ga(nupyml.linear_model.Ridge(), scoring="r3", refit=False).fit(X, y)
 
 
-@pytest.mark.xfail(strict=True, reason="review of #55, N1")
 @pytest.mark.parametrize("name", [
     "GridSearchCV", "RandomizedSearchCV", "HalvingGridSearchCV",
     "HyperbandSearchCV", "TPESearchCV", "BOHBSearchCV", "GASearchCV"])

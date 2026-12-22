@@ -110,7 +110,9 @@ Tags tell `check_estimator` which data an estimator accepts. `nupyml.base.DEFAUL
 
 `scoring` takes a string such as `"roc_auc"`. `get_scorer_names()` lists the strings.
 
-Each search class, `evolutionary.GASearchCV` included, has one base class. After `fit`, each search has `cv_results_`, `best_params_` and `best_score_`. With `refit=True`, it also has `best_estimator_`, and `predict`, `predict_proba` and `score` use it.
+Each search class, `evolutionary.GASearchCV` included, has one base class. After `fit`, each search has `cv_results_`, `best_params_` and `best_score_`. With `refit=True`, it also has `best_estimator_`, and `predict`, `predict_proba` and `score` use it. With `refit=False`, these three methods raise `RuntimeError`.
+
+`GASearchCV` gives a candidate whose fit fails a score of `nan`. It raises `ValueError` if no candidate has a score.
 
 ## Reference
 

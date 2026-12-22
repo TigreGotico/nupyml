@@ -83,17 +83,22 @@ class _BaseSearchCV(BaseEstimator):
             self.best_estimator_.fit(X, y)
         return self
 
-    def predict(self, X):
+    def _refitted(self):
+        if not self.refit and hasattr(self, "best_params_"):
+            raise RuntimeError(
+                f"This {type(self).__name__} instance was fitted with refit=False, "
+                "so it has no best_estimator_. Set refit=True and call 'fit' again.")
         check_is_fitted(self, "best_estimator_")
-        return self.best_estimator_.predict(X)
+        return self.best_estimator_
+
+    def predict(self, X):
+        return self._refitted().predict(X)
 
     def predict_proba(self, X):
-        check_is_fitted(self, "best_estimator_")
-        return self.best_estimator_.predict_proba(X)
+        return self._refitted().predict_proba(X)
 
     def score(self, X, y):
-        check_is_fitted(self, "best_estimator_")
-        return self.best_estimator_.score(X, y)
+        return self._refitted().score(X, y)
 
 
 class GridSearchCV(_BaseSearchCV):

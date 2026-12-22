@@ -20,6 +20,7 @@ import numpy as np
 
 from ..base import BaseEstimator, TransformerMixin, clone, check_is_fitted
 from ..model_selection import cross_val_score, KFold
+from ..model_selection._scoring import check_scoring
 from ..model_selection._search import _BaseSearchCV
 from ..utils import check_array, check_random_state
 from .genetic import BinaryGeneticAlgorithm
@@ -142,7 +143,8 @@ class GASearchCV(_BaseSearchCV):
 
     The search shares ``_BaseSearchCV`` with ``GridSearchCV``: ``cv_results_``
     holds one row for each distinct candidate, and a candidate whose fit fails
-    has a score of ``nan``.
+    has a score of ``nan``. ``fit`` raises ``ValueError`` if no candidate has a
+    score, or if a parameter name or ``scoring`` is unknown.
     """
 
     def __init__(self, estimator, param_space, cv=3, scoring=None,
@@ -182,10 +184,13 @@ class GASearchCV(_BaseSearchCV):
         X = check_array(X)
         y = np.asarray(y)
         rng = check_random_state(self.random_state)
+        check_scoring(self.scoring)
         seen = {}
+        last_error = None
         results = {"params": [], "mean_test_score": [], "std_test_score": []}
 
         def objective(vector):
+            nonlocal last_error
             params = self._decode(vector)
             key = tuple(sorted((k, round(v, 6) if isinstance(v, float) else v)
                                for k, v in params.items()))
@@ -194,9 +199,12 @@ class GASearchCV(_BaseSearchCV):
             # the expensive thing here
             if key in seen:
                 return seen[key]
+            # outside the try: an unknown parameter name must stop the search
+            clone(self.estimator).set_params(**params)
             try:
                 row, _, _ = self._evaluate([params], X, y)
-            except Exception:
+            except Exception as error:
+                last_error = error
                 # an invalid combination is a normal event in a stochastic
                 # search, not an error: score it as terrible and move on
                 row = {"params": [params], "mean_test_score": [np.nan],
@@ -211,6 +219,9 @@ class GASearchCV(_BaseSearchCV):
             objective, self._bounds(), population_size=self.population_size,
             n_generations=self.n_generations, random_state=rng).run()
 
+        if np.isnan(results["mean_test_score"]).all():
+            raise ValueError("every candidate failed; last error: "
+                             f"{last_error or 'the score is nan'}") from last_error
         self.history_ = [-h for h in ga.history_]
         self.n_evaluations_ = len(seen)
         return self._finalize(results, float(-ga.best_fitness_), self._decode(ga.best_), X, y)
