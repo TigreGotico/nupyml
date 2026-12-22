@@ -117,9 +117,9 @@ class Tensor:
     Attributes
     ----------
     data : ndarray
-        The value. Always float64 here: autodiff on integers is meaningless,
-        and float32 would make gradient checking against finite differences
-        hopelessly noisy.
+        The value. A float32 input stays float32; other inputs become float64.
+        Autodiff on integers is meaningless. ``gradcheck`` temporarily uses
+        float64 data for its finite differences.
     grad : ndarray or None
         Filled in by ``backward()``. ``None`` means "no gradient has arrived",
         which is deliberately distinct from "the gradient is zero".
@@ -150,7 +150,8 @@ class Tensor:
     def __init__(self, data, requires_grad=False, _prev=(), _op=""):
         if isinstance(data, Tensor):
             data = data.data
-        self.data = np.asarray(data, dtype=np.float64)
+        array = np.asarray(data)
+        self.data = array if array.dtype == np.float32 else array.astype(np.float64, copy=False)
         self.grad = None
         self.requires_grad = requires_grad
         self._backward = None
@@ -267,7 +268,7 @@ class Tensor:
                 raise RuntimeError("grad must be specified for non-scalar tensors")
             grad = np.ones_like(self.data)
         else:
-            grad = np.asarray(grad, dtype=np.float64)
+            grad = np.asarray(grad, dtype=self.data.dtype)
 
         # depth-first post-order gives reverse topological order when reversed.
         # the `processed` flag emulates the "visit children, then me" moment
@@ -300,18 +301,22 @@ class Tensor:
         is also why training loops must call ``zero_grad()`` -- otherwise the
         next step's gradients pile on top of the last step's.
         """
-        grad = _unbroadcast(np.asarray(grad, dtype=np.float64), self.data.shape)
+        grad = _unbroadcast(np.asarray(grad, dtype=self.data.dtype), self.data.shape)
         self.grad = grad if self.grad is None else self.grad + grad
 
     # ------------------------------------------------------------------
     # elementwise arithmetic
     # ------------------------------------------------------------------
     @staticmethod
-    def _wrap(other):
-        return other if isinstance(other, Tensor) else Tensor(other)
+    def _wrap(other, dtype=None):
+        if isinstance(other, Tensor):
+            return other
+        if dtype is not None and isinstance(other, (int, float)) and not isinstance(other, np.generic):
+            other = np.asarray(other, dtype=dtype)
+        return Tensor(other)
 
     def __add__(self, other):
-        other = self._wrap(other)
+        other = self._wrap(other, self.data.dtype)
         def backward(g):
             if self.requires_grad:
                 self._accumulate(g)
@@ -328,7 +333,7 @@ class Tensor:
         return Tensor._make(-self.data, (self,), backward, "neg")
 
     def __sub__(self, other):
-        other = self._wrap(other)
+        other = self._wrap(other, self.data.dtype)
         def backward(g):
             if self.requires_grad:
                 self._accumulate(g)
@@ -337,10 +342,10 @@ class Tensor:
         return Tensor._make(self.data - other.data, (self, other), backward, "sub")
 
     def __rsub__(self, other):
-        return self._wrap(other) - self
+        return self._wrap(other, self.data.dtype) - self
 
     def __mul__(self, other):
-        other = self._wrap(other)
+        other = self._wrap(other, self.data.dtype)
         def backward(g):
             if self.requires_grad:
                 self._accumulate(g * other.data)
@@ -351,7 +356,7 @@ class Tensor:
     __rmul__ = __mul__
 
     def __truediv__(self, other):
-        other = self._wrap(other)
+        other = self._wrap(other, self.data.dtype)
         def backward(g):
             if self.requires_grad:
                 self._accumulate(g / other.data)
@@ -360,7 +365,7 @@ class Tensor:
         return Tensor._make(self.data / other.data, (self, other), backward, "div")
 
     def __rtruediv__(self, other):
-        return self._wrap(other) / self
+        return self._wrap(other, self.data.dtype) / self
 
     def __pow__(self, exponent):
         assert isinstance(exponent, (int, float)), "only scalar powers supported"
@@ -612,7 +617,7 @@ class Tensor:
     @staticmethod
     def batch_zeros(x, size):
         """Zeros ``(len(x), size)`` that depend on the shape of ``x`` only, never its values."""
-        return Tensor._make(np.zeros((len(x.data), size)), (x,), lambda g: None, "batch_zeros",
+        return Tensor._make(np.zeros((len(x.data), size), dtype=x.data.dtype), (x,), lambda g: None, "batch_zeros",
                             {"size": size})
 
     @staticmethod
