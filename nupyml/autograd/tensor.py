@@ -54,6 +54,7 @@ trillion entries, while the VJP is just another matmul.
 calls each closure. The ordering is not a detail; see ``Tensor.backward``.
 """
 import contextlib
+import math
 
 import numpy as np
 
@@ -397,15 +398,17 @@ class Tensor:
             # numpy reads a 1-D left operand as a row and a 1-D right one as a column.
             a2 = a[None, :] if a.ndim == 1 else a
             b2 = b[:, None] if b.ndim == 1 else b
-            batch = np.broadcast_shapes(a2.shape[:-2], b2.shape[:-2])
-            g = g.reshape(*batch, a2.shape[-2], b2.shape[-1])
+            if a.ndim == 1 or b.ndim == 1:
+                batch = np.broadcast_shapes(a2.shape[:-2], b2.shape[:-2])
+                g = g.reshape(*batch, a2.shape[-2], b2.shape[-1])
             if self.requires_grad:
                 self._accumulate(g @ np.swapaxes(b2, -1, -2))
             if other.requires_grad:
-                if b2.ndim == 2:
-                    # One product over all rows, not one (K, M) array per batch entry.
-                    rows = list(range(a2.ndim - 1))
-                    gb = np.tensordot(a2, g, (rows, rows))
+                if b2.ndim == 2 and a2.ndim > 2 and b2.shape[1] >= a2.shape[-2]:
+                    # For a wide output, one product over all rows is faster than one
+                    # (K, M) array for each batch entry. For a narrow output it is slower.
+                    rows = math.prod(a2.shape[:-1])
+                    gb = a2.reshape(rows, a2.shape[-1]).T @ g.reshape(rows, b2.shape[1])
                 else:
                     gb = np.swapaxes(a2, -1, -2) @ g
                 other._accumulate(gb[..., 0] if b.ndim == 1 else gb)
