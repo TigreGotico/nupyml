@@ -98,7 +98,6 @@ def test_class_with_no_row_is_impossible_without_smoothing(name):
         np.testing.assert_allclose(model.predict_proba(queries), [[1, 0, 0]])
 
 
-@pytest.mark.xfail(strict=True, reason="review of PR 53, F2: rounding of the counts")
 @pytest.mark.parametrize("to_input", [np.asarray, sp.csr_matrix])
 def test_weight_below_the_rounding_of_the_class_weight_gives_no_nan(to_input):
     # feature 0 is 1 in each row but the last, and the last row has a weight

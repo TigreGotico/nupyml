@@ -363,7 +363,9 @@ class BernoulliNB(_DiscreteNB):
         self.feature_log_prob_ = np.where(
             total > 0, np.log(fc + self.alpha) - np.log(total), -np.inf)
         self._neg_log_prob = np.where(
-            total > 0, np.log(cc - fc + self.alpha) - np.log(total), -np.inf)
+            # rounding can put fc above cc, so the difference stops at 0
+            total > 0, np.log(np.maximum(cc - fc, 0) + self.alpha) - np.log(total),
+            -np.inf)
 
     def partial_fit(self, X, y, classes=None, sample_weight=None):
         X = self._binarize(check_array(X, accept_sparse=True))
