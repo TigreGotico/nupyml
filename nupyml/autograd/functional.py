@@ -14,6 +14,7 @@ one, and hands the arithmetic to BLAS.
 """
 import numpy as np
 
+from ..utils import check_random_state
 from .tensor import Tensor
 
 
@@ -364,7 +365,7 @@ def dropout(x, p=0.5, training=True, rng=None):
     x = Tensor._wrap(x)
     if not training or p == 0.0:
         return x
-    rng = rng or np.random
+    rng = check_random_state(rng)
     mask = (rng.uniform(size=x.data.shape) >= p) / (1.0 - p)
     def backward(g):
         if x.requires_grad:

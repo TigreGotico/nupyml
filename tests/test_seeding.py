@@ -204,9 +204,7 @@ CALLS = {**FUNCTIONS, **UNLISTED}
 
 
 @pytest.mark.parametrize("seed", [0, 5])
-@pytest.mark.parametrize("name", [
-    pytest.param(n, id=n, marks=[pytest.mark.xfail(reason="issue #77", strict=True)]
-                 if n in UNLISTED else []) for n in sorted(CALLS)])
+@pytest.mark.parametrize("name", sorted(CALLS))
 def test_only_the_seed_decides_a_call(name, seed):
     (first, second), moved = under_two_global_seeds(lambda: snapshot(CALLS[name](seed)))
     assert same(first, second) and not moved
