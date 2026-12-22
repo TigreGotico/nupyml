@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from nupyml.base import BaseEstimator
+from nupyml.base import get_tags
 from nupyml.registry import all_estimators, all_modules, public_classes
 from nupyml.utils.estimator_checks import _fit, _make_data
 
@@ -125,3 +126,19 @@ def test_a_listed_outcome_that_differs_fails_the_conformance_test(monkeypatch, n
     monkeypatch.setitem(XFAIL, name, entry)
     with pytest.raises(AssertionError):
         test_estimator_conformance(name, dict(all_estimators())[name])
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 gatekeeper: G4")
+@pytest.mark.parametrize("name,tag,value", [
+    ("feature_extraction.FeatureHasher", "input", "tokens"),
+    ("pgm.MarkovChain", "input", "ids"),
+    ("inference.MarkovSwitchingModel", "input", "series"),
+    ("search.MinHashLSH", "input", "tokens"),
+    ("text.PLSA", "requires_positive_X", True),
+    ("semi_supervised.PUClassifier", "binary_only", True),
+])
+def test_a_class_gets_the_data_that_it_takes(name, tag, value):
+    cls = dict(all_estimators())[name]
+    estimator = cls(**ARGUMENTS.get(name, {}))
+    assert get_tags(estimator)[tag] == value
+    assert first_failure(name, cls) is None

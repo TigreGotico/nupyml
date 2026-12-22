@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+from scipy import sparse
 
 from nupyml.utils.estimator_checks import check_estimator, check_init_does_not_modify_params
 from nupyml.base import BaseEstimator, clone
@@ -9,6 +10,7 @@ from nupyml.decomposition import PCA
 from nupyml.preprocessing import StandardScaler, PolynomialFeatures, KBinsDiscretizer
 from nupyml.feature_selection import SelectKBest, f_classif
 from nupyml.datasets import load_iris
+from nupyml.text import SpellCorrector
 from nupyml.timeseries import SPOT, Croston, CrostonSBA, CrostonTSB
 
 
@@ -289,3 +291,77 @@ def test_a_series_estimator_with_no_forecast_must_give_one_row_for_each_value():
 
     with pytest.raises(AssertionError, match="predict returned 3 rows"):
         check_estimator(Short())
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 gatekeeper: G1")
+def test_fit_gets_a_keyword_only_y():
+    class KeywordY(BaseEstimator):
+        def fit(self, X, *, y=None):
+            assert y is not None
+            self.n_ = len(X)
+            return self
+
+    assert check_estimator(KeywordY())
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 gatekeeper: G1")
+def test_fit_gets_y_by_name_behind_another_parameter():
+    seen = set()
+
+    class Weighted(BaseEstimator):
+        def fit(self, X, sample_weight=None, y=None):
+            seen.add((sample_weight is None, y is None))
+            self.n_ = len(X)
+            return self
+
+    check_estimator(Weighted())
+    assert seen == {(True, False)}
+
+
+# each test below holds one rule of the harness; a harness without the rule passes it
+
+
+def test_init_check_reports_an_init_that_raises_for_a_nested_list():
+    class Shaped(BaseEstimator):
+        def __init__(self, table):
+            table.shape
+            self.table = table
+
+        def fit(self, X, y=None):
+            return self
+
+    with pytest.raises(AssertionError, match="nested list"):
+        check_init_does_not_modify_params("Shaped", Shaped(np.eye(2)))
+
+
+def test_a_forecaster_must_raise_before_fit():
+    class Eager(BaseEstimator):
+        _estimator_tags = {"input": "series"}
+
+        def fit(self, y):
+            self.n_ = len(y)
+            return self
+
+        def forecast(self, steps):
+            return np.zeros(steps)
+
+    with pytest.raises(AssertionError, match="predict before fit must raise"):
+        check_estimator(Eager())
+
+
+def test_the_rows_of_a_sparse_transform_are_compared():
+    class Short(BaseEstimator):
+        def fit(self, X, y=None):
+            self.n_ = len(X)
+            return self
+
+        def transform(self, X):
+            return sparse.csr_array((len(X) - 1, 2))
+
+    with pytest.raises(AssertionError, match="transform changed the number of rows"):
+        check_estimator(Short())
+
+
+def test_spell_corrector_fit_forgets_the_counts_of_an_earlier_fit():
+    corrector = SpellCorrector().fit(["aa aa"]).fit(["bb"])
+    assert corrector.freq_ == {"bb": 1}

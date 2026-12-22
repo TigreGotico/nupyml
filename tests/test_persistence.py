@@ -1,7 +1,9 @@
 """``nupyml.save`` and ``nupyml.load``: each node kind, each refusal, fitted values, and the registry."""
 import collections
 import json
+import math
 import os
+import sys
 import warnings
 from pathlib import Path
 
@@ -17,6 +19,8 @@ from nupyml.decomposition import PCA
 from nupyml.ensemble import GradientBoostingRegressor, RandomForestClassifier
 from nupyml.ensemble._hist_gb import _HistNode
 from nupyml.evolutionary import CartesianGP, GeneExpressionProgramming
+from nupyml.feature_selection import f_classif
+from nupyml.metrics import accuracy_score
 from nupyml.cluster import KMeans
 from nupyml.linear_model import LogisticRegression
 from nupyml.outlier import OneClassSVM
@@ -502,6 +506,45 @@ def test_load_refuses_a_function_outside_the_trusted_set(path, module, name):
     write_header(path, crafted([{"__estimator__": "preprocessing.StandardScaler",
                                  "params": {}, "state": state}]))
     with pytest.raises(ValueError, match="the file names"):
+        nupyml.load(path)
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 gatekeeper: loader")
+@pytest.mark.parametrize("module, name", [
+    ("numpy.f2py.__main__", "main"), ("numpy.f2py.f2py2e", "main"), ("numpy.os", "system"),
+    ("numpy", "os.system"), ("nupyml.persistence", "sys.exit"), ("nupyml.persistence.sys", "exit"),
+    ("numpy", "linalg.norm"), ("numpy.testing", "assert_equal"), ("numpy.ma", "masked_all"),
+    ("numpy", "ndarray"), ("nupyml.__main__", "main"), ("nupyml._private", "helper"),
+    ("nupyml.tree", "_Node.__init__"), (["numpy"], "add"), ("numpy", 1)])
+@pytest.mark.parametrize("node", ["__function__", "__object__"])
+def test_load_refuses_a_reference_and_imports_nothing(path, monkeypatch, module, name, node):
+    holding(path, a_=1)                 # the package imports its own modules here
+    monkeypatch.setattr(sys, "argv", ["f2py"])
+    if node == "__object__":
+        if not isinstance(module, str) or not isinstance(name, str):
+            pytest.skip("an object names one string")
+        entry = {"__object__": f"{module}.{name}", "state": {}}
+        write_header(path, crafted([entry]))
+    else:
+        reference = {"__function__": name, "module": module}
+        write_header(path, crafted([scaler_entry(f_=reference)]))
+    before = set(sys.modules)
+    with pytest.raises(ValueError, match="the file"):
+        nupyml.load(path)
+    assert {m for m in set(sys.modules) - before if not m.startswith("nupyml")} == set()
+
+
+@pytest.mark.parametrize("value", [
+    np.dot, np.mean, np.add, np.tanh, np.linalg.norm, np.fft.fft, math.sqrt, np.float32,
+    accuracy_score, f_classif, StandardScaler], ids=lambda v: v.__name__)
+def test_load_gives_back_a_reference_that_it_accepts(path, value):
+    assert holding(path, f_=value).f_ is value
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 gatekeeper: G3")
+def test_load_refuses_a_defaultdict_with_no_factory_key(path):
+    write_header(path, crafted([scaler_entry(bad_={"__defaultdict__": []})]))
+    with pytest.raises(ValueError, match="default factory"):
         nupyml.load(path)
 
 
