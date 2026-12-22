@@ -1,6 +1,7 @@
 """A trainable linear state-space (diagonal SSM) for long sequences"""
 import numpy as np
 from ..autograd import Tensor
+from ..utils import check_random_state
 from .module import Module
 from .layers import Linear, LayerNorm, ReLU, GELU
 
@@ -21,10 +22,14 @@ class StateSpaceModel(Module):
 
     def __init__(self, in_dim, state_dim=16, out_dim=1, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         self.encode = Linear(in_dim, state_dim, rng=rng)
         self.decode = Linear(state_dim, out_dim, rng=rng)
         # log-decay -> A = sigmoid(a) in (0,1), a stable per-dim decay
         self.a = Linear(1, state_dim, rng=rng)
+        # start with memory time constants spread from 2 to 1000 steps
+        self.a.weight.data[:] = 0.0
+        self.a.bias.data[:] = np.log(np.geomspace(2, 1000, state_dim) - 1)
         self.state_dim = state_dim
 
     def forward(self, u):

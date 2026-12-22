@@ -46,7 +46,6 @@ def test_causal_lm_overfits_and_generates_sequence():
     assert gen.tolist() == [1, 2, 3, 4, 5]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="issue #16")
 def test_mixture_density_network_recovers_both_modes():
     rng = np.random.RandomState(0)
     X = rng.uniform(-1, 1, (400, 1))
@@ -63,7 +62,6 @@ def test_mixture_density_network_recovers_both_modes():
         assert modes[0] < -1.5 and modes[1] > 1.5     # both modes, not the mean
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="issue #16")
 def test_mdn_layers_draw_different_weights():
     mdn = nn.MixtureDensityNetwork(1, n_components=3, hidden=16, rng=0)
     assert not np.allclose(mdn.mu.weight.data, mdn.logsigma.weight.data)

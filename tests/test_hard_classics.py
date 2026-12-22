@@ -131,7 +131,6 @@ def test_hmm_multiple_sequences():
 # manifold
 # ---------------------------------------------------------------------------
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="issue #16")
 def test_tsne_separates_blobs():
     X, y = make_blobs(n_samples=120, centers=3, cluster_std=0.5, random_state=4)
     sk = SkTSNE(perplexity=15, max_iter=400, method="exact", init="random",

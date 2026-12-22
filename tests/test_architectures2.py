@@ -97,7 +97,6 @@ def test_neural_ode_trains_a_mapping():
 
 # --- state-space model ----------------------------------------------------
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="issue #16")
 def test_state_space_model_has_long_range_memory():
     """A copy task: the output at the LAST step must recall the FIRST input --
     information carried across the whole sequence by the linear recurrence."""
@@ -112,7 +111,6 @@ def test_state_space_model_has_long_range_memory():
     assert last < 0.5 * first                          # learns to carry it forward
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="issue #16")
 def test_state_space_model_layers_draw_different_weights():
     ssm = nn.StateSpaceModel(1, state_dim=16, out_dim=1,
                               rng=np.random.RandomState(0))

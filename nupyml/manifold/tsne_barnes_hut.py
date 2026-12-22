@@ -102,10 +102,34 @@ def _joint_probabilities_nn(X, perplexity, n_neighbors):
     return P
 
 
+def _descend(Y, gradient, learning_rate, early_exaggeration, max_iter):
+    """t-SNE gradient descent with momentum and per-coordinate gains.
+
+    ``gradient(Y, scale)`` is the KL gradient with P multiplied by ``scale``.
+    """
+    if learning_rate == "auto":
+        learning_rate = max(len(Y) / early_exaggeration / 4, 50.0)
+    exag_end = 250
+    for it in range(max_iter):
+        # the two phases have different objectives, so no state carries over
+        if it in (0, exag_end):
+            velocity = np.zeros_like(Y)
+            gains = np.ones_like(Y)
+        momentum = 0.5 if it < exag_end else 0.8
+        grad = gradient(Y, early_exaggeration if it < exag_end else 1.0)
+        # per-dimension adaptive gains (Jacobs 1988)
+        inc = np.sign(grad) != np.sign(velocity)
+        gains = np.maximum(np.where(inc, gains + 0.2, gains * 0.8), 0.01)
+        velocity = momentum * velocity - learning_rate * gains * grad
+        Y += velocity
+        Y -= Y.mean(axis=0)
+    return Y
+
+
 class TSNEBarnesHut(BaseEstimator):
     """t-SNE with a quadtree-approximated repulsion (O(n log n) per step)."""
 
-    def __init__(self, n_components=2, perplexity=30.0, learning_rate=200.0,
+    def __init__(self, n_components=2, perplexity=30.0, learning_rate="auto",
                  max_iter=1000, early_exaggeration=12.0, angle=0.5,
                  n_neighbors=None, random_state=None):
         self.n_components = n_components
@@ -128,27 +152,16 @@ class TSNEBarnesHut(BaseEstimator):
         P_coo = P.tocoo()
         rows, cols, pvals = P_coo.row, P_coo.col, P_coo.data
 
-        Y = rng.normal(scale=1e-4, size=(n, 2))
-        velocity = np.zeros_like(Y)
-        gains = np.ones_like(Y)
-        exag_end = 250
-        for it in range(self.max_iter):
-            momentum = 0.5 if it < exag_end else 0.8
-            scale = self.early_exaggeration if it < exag_end else 1.0
+        def gradient(Y, scale):
             # attraction only over the sparse neighbor pairs
             diff = Y[rows] - Y[cols]
             num = 1.0 / (1.0 + (diff ** 2).sum(axis=1))
             attr = np.zeros_like(Y)
             np.add.at(attr, rows, (scale * pvals * num)[:, None] * diff)
-            rep = _barnes_hut_repulsion(Y, self.angle)
-            grad = 4 * (attr - rep)
-            # per-dimension adaptive gains (Jacobs 1988)
-            inc = np.sign(grad) != np.sign(velocity)
-            gains = np.where(inc, gains + 0.2, gains * 0.8)
-            gains = np.maximum(gains, 0.01)
-            velocity = momentum * velocity - self.learning_rate * gains * grad
-            Y += velocity
-            Y -= Y.mean(axis=0)
+            return 4 * (attr - _barnes_hut_repulsion(Y, self.angle))
+
+        Y = _descend(rng.normal(scale=1e-4, size=(n, 2)), gradient,
+                     self.learning_rate, self.early_exaggeration, self.max_iter)
         self.embedding_ = Y
         return Y
 

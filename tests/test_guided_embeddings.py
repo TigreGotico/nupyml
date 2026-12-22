@@ -67,7 +67,6 @@ def test_label_guided_embeddings_classify_and_cluster():
     assert same < diff
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="issue #16")
 @pytest.mark.parametrize("make", [
     lambda: LabelGuidedEmbeddings(epochs=5, random_state=0),
     lambda: EntityEmbeddingEncoder(epochs=5, random_state=0),
