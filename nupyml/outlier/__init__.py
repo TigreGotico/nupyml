@@ -35,6 +35,8 @@ THE SHARED CONVENTION
 sets the threshold -- and it is an assumption you supply, not something learned:
 tell it 10% and it will find 10%, whether or not any exist.
 """
+import warnings
+
 import numpy as np
 import scipy.linalg
 from scipy.spatial import cKDTree
@@ -214,7 +216,14 @@ class OneClassSVM(BaseEstimator, OutlierMixin):
     """Schölkopf one-class SVM; SMO solves the simplex-constrained dual.
 
     ``max_iter`` counts SMO pair updates. A fit that stops at this limit warns.
+
+    A fit also warns when ``rho``, the margin of the boundary from the origin,
+    is not above the solver tolerance. The signs of ``decision_function`` are
+    then noise. A linear kernel on centred data does this: its optimum is
+    ``w = 0``.
     """
+
+    n_iter_ = None          # a saved model can lack it
 
     def __init__(self, nu=0.5, kernel="rbf", gamma="scale", degree=3, coef0=0.0,
                  max_iter=1_000_000):
@@ -249,10 +258,15 @@ class OneClassSVM(BaseEstimator, OutlierMixin):
         # the dual on the simplex, and SMO's tolerance suits the larger scale
         total = self.nu * n
         # libsvm's tol, made smaller for a kernel with small values
+        tol = 1e-3 * min(1.0, np.abs(np.diag(K)).max())
         alpha, b, self.n_iter_ = _smo(
-            K, np.ones(n), 1.0, 1e-3 * min(1.0, np.abs(np.diag(K)).max()),
-            self.max_iter, p=np.zeros(n), alpha=_fill(np.ones(n), total),
+            K, np.ones(n), 1.0, tol, self.max_iter, p=np.zeros(n), alpha=_fill(np.ones(n), total),
             name="OneClassSVM")
+        if abs(b) <= 2 * tol:
+            warnings.warn(
+                f"OneClassSVM: rho={-b:.2g} is not above the solver tolerance "
+                f"{tol:.2g}, so the signs of decision_function are noise. Use "
+                "another kernel, or do not centre the data.", stacklevel=2)
         sv = alpha > 0
         self._sv_X = X[sv]
         self._sv_alpha = alpha[sv] / total

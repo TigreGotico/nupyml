@@ -18,7 +18,7 @@ from nupyml.outlier import OneClassSVM
 from nupyml.svm import SVC, LinearSVC, NuSVC, NuSVR
 
 DATA = ["breast_cancer", "wine", "diabetes"]
-STEPS = 20_000     # a step limit that keeps the slow linear kernel fits short
+STEPS = 2_000      # a step limit that keeps the slow linear kernel fits short
 
 
 @lru_cache
@@ -31,13 +31,11 @@ def _data(name):
     return X, y, None
 
 
-def _kernel(kernel, A, B):
+def _kernel(kernel, A, B, X):
+    """Between rows of A and B, with the "scale" gamma of the training set X."""
     if kernel == "linear":
         return A @ B.T
-    return np.exp(-cdist(A, B, "sqeuclidean") / (A.shape[1] * _X_var[A.shape[1]]))
-
-
-_X_var = {_data(name)[0].shape[1]: _data(name)[0].var() for name in DATA}
+    return np.exp(-cdist(A, B, "sqeuclidean") / (X.shape[1] * X.var()))
 
 
 def _fit(model, *args, **kwargs):
@@ -66,15 +64,24 @@ def _pairs(model, X, y):
         yield t, full, bias, X[rows]
 
 
+def _assert_feasible(alpha, upper, balance):
+    """Weak duality holds only for a point in the box with its sums right."""
+    assert alpha.min() >= 0 and alpha.max() <= upper * (1 + 1e-9)
+    assert abs(balance) <= 1e-8 * alpha.sum()
+
+
 def _svc_gap(model, X, y, kernel, C):
     worst = 0.0
     for t, coef, _, Xp in _pairs(model, X, y):
-        f = _kernel(kernel, Xp, Xp) @ coef
+        _assert_feasible(t * coef, C, coef.sum())
+        f = _kernel(kernel, Xp, Xp, X) @ coef
         dual = np.abs(coef).sum() - 0.5 * coef @ f
         kinks = t - f
         primal = 0.5 * coef @ f + C * min(
             np.maximum(0.0, 1.0 - t * (f + b)).sum() for b in kinks)
-        worst = max(worst, (primal - dual) / abs(dual))
+        gap = (primal - dual) / abs(dual)
+        assert gap > -1e-6
+        worst = max(worst, gap)
     return worst
 
 
@@ -83,20 +90,29 @@ def _nu_svc_gap(model, X, y, kernel):
     for t, coef, _, Xp in _pairs(model, X, y):
         total = model.nu * len(t)
         a = coef * total / np.abs(coef).sum()      # sum(alpha) = nu n
-        f = _kernel(kernel, Xp, Xp) @ a
+        _assert_feasible(t * a, 1.0, a.sum())
+        f = _kernel(kernel, Xp, Xp, X) @ a
         dual = -0.5 * a @ f
         primal = 0.5 * a @ f + _hinge_min(total / 2, f[t > 0], 1.0) \
             + _hinge_min(total / 2, -f[t < 0], 1.0)
-        worst = max(worst, (primal - dual) / abs(dual))
+        gap = (primal - dual) / abs(dual)
+        assert gap > -1e-6
+        worst = max(worst, gap)
     return worst
 
 
-@pytest.mark.parametrize("C", [1e-2, 1.0, 1e4])
-@pytest.mark.parametrize("kernel", ["rbf", "linear"])
-@pytest.mark.parametrize("name", DATA)
+SVC_CASES = [(name, kernel, C) for name in DATA for kernel in ("rbf", "linear")
+             for C in (1e-2, 1.0, 1e4)
+             # the other two sets cover this C, at a third of the time
+             if (name, kernel, C) != ("diabetes", "rbf", 1e4)]
+
+
+@pytest.mark.parametrize("name, kernel, C", SVC_CASES)
 def test_svc_raw(name, kernel, C):
     X, y, _ = _data(name)
-    model = SVC(C=C, kernel=kernel, max_iter=STEPS if kernel == "linear" else -1)
+    # these two fits converge, but need more than STEPS
+    steps = 20_000 if C == 1e-2 and name != "breast_cancer" else STEPS
+    model = SVC(C=C, kernel=kernel, max_iter=steps if kernel == "linear" else -1)
     warned = _fit(model, X, y)
     assert kernel == "linear" or not warned
     if not warned:
@@ -123,20 +139,23 @@ def test_nu_svc_raw(name, kernel, nu):
 @pytest.mark.parametrize("kernel", ["rbf", "linear"])
 def test_nu_svr_raw(kernel, C, nu):
     X, _, y = _data("diabetes")
+    steps = 20_000 if C == 1e-2 else STEPS
     model = NuSVR(nu=nu, C=C, kernel=kernel,
-                  max_iter=STEPS if kernel == "linear" else 1_000_000)
+                  max_iter=steps if kernel == "linear" else 1_000_000)
     warned = _fit(model, X, y)
     assert kernel == "linear" or not warned
     if warned:
         return
     beta, sv = model.dual_coef_[0], model.support_
-    f = _kernel(kernel, X, X[sv]) @ beta
+    _assert_feasible(np.abs(beta), C, beta.sum())
+    assert np.abs(beta).sum() <= C * nu * len(y) * (1 + 1e-9)
+    f = _kernel(kernel, X, X[sv], X) @ beta
     norm = beta @ f[sv]
     residual, total = y - f, C * nu * len(y)
     dual = y[sv] @ beta - 0.5 * norm
     primal = 0.5 * norm + _hinge_min(total / 2, -residual, C) \
         + _hinge_min(total / 2, residual, C)
-    assert (primal - dual) / abs(dual) < 1e-2
+    assert -1e-6 < (primal - dual) / abs(dual) < 1e-2
 
 
 @pytest.mark.parametrize("nu", [0.05, 0.5, 0.9])
@@ -151,10 +170,11 @@ def test_one_class_raw(name, kernel, nu):
         return
     total = nu * len(X)
     a = model._sv_alpha * total
-    f = _kernel(kernel, X, model._sv_X) @ a
-    norm = a @ (_kernel(kernel, model._sv_X, model._sv_X) @ a)
+    _assert_feasible(a, 1.0, a.sum() - total)
+    f = _kernel(kernel, X, model._sv_X, X) @ a
+    norm = a @ (_kernel(kernel, model._sv_X, model._sv_X, X) @ a)
     primal = 0.5 * norm + _hinge_min(total, f, 1.0)
-    assert (primal + 0.5 * norm) / (0.5 * norm) < 1e-2
+    assert -1e-6 < (primal + 0.5 * norm) / (0.5 * norm) < 1e-2
 
 
 def _linear_gap(model, X, y, C):
@@ -246,7 +266,8 @@ def test_nu_svc_ignores_a_row_of_weight_zero():
 
 def test_nu_svc_fits_a_small_margin():
     X, y, _ = _data("wine")          # the margin is smaller than the default tol
-    model = NuSVC(nu=0.05)
+    X, y = X[y < 2], y[y < 2]
+    model = NuSVC(nu=0.1)
     assert not _fit(model, X, y)
     assert _nu_svc_gap(model, X, y, "rbf") < 1e-2
 

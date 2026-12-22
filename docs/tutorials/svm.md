@@ -41,6 +41,8 @@ An SVM is a constrained optimisation with box constraints and one equality. Grad
 
 `NuSVC` divides the model by its margin `r`, so `tol` applies to the divided problem. If `r` is small, the loop continues with a smaller tolerance. If two classes have no margin, the pair casts no vote and a warning names it. If no pair has a margin, `fit` raises `ValueError`, as it does for an infeasible `nu`.
 
+`OneClassSVM` warns when its margin `rho` is not above the solver tolerance. The signs of `decision_function` are then noise. A linear kernel on centred data does this, because its optimum is `w = 0`.
+
 ## Step limits and warnings
 
 `max_iter` counts pair updates in `SVC`, `NuSVC`, `NuSVR` and `OneClassSVM`. The default of the last three is one million. The default of `SVC` is -1, which means at least ten million. A fit that stops at the limit warns, and the warning names the KKT violation.

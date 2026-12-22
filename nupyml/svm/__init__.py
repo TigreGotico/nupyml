@@ -167,7 +167,8 @@ def _smo(K, y, C, tol=1e-3, max_iter=-1, p=None, alpha=None, per_class=False,
     -------
     (alpha, b, n_iter)
         The decision value for a new point is ``sum_i alpha_i y_i K(x, x_i) + b``.
-        With ``per_class`` a fourth value follows: the margin ``r``.
+        With ``per_class`` two values follow: the margin ``r`` and the KKT
+        violation that is left.
 
     References
     ----------
@@ -228,8 +229,10 @@ def _smo(K, y, C, tol=1e-3, max_iter=-1, p=None, alpha=None, per_class=False,
                 break
             # the updated gradient drifts, so a fresh one has to agree
             fresh, exact = gradient(), True
-            if np.abs(fresh - G).max() <= 0.1 * tol:
+            drift = np.abs(fresh - G).max()
+            if drift <= 0.1 * tol:
                 break
+            gap += 2 * drift        # a bound, if this was the last step
             G = fresh
             continue
 
@@ -297,7 +300,7 @@ def _smo(K, y, C, tol=1e-3, max_iter=-1, p=None, alpha=None, per_class=False,
     if not per_class:
         return alpha, -threshold(y * G, y, groups[0]), it
     r1, r2 = (threshold(G, np.ones(m), group) for group in groups)
-    return alpha, -(r1 - r2) / 2, it, (r1 + r2) / 2
+    return alpha, -(r1 - r2) / 2, it, (r1 + r2) / 2, gap
 
 
 def _fill(upper, total):
@@ -500,11 +503,13 @@ class SVR(BaseEstimator, RegressorMixin):
 def _factor(M):
     """Cholesky factor of M scaled to a unit diagonal, with the scale.
 
-    Rounding can make an ill-conditioned M indefinite. A small shift of the
+    None if M overflows or has no factor. Rounding can make an ill-conditioned M indefinite. A small shift of the
     diagonal then costs some accuracy of one Newton step, not of the result.
     """
     scale = 1.0 / np.sqrt(M.diagonal())
     M = M * scale * scale[:, None]
+    if not np.isfinite(M).all():
+        return None
     for shift in (0.0, 1e-14, 1e-12, 1e-10, 1e-8, 1e-6):
         try:
             return scale, cho_factor(M + shift * np.eye(len(M)))
@@ -559,10 +564,12 @@ def _hinge_svm(Z, C, tol, max_iter):
         def newton(mu, cross_s, cross_u):
             rhs = 1.0 - margin + (mu - cross_s) / a - (mu - cross_u) / slack
             if gram is None:
-                dw = scale * cho_solve(chol, scale * (Z.T @ (rhs / D) - r_w))
+                dw = scale * cho_solve(chol, scale * (Z.T @ (rhs / D) - r_w),
+                                       check_finite=False)
                 da = (rhs - Z @ dw) / D
             else:
-                da = scale * cho_solve(chol, scale * (rhs + Z @ r_w))
+                da = scale * cho_solve(chol, scale * (rhs + Z @ r_w),
+                                       check_finite=False)
                 dw = Z.T @ da - r_w
             ds = (mu - cross_s - s * da) / a - s
             du = (mu - cross_u + u * da) / slack - u
@@ -605,6 +612,8 @@ class LinearSVC(BaseEstimator, ClassifierMixin):
     counts interior point steps. The solver aims for a duality gap of
     ``tol / 100`` of the objective, and warns when the gap stays above ``tol``.
     """
+
+    n_iter_ = None          # a saved model can lack it
 
     def __init__(self, C=1.0, max_iter=1000, tol=1e-4, random_state=None):
         self.C = C
@@ -668,6 +677,8 @@ class NuSVC(SVC):
     stops at this limit warns.
     """
 
+    n_iter_ = None          # a saved model can lack it
+
     def __init__(self, nu=0.5, kernel="rbf", gamma="scale", degree=3,
                  coef0=0.0, tol=1e-3, probability=False, max_iter=1_000_000,
                  random_state=None):
@@ -696,11 +707,20 @@ class NuSVC(SVC):
         tol, steps = max(self.tol, rounding), 0
         while True:
             left = self.max_iter - steps if self.max_iter > 0 else -1
-            alpha, b, n_iter, r = _smo(K, t, w, tol, left, p=np.zeros(len(t)),
-                                       alpha=alpha, per_class=True, name=name)
+            alpha, b, n_iter, r, gap = _smo(
+                K, t, w, tol, left, p=np.zeros(len(t)), alpha=alpha,
+                per_class=True, name=name)
             steps += n_iter
             target = max(self.tol * min(r, 1.0), rounding)
-            if tol <= 2 * target or n_iter == left:
+            if tol <= 2 * target:
+                break
+            if n_iter == left:
+                if gap <= tol:          # else _smo has warned
+                    warnings.warn(
+                        f"{name}: the solver stopped at "
+                        f"max_iter={self.max_iter}, before its tolerance suited "
+                        "the margin. The model can be far from the optimum. "
+                        "Scale the features or raise max_iter.", stacklevel=3)
                 break
             tol = max(target, tol * 1e-3)
         if r > 10 * rounding:
@@ -718,6 +738,8 @@ class NuSVR(SVR):
     nu-SMO of ``NuSVC`` solves it (Chang & Lin 2002). ``max_iter`` counts SMO
     pair updates. A fit that stops at this limit warns.
     """
+
+    n_iter_ = None          # a saved model can lack it
 
     def __init__(self, nu=0.5, C=1.0, kernel="rbf", gamma="scale", degree=3,
                  coef0=0.0, max_iter=1_000_000, tol=1e-3):
@@ -740,7 +762,7 @@ class NuSVR(SVR):
         upper = np.full(n, float(self.C))
         start = _fill(upper, self.C * self.nu * n / 2)
         # the gradient is in the units of y, so a small y needs a small tol
-        alpha, b, self.n_iter_, r = _smo(
+        alpha, b, self.n_iter_, r, _ = _smo(
             K, np.repeat([1.0, -1.0], n), np.tile(upper, 2),
             self.tol * min(1.0, np.ptp(y)), self.max_iter, p=np.r_[-y, y],
             alpha=np.tile(start, 2), per_class=True, name="NuSVR")
