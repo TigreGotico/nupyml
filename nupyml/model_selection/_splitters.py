@@ -1,7 +1,7 @@
 """Additional cross-validation splitters."""
 import numpy as np
 
-from ..utils import check_random_state, column_or_1d
+from ..utils import check_random_state, column_or_1d, num_samples
 
 
 class GroupKFold:
@@ -74,7 +74,7 @@ class TimeSeriesSplit:
         self.gap = gap
 
     def split(self, X, y=None, groups=None):
-        n = len(X)
+        n = num_samples(X)
         test_size = self.test_size or n // (self.n_splits + 1)
         starts = [n - (self.n_splits - i) * test_size for i in range(self.n_splits)]
         for start in starts:
@@ -109,7 +109,7 @@ class ShuffleSplit:
         return n_train, n_test
 
     def split(self, X, y=None, groups=None):
-        n = len(X)
+        n = num_samples(X)
         n_train, n_test = self._sizes(n)
         rng = check_random_state(self.random_state)
         for _ in range(self.n_splits):
@@ -172,7 +172,7 @@ class LeavePOut:
 
     def split(self, X, y=None, groups=None):
         import itertools
-        n = len(X)
+        n = num_samples(X)
         all_idx = np.arange(n)
         for test in itertools.combinations(range(n), self.p):
             test = np.array(test)
@@ -180,7 +180,7 @@ class LeavePOut:
 
     def get_n_splits(self, X, y=None, groups=None):
         from math import comb
-        return comb(len(X), self.p)
+        return comb(num_samples(X), self.p)
 
 
 class PredefinedSplit:

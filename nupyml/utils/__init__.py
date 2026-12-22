@@ -45,16 +45,25 @@ def check_random_state(seed):
 
 def check_array(X, dtype=np.float64, accept_sparse=False, ensure_2d=True,
                 allow_nd=False, copy=False, force_all_finite=True):
-    """Input validation on an array-like."""
+    """Input validation on an array-like.
+
+    ``accept_sparse`` sets what happens to a ``scipy.sparse`` matrix: False
+    refuses it, True gives it back as CSR, and ``"dense"`` gives a dense array
+    for a solver that needs dense columns. A CSR result gets the same dtype
+    and finite-value checks as a dense array.
+    """
     if sp.issparse(X):
         if not accept_sparse:
             raise TypeError(
                 "Sparse input is not supported by this estimator; "
                 "convert with .toarray()"
             )
+        if accept_sparse == "dense":
+            X = X.toarray()
+    if sp.issparse(X):
         X = X.tocsr().astype(dtype, copy=copy) if dtype is not None else X.tocsr()
-        return X
-    X = np.array(X, dtype=dtype) if copy else np.asarray(X, dtype=dtype)
+    else:
+        X = np.array(X, dtype=dtype) if copy else np.asarray(X, dtype=dtype)
     if ensure_2d:
         if X.ndim == 1:
             raise ValueError(
@@ -98,6 +107,11 @@ def column_or_1d(y):
     return y
 
 
+def num_samples(X):
+    """Number of rows of ``X``. ``len`` refuses a sparse matrix."""
+    return X.shape[0] if hasattr(X, "shape") else len(X)
+
+
 def check_consistent_length(*arrays):
     lengths = {len(a) for a in arrays if a is not None}
     if len(lengths) > 1:
@@ -130,5 +144,5 @@ def sigmoid(x):
 
 __all__ = [
     "check_random_state", "check_array", "check_X_y", "column_or_1d",
-    "check_consistent_length", "unique_labels", "softmax", "sigmoid",
+    "check_consistent_length", "num_samples", "unique_labels", "softmax", "sigmoid",
 ]

@@ -99,7 +99,7 @@ class GaussianNB(_BaseNB):
         self.var_smoothing = var_smoothing
 
     def fit(self, X, y, sample_weight=None):
-        X, y = check_X_y(X, y)
+        X, y = check_X_y(X, y, accept_sparse="dense")
         w = np.ones(len(X)) if sample_weight is None \
             else np.asarray(sample_weight, dtype=np.float64)
         self._le = LabelEncoder().fit(y)
@@ -122,7 +122,7 @@ class GaussianNB(_BaseNB):
 
     def partial_fit(self, X, y, classes=None, sample_weight=None):
         """Incremental fit via per-class running sums."""
-        X, y = check_X_y(X, y)
+        X, y = check_X_y(X, y, accept_sparse="dense")
         w = np.ones(len(X)) if sample_weight is None \
             else np.asarray(sample_weight, dtype=np.float64)
         if not hasattr(self, "_sums"):
@@ -157,7 +157,7 @@ class GaussianNB(_BaseNB):
 
     def _joint_log_likelihood(self, X):
         check_is_fitted(self, "theta_")
-        X = check_array(X)
+        X = check_array(X, accept_sparse="dense")
         jll = np.zeros((len(X), len(self.classes_)))
         for c in range(len(self.classes_)):
             log_prob = -0.5 * (np.log(2 * np.pi * self.var_[c])
@@ -215,9 +215,7 @@ class _DiscreteNB(_BaseNB):
         Y = np.eye(k)[y_idx]
         if sample_weight is not None:
             Y = Y * np.asarray(sample_weight, dtype=np.float64)[:, None]
-        import scipy.sparse as _sp
-        Xd = np.asarray(X.todense()) if _sp.issparse(X) else X
-        fc = Y.T @ Xd
+        fc = (X.T @ Y).T
         self._acc_fc = fc if self._acc_fc is None else self._acc_fc + fc
         self._acc_cc += Y.sum(axis=0)
         self.class_count_ = self._acc_cc
@@ -247,8 +245,7 @@ class MultinomialNB(_DiscreteNB):
     _estimator_tags = {"requires_positive_X": True}
 
     def _fit_counts(self, X, Y):
-        fc = np.asarray(Y.T @ X if not sp.issparse(X) else (sp.csr_matrix(Y.T) @ X).todense())
-        self._fit_from_accumulated(np.asarray(fc), None)
+        self._fit_from_accumulated((X.T @ Y).T, None)
 
     def _fit_from_accumulated(self, fc, cc):
         fc = fc + self.alpha
@@ -278,8 +275,7 @@ class ComplementNB(_DiscreteNB):
     _estimator_tags = {"requires_positive_X": True}
 
     def _fit_counts(self, X, Y):
-        Xd = np.asarray(X.todense()) if sp.issparse(X) else X
-        self._fit_from_accumulated(Y.T @ Xd, Y.sum(axis=0))
+        self._fit_from_accumulated((X.T @ Y).T, Y.sum(axis=0))
 
     def _fit_from_accumulated(self, fc, cc):
         comp = fc.sum(axis=0, keepdims=True) - fc + self.alpha
@@ -309,11 +305,26 @@ class BernoulliNB(_DiscreteNB):
         super().__init__(alpha=alpha)
         self.binarize = binarize
 
+    def _binarize(self, X):
+        """Features above ``binarize`` become 1, the others 0; None keeps X.
+
+        A CSR matrix stays sparse when ``binarize >= 0``, because then every
+        zero stays 0.
+        """
+        if self.binarize is None:
+            return X
+        if sp.issparse(X) and self.binarize >= 0:
+            X = X.copy()
+            # entries stored twice for one cell add up to the value of the cell
+            X.sum_duplicates()
+            X.data = (X.data > self.binarize).astype(np.float64)
+            return X
+        X = X.toarray() if sp.issparse(X) else X
+        return (X > self.binarize).astype(np.float64)
+
     def _fit_counts(self, X, Y):
-        Xd = np.asarray(X.todense()) if sp.issparse(X) else X
-        if self.binarize is not None:
-            Xd = (Xd > self.binarize).astype(np.float64)
-        self._fit_from_accumulated(Y.T @ Xd, Y.sum(axis=0))
+        X = self._binarize(X)
+        self._fit_from_accumulated((X.T @ Y).T, Y.sum(axis=0))
 
     def _fit_from_accumulated(self, fc, cc):
         fc = fc + self.alpha
@@ -322,21 +333,16 @@ class BernoulliNB(_DiscreteNB):
         self._neg_log_prob = np.log(1 - fc / cc)
 
     def partial_fit(self, X, y, classes=None, sample_weight=None):
-        import scipy.sparse as _sp
-        Xd = np.asarray(X.todense()) if _sp.issparse(X) else np.asarray(X, dtype=np.float64)
-        if self.binarize is not None:
-            Xd = (Xd > self.binarize).astype(np.float64)
-        return super().partial_fit(Xd, y, classes=classes,
+        X = self._binarize(check_array(X, accept_sparse=True))
+        return super().partial_fit(X, y, classes=classes,
                                    sample_weight=sample_weight)
 
     def _joint_log_likelihood(self, X):
         check_is_fitted(self, "feature_log_prob_")
-        X = check_array(X, accept_sparse=True)
-        Xd = np.asarray(X.todense()) if sp.issparse(X) else X
-        if self.binarize is not None:
-            Xd = (Xd > self.binarize).astype(np.float64)
-        jll = Xd @ self.feature_log_prob_.T + (1 - Xd) @ self._neg_log_prob.T
-        return jll + self.class_log_prior_
+        X = self._binarize(check_array(X, accept_sparse=True))
+        # x log p + (1 - x) log(1 - p), regrouped so that a zero costs nothing
+        jll = X @ (self.feature_log_prob_ - self._neg_log_prob).T
+        return jll + self._neg_log_prob.sum(axis=1) + self.class_log_prior_
 
 
 class CategoricalNB(_BaseNB):
@@ -348,7 +354,7 @@ class CategoricalNB(_BaseNB):
         self.min_categories = min_categories
 
     def fit(self, X, y, sample_weight=None):
-        X, y = check_X_y(X, y)
+        X, y = check_X_y(X, y, accept_sparse="dense")
         Xi = X.astype(np.int64)
         if (Xi < 0).any():
             raise ValueError("CategoricalNB requires non-negative integer features")
@@ -375,7 +381,7 @@ class CategoricalNB(_BaseNB):
 
     def _joint_log_likelihood(self, X):
         check_is_fitted(self, "category_log_prob_")
-        Xi = check_array(X).astype(np.int64)
+        Xi = check_array(X, accept_sparse="dense").astype(np.int64)
         jll = np.tile(self.class_log_prior_, (len(Xi), 1))
         for j, log_prob in enumerate(self.category_log_prob_):
             # unseen categories carry no evidence rather than crashing
