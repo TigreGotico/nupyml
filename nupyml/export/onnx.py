@@ -11,7 +11,7 @@ from ..version import VERSION_STR
 from .estimators import estimator_graph
 from .graph import Graph
 from .sequence import sequence_graph
-from .trace import trace
+from .trace import TO_BOOL, trace
 
 SUPPORTED_OPSETS = range(13, 18)
 CONSTANTS_KEY = "nupyml_constants"
@@ -206,6 +206,12 @@ def _clip(x, low=None, high=None):
     return x.clip(None if low is None else float(low), None if high is None else float(high))
 
 
+def _cast(x, to):
+    if to != TO_BOOL:
+        raise NotImplementedError("Cast to a type other than bool")
+    return Tensor.where(x, 1.0, 0.0)
+
+
 # Operators that ``to_onnx`` writes. Each takes the input values (tensors for
 # data, arrays for shapes and indices) and the node attributes as keywords.
 _RUN = {
@@ -221,7 +227,10 @@ _RUN = {
     "Slice": _slice, "Gather": lambda d, i, axis=0: _gather(d, i, axis), "Pad": _pad,
     "Concat": lambda *xs, axis: Tensor.concatenate(xs, axis=axis),
     "Unsqueeze": lambda x, axes: _unsqueeze(x, [int(a) for a in axes]),
-    "Where": lambda cond, a, b: Tensor.where(cond, a, b),
+    "Where": lambda cond, a, b: Tensor.where(cond, a, b), "Cast": _cast,
+    "Greater": lambda a, b: a > b, "GreaterOrEqual": lambda a, b: a >= b,
+    "Less": lambda a, b: a < b, "LessOrEqual": lambda a, b: a <= b,
+    "Equal": lambda a, b: a == b, "Not": lambda a: ~a,
     "Softmax": lambda x, axis: F.softmax(x, axis=axis),
     "LogSoftmax": lambda x, axis: F.log_softmax(x, axis=axis),
     "LeakyRelu": lambda x, alpha: F.leaky_relu(x, alpha),
@@ -230,8 +239,7 @@ _RUN = {
     "Conv": _conv, "MaxPool": _pool(F.max_pool2d), "AveragePool": _pool(F.avg_pool2d),
 }
 _ARRAY_INPUTS = {"Reshape": (1,), "Slice": (1, 2, 3, 4), "Gather": (1,), "Pad": (1, 2),
-                 "Unsqueeze": (1,), "ReduceSum": (1,), "Pow": (1,), "Clip": (1, 2), "Expand": (1,),
-                 "Where": (0,)}
+                 "Unsqueeze": (1,), "ReduceSum": (1,), "Pow": (1,), "Clip": (1, 2), "Expand": (1,)}
 
 
 def _array(value):
@@ -287,7 +295,7 @@ class OnnxModule(Module):
 def load_onnx(path_or_model):
     """Load an ONNX file or ``ModelProto`` of a ``Module`` export as a trainable ``Module``.
 
-    A tagger file uses operators (``Less``, ``Scan``, ...) outside this set. An
+    A tagger file uses operators (``Or``, ``Scan``, ...) outside this set. An
     unsupported operator raises ``NotImplementedError`` that names it.
     """
     import onnx

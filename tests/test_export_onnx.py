@@ -12,7 +12,7 @@ from nupyml.autograd import Tensor, gradcheck
 from nupyml.export import to_onnx, trace
 
 import onnx_models as M
-from onnx_models import ROWS
+from onnx_models import ROWS, InsideTheBand, LearnedThreshold, TextbookELU
 
 ROW_IDS = [r.name for r in ROWS]
 
@@ -458,6 +458,104 @@ def test_load_onnx_reproduces_the_exported_module(row):
     want = _outputs(model, fresh)
     assert len(got) == len(want)
     assert max(np.abs(g - w).max() for g, w in zip(got, want)) < 1e-6
+
+
+# ----------------------------------------------------------------------------
+# masks from a comparison of tensors
+# ----------------------------------------------------------------------------
+
+class MaskTimesInput(nn.Module):
+    def forward(self, x):
+        return x * (x > 0) + (1.0 - (x > 0)) * 0.25
+
+
+class SignFromMask(nn.Module):
+    """No branch of ``where`` holds the input: only the mask depends on it."""
+
+    def forward(self, x):
+        return Tensor.where(x > 0, 1.0, -1.0)
+
+
+class OutsideTheBand(nn.Module):
+    def forward(self, x):
+        return Tensor.where((x < -0.5) | ~(x <= 0.5), x, 0.0)
+
+
+class AboveTheRowMean(nn.Module):
+    def forward(self, x):
+        return Tensor.where(x > x.mean(axis=1, keepdims=True), x, 0.0)
+
+
+def _row_mean_mask(x):
+    return x > x.mean(axis=1, keepdims=True)
+
+
+DATA_MASKS = [
+    (TextbookELU, lambda x: np.where(x > 0, x, 1.3 * np.expm1(x))),
+    (MaskTimesInput, lambda x: np.where(x > 0, x, 0.25)),
+    (SignFromMask, lambda x: np.where(x > 0, 1.0, -1.0)),
+    (InsideTheBand, lambda x: np.where(np.abs(x) <= 0.5, x, 0.0)),
+    (OutsideTheBand, lambda x: np.where(np.abs(x) > 0.5, x, 0.0)),
+    (AboveTheRowMean, lambda x: np.where(_row_mean_mask(x), x, 0.0)),
+    (LearnedThreshold, lambda x: np.where(x >= np.array([-0.4, 0.0, 0.3, 0.8]), x, 0.0)),
+]
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+@pytest.mark.parametrize("cls, closed_form", DATA_MASKS, ids=lambda v: getattr(v, "__name__", ""))
+def test_a_mask_from_a_tensor_comparison_exports(cls, closed_form, dtype):
+    example = np.random.default_rng(1).standard_normal((3, 4))
+    proto = to_onnx(cls(), example, dtype=dtype, dynamic_axes={"input_0": {0: "batch"}})
+    fresh = np.random.default_rng(2).standard_normal((6, 4))
+    fresh[0] = -np.abs(fresh[0])
+    fresh[1] = np.abs(fresh[1])
+    want = closed_form(fresh)
+    (got,) = _ort(proto, (fresh,))
+    np.testing.assert_allclose(got, want, atol=1e-6 if dtype is np.float32 else 1e-12)
+    loaded = load_onnx(proto)
+    np.testing.assert_allclose(loaded(Tensor(fresh)).data, want, atol=1e-6)
+    (again,) = _ort(to_onnx(loaded, example, dtype=dtype), (fresh[:3],))
+    np.testing.assert_allclose(again, want[:3], atol=1e-6)
+
+
+def test_a_fixed_numpy_mask_still_exports():
+    fixed = np.array([True, False, False, True])
+
+    class FixedMask(nn.Module):
+        def forward(self, x):
+            return Tensor.where(fixed, x, -x)
+
+    x = np.random.default_rng(2).standard_normal((5, 4))
+    proto = to_onnx(FixedMask(), x[:3], dynamic_axes={"input_0": {0: "batch"}})
+    np.testing.assert_allclose(_ort(proto, (x,))[0], np.where(fixed, x, -x), atol=1e-6)
+    np.testing.assert_allclose(load_onnx(proto)(Tensor(x)).data, np.where(fixed, x, -x), atol=1e-6)
+
+
+def test_load_onnx_refuses_a_cast_to_another_type_than_bool():
+    from onnx import helper, TensorProto
+
+    graph = helper.make_graph([helper.make_node("Cast", ["x"], ["y"], to=TensorProto.INT64)], "g",
+                              [helper.make_tensor_value_info("x", TensorProto.FLOAT, [1])],
+                              [helper.make_tensor_value_info("y", TensorProto.INT64, [1])])
+    with pytest.raises(NotImplementedError, match="Cast"):
+        load_onnx(helper.make_model(graph))(Tensor([1.5]))
+
+
+@pytest.mark.parametrize("compare, numpy_compare", [
+    (lambda x: x > 0.5, np.greater), (lambda x: x >= 0.5, np.greater_equal),
+    (lambda x: x < 0.5, np.less), (lambda x: x <= 0.5, np.less_equal),
+    (lambda x: x == 0.5, np.equal),
+    (lambda x: x != 0.5, np.not_equal),
+], ids=["gt", "ge", "lt", "le", "eq", "ne"])
+def test_each_comparison_exports_its_value_at_the_threshold_and_at_nan(compare, numpy_compare):
+    class Compare(nn.Module):
+        def forward(self, x):
+            return compare(x)
+
+    proto = to_onnx(Compare(), np.random.default_rng(1).standard_normal((2, 4)))
+    x = np.array([[0.25, 0.5, 0.75, np.nan], [np.inf, -np.inf, 0.0, 0.5]])
+    np.testing.assert_array_equal(_ort(proto, (x,))[0], numpy_compare(x, 0.5))
+    np.testing.assert_array_equal(load_onnx(proto)(Tensor(x)).data, numpy_compare(x, 0.5))
 
 
 def test_loaded_parameter_names_equal_the_original_names(tmp_path):
