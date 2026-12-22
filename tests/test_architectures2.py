@@ -115,7 +115,6 @@ def test_state_space_model_has_long_range_memory():
         assert error < 0.1 * held_out[:, 0, 0].var()
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="issue #16")
 def test_state_space_model_learns_a_short_memory_task_fast():
     u = np.random.RandomState(0).randn(200, 20, 1)
     held_out = np.random.RandomState(1).randn(200, 20, 1)
