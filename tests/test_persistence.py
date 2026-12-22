@@ -118,7 +118,6 @@ def test_tuple_set_and_both_dict_forms(path):
     assert loaded.e_ == {} and loaded.n_ == ()
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#60")
 def test_bytes_values_and_dict_keys(path):
     loaded = holding(path, b_=b"\x00\xff\x10abc", empty_=b"",
                      d_={b"key": [1, b"value"]})

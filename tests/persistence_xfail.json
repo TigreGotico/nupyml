@@ -95,18 +95,6 @@
     "step": "save",
     "error": "TypeError: cannot save OneClassSVM._kfn: function"
   },
-  "search.LSHForest": {
-    "step": "save",
-    "error": "TypeError: cannot save LSHForest.tables_[0] key: bytes"
-  },
-  "search.MinHashLSH": {
-    "step": "save",
-    "error": "TypeError: cannot save MinHashLSH.bands_[0] key: bytes"
-  },
-  "search.RandomProjectionLSH": {
-    "step": "save",
-    "error": "TypeError: cannot save RandomProjectionLSH.tables_[0] key: bytes"
-  },
   "svm.NuSVC": {
     "step": "save",
     "error": "TypeError: cannot save NuSVC._kfn: function"

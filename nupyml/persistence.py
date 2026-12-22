@@ -13,6 +13,7 @@ refers to it as ``{"__ref__": n}``. A function is ``{"__function__": name,
 cycle ends, and a chain of 5000 linked nodes needs no recursion: the writer
 visits objects through a queue, and the nesting of the JSON stays shallow.
 """
+import base64
 import importlib
 import inspect
 import json
@@ -102,6 +103,8 @@ class _Writer:
             if math.isfinite(value):
                 return value
             return {"__float__": "nan" if math.isnan(value) else "inf" if value > 0 else "-inf"}
+        if kind is bytes:
+            return {"__bytes__": base64.b64encode(value).decode("ascii")}
         if kind is list:
             return [self.node(v, f"{path}[{i}]") for i, v in enumerate(value)]
         if kind is tuple:
@@ -303,6 +306,8 @@ class _Reader:
             return self.array(value["__array__"])
         if "__float__" in value:
             return FLOATS[value["__float__"]]
+        if "__bytes__" in value:
+            return base64.b64decode(value["__bytes__"], validate=True)
         if "__scalar__" in value:
             scalar = self.array(value["__scalar__"])
             if scalar.ndim:
