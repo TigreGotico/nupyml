@@ -266,6 +266,9 @@ class SVC(BaseEstimator, ClassifierMixin):
             return 1.0 / X.shape[1]
         return float(self.gamma)
 
+    def _kernel(self):
+        return _kernel_fn(self.kernel, self._gamma, self.degree, self.coef0)
+
     def fit(self, X, y, sample_weight=None):
         X, y = check_X_y(X, y)
         self._le = LabelEncoder().fit(y)
@@ -274,7 +277,7 @@ class SVC(BaseEstimator, ClassifierMixin):
         w = np.ones(len(X)) if sample_weight is None \
             else np.asarray(sample_weight, dtype=np.float64)
         self._gamma = self._gamma_value(X)
-        self._kfn = _kernel_fn(self.kernel, self._gamma, self.degree, self.coef0)
+        kfn = self._kernel()
         k = len(self.classes_)
         self._models = {}
         self.n_iter_ = 0
@@ -283,7 +286,7 @@ class SVC(BaseEstimator, ClassifierMixin):
                 mask = (y_idx == a) | (y_idx == bcls)
                 Xa = X[mask]
                 ya = np.where(y_idx[mask] == bcls, 1.0, -1.0)
-                K = self._kfn(Xa, Xa)
+                K = kfn(Xa, Xa)
                 alpha, b, n_it = _smo(K, ya, self.C * w[mask], tol=self.tol,
                                       max_iter=self.max_iter)
                 sv = alpha > 1e-8
@@ -319,7 +322,7 @@ class SVC(BaseEstimator, ClassifierMixin):
         sv, coef, b = model
         if len(sv) == 0:
             return np.full(len(X), b)
-        return self._kfn(X, sv) @ coef + b
+        return self._kernel()(X, sv) @ coef + b
 
     def decision_function(self, X):
         check_is_fitted(self, "_models")
@@ -369,15 +372,18 @@ class SVR(BaseEstimator, RegressorMixin):
             return 1.0 / X.shape[1]
         return float(self.gamma)
 
+    def _kernel(self):
+        return _kernel_fn(self.kernel, self._gamma, self.degree, self.coef0)
+
     def fit(self, X, y, sample_weight=None):
         import scipy.optimize
         X, y = check_X_y(X, y, y_numeric=True)
         n = len(y)
         w = np.ones(n) if sample_weight is None \
             else np.asarray(sample_weight, dtype=np.float64)
-        g = self._gamma_value(X)
-        self._kfn = _kernel_fn(self.kernel, g, self.degree, self.coef0)
-        K = self._kfn(X, X)
+        self._gamma = self._gamma_value(X)
+        kfn = self._kernel()
+        K = kfn(X, X)
         Kb = K + 1.0
         eps = self.epsilon
         upper = self.C * w
@@ -410,7 +416,7 @@ class SVR(BaseEstimator, RegressorMixin):
         X = check_array(X)
         if len(self._sv_X) == 0:
             return np.full(len(X), self.intercept_)
-        return self._kfn(X, self._sv_X) @ self._sv_coef + self.intercept_
+        return self._kernel()(X, self._sv_X) @ self._sv_coef + self.intercept_
 
 
 class LinearSVC(BaseEstimator, ClassifierMixin):
@@ -534,7 +540,7 @@ class NuSVC(SVC):
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
         self._gamma = self._gamma_value(X)
-        self._kfn = _kernel_fn(self.kernel, self._gamma, self.degree, self.coef0)
+        kfn = self._kernel()
         k = len(self.classes_)
         self._models = {}
         for a_cls in range(k):
@@ -542,7 +548,7 @@ class NuSVC(SVC):
                 mask = (y_idx == a_cls) | (y_idx == b_cls)
                 Xa = X[mask]
                 t = np.where(y_idx[mask] == b_cls, 1.0, -1.0)
-                K = self._kfn(Xa, Xa)
+                K = kfn(Xa, Xa)
                 alpha = _nu_svc_dual(K, t, self.nu, self.max_iter)
                 sv = alpha > 1e-8
                 coef = (alpha * t)[sv]

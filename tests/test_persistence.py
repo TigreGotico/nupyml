@@ -147,7 +147,6 @@ def test_cdtree_round_trip(path):
     assert same(loaded.boxsize, boxsize)
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#62")
 def test_svc_derives_the_kernel_from_stored_params(path):
     X, y = make_blobs(n_samples=60, n_features=4, centers=2, random_state=0)
     model = SVC(kernel="rbf", gamma=0.5).fit(X, y)
@@ -160,7 +159,6 @@ def test_svc_derives_the_kernel_from_stored_params(path):
     assert same(loaded.predict(X), model.predict(X))
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#62")
 def test_svr_derives_the_kernel_from_stored_params(path):
     X, y = make_regression(n_samples=60, n_features=3, noise=1.0, random_state=1)
     model = SVR(C=10.0, kernel="rbf", gamma=0.5).fit(X, y)
@@ -171,7 +169,6 @@ def test_svr_derives_the_kernel_from_stored_params(path):
     assert same(loaded.predict(X), expected, rel=1e-12)
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#62")
 def test_one_class_svm_derives_the_kernel_from_stored_params(path):
     X = np.random.RandomState(0).rand(40, 3)
     model = OneClassSVM(nu=0.1, gamma=0.5).fit(X)

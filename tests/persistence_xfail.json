@@ -71,26 +71,6 @@
     "step": "save",
     "error": "TypeError: cannot save NonlinearLeastSquares.model: function"
   },
-  "outlier.OneClassSVM": {
-    "step": "save",
-    "error": "TypeError: cannot save OneClassSVM._kfn: function"
-  },
-  "svm.NuSVC": {
-    "step": "save",
-    "error": "TypeError: cannot save NuSVC._kfn: function"
-  },
-  "svm.NuSVR": {
-    "step": "save",
-    "error": "TypeError: cannot save NuSVR._kfn: function"
-  },
-  "svm.SVC": {
-    "step": "save",
-    "error": "TypeError: cannot save SVC._kfn: function"
-  },
-  "svm.SVR": {
-    "step": "save",
-    "error": "TypeError: cannot save SVR._kfn: function"
-  },
   "text.PLSA": {
     "step": "compare",
     "error": "transform differs"
