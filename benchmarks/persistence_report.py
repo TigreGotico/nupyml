@@ -72,10 +72,17 @@ def main():
     for kind, count in kinds.most_common():
         print(f"{count:4d}  {kind}")
 
-    merged = json.loads(XFAIL.read_text()) if XFAIL.exists() else {}
+    existing = json.loads(XFAIL.read_text()) if XFAIL.exists() else {}
+    merged = dict(existing)
     covered = {n for n, _ in entries}
     known = {n for n, _ in estimators}
     merged = {n: v for n, v in merged.items() if n in known and n not in covered}
+    for name, failure in results.items():
+        previous = existing.get(name, {})
+        if previous.get("step") == failure["step"] \
+                and previous.get("error") == failure["error"] \
+                and "issue" in previous:
+            failure["issue"] = previous["issue"]
     merged.update(results)
     XFAIL.write_text(json.dumps(dict(sorted(merged.items())), indent=2) + "\n")
 

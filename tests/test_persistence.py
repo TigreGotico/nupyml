@@ -574,7 +574,10 @@ def _cases():
         elif entry["step"] == "timeout":
             marks.append(pytest.mark.skip(reason=f"timeout: {entry['error']}"))
         else:
-            marks.append(pytest.mark.xfail(strict=True, reason=f"{entry['step']}: {entry['error']}"))
+            reason = f"{entry['step']}: {entry['error']}"
+            if "issue" in entry:
+                reason += f" (TigreGotico/nupyml#{entry['issue']})"
+            marks.append(pytest.mark.xfail(strict=True, reason=reason))
         cases.append(pytest.param(name, cls, id=name, marks=marks))
     return cases
 
@@ -582,6 +585,7 @@ def _cases():
 def test_persistence_xfail_names_are_fittable_estimators():
     names = {n for n, _ in all_estimators()}
     assert set(XFAIL) <= names - set(UNFITTABLE)
+    assert all("issue" in entry for entry in XFAIL.values())
 
 
 @pytest.mark.parametrize("name,cls", _cases())

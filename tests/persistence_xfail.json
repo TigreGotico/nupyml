@@ -1,78 +1,87 @@
 {
   "anomaly.DeepSVDD": {
     "step": "save",
-    "error": "TypeError: cannot save DeepSVDD.l1: Linear is an nn.Module, use Module.save"
-  },
-  "decomposition.NMF": {
-    "step": "compare",
-    "error": "transform differs"
+    "error": "TypeError: cannot save DeepSVDD.l1: Linear is an nn.Module, use Module.save",
+    "issue": 65
   },
   "embed.EntityEmbeddingEncoder": {
     "step": "save",
-    "error": "TypeError: cannot save EntityEmbeddingEncoder.tables_[0]: Embedding is an nn.Module, use Module.save"
+    "error": "TypeError: cannot save EntityEmbeddingEncoder.tables_[0]: Embedding is an nn.Module, use Module.save",
+    "issue": 65
   },
   "ensemble.GrowNet": {
     "step": "save",
-    "error": "TypeError: cannot save GrowNet.stages_[0][0]: Linear is an nn.Module, use Module.save"
+    "error": "TypeError: cannot save GrowNet.stages_[0][0]: Linear is an nn.Module, use Module.save",
+    "issue": 65
   },
   "ensemble.MixtureOfExpertsClassifier": {
     "step": "save",
-    "error": "TypeError: cannot save MixtureOfExpertsClassifier.gate_: _Gate is an nn.Module, use Module.save"
+    "error": "TypeError: cannot save MixtureOfExpertsClassifier.gate_: _Gate is an nn.Module, use Module.save",
+    "issue": 65
   },
   "ensemble.MixtureOfExpertsRegressor": {
     "step": "save",
-    "error": "TypeError: cannot save MixtureOfExpertsRegressor.gate_: _Gate is an nn.Module, use Module.save"
+    "error": "TypeError: cannot save MixtureOfExpertsRegressor.gate_: _Gate is an nn.Module, use Module.save",
+    "issue": 65
   },
   "ensemble.NegativeCorrelationLearning": {
     "step": "save",
-    "error": "TypeError: cannot save NegativeCorrelationLearning.members_[0][0]: Linear is an nn.Module, use Module.save"
+    "error": "TypeError: cannot save NegativeCorrelationLearning.members_[0][0]: Linear is an nn.Module, use Module.save",
+    "issue": 65
   },
   "ensemble.SnapshotEnsemble": {
     "step": "save",
-    "error": "TypeError: cannot save SnapshotEnsemble._net[0]: Linear is an nn.Module, use Module.save"
+    "error": "TypeError: cannot save SnapshotEnsemble._net[0]: Linear is an nn.Module, use Module.save",
+    "issue": 65
   },
   "inference.ABC": {
     "step": "save",
-    "error": "TypeError: cannot save ABC.prior_sampler: function"
+    "error": "TypeError: cannot save ABC.prior_sampler: function",
+    "issue": 66
   },
   "inference.BayesianNeuralNetwork": {
     "step": "save",
-    "error": "TypeError: cannot save BayesianNeuralNetwork.layers_[0]: Linear is an nn.Module, use Module.save"
+    "error": "TypeError: cannot save BayesianNeuralNetwork.layers_[0]: Linear is an nn.Module, use Module.save",
+    "issue": 65
   },
   "inference.MeanFieldVI": {
     "step": "save",
-    "error": "TypeError: cannot save MeanFieldVI.log_prob: function"
+    "error": "TypeError: cannot save MeanFieldVI.log_prob: function",
+    "issue": 66
   },
   "inference.MondrianConformalRegressor": {
     "step": "save",
-    "error": "TypeError: cannot save MondrianConformalRegressor.group_fn: function"
+    "error": "TypeError: cannot save MondrianConformalRegressor.group_fn: function",
+    "issue": 66
   },
   "inference.SequentialMonteCarlo": {
     "step": "save",
-    "error": "TypeError: cannot save SequentialMonteCarlo.log_likelihood: function"
+    "error": "TypeError: cannot save SequentialMonteCarlo.log_likelihood: function",
+    "issue": 66
   },
   "nn.MLPClassifier": {
     "step": "save",
-    "error": "TypeError: cannot save MLPClassifier.model_: Sequential is an nn.Module, use Module.save"
+    "error": "TypeError: cannot save MLPClassifier.model_: Sequential is an nn.Module, use Module.save",
+    "issue": 65
   },
   "nn.MLPRegressor": {
     "step": "save",
-    "error": "TypeError: cannot save MLPRegressor.model_: Sequential is an nn.Module, use Module.save"
+    "error": "TypeError: cannot save MLPRegressor.model_: Sequential is an nn.Module, use Module.save",
+    "issue": 65
   },
   "nonparametric.NonlinearLeastSquares": {
     "step": "save",
-    "error": "TypeError: cannot save NonlinearLeastSquares.model: function"
-  },
-  "text.PLSA": {
-    "step": "compare",
-    "error": "transform differs"
+    "error": "TypeError: cannot save NonlinearLeastSquares.model: function",
+    "issue": 66
   },
   "timeseries.DeepAR": {
     "step": "save",
-    "error": "TypeError: cannot save DeepAR.l1: Linear is an nn.Module, use Module.save"
+    "error": "TypeError: cannot save DeepAR.l1: Linear is an nn.Module, use Module.save",
+    "issue": 65
   },
   "timeseries.NBeats": {
     "step": "save",
-    "error": "TypeError: cannot save NBeats.blocks_[0][0]: Linear is an nn.Module, use Module.save"
+    "error": "TypeError: cannot save NBeats.blocks_[0][0]: Linear is an nn.Module, use Module.save",
+    "issue": 65
   }
 }
