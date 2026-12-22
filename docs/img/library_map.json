@@ -193,7 +193,7 @@
    ],
    "summary": "Base classes, input checks, baseline estimators, the list of public classes and save and load without pickle",
    "classes": 8,
-   "functions": 17
+   "functions": 18
   },
   {
    "area": "Graphs and transport",

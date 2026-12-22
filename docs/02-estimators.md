@@ -65,6 +65,31 @@ Tags tell `check_estimator` which data an estimator accepts. `nupyml.base.DEFAUL
 | `requires_positive_y` | Each target value must be more than zero |
 | `non_deterministic` | Two fits with the same seed can give different results |
 
+## Sparse input
+
+The linear models (`nupyml.linear_model`) and the naive Bayes models (`nupyml.naive_bayes`) accept a `scipy.sparse` matrix or array in `fit`, `partial_fit` and each prediction method. The results are equal to the results on the dense copy to 1e-10. `tests/test_sparse_input.py` checks this for each class, and `benchmarks/sparse_input_report.py` writes the differences to `benchmarks/results/sparse_input.json`.
+
+```python
+from scipy import sparse
+from nupyml.naive_bayes import MultinomialNB
+
+X = sparse.csr_array([[2, 0, 1], [0, 3, 0], [1, 0, 0], [0, 1, 2]])
+y = [0, 1, 0, 1]
+print(MultinomialNB().fit(X, y).predict(X))
+# [0 1 0 1]
+```
+
+| Fit | Sparse `X` |
+| :--- | :--- |
+| `LogisticRegression`, `LogisticRegressionCV`, `SGDClassifier`, `SGDRegressor`, `MultinomialNB`, `ComplementNB`, `BernoulliNB` | Stays sparse. The fit uses only products with `X`. Use these models for wide text features. |
+| The other linear models, `GaussianNB`, `CategoricalNB` | Becomes a dense copy. The solver needs dense columns: least squares, coordinate descent, LARS or a linear program. |
+
+A prediction of a linear model is a product with `X`, so `X` stays sparse. `BayesianRidge`, `RANSACRegressor`, `GaussianNB` and `CategoricalNB` make a dense copy to predict. `BernoulliNB` makes a dense copy when `binarize` is below 0, because each zero then becomes 1. A sparse `X` that contains NaN or infinity raises the same `ValueError` as a dense `X`.
+
+The splitters of `nupyml.model_selection` and `train_test_split` accept CSR input. The folds are equal to the folds of the dense copy. A 1-D sparse array raises the same `ValueError` as a 1-D dense array.
+
+The sequence taggers accept sparse sentences too. Refer to [Sequence labelling](09-sequence-labelling.md).
+
 ## Check your own estimator
 
 `check_estimator` runs the contract against any estimator. It returns the names of the checks that ran and raises `AssertionError` at the first violation.
