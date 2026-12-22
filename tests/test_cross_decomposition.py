@@ -323,3 +323,16 @@ def test_pls_finds_no_covariance_in_the_noise_of_a_large_offset_block(offset_blo
     with pytest.warns(UserWarning, match="no covariance at iteration 0"):
         model = PLSRegression(n_components=2).fit(X, y)
     np.testing.assert_allclose(model.predict(X), np.full(200, y.mean()), rtol=1e-12, atol=1e-15)
+
+
+@pytest.mark.xfail(strict=True, reason="#29")
+def test_pls_fits_many_components_of_collinear_features_with_an_offset():
+    rng = np.random.RandomState(0)
+    peaks = np.exp(-(np.linspace(0, 1, 200) - rng.rand(8)[:, None]) ** 2 / .02)
+    C = rng.rand(100, 8)
+    X = C @ peaks + 1e-3 * rng.normal(size=(100, 200))
+    y = C @ rng.normal(size=8) + .01 * rng.normal(size=100)
+    expected = r2(y, Reference(n_components=60).fit(X, y).predict(X))
+    model = PLSRegression(n_components=60).fit(X + 1e6, y)
+    assert len(model.n_iter_) == 60
+    assert r2(y, model.predict(X + 1e6)) == pytest.approx(expected, abs=1e-6)
