@@ -220,3 +220,15 @@ def test_module_astype_rejects_unsupported_dtypes(dtype):
 
     with pytest.raises(ValueError, match="float32.*float64"):
         model.astype(dtype)
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#58")
+def test_gradcheck_restores_the_input_gradient_dtype():
+    w = Tensor(np.array([1.0, 2.0], dtype=np.float32), requires_grad=True)
+
+    assert gradcheck(lambda a: (a * a).sum(), [w])
+
+    assert w.data.dtype == np.float32
+    assert w.grad is not None
+    np.testing.assert_allclose(w.grad, np.array([2.0, 4.0]))
+    assert w.grad.dtype == np.float32
