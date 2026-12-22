@@ -21,7 +21,7 @@ class HuberRegressor(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y, sample_weight=None):
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         n, d = X.shape
         w = np.ones(n) if sample_weight is None \
             else np.asarray(sample_weight, dtype=np.float64)
@@ -69,7 +69,7 @@ class HuberRegressor(BaseEstimator, RegressorMixin):
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
 
 
 class QuantileRegressor(BaseEstimator, RegressorMixin):
@@ -81,7 +81,7 @@ class QuantileRegressor(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y, sample_weight=None):
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         n, d = X.shape
         w = np.ones(n) if sample_weight is None \
             else np.asarray(sample_weight, dtype=np.float64)
@@ -114,7 +114,7 @@ class QuantileRegressor(BaseEstimator, RegressorMixin):
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
 
 
 class TheilSenRegressor(BaseEstimator, RegressorMixin):
@@ -147,7 +147,7 @@ class TheilSenRegressor(BaseEstimator, RegressorMixin):
         return x
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         rng = check_random_state(self.random_state)
         n, d = X.shape
         n_sub = self.n_subsamples or (d + 1 if self.fit_intercept else d)
@@ -183,7 +183,7 @@ class TheilSenRegressor(BaseEstimator, RegressorMixin):
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
 
 
 class RANSACRegressor(BaseEstimator, RegressorMixin):
@@ -201,7 +201,7 @@ class RANSACRegressor(BaseEstimator, RegressorMixin):
 
     def fit(self, X, y):
         from .import LinearRegression
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         rng = check_random_state(self.random_state)
         n, d = X.shape
         base = self.estimator if self.estimator is not None else LinearRegression()
@@ -247,7 +247,7 @@ class RANSACRegressor(BaseEstimator, RegressorMixin):
 
     def predict(self, X):
         check_is_fitted(self, "estimator_")
-        return self.estimator_.predict(check_array(X))
+        return self.estimator_.predict(check_array(X, accept_sparse="dense"))
 
     @property
     def coef_(self):

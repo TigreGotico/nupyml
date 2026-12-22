@@ -38,6 +38,8 @@ import numpy as np
 
 
 class Optimizer:
+    """Base class: update ``params`` from their gradients with step size ``lr``."""
+
     def __init__(self, params, lr):
         self.params = list(params)
         self.lr = lr
@@ -213,6 +215,8 @@ def clip_grad_norm(params, max_norm):
 
 
 class LRScheduler:
+    """Base class: set the ``lr`` of ``optimizer`` at each ``step`` (one epoch)."""
+
     def __init__(self, optimizer):
         self.optimizer = optimizer
         self.base_lr = optimizer.lr

@@ -56,15 +56,15 @@ import itertools
 
 import numpy as np
 
-from ..base import BaseEstimator, clone
-from ..utils import check_random_state, column_or_1d
+from ..base import clone
+from ..utils import check_random_state, column_or_1d, num_samples
 
 
 def train_test_split(*arrays, test_size=0.25, train_size=None, random_state=None,
                      shuffle=True, stratify=None):
-    n = len(arrays[0])
+    n = num_samples(arrays[0])
     for a in arrays:
-        if len(a) != n:
+        if num_samples(a) != n:
             raise ValueError("All arrays must have the same length")
     n_test = int(np.ceil(n * test_size)) if isinstance(test_size, float) else int(test_size)
     if train_size is not None:
@@ -103,7 +103,7 @@ class KFold:
         self.random_state = random_state
 
     def split(self, X, y=None):
-        n = len(X)
+        n = num_samples(X)
         idx = np.arange(n)
         if self.shuffle:
             check_random_state(self.random_state).shuffle(idx)
@@ -147,12 +147,12 @@ class StratifiedKFold:
 
 class LeaveOneOut:
     def split(self, X, y=None):
-        n = len(X)
+        n = num_samples(X)
         for i in range(n):
             yield np.r_[np.arange(i), np.arange(i + 1, n)], np.array([i])
 
     def get_n_splits(self, X, y=None):
-        return len(X)
+        return num_samples(X)
 
 
 def _check_cv(cv, y=None, classifier=False):
@@ -191,7 +191,7 @@ def cross_val_score(estimator, X, y=None, cv=None, scoring=None):
 def cross_val_predict(estimator, X, y=None, cv=None):
     is_clf = getattr(estimator, "_estimator_type", None) == "classifier"
     cv = _check_cv(cv, y, classifier=is_clf)
-    n = len(X) if not hasattr(X, "shape") else X.shape[0]
+    n = num_samples(X)
     preds = None
     for train, test in cv.split(X, y):
         est = clone(estimator)
@@ -222,52 +222,13 @@ class ParameterGrid:
         )
 
 
-class GridSearchCV(BaseEstimator):
-    def __init__(self, estimator, param_grid, cv=None, scoring=None, refit=True):
-        self.estimator = estimator
-        self.param_grid = param_grid
-        self.cv = cv
-        self.scoring = scoring
-        self.refit = refit
-
-    def fit(self, X, y=None):
-        results = {"params": [], "mean_test_score": [], "std_test_score": []}
-        best_score, best_params = -np.inf, None
-        for params in ParameterGrid(self.param_grid):
-            est = clone(self.estimator).set_params(**params)
-            scores = cross_val_score(est, X, y, cv=self.cv, scoring=self.scoring)
-            mean = float(scores.mean())
-            results["params"].append(params)
-            results["mean_test_score"].append(mean)
-            results["std_test_score"].append(float(scores.std()))
-            if mean > best_score:
-                best_score, best_params = mean, params
-        self.cv_results_ = {k: (np.array(v) if k != "params" else v)
-                            for k, v in results.items()}
-        self.best_score_ = best_score
-        self.best_params_ = best_params
-        if self.refit:
-            self.best_estimator_ = clone(self.estimator).set_params(**best_params)
-            self.best_estimator_.fit(X, y)
-        return self
-
-    def predict(self, X):
-        return self.best_estimator_.predict(X)
-
-    def predict_proba(self, X):
-        return self.best_estimator_.predict_proba(X)
-
-    def score(self, X, y):
-        return self.best_estimator_.score(X, y)
-
-
 from ._splitters import (  # noqa: E402
     GroupKFold, StratifiedGroupKFold, TimeSeriesSplit, ShuffleSplit,
     StratifiedShuffleSplit, RepeatedKFold, RepeatedStratifiedKFold,
     LeavePOut, PredefinedSplit,
 )
 from ._search import (  # noqa: E402
-    ParameterSampler, RandomizedSearchCV, HalvingGridSearchCV,
+    ParameterSampler, GridSearchCV, RandomizedSearchCV, HalvingGridSearchCV,
     learning_curve, validation_curve, permutation_importance,
 )
 from ._automl import HyperbandSearchCV, TPESearchCV, BOHBSearchCV  # noqa: E402

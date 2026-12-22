@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-0 classes and 8 functions. Read the docstring of each name for its parameters.
+0 classes and 9 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
@@ -16,6 +16,7 @@ see: index.md
 | `check_consistent_length` | function | `(*arrays)` |  |
 | `check_random_state` | function | `(seed)` | Turn seed into a ``np.random.RandomState`` instance. |
 | `column_or_1d` | function | `(y)` |  |
+| `num_samples` | function | `(X)` | Number of rows of ``X``. ``len`` refuses a sparse matrix. |
 | `sigmoid` | function | `(x)` |  |
 | `softmax` | function | `(x, axis=-1)` |  |
 | `unique_labels` | function | `(*ys)` |  |

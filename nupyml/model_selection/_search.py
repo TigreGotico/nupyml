@@ -1,8 +1,8 @@
 """Randomized and successive-halving search, curves, permutation importance."""
 import numpy as np
 
-from ..base import BaseEstimator, clone
-from ..utils import check_random_state
+from ..base import BaseEstimator, check_is_fitted, clone
+from ..utils import check_random_state, num_samples
 from ._scoring import check_scoring
 
 
@@ -43,6 +43,18 @@ class ParameterSampler:
 
 
 class _BaseSearchCV(BaseEstimator):
+    """The shared part of every search: score candidates by cross-validation,
+    keep the best, refit it.
+
+    A subclass makes the candidates in ``fit``, scores them with ``_evaluate``
+    and ends with ``_finalize``. The results go in ``cv_results_``,
+    ``best_score_``, ``best_params_`` and, with ``refit``, ``best_estimator_``.
+    A ``nan`` score is never the best, and ``fit`` raises ``ValueError`` if no
+    candidate has a score.
+    """
+
+    refit = True    # for a search that was saved before its class had the parameter
+
     def __init__(self, estimator, cv=None, scoring=None, refit=True):
         self.estimator = estimator
         self.cv = cv
@@ -65,7 +77,14 @@ class _BaseSearchCV(BaseEstimator):
                 best_score, best_params = mean, params
         return results, best_score, best_params
 
-    def _finalize(self, results, best_score, best_params, X, y):
+    def _finalize(self, results, best_score, best_params, X, y, error=None):
+        scored = np.flatnonzero(~np.isnan(results["mean_test_score"]))
+        # successive halving gives a nan best score if its last round has none
+        if np.isnan(best_score) or not len(scored):
+            raise ValueError("every candidate failed; last error: "
+                             f"{error or 'the score is nan'}") from error
+        if best_params is None:     # no score is above -inf
+            best_params = results["params"][scored[0]]
         self.cv_results_ = {k: (np.array(v) if k != "params" else v)
                             for k, v in results.items()}
         self.best_score_ = best_score
@@ -75,14 +94,34 @@ class _BaseSearchCV(BaseEstimator):
             self.best_estimator_.fit(X, y)
         return self
 
+    def _refitted(self):
+        if not self.refit and hasattr(self, "best_params_"):
+            raise RuntimeError(
+                f"This {type(self).__name__} instance was fitted with refit=False, "
+                "so it has no best_estimator_. Set refit=True and call 'fit' again.")
+        check_is_fitted(self, "best_estimator_")
+        return self.best_estimator_
+
     def predict(self, X):
-        return self.best_estimator_.predict(X)
+        return self._refitted().predict(X)
 
     def predict_proba(self, X):
-        return self.best_estimator_.predict_proba(X)
+        return self._refitted().predict_proba(X)
 
     def score(self, X, y):
-        return self.best_estimator_.score(X, y)
+        return self._refitted().score(X, y)
+
+
+class GridSearchCV(_BaseSearchCV):
+    """Score every combination of ``param_grid``."""
+
+    def __init__(self, estimator, param_grid, cv=None, scoring=None, refit=True):
+        super().__init__(estimator, cv, scoring, refit)
+        self.param_grid = param_grid
+
+    def fit(self, X, y=None):
+        from . import ParameterGrid
+        return self._finalize(*self._evaluate(ParameterGrid(self.param_grid), X, y), X, y)
 
 
 class RandomizedSearchCV(_BaseSearchCV):
@@ -114,7 +153,7 @@ class HalvingGridSearchCV(_BaseSearchCV):
         from . import ParameterGrid
         rng = check_random_state(self.random_state)
         candidates = list(ParameterGrid(self.param_grid))
-        n = len(X) if not hasattr(X, "shape") else X.shape[0]
+        n = num_samples(X)
         n_resources = self.min_resources or max(20, n // (self.factor **
                                                           max(1, int(np.log(len(candidates)) / np.log(self.factor)))))
         all_results = {"params": [], "mean_test_score": [], "std_test_score": [],
@@ -210,5 +249,5 @@ def permutation_importance(estimator, X, y, n_repeats=5, scoring=None,
     return res
 
 
-__all__ = ["ParameterSampler", "RandomizedSearchCV", "HalvingGridSearchCV",
+__all__ = ["ParameterSampler", "GridSearchCV", "RandomizedSearchCV", "HalvingGridSearchCV",
            "learning_curve", "validation_curve", "permutation_importance"]

@@ -84,6 +84,24 @@ def is_grad_enabled():
     return _grad_enabled
 
 
+_full_tape = False
+
+
+@contextlib.contextmanager
+def full_tape():
+    """Record the inputs of nodes that need no gradient too, such as a mask.
+
+    An exporter needs them to follow a mask back to the input. Outside this
+    context they are dropped, so that a mask does not keep a graph alive.
+    """
+    global _full_tape
+    prev, _full_tape = _full_tape, True
+    try:
+        yield
+    finally:
+        _full_tape = prev
+
+
 def _unbroadcast(grad, shape):
     """Undo broadcasting on the way back.
 
@@ -126,7 +144,8 @@ class Tensor:
     requires_grad : bool
         Whether this tensor is part of the graph. Inputs and constants are
         ``False``; parameters are ``True``. It spreads: any result computed
-        from a tracked tensor is itself tracked.
+        from a tracked tensor is itself tracked. A comparison stops it: a
+        mask has no derivative.
     _backward : callable or None
         The VJP closure. Takes the gradient arriving at this node, and adds the
         appropriate share to each input's ``.grad``.
@@ -146,6 +165,8 @@ class Tensor:
     # tells numpy to defer to our __radd__/__rmul__ instead of trying to
     # broadcast a Tensor into an ndarray elementwise
     __array_priority__ = 100
+    # the same for pandas, above the priority of a DataFrame
+    __pandas_priority__ = 5000
 
     def __init__(self, data, requires_grad=False, _prev=(), _op=""):
         if isinstance(data, Tensor):
@@ -173,17 +194,24 @@ class Tensor:
         closure and the parent references are simply never stored, and the
         intermediates become garbage immediately.
 
+        ``backward`` is ``None`` for an operation with no derivative, such as a
+        comparison. Its result and the values computed from it alone need no
+        gradient, and record their parents only inside ``full_tape``.
+
         ``attrs`` is a dict of the arguments of the operation besides its
         tensor inputs, for example ``{"axis": 1, "keepdims": False}`` for
         ``sum``. ``reshape`` stores the resolved ``shape``.
         """
-        req = _grad_enabled and any(p.requires_grad for p in parents)
-        out = Tensor(data, requires_grad=req)
-        if req:
+        out = Tensor(data)
+        needs_grad = backward is not None and any(p.requires_grad for p in parents)
+        if _grad_enabled and (needs_grad or _full_tape
+                              and any(p.requires_grad or p._prev for p in parents)):
             out._prev = tuple(parents)
-            out._backward = backward
             out._op = op
             out._attrs = attrs
+            if needs_grad:
+                out.requires_grad = True
+                out._backward = backward
         return out
 
     @property
@@ -208,6 +236,10 @@ class Tensor:
 
     def __len__(self):
         return len(self.data)
+
+    def __bool__(self):
+        """The truth of a single value, as in ``if loss < best``."""
+        return bool(self.data)
 
     def __repr__(self):
         return f"Tensor({self.data!r}, requires_grad={self.requires_grad})"
@@ -415,18 +447,74 @@ class Tensor:
     def __rmatmul__(self, other):
         return self._wrap(other) @ self
 
-    # comparisons produce plain arrays (no grad)
+    # ------------------------------------------------------------------
+    # comparisons and masks
+    # ------------------------------------------------------------------
+    def _compare(self, other, compare, op):
+        """A mask: 1.0 where the comparison holds and 0.0 elsewhere.
+
+        A step function is flat except at the jump, so its derivative carries
+        no information and no gradient flows through a mask. A mask that depends
+        on the input is still part of the computation that an exporter writes,
+        which is what ``full_tape`` records.
+        """
+        if not isinstance(other, Tensor):
+            values = np.asarray(other)
+            if values.dtype.kind not in "biuf":
+                # None, a string or another object that is not an array
+                if isinstance(other, (str, bytes)) or values.ndim == 0 and values.item() is other:
+                    return NotImplemented          # Python gives its own answer
+                # for an array it would answer == with one False
+                raise TypeError(f"cannot compare a Tensor with an array of dtype {values.dtype}")
+            other = self._wrap(other, self.data.dtype)
+        return Tensor._make(compare(self.data, other.data).astype(self.data.dtype),
+                            (self, other), None, op)
+
     def __gt__(self, other):
-        return self.data > (other.data if isinstance(other, Tensor) else other)
+        return self._compare(other, np.greater, "greater")
 
     def __lt__(self, other):
-        return self.data < (other.data if isinstance(other, Tensor) else other)
+        return self._compare(other, np.less, "less")
 
     def __ge__(self, other):
-        return self.data >= (other.data if isinstance(other, Tensor) else other)
+        return self._compare(other, np.greater_equal, "greater_equal")
 
     def __le__(self, other):
-        return self.data <= (other.data if isinstance(other, Tensor) else other)
+        return self._compare(other, np.less_equal, "less_equal")
+
+    def __eq__(self, other):
+        return self._compare(other, np.equal, "equal")
+
+    def __ne__(self, other):
+        return self._compare(other, np.not_equal, "not_equal")
+
+    # sets and dicts hold tensors by identity
+    __hash__ = object.__hash__
+
+    def _as_bool(self):
+        """The values of a mask as a bool array."""
+        if not np.isin(self.data, (0.0, 1.0)).all():
+            raise TypeError("expected a mask (a tensor of 0 and 1), such as the result of x > 0")
+        return self.data.astype(bool)
+
+    # On values of 0 and 1, "and" is the product and "not" is 1 - a.
+    def __and__(self, other):
+        other = self._wrap(other, self.data.dtype)
+        self._as_bool(), other._as_bool()
+        return self * other
+
+    __rand__ = __and__
+
+    def __or__(self, other):
+        other = self._wrap(other, self.data.dtype)
+        self._as_bool(), other._as_bool()
+        return self + other - self * other
+
+    __ror__ = __or__
+
+    def __invert__(self):
+        self._as_bool()
+        return 1.0 - self
 
     # ------------------------------------------------------------------
     # unary math
@@ -506,7 +594,7 @@ class Tensor:
     # ------------------------------------------------------------------
     # reductions
     # ------------------------------------------------------------------
-    def sum(self, axis=None, keepdims=False):
+    def sum(self, axis=None, keepdims=False, **numpy_arguments):
         """Sum, whose adjoint is broadcast.
 
         Summing collapses many inputs into one output, and each contributed
@@ -514,6 +602,8 @@ class Tensor:
         to every element that fed it. Note the duality with ``_unbroadcast``:
         the adjoint of sum is broadcast, and the adjoint of broadcast is sum.
         """
+        if numpy_arguments:      # np.sum(x) calls x.sum(out=None)
+            raise TypeError("numpy cannot reduce a Tensor: pass its values, as in np.sum(x.data)")
         def backward(g):
             if not self.requires_grad:
                 return
@@ -526,7 +616,9 @@ class Tensor:
         return Tensor._make(self.data.sum(axis=axis, keepdims=keepdims),
                             (self,), backward, "sum", {"axis": axis, "keepdims": keepdims})
 
-    def mean(self, axis=None, keepdims=False):
+    def mean(self, axis=None, keepdims=False, **numpy_arguments):
+        if numpy_arguments:      # np.mean(x) calls x.mean(dtype=None, out=None)
+            raise TypeError("numpy cannot reduce a Tensor: pass its values, as in np.mean(x.data)")
         if axis is None:
             n = self.data.size
         else:
@@ -599,6 +691,10 @@ class Tensor:
         return self.transpose(*axes)
 
     def __getitem__(self, idx):
+        if isinstance(idx, Tensor):
+            idx = idx._as_bool()
+        elif isinstance(idx, tuple):
+            idx = tuple(i._as_bool() if isinstance(i, Tensor) else i for i in idx)
         def backward(g):
             if self.requires_grad:
                 full = np.zeros_like(self.data)
@@ -647,14 +743,25 @@ class Tensor:
 
     @staticmethod
     def where(cond, a, b):
-        a, b = Tensor._wrap(a), Tensor._wrap(b)
-        cond = np.asarray(cond, dtype=bool)
+        """``a`` where ``cond`` is not 0, else ``b``. ``cond`` is an array or a mask tensor.
+
+        A Python scalar takes the dtype of the other operand.
+        """
+        if isinstance(a, (int, float)):
+            b = Tensor._wrap(b)
+            a = Tensor._wrap(a, b.dtype)
+        else:
+            a = Tensor._wrap(a)
+            b = Tensor._wrap(b, a.dtype)
+        if not isinstance(cond, Tensor):
+            cond = Tensor(np.asarray(cond, dtype=bool))
+        chosen = cond.data != 0
         def backward(g):
             if a.requires_grad:
-                a._accumulate(np.where(cond, g, 0.0))
+                a._accumulate(np.where(chosen, g, 0.0))
             if b.requires_grad:
-                b._accumulate(np.where(cond, 0.0, g))
-        return Tensor._make(np.where(cond, a.data, b.data), (a, b), backward, "where", {"cond": cond})
+                b._accumulate(np.where(chosen, 0.0, g))
+        return Tensor._make(np.where(chosen, a.data, b.data), (cond, a, b), backward, "where")
 
 
 __all__ = ["Tensor", "no_grad", "is_grad_enabled"]
