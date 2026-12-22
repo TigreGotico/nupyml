@@ -75,6 +75,8 @@ _BOX = {"n_var": 2, "bounds": _BOUNDS}
 
 # Keyword arguments that make a small, fast instance.
 ARGUMENTS = {
+    "cross_decomposition.CCA": {"n_components": 1},  # its data has one target
+    "cross_decomposition.PLSCanonical": {"n_components": 1},  # its data has one target
     "decomposition.LatentDirichletAllocation": {"n_components": 3, "max_iter": 5, "random_state": 0},
     "ensemble.ExtraTreesRegressor": {"n_estimators": 5},
     "feature_selection.Boruta": {"n_iter": 5},
