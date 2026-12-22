@@ -62,7 +62,7 @@ class Lars(BaseEstimator, RegressorMixin):
         self.eps = eps
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         n, p = X.shape
 
         # centre (and, for the coefficients to be comparable, standardise):
@@ -154,7 +154,7 @@ class Lars(BaseEstimator, RegressorMixin):
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
 
 
 class LassoLars(Lars):
@@ -217,7 +217,7 @@ class LinearSVR(BaseEstimator, RegressorMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         rng = check_random_state(self.random_state)
         n, p = X.shape
         w = np.zeros(p)
@@ -247,7 +247,7 @@ class LinearSVR(BaseEstimator, RegressorMixin):
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
 
 
 class RidgeClassifier(BaseEstimator, ClassifierMixin):
@@ -277,7 +277,7 @@ class RidgeClassifier(BaseEstimator, ClassifierMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y)
+        X, y = check_X_y(X, y, accept_sparse="dense")
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
@@ -301,7 +301,8 @@ class RidgeClassifier(BaseEstimator, ClassifierMixin):
 
     def decision_function(self, X):
         check_is_fitted(self, "coef_")
-        scores = (check_array(X) - self._mean) @ self.coef_.T + self.intercept_
+        scores = (check_array(X, accept_sparse=True) @ self.coef_.T
+                  - self._mean @ self.coef_.T + self.intercept_)
         return scores.ravel() if scores.shape[1] == 1 else scores
 
     def predict(self, X):
@@ -344,7 +345,7 @@ class MultiTaskLasso(BaseEstimator, RegressorMixin):
         self.tol = tol
 
     def fit(self, X, Y):
-        X = check_array(X)
+        X = check_array(X, accept_sparse="dense")
         Y = check_array(Y)
         n, p = X.shape
         n_tasks = Y.shape[1]
@@ -384,7 +385,7 @@ class MultiTaskLasso(BaseEstimator, RegressorMixin):
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X) @ self.coef_.T + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_.T + self.intercept_
 
 
 class MultiTaskElasticNet(BaseEstimator, RegressorMixin):
@@ -412,7 +413,7 @@ class MultiTaskElasticNet(BaseEstimator, RegressorMixin):
         self.tol = tol
 
     def fit(self, X, Y):
-        X = check_array(X)
+        X = check_array(X, accept_sparse="dense")
         Y = check_array(Y)
         n, p = X.shape
         self._x_mean = X.mean(axis=0)
@@ -447,7 +448,7 @@ class MultiTaskElasticNet(BaseEstimator, RegressorMixin):
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X) @ self.coef_.T + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_.T + self.intercept_
 
 
 __all__ = ["Lars", "LassoLars", "LinearSVR", "RidgeClassifier",

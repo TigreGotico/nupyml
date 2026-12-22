@@ -57,14 +57,14 @@ import itertools
 import numpy as np
 
 from ..base import BaseEstimator, clone
-from ..utils import check_random_state, column_or_1d
+from ..utils import check_random_state, column_or_1d, num_samples
 
 
 def train_test_split(*arrays, test_size=0.25, train_size=None, random_state=None,
                      shuffle=True, stratify=None):
-    n = len(arrays[0])
+    n = num_samples(arrays[0])
     for a in arrays:
-        if len(a) != n:
+        if num_samples(a) != n:
             raise ValueError("All arrays must have the same length")
     n_test = int(np.ceil(n * test_size)) if isinstance(test_size, float) else int(test_size)
     if train_size is not None:
@@ -103,7 +103,7 @@ class KFold:
         self.random_state = random_state
 
     def split(self, X, y=None):
-        n = len(X)
+        n = num_samples(X)
         idx = np.arange(n)
         if self.shuffle:
             check_random_state(self.random_state).shuffle(idx)
@@ -147,12 +147,12 @@ class StratifiedKFold:
 
 class LeaveOneOut:
     def split(self, X, y=None):
-        n = len(X)
+        n = num_samples(X)
         for i in range(n):
             yield np.r_[np.arange(i), np.arange(i + 1, n)], np.array([i])
 
     def get_n_splits(self, X, y=None):
-        return len(X)
+        return num_samples(X)
 
 
 def _check_cv(cv, y=None, classifier=False):
@@ -191,7 +191,7 @@ def cross_val_score(estimator, X, y=None, cv=None, scoring=None):
 def cross_val_predict(estimator, X, y=None, cv=None):
     is_clf = getattr(estimator, "_estimator_type", None) == "classifier"
     cv = _check_cv(cv, y, classifier=is_clf)
-    n = len(X) if not hasattr(X, "shape") else X.shape[0]
+    n = num_samples(X)
     preds = None
     for train, test in cv.split(X, y):
         est = clone(estimator)

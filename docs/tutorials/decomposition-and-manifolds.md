@@ -53,5 +53,20 @@ PCA has three routes to the same eigenvectors: `full`, `covariance_eigh` and `ra
 
 `IncrementalPCA` has `partial_fit`.
 
+## Cross-decomposition
+
+`PLSRegression` removes from `Y` what the `X` score explains. `PLSCanonical` deflates each block with its own score, so the two blocks have equal roles. Both keep the weights, loadings and scores of each block.
+
+| Case | Result |
+| :--- | :--- |
+| `n_components` above `min(n_samples, n_features)`, or for `PLSCanonical` and `CCA` above the number of targets too | `ValueError` |
+| No signal is left in `X` or in `Y`, or the residuals of the two blocks have no covariance | A warning. The other components are zero. |
+| All targets are constant | A warning. `predict` gives the column means. |
+| The power iteration reaches `max_iter` | A warning that names the component. `n_iter_` holds each count. |
+
+The fit compares each column and each residual with about ten ulps of the stored values. This level does not grow with the number of rows.
+
+A 1-D target is one column, so `PLSCanonical` and `CCA` accept one component for it.
+
 ---
 [← Clustering and mixtures](clustering.md) · [Home](../index.md) · [Data preparation →](data-preparation.md)
