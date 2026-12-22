@@ -15,19 +15,21 @@ def _as_columns(Y, n_samples):
 
 
 def _standardise(A, scale):
-    """Centred columns (scaled with ``scale``), their means, divisors and rounding level.
+    """Centred columns (scaled with ``scale``), their means, divisors and noise levels.
 
-    A column whose range is at rounding level is constant and becomes exact zeros.
-    A residual column with a norm at or below the rounding level holds no signal.
+    A column or residual with a norm within its noise level holds no signal.
     """
-    eps = np.finfo(float).eps
     mean = A.mean(axis=0)
-    constant = np.ptp(A, axis=0) <= 10 * eps * np.abs(A).max(axis=0)
-    std = A.std(axis=0, ddof=1) if scale else np.ones(A.shape[1])
-    std[constant] = 1.0
-    Ad = (A - mean) / std
-    Ad[:, constant] = 0.0
-    return Ad, mean, std, max(A.shape) * eps * np.linalg.norm(A / std, axis=0)
+    Ad = A - mean
+    # over many rows the first mean of a large offset column is wrong by many ulps
+    shift = Ad.mean(axis=0)
+    Ad -= shift
+    # storage and centring err by about one ulp of each value, at any row count;
+    # the factor 10 leaves room for the products of the fit
+    noise = 10 * np.finfo(float).eps * np.linalg.norm(A, axis=0)
+    std = Ad.std(axis=0, ddof=1) if scale else np.ones(A.shape[1])
+    std[np.ptp(A, axis=0) == 0] = 1.0  # a constant column has no deviation to divide by
+    return Ad / std, mean + shift, std, noise / std
 
 
 class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
@@ -56,7 +58,9 @@ class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
     components. ``scale=False`` only centres both blocks.
 
     ``n_components`` is at most ``min(n_samples, n_features)``. The fit stops with
-    a warning when no signal is left in X or in Y: the other components are zero.
+    a warning when no signal is left in X or in Y, or when their residuals have no
+    covariance: the other components are zero. A value within about ten ulps of
+    the stored data counts as no signal.
     ``n_iter_`` holds the power-iteration count of each fitted component, and a
     warning names a component that reaches ``max_iter``.
 
@@ -100,9 +104,17 @@ class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
             if not Xd.any():
                 warnings.warn(f"x residual is zero at iteration {k}", stacklevel=2)
                 break
+            cross = Xd.T @ Yd
+            # an inner product that the noise of its two columns can explain is zero
+            cross[np.abs(cross) <= np.outer(x_noise, np.linalg.norm(Yd, axis=0))
+                  + np.outer(np.linalg.norm(Xd, axis=0), y_noise)] = 0.0
+            if not cross.any():
+                warnings.warn(f"x and y residuals have no covariance at iteration {k}",
+                              stacklevel=2)
+                break
             # power iteration to find the leading X-Y covariance direction; it
             # stops on the unit vector w, so the units of X and Y do not matter
-            u = Yd[:, [np.linalg.norm(Yd, axis=0).argmax()]]
+            u = Yd[:, [np.linalg.norm(cross, axis=0).argmax()]]
             w_old = 0.0
             for n_iter in range(1, self.max_iter + 1):
                 w = Xd.T @ u
@@ -128,6 +140,12 @@ class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
             q = Yd.T @ score / (score.T @ score)
             Xd = Xd - t @ p.T
             Yd = Yd - score @ q.T
+            # deflation copies the noise of the score into each column, in
+            # proportion to its loading
+            x_score_noise = np.linalg.norm(w.ravel() * x_noise)
+            score_noise = np.linalg.norm(c.ravel() * y_noise) if self._canonical else x_score_noise
+            x_noise = x_noise + np.abs(p.ravel()) * x_score_noise
+            y_noise = y_noise + np.abs(q.ravel()) * score_noise
             self.x_weights_[:, k] = w.ravel()
             self.x_loadings_[:, k] = p.ravel()
             self.y_weights_[:, k] = c.ravel()
