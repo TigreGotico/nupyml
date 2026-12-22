@@ -127,8 +127,8 @@ def _regression_data():
 def _ga(estimator, space=None, **kwargs):
     from nupyml.evolutionary import GASearchCV
 
-    return GASearchCV(estimator, space or {"alpha": (0.1, 1.0)}, population_size=4,
-                      n_generations=2, random_state=0, **kwargs)
+    kwargs = {"population_size": 4, "n_generations": 2, "random_state": 0, **kwargs}
+    return GASearchCV(estimator, space or {"alpha": (0.1, 1.0)}, **kwargs)
 
 
 class _FailingRidge(nupyml.linear_model.Ridge):
@@ -181,3 +181,74 @@ def test_search_without_refit_names_refit_as_the_reason(name):
                  lambda: search.score(X, y)):
         with pytest.raises(RuntimeError, match="refit=False"):
             call()
+
+
+class _PartlyFailingRidge(nupyml.linear_model.Ridge):
+    def fit(self, X, y):
+        if self.alpha > 0.5:
+            raise ValueError("boom")
+        return super().fit(X, y)
+
+
+@pytest.mark.parametrize("refit", [True, False])
+def test_ga_search_never_selects_a_failed_candidate(refit):
+    rng = np.random.default_rng(0)
+    X, y = rng.normal(size=(60, 4)), 3e5 * rng.normal(size=60)
+    search = _ga(_PartlyFailingRidge(), scoring="neg_mean_squared_error", refit=refit,
+                 population_size=6, n_generations=3).fit(X, y)
+    assert np.isnan(search.cv_results_["mean_test_score"]).any()
+    assert search.best_params_["alpha"] <= 0.5
+    assert search.best_score_ == np.nanmax(search.cv_results_["mean_test_score"])
+
+
+SEARCHES = ["GridSearchCV", "RandomizedSearchCV", "HalvingGridSearchCV",
+            "HyperbandSearchCV", "TPESearchCV", "BOHBSearchCV", "GASearchCV"]
+
+
+def _search(name, **kwargs):
+    """A search of ``name`` over two values of ``C``, on two blobs."""
+    from nupyml.datasets import make_blobs
+
+    X, y = make_blobs(n_samples=300, centers=2, random_state=0)
+    estimator = nupyml.linear_model.LogisticRegression()
+    grid = {"C": [0.1, 1.0]}
+    if name == "GASearchCV":
+        return _ga(estimator, grid, **kwargs), X, y
+    if name in ("RandomizedSearchCV", "TPESearchCV"):
+        kwargs["n_iter"] = 10
+    if name not in ("GridSearchCV", "HalvingGridSearchCV"):
+        kwargs["random_state"] = 0
+    return dict(all_estimators())[f"model_selection.{name}"](estimator, grid, **kwargs), X, y
+
+
+@pytest.mark.parametrize("refit", [True, False])
+@pytest.mark.parametrize("name", SEARCHES)
+def test_search_raises_when_no_candidate_has_a_score(name, refit):
+    search, X, y = _search(name, scoring=lambda est, X, y: np.nan, refit=refit)
+    with pytest.raises(ValueError, match="every candidate failed"):
+        search.fit(X, y)
+
+
+@pytest.mark.parametrize("name", SEARCHES)
+def test_search_never_selects_a_nan_score(name):
+    search, X, y = _search(name, scoring=lambda est, X, y: np.nan if est.C < 0.5 else 0.25,
+                           refit=False)
+    search.fit(X, y)
+    assert search.best_params_ == {"C": 1.0}
+    assert search.best_score_ == 0.25
+
+
+@pytest.mark.parametrize("name", SEARCHES)
+def test_search_selects_a_candidate_when_each_score_is_minus_infinity(name):
+    search, X, y = _search(name, scoring=lambda est, X, y: -np.inf, refit=False)
+    search.fit(X, y)
+    assert search.best_params_["C"] in (0.1, 1.0)
+    assert search.best_score_ == -np.inf
+
+
+def test_ga_search_with_only_minus_infinity_scores_skips_failed_candidates():
+    X, y = _regression_data()
+    search = _ga(_PartlyFailingRidge(), scoring=lambda est, X, y: -np.inf, refit=False,
+                 population_size=6, n_generations=3).fit(X, y)
+    assert np.isnan(search.cv_results_["mean_test_score"]).any()
+    assert search.best_params_["alpha"] <= 0.5

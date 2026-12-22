@@ -212,19 +212,19 @@ class GASearchCV(_BaseSearchCV):
             for name, values in row.items():
                 results[name] += values
             score = row["mean_test_score"][0]
-            seen[key] = 1e10 if np.isnan(score) else -score   # the GA minimises
+            seen[key] = np.inf if np.isnan(score) else -score   # the GA minimises
             return seen[key]
 
         ga = GeneticAlgorithm(
             objective, self._bounds(), population_size=self.population_size,
             n_generations=self.n_generations, random_state=rng).run()
 
-        if np.isnan(results["mean_test_score"]).all():
-            raise ValueError("every candidate failed; last error: "
-                             f"{last_error or 'the score is nan'}") from last_error
         self.history_ = [-h for h in ga.history_]
         self.n_evaluations_ = len(seen)
-        return self._finalize(results, float(-ga.best_fitness_), self._decode(ga.best_), X, y)
+        # an infinite fitness is a failed candidate or a score of -inf, so the
+        # shared rule picks a row that has a score
+        best = None if ga.best_fitness_ == np.inf else self._decode(ga.best_)
+        return self._finalize(results, float(-ga.best_fitness_), best, X, y, last_error)
 
 
 __all__ = ["GAFeatureSelector", "GASearchCV"]
