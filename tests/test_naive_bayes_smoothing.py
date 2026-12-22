@@ -13,9 +13,6 @@ from sklearn import naive_bayes as sk_nb
 
 import nupyml.naive_bayes as nb
 
-XFAIL = pytest.mark.xfail(strict=True, reason="review of PR 53, F2 and F7")
-
-
 def log(value):
     return math.log(value) if value > 0 else -math.inf
 
@@ -77,14 +74,8 @@ def fit(name, alpha, to_input, weights, partial):
     return model
 
 
-# the cases that are wrong before the fix
-WRONG = {("BernoulliNB", 0), ("BernoulliNB", 1e-20), ("BernoulliNB", 1e-17),
-         ("MultinomialNB", 0), ("ComplementNB", 0)}
-
-
-@pytest.mark.parametrize("name,alpha", [
-    pytest.param(name, alpha, marks=XFAIL) if (name, alpha) in WRONG else (name, alpha)
-    for name in CLASSES for alpha in (0, 1e-20, 1e-17, 1.0)])
+@pytest.mark.parametrize("alpha", [0, 1e-20, 1e-17, 1.0])
+@pytest.mark.parametrize("name", CLASSES)
 def test_likelihood_equals_the_definition(name, alpha):
     for to_input, weights, partial in itertools.product(
             [np.asarray, sp.csr_matrix, sp.csr_array], [None, WEIGHTS], [False, True]):
@@ -99,7 +90,6 @@ def test_likelihood_equals_the_definition(name, alpha):
                                       expected.argmax(axis=1), err_msg=where)
 
 
-@XFAIL
 @pytest.mark.parametrize("name", ["BernoulliNB", "MultinomialNB"])
 def test_class_with_no_row_is_impossible_without_smoothing(name):
     model = getattr(nb, name)(alpha=0).partial_fit(
@@ -108,7 +98,6 @@ def test_class_with_no_row_is_impossible_without_smoothing(name):
         np.testing.assert_allclose(model.predict_proba(queries), [[1, 0, 0]])
 
 
-@XFAIL
 @pytest.mark.parametrize("weighted", [False, True], ids=["unit", "weighted"])
 def test_bernoulli_on_wide_data_matches_scikit_learn(weighted):
     rng = np.random.RandomState(0)

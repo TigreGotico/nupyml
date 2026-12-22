@@ -173,7 +173,11 @@ class _DiscreteNB(_BaseNB):
         self.alpha = alpha
 
     def _count(self, X, Y):
-        raise NotImplementedError
+        """Weighted sum of each feature in each class.
+
+        C order, so that a sum along a row of the result is pairwise.
+        """
+        return np.ascontiguousarray((X.T @ Y).T)
 
     def _check_non_negative(self, X):
         if not self._requires_non_negative:
@@ -215,7 +219,7 @@ class _DiscreteNB(_BaseNB):
         Y = np.eye(k)[y_idx]
         if sample_weight is not None:
             Y = Y * np.asarray(sample_weight, dtype=np.float64)[:, None]
-        fc = (X.T @ Y).T
+        fc = self._count(X, Y)
         self._acc_fc = fc if self._acc_fc is None else self._acc_fc + fc
         self._acc_cc += Y.sum(axis=0)
         self.class_count_ = self._acc_cc
@@ -225,6 +229,21 @@ class _DiscreteNB(_BaseNB):
 
     def _fit_from_accumulated(self, fc, cc):
         raise NotImplementedError
+
+    @staticmethod
+    def _dot(X, W):
+        """``X @ W.T`` where a zero of ``X`` cancels an infinite weight.
+
+        With ``alpha=0`` a weight can be infinite. All infinite weights of one
+        model have the same sign.
+        """
+        infinite = np.isinf(W)
+        if not infinite.any():
+            return X @ W.T
+        out = X @ np.where(infinite, 0.0, W).T
+        pull = X @ np.where(infinite, np.sign(W), 0.0).T
+        out[pull != 0] = np.copysign(np.inf, pull[pull != 0])
+        return out
 
 
 class MultinomialNB(_DiscreteNB):
@@ -245,18 +264,19 @@ class MultinomialNB(_DiscreteNB):
     _estimator_tags = {"requires_positive_X": True}
 
     def _fit_counts(self, X, Y):
-        self._fit_from_accumulated((X.T @ Y).T, None)
+        self._fit_from_accumulated(self._count(X, Y), None)
 
     def _fit_from_accumulated(self, fc, cc):
         fc = fc + self.alpha
-        self.feature_log_prob_ = np.log(fc) - np.log(fc.sum(axis=1, keepdims=True))
+        total = fc.sum(axis=1, keepdims=True)
+        # a class with no word at all has total 0, and no word is possible in it
+        self.feature_log_prob_ = np.where(fc > 0, np.log(fc) - np.log(total), -np.inf)
 
     def _joint_log_likelihood(self, X):
         check_is_fitted(self, "feature_log_prob_")
         X = check_array(X, accept_sparse=True)
         self._check_non_negative(X)
-        jll = X @ self.feature_log_prob_.T
-        return np.asarray(jll) + self.class_log_prior_
+        return self._dot(X, self.feature_log_prob_) + self.class_log_prior_
 
 
 class ComplementNB(_DiscreteNB):
@@ -275,17 +295,18 @@ class ComplementNB(_DiscreteNB):
     _estimator_tags = {"requires_positive_X": True}
 
     def _fit_counts(self, X, Y):
-        self._fit_from_accumulated((X.T @ Y).T, Y.sum(axis=0))
+        self._fit_from_accumulated(self._count(X, Y), Y.sum(axis=0))
 
     def _fit_from_accumulated(self, fc, cc):
         comp = fc.sum(axis=0, keepdims=True) - fc + self.alpha
-        logw = np.log(comp / comp.sum(axis=1, keepdims=True))
+        total = comp.sum(axis=1, keepdims=True)
+        logw = np.where(comp > 0, np.log(comp) - np.log(total), -np.inf)
         self.feature_log_prob_ = -logw
 
     def _joint_log_likelihood(self, X):
         check_is_fitted(self, "feature_log_prob_")
         X = check_array(X, accept_sparse=True)
-        return np.asarray(X @ self.feature_log_prob_.T)
+        return self._dot(X, self.feature_log_prob_)
 
 
 class BernoulliNB(_DiscreteNB):
@@ -322,15 +343,27 @@ class BernoulliNB(_DiscreteNB):
         X = X.toarray() if sp.issparse(X) else X
         return (X > self.binarize).astype(np.float64)
 
+    def _count(self, X, Y):
+        fc = super()._count(X, Y)
+        rows = Y != 0
+        if (Y != rows).any():
+            # A feature that is 1 in each row of a class must give exactly the
+            # class weight, but two sums of the same weights can round apart.
+            full = super()._count(X, rows.astype(float)) == rows.sum(axis=0)[:, None]
+            fc = np.where(full, Y.sum(axis=0)[:, None], fc)
+        return fc
+
     def _fit_counts(self, X, Y):
-        X = self._binarize(X)
-        self._fit_from_accumulated((X.T @ Y).T, Y.sum(axis=0))
+        self._fit_from_accumulated(self._count(self._binarize(X), Y), Y.sum(axis=0))
 
     def _fit_from_accumulated(self, fc, cc):
-        fc = fc + self.alpha
-        cc = cc[:, None] + 2 * self.alpha
-        self.feature_log_prob_ = np.log(fc / cc)
-        self._neg_log_prob = np.log(1 - fc / cc)
+        cc = cc[:, None]
+        total = cc + 2 * self.alpha
+        # total is 0 only for a class with no row and alpha=0
+        self.feature_log_prob_ = np.where(
+            total > 0, np.log(fc + self.alpha) - np.log(total), -np.inf)
+        self._neg_log_prob = np.where(
+            total > 0, np.log(cc - fc + self.alpha) - np.log(total), -np.inf)
 
     def partial_fit(self, X, y, classes=None, sample_weight=None):
         X = self._binarize(check_array(X, accept_sparse=True))
@@ -340,9 +373,19 @@ class BernoulliNB(_DiscreteNB):
     def _joint_log_likelihood(self, X):
         check_is_fitted(self, "feature_log_prob_")
         X = self._binarize(check_array(X, accept_sparse=True))
-        # x log p + (1 - x) log(1 - p), regrouped so that a zero costs nothing
-        jll = X @ (self.feature_log_prob_ - self._neg_log_prob).T
-        return jll + self._neg_log_prob.sum(axis=1) + self.class_log_prior_
+        # x log p + (1 - x) log(1 - p), regrouped so that a zero costs nothing.
+        # An infinite term stands for a value that the class never has; it is
+        # left out of the sums, because 0 * inf is NaN.
+        never_one = np.isneginf(self.feature_log_prob_)
+        never_zero = np.isneginf(self._neg_log_prob)
+        log_p = np.where(never_one, 0.0, self.feature_log_prob_)
+        log_q = np.where(never_zero, 0.0, self._neg_log_prob)
+        jll = X @ (log_p - log_q).T + log_q.sum(axis=1) + self.class_log_prior_
+        if never_one.any() or never_zero.any():
+            broken = (X @ (never_one * 1.0 - never_zero).T
+                      + never_zero.sum(axis=1))
+            jll[broken > 0] = -np.inf
+        return jll
 
 
 class CategoricalNB(_BaseNB):

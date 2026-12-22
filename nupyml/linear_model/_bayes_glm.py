@@ -189,7 +189,7 @@ class _GLM(BaseEstimator, RegressorMixin):
         return loss, np.concatenate(grad)
 
     def fit(self, X, y, sample_weight=None):
-        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
         p = self._power
         # the Tweedie family's support depends on the power: normal (p=0)
         # spans the reals, Poisson/compound-Poisson need y >= 0, and gamma

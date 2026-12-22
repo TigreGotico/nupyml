@@ -187,13 +187,11 @@ SPARSE_SOLVERS = {
     "MultinomialNB": {},
     "ComplementNB": {},
     "BernoulliNB": {},
-    "HuberRegressor": {"max_iter": 5},
     "PoissonRegressor": {"max_iter": 5},
     "GammaRegressor": {"max_iter": 5},
     "TweedieRegressor": {"max_iter": 5},
     "LinearSVR": {"max_iter": 2},
 }
-F3 = pytest.mark.xfail(strict=True, reason="review of PR 53, F3")
 
 
 def estimator_class(name):
@@ -209,12 +207,7 @@ def traced_peak(work):
         tracemalloc.stop()
 
 
-DENSE_UNTIL_F3 = {"HuberRegressor", "PoissonRegressor", "GammaRegressor",
-                  "TweedieRegressor", "LinearSVR"}
-
-
-@pytest.mark.parametrize("name", [
-    pytest.param(n, marks=F3) if n in DENSE_UNTIL_F3 else n for n in SPARSE_SOLVERS])
+@pytest.mark.parametrize("name", SPARSE_SOLVERS)
 def test_sparse_solvers_never_build_the_dense_matrix(name):
     n, d = 200, 50_000
     X = sp.random(n, d, density=1e-3, format="csr", random_state=0)
@@ -255,38 +248,59 @@ ITERATIVE = {
     "SGDClassifier-hinge": lambda: lm.SGDClassifier(random_state=0),
     "SGDClassifier-log": lambda: lm.SGDClassifier(loss="log", random_state=0),
     "SGDRegressor": lambda: lm.SGDRegressor(random_state=0),
-    "HuberRegressor": lambda: lm.HuberRegressor(),
     "PoissonRegressor": lambda: lm.PoissonRegressor(),
     "GammaRegressor": lambda: lm.GammaRegressor(),
     "TweedieRegressor": lambda: lm.TweedieRegressor(power=1.5, link="log"),
     "LinearSVR": lambda: lm.LinearSVR(),
 }
+# The models that count, and some that make a dense copy to fit.
+OTHER = {
+    "LinearRegression": lambda: lm.LinearRegression(),
+    "Ridge": lambda: lm.Ridge(),
+    "HuberRegressor": lambda: lm.HuberRegressor(),
+    "RidgeClassifier": lambda: lm.RidgeClassifier(),
+    "GaussianNB": lambda: nb.GaussianNB(),
+    "MultinomialNB": lambda: nb.MultinomialNB(),
+    "ComplementNB": lambda: nb.ComplementNB(),
+    "BernoulliNB": lambda: nb.BernoulliNB(),
+}
+REGRESSORS = ("LinearRegression", "Ridge", "HuberRegressor", "PoissonRegressor",
+              "GammaRegressor", "TweedieRegressor", "LinearSVR", "SGDRegressor")
+NON_NEGATIVE = ("MultinomialNB", "ComplementNB")        # raw data only
 DATA_SETS = {"iris": datasets.load_iris, "wine": datasets.load_wine,
              "breast_cancer": datasets.load_breast_cancer}
-# Largest difference on scaled data. LogisticRegressionCV can select a weak
-# penalty, and then the loss is flat near its minimum.
-SCALED_TOL = {name: 1e-8 for name in ITERATIVE} | {"LogisticRegressionCV": 1e-3}
+# With a weak penalty the loss is flat near its minimum: the coefficients of
+# the two fits can be far apart while the probabilities stay close.
+WEAK_PENALTY = {
+    "LogisticRegression-C1e4": lambda: lm.LogisticRegression(C=1e4, max_iter=20_000),
+}
 
 
 def real_data_difference(name, data, scaled):
-    """Dense fit against CSR fit of one iterative model on a real data set."""
+    """Dense fit against CSR fit of one model on a real data set."""
     X, y = DATA_SETS[data](return_X_y=True)
     if scaled:
         X = StandardScaler().fit_transform(X)
-    if name.startswith(("Poisson", "Gamma", "Tweedie", "Huber", "LinearSVR",
-                        "SGDRegressor")):
+    if name in REGRESSORS:
         y = y + 1.0                     # a positive numeric target
     X_sparse = sp.csr_matrix(X)
+    make_model = (ITERATIVE | WEAK_PENALTY | OTHER)[name]
     with warnings.catch_warnings():     # raw data: overflow and no convergence
         warnings.simplefilter("ignore")
-        dense = ITERATIVE[name]().fit(X, y)
-        sparse = ITERATIVE[name]().fit(X_sparse, y)
-        out = {"coef": float(np.max(np.abs(sparse.coef_ - dense.coef_)))}
+        dense = make_model().fit(X, y)
+        sparse = make_model().fit(X_sparse, y)
+        fitted = [a for a in ("coef_", "theta_", "feature_log_prob_")
+                  if hasattr(dense, a)][0]
+        out = {"fitted": float(np.max(np.abs(getattr(sparse, fitted)
+                                             - getattr(dense, fitted))))}
         expected, got = dense.predict(X), sparse.predict(X_sparse)
-        if hasattr(dense, "classes_"):
-            out["labels_changed"] = int((got != expected).sum())
-        else:
+        if name in REGRESSORS:
             out["predict"] = float(np.max(np.abs(got - expected)))
+        else:
+            out["labels_changed"] = int((got != expected).sum())
+            if hasattr(dense, "predict_proba"):
+                out["proba"] = float(np.max(np.abs(sparse.predict_proba(X_sparse)
+                                                   - dense.predict_proba(X))))
     return out
 
 
@@ -294,10 +308,25 @@ def real_data_difference(name, data, scaled):
 @pytest.mark.parametrize("name", ITERATIVE)
 def test_iterative_fit_on_scaled_csr_data_is_close_to_dense(name, data):
     found = real_data_difference(name, data, scaled=True)
-    assert max(found.values()) <= SCALED_TOL[name], found
+    assert max(found.values()) <= 1e-8, found
 
 
-@pytest.mark.xfail(strict=True, reason="review of PR 53, F1")
+@pytest.mark.parametrize("data", DATA_SETS)
+def test_weak_penalty_on_scaled_csr_data_gives_close_probabilities(data):
+    found = real_data_difference("LogisticRegression-C1e4", data, scaled=True)
+    assert found["proba"] <= 1e-2, found
+
+
+@pytest.mark.parametrize("scaled", [False, True], ids=["raw", "scaled"])
+@pytest.mark.parametrize("data", DATA_SETS)
+@pytest.mark.parametrize("name", OTHER)
+def test_counting_and_direct_fit_on_real_csr_data_equals_dense(name, data, scaled):
+    if scaled and name in NON_NEGATIVE:
+        pytest.skip("needs non-negative features")
+    found = real_data_difference(name, data, scaled)
+    assert max(found.values()) <= TOL, found
+
+
 def test_logistic_regression_warns_when_it_stops_before_convergence():
     X, y = datasets.load_wine(return_X_y=True)
     with pytest.warns(UserWarning, match="did not converge in 200 iterations"):
@@ -311,7 +340,6 @@ def test_logistic_regression_is_silent_when_it_converges():
         lm.LogisticRegression().fit(StandardScaler().fit_transform(X), y)
 
 
-@pytest.mark.xfail(strict=True, reason="review of PR 53, F8")
 def test_ridge_classifier_scores_of_dense_data_with_a_large_offset():
     rng = np.random.RandomState(0)
     X = rng.randn(40, 5) + 1.7e9

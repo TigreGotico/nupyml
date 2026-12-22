@@ -5,7 +5,7 @@
   "estimators": 33,
   "taggers": 6,
   "versions": {
-    "python": "3.14.10",
+    "python": "3.12.13",
     "numpy": "2.6.0rc1",
     "scipy": "2.0.0rc1"
   },
@@ -176,7 +176,7 @@
     {
       "class": "PoissonRegressor",
       "format": "csr_matrix",
-      "fit_keeps_csr": false,
+      "fit_keeps_csr": true,
       "max_abs_difference": 2.220446049250313e-16,
       "compared": [
         "coef_",
@@ -187,8 +187,8 @@
     {
       "class": "GammaRegressor",
       "format": "csr_matrix",
-      "fit_keeps_csr": false,
-      "max_abs_difference": 1.1102230246251565e-16,
+      "fit_keeps_csr": true,
+      "max_abs_difference": 2.220446049250313e-16,
       "compared": [
         "coef_",
         "intercept_",
@@ -198,8 +198,8 @@
     {
       "class": "TweedieRegressor",
       "format": "csr_matrix",
-      "fit_keeps_csr": false,
-      "max_abs_difference": 1.1102230246251565e-16,
+      "fit_keeps_csr": true,
+      "max_abs_difference": 2.220446049250313e-16,
       "compared": [
         "coef_",
         "intercept_",
@@ -301,7 +301,7 @@
     {
       "class": "LinearSVR",
       "format": "csr_matrix",
-      "fit_keeps_csr": false,
+      "fit_keeps_csr": true,
       "max_abs_difference": 4.440892098500626e-16,
       "compared": [
         "coef_",
@@ -663,7 +663,7 @@
     {
       "class": "PoissonRegressor",
       "format": "csr_array",
-      "fit_keeps_csr": false,
+      "fit_keeps_csr": true,
       "max_abs_difference": 2.220446049250313e-16,
       "compared": [
         "coef_",
@@ -674,8 +674,8 @@
     {
       "class": "GammaRegressor",
       "format": "csr_array",
-      "fit_keeps_csr": false,
-      "max_abs_difference": 1.1102230246251565e-16,
+      "fit_keeps_csr": true,
+      "max_abs_difference": 2.220446049250313e-16,
       "compared": [
         "coef_",
         "intercept_",
@@ -685,8 +685,8 @@
     {
       "class": "TweedieRegressor",
       "format": "csr_array",
-      "fit_keeps_csr": false,
-      "max_abs_difference": 1.1102230246251565e-16,
+      "fit_keeps_csr": true,
+      "max_abs_difference": 2.220446049250313e-16,
       "compared": [
         "coef_",
         "intercept_",
@@ -788,7 +788,7 @@
     {
       "class": "LinearSVR",
       "format": "csr_array",
-      "fit_keeps_csr": false,
+      "fit_keeps_csr": true,
       "max_abs_difference": 4.440892098500626e-16,
       "compared": [
         "coef_",
@@ -983,6 +983,722 @@
         "predict_scores",
         "weights_"
       ]
+    }
+  ],
+  "real_data": [
+    {
+      "class": "LogisticRegression",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 0.00032334994016969265,
+      "labels_changed": 0
+    },
+    {
+      "class": "LogisticRegression",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 8.881784197001252e-16,
+      "labels_changed": 0
+    },
+    {
+      "class": "LogisticRegression",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 0.19954836669341147,
+      "labels_changed": 3
+    },
+    {
+      "class": "LogisticRegression",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 3.68594044175552e-14,
+      "labels_changed": 0
+    },
+    {
+      "class": "LogisticRegression",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 0.5260861498736265,
+      "labels_changed": 0
+    },
+    {
+      "class": "LogisticRegression",
+      "data": "breast_cancer",
+      "scaled": true,
+      "fitted": 1.6209811271039598e-12,
+      "labels_changed": 0
+    },
+    {
+      "class": "LogisticRegression-C1e4",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 0.03089678225125958,
+      "labels_changed": 0
+    },
+    {
+      "class": "LogisticRegression-C1e4",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 0.0004056266662519903,
+      "labels_changed": 0
+    },
+    {
+      "class": "LogisticRegression-C1e4",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 1.4670832941570877,
+      "labels_changed": 3
+    },
+    {
+      "class": "LogisticRegression-C1e4",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 6.574625599498063e-08,
+      "labels_changed": 0
+    },
+    {
+      "class": "LogisticRegression-C1e4",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 1.9759570502820603,
+      "labels_changed": 7
+    },
+    {
+      "class": "LogisticRegression-C1e4",
+      "data": "breast_cancer",
+      "scaled": true,
+      "fitted": 3.197693466667765,
+      "labels_changed": 0
+    },
+    {
+      "class": "LogisticRegressionCV",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 0.0009470863908271898,
+      "labels_changed": 0
+    },
+    {
+      "class": "LogisticRegressionCV",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 1.850297692840286e-11,
+      "labels_changed": 0
+    },
+    {
+      "class": "LogisticRegressionCV",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 0.01898364400804642,
+      "labels_changed": 0
+    },
+    {
+      "class": "LogisticRegressionCV",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 3.885780586188048e-16,
+      "labels_changed": 0
+    },
+    {
+      "class": "LogisticRegressionCV",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 1.9186566862543322,
+      "labels_changed": 7
+    },
+    {
+      "class": "LogisticRegressionCV",
+      "data": "breast_cancer",
+      "scaled": true,
+      "fitted": 2.634892304342884e-12,
+      "labels_changed": 0
+    },
+    {
+      "class": "SGDClassifier-hinge",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "SGDClassifier-hinge",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "SGDClassifier-hinge",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "SGDClassifier-hinge",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "SGDClassifier-hinge",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 1.4210854715202004e-14,
+      "labels_changed": 0
+    },
+    {
+      "class": "SGDClassifier-hinge",
+      "data": "breast_cancer",
+      "scaled": true,
+      "fitted": 1.1102230246251565e-16,
+      "labels_changed": 0
+    },
+    {
+      "class": "SGDClassifier-log",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 1.1102230246251565e-16,
+      "labels_changed": 0
+    },
+    {
+      "class": "SGDClassifier-log",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 1.1102230246251565e-16,
+      "labels_changed": 0
+    },
+    {
+      "class": "SGDClassifier-log",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 3.692348117813178,
+      "labels_changed": 7
+    },
+    {
+      "class": "SGDClassifier-log",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 1.1102230246251565e-16,
+      "labels_changed": 0
+    },
+    {
+      "class": "SGDClassifier-log",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 10.32110622916291,
+      "labels_changed": 107
+    },
+    {
+      "class": "SGDClassifier-log",
+      "data": "breast_cancer",
+      "scaled": true,
+      "fitted": 1.1102230246251565e-16,
+      "labels_changed": 0
+    },
+    {
+      "class": "SGDRegressor",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 1.1102230246251565e-16,
+      "predict": 8.881784197001252e-16
+    },
+    {
+      "class": "SGDRegressor",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 1.3877787807814457e-17,
+      "predict": 4.440892098500626e-16
+    },
+    {
+      "class": "SGDRegressor",
+      "data": "wine",
+      "scaled": false,
+      "fitted": null,
+      "predict": null
+    },
+    {
+      "class": "SGDRegressor",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 5.551115123125783e-17,
+      "predict": 4.440892098500626e-16
+    },
+    {
+      "class": "SGDRegressor",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": null,
+      "predict": null
+    },
+    {
+      "class": "SGDRegressor",
+      "data": "breast_cancer",
+      "scaled": true,
+      "fitted": 2.7755575615628914e-17,
+      "predict": 4.440892098500626e-16
+    },
+    {
+      "class": "PoissonRegressor",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 1.8318679906315083e-15,
+      "predict": 1.0658141036401503e-14
+    },
+    {
+      "class": "PoissonRegressor",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 2.7755575615628914e-17,
+      "predict": 8.881784197001252e-16
+    },
+    {
+      "class": "PoissonRegressor",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 0.0,
+      "predict": 0.0
+    },
+    {
+      "class": "PoissonRegressor",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 4.163336342344337e-17,
+      "predict": 8.881784197001252e-16
+    },
+    {
+      "class": "PoissonRegressor",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 0.0,
+      "predict": 0.0
+    },
+    {
+      "class": "PoissonRegressor",
+      "data": "breast_cancer",
+      "scaled": true,
+      "fitted": 1.3877787807814457e-17,
+      "predict": 8.881784197001252e-16
+    },
+    {
+      "class": "GammaRegressor",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 1.6653345369377348e-16,
+      "predict": 1.3322676295501878e-15
+    },
+    {
+      "class": "GammaRegressor",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 2.7755575615628914e-17,
+      "predict": 4.440892098500626e-16
+    },
+    {
+      "class": "GammaRegressor",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 0.0,
+      "predict": 0.0
+    },
+    {
+      "class": "GammaRegressor",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 2.7755575615628914e-17,
+      "predict": 8.881784197001252e-16
+    },
+    {
+      "class": "GammaRegressor",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 0.0,
+      "predict": 0.0
+    },
+    {
+      "class": "GammaRegressor",
+      "data": "breast_cancer",
+      "scaled": true,
+      "fitted": 2.0816681711721685e-17,
+      "predict": 4.440892098500626e-16
+    },
+    {
+      "class": "TweedieRegressor",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 1.3461454173580023e-15,
+      "predict": 5.773159728050814e-15
+    },
+    {
+      "class": "TweedieRegressor",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 1.3877787807814457e-17,
+      "predict": 8.881784197001252e-16
+    },
+    {
+      "class": "TweedieRegressor",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 0.0,
+      "predict": 0.0
+    },
+    {
+      "class": "TweedieRegressor",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 2.168404344971009e-17,
+      "predict": 8.881784197001252e-16
+    },
+    {
+      "class": "TweedieRegressor",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 0.0,
+      "predict": 0.0
+    },
+    {
+      "class": "TweedieRegressor",
+      "data": "breast_cancer",
+      "scaled": true,
+      "fitted": 2.7755575615628914e-17,
+      "predict": 4.440892098500626e-16
+    },
+    {
+      "class": "LinearSVR",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 5.551115123125783e-16,
+      "predict": 4.884981308350689e-15
+    },
+    {
+      "class": "LinearSVR",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 4.914587255674026e-18,
+      "predict": 1.5612511283791264e-17
+    },
+    {
+      "class": "LinearSVR",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 2.42861286636753e-17,
+      "predict": 3.2439329000766293e-16
+    },
+    {
+      "class": "LinearSVR",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 2.8815900976225974e-18,
+      "predict": 8.673617379884035e-18
+    },
+    {
+      "class": "LinearSVR",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 5.88418203051333e-15,
+      "predict": 2.752348609441624e-11
+    },
+    {
+      "class": "LinearSVR",
+      "data": "breast_cancer",
+      "scaled": true,
+      "fitted": 1.6702124939879276e-18,
+      "predict": 1.734723475976807e-17
+    },
+    {
+      "class": "LinearRegression",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 0.0,
+      "predict": 8.881784197001252e-16
+    },
+    {
+      "class": "LinearRegression",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 0.0,
+      "predict": 4.440892098500626e-16
+    },
+    {
+      "class": "LinearRegression",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 0.0,
+      "predict": 8.881784197001252e-16
+    },
+    {
+      "class": "LinearRegression",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 0.0,
+      "predict": 4.440892098500626e-16
+    },
+    {
+      "class": "LinearRegression",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 0.0,
+      "predict": 2.6645352591003757e-15
+    },
+    {
+      "class": "LinearRegression",
+      "data": "breast_cancer",
+      "scaled": true,
+      "fitted": 0.0,
+      "predict": 1.1102230246251565e-15
+    },
+    {
+      "class": "Ridge",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 0.0,
+      "predict": 4.440892098500626e-16
+    },
+    {
+      "class": "Ridge",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 0.0,
+      "predict": 4.440892098500626e-16
+    },
+    {
+      "class": "Ridge",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 0.0,
+      "predict": 1.3322676295501878e-15
+    },
+    {
+      "class": "Ridge",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 0.0,
+      "predict": 4.440892098500626e-16
+    },
+    {
+      "class": "Ridge",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 0.0,
+      "predict": 2.220446049250313e-15
+    },
+    {
+      "class": "Ridge",
+      "data": "breast_cancer",
+      "scaled": true,
+      "fitted": 0.0,
+      "predict": 7.771561172376096e-16
+    },
+    {
+      "class": "HuberRegressor",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 0.0,
+      "predict": 4.440892098500626e-16
+    },
+    {
+      "class": "HuberRegressor",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 0.0,
+      "predict": 4.440892098500626e-16
+    },
+    {
+      "class": "HuberRegressor",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 0.0,
+      "predict": 1.3322676295501878e-15
+    },
+    {
+      "class": "HuberRegressor",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 0.0,
+      "predict": 4.440892098500626e-16
+    },
+    {
+      "class": "HuberRegressor",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 0.0,
+      "predict": 4.440892098500626e-15
+    },
+    {
+      "class": "HuberRegressor",
+      "data": "breast_cancer",
+      "scaled": true,
+      "fitted": 0.0,
+      "predict": 1.3322676295501878e-15
+    },
+    {
+      "class": "RidgeClassifier",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "RidgeClassifier",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "RidgeClassifier",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "RidgeClassifier",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "RidgeClassifier",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "RidgeClassifier",
+      "data": "breast_cancer",
+      "scaled": true,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "GaussianNB",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "GaussianNB",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "GaussianNB",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "GaussianNB",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "GaussianNB",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "GaussianNB",
+      "data": "breast_cancer",
+      "scaled": true,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "MultinomialNB",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "MultinomialNB",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "MultinomialNB",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "ComplementNB",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "ComplementNB",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "ComplementNB",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "BernoulliNB",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "BernoulliNB",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "BernoulliNB",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "BernoulliNB",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "BernoulliNB",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 0.0,
+      "labels_changed": 0
+    },
+    {
+      "class": "BernoulliNB",
+      "data": "breast_cancer",
+      "scaled": true,
+      "fitted": 0.0,
+      "labels_changed": 0
     }
   ]
 }

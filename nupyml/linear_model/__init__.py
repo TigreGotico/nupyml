@@ -46,6 +46,8 @@ rather than one class with a flag:
 - ``SGDClassifier``, ``SGDRegressor`` -- same objectives, approximated one
   mini-batch at a time, for data too large to hold at once.
 """
+import warnings
+
 import numpy as np
 import scipy.optimize
 import scipy.sparse as sp
@@ -430,6 +432,10 @@ class LogisticRegression(BaseEstimator, ClassifierMixin):
         res = scipy.optimize.minimize(
             loss_grad, np.zeros(n_params), jac=True, method="L-BFGS-B",
             options={"maxiter": self.max_iter, "gtol": self.tol})
+        if not res.success:
+            warnings.warn(
+                f"LogisticRegression did not converge in {res.nit} iterations. "
+                "Scale the features or raise max_iter.", UserWarning, stacklevel=2)
         W, b = unpack(res.x)
         self.coef_ = W.T
         self.intercept_ = b
