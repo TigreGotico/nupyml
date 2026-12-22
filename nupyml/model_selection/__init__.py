@@ -53,6 +53,7 @@ overfitting -- with enough candidates something wins by luck. A held-out set,
 untouched until the end, is the only honest final number.
 """
 import itertools
+import numbers
 
 import numpy as np
 
@@ -155,14 +156,30 @@ class LeaveOneOut:
         return num_samples(X)
 
 
+class _Pairs:
+    """The splitter of a ``cv`` that was given as (train, test) index pairs."""
+
+    def __init__(self, pairs):
+        self.pairs = [(np.asarray(train), np.asarray(test)) for train, test in pairs]
+        if not self.pairs:
+            raise ValueError("cv gave no (train, test) pairs; a generator can be "
+                             "read only once")
+
+    def split(self, X=None, y=None):
+        return iter(self.pairs)
+
+    def get_n_splits(self, X=None, y=None):
+        return len(self.pairs)
+
+
 def _check_cv(cv, y=None, classifier=False):
     if cv is None:
         cv = 5
-    if isinstance(cv, int):
+    if isinstance(cv, numbers.Integral):
         if classifier and y is not None:
             return StratifiedKFold(n_splits=cv)
         return KFold(n_splits=cv)
-    return cv
+    return cv if hasattr(cv, "split") else _Pairs(cv)
 
 
 def _index(X, idx):
@@ -192,8 +209,13 @@ def cross_val_predict(estimator, X, y=None, cv=None):
     is_clf = getattr(estimator, "_estimator_type", None) == "classifier"
     cv = _check_cv(cv, y, classifier=is_clf)
     n = num_samples(X)
+    folds = list(cv.split(X, y))
+    tested = np.concatenate([test for _, test in folds])
+    if not np.array_equal(np.sort(tested), np.arange(n)):
+        raise ValueError("cross_val_predict needs test folds that are a partition of "
+                         "the rows")
     preds = None
-    for train, test in cv.split(X, y):
+    for train, test in folds:
         est = clone(estimator)
         est.fit(_index(X, train), np.asarray(y)[train])
         p = est.predict(_index(X, test))

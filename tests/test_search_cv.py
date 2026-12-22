@@ -32,7 +32,8 @@ SEARCHES = {
                                                  random_state=0),
     "tpe": lambda cv: ms.TPESearchCV(Ridge(), GRID, n_iter=6, n_startup=3, cv=cv,
                                      random_state=0),
-    "bohb": lambda cv: ms.BOHBSearchCV(Ridge(), GRID, min_resource=20, cv=cv,
+    # BOHB has no n_resources column, so each of its rounds here sees all rows
+    "bohb": lambda cv: ms.BOHBSearchCV(Ridge(), GRID, min_resource=len(X), cv=cv,
                                        random_state=0),
     "genetic": lambda cv: GASearchCV(Ridge(), GRID, cv=cv, population_size=6,
                                      n_generations=3, random_state=0),
@@ -43,7 +44,6 @@ def sk_scores(alpha, **kwargs):
     return sk.cross_val_score(sk_linear.Ridge(alpha=alpha), X, Y, cv=pairs(), **kwargs)
 
 
-@pytest.mark.xfail(strict=True, reason="fixed in the next commit")
 @pytest.mark.parametrize("form", CV_FORMS)
 @pytest.mark.parametrize("name", SEARCHES)
 def test_search_takes_pairs_as_cv(name, form):
@@ -55,10 +55,17 @@ def test_search_takes_pairs_as_cv(name, form):
     for i in full:
         np.testing.assert_allclose(results["mean_test_score"][i],
                                    sk_scores(results["params"][i]["alpha"]).mean())
-    assert model.best_params_ == {"alpha": 0.01}
+    if name not in ("halving", "hyperband"):   # their best can come from a small round
+        tried = [params["alpha"] for params in results["params"]]
+        assert model.best_params_["alpha"] == max(tried, key=lambda a: sk_scores(a).mean())
 
 
-@pytest.mark.xfail(strict=True, reason="fixed in the next commit")
+def test_bohb_rounds_on_sampled_rows_take_pairs():
+    model = ms.BOHBSearchCV(Ridge(), GRID, min_resource=20, cv=pairs(), random_state=0).fit(X, Y)
+    assert len(model.cv_results_["params"]) > 1
+    assert np.all(np.isfinite(model.cv_results_["mean_test_score"]))
+
+
 @pytest.mark.parametrize("form", CV_FORMS)
 def test_functions_take_pairs_as_cv(form):
     cv = CV_FORMS[form]
@@ -78,7 +85,6 @@ def test_functions_take_pairs_as_cv(form):
         np.testing.assert_allclose(a, b)
 
 
-@pytest.mark.xfail(strict=True, reason="fixed in the next commit")
 def test_a_used_generator_raises():
     cv = (pair for pair in pairs())
     ms.cross_val_score(Ridge(), X, Y, cv=cv)
@@ -86,7 +92,6 @@ def test_a_used_generator_raises():
         ms.cross_val_score(Ridge(), X, Y, cv=cv)
 
 
-@pytest.mark.xfail(strict=True, reason="fixed in the next commit")
 def test_cross_val_predict_refuses_folds_that_are_not_a_partition():
     with pytest.raises(ValueError, match="partition"):
         sk.cross_val_predict(sk_linear.Ridge(), X, Y, cv=pairs()[:2])
@@ -94,13 +99,11 @@ def test_cross_val_predict_refuses_folds_that_are_not_a_partition():
         ms.cross_val_predict(Ridge(), X, Y, cv=pairs()[:2])
 
 
-@pytest.mark.xfail(strict=True, reason="fixed in the next commit")
 def test_cv_takes_a_numpy_integer():
     np.testing.assert_allclose(ms.cross_val_score(Ridge(), X, Y, cv=np.int64(3)),
                                sk.cross_val_score(sk_linear.Ridge(), X, Y, cv=3))
 
 
-@pytest.mark.xfail(strict=True, reason="fixed in the next commit")
 @pytest.mark.parametrize("shuffle", [False, True])
 def test_learning_curve_shuffles_with_random_state(shuffle):
     kwargs = dict(train_sizes=[0.25, 0.5, 1.0], shuffle=shuffle, random_state=3)
@@ -124,7 +127,6 @@ class Scaled(BaseEstimator, RegressorMixin):
         return self.factor * 1e7 * X[:, 0]
 
 
-@pytest.mark.xfail(strict=True, reason="fixed in the next commit")
 def test_genetic_search_scores_two_small_values_apart():
     y = 2 * X[:, 0]
     search = GASearchCV(Scaled(), {"factor": [1e-7, 2e-7]}, cv=ms.KFold(3),

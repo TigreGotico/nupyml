@@ -185,6 +185,7 @@ class GASearchCV(_BaseSearchCV):
         y = np.asarray(y)
         rng = check_random_state(self.random_state)
         check_scoring(self.scoring)
+        cv = self._cv(y)
         seen = {}
         last_error = None
         results = {"params": [], "mean_test_score": [], "std_test_score": []}
@@ -192,8 +193,7 @@ class GASearchCV(_BaseSearchCV):
         def objective(vector):
             nonlocal last_error
             params = self._decode(vector)
-            key = tuple(sorted((k, round(v, 6) if isinstance(v, float) else v)
-                               for k, v in params.items()))
+            key = tuple(sorted(params.items()))
             # a GA revisits: elites persist and children resemble parents, so
             # without a cache the same fit is paid for repeatedly, and a fit is
             # the expensive thing here
@@ -202,7 +202,7 @@ class GASearchCV(_BaseSearchCV):
             # outside the try: an unknown parameter name must stop the search
             clone(self.estimator).set_params(**params)
             try:
-                row, _, _ = self._evaluate([params], X, y)
+                row, _, _ = self._evaluate([params], X, y, cv)
             except Exception as error:
                 last_error = error
                 # an invalid combination is a normal event in a stochastic

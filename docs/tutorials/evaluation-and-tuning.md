@@ -39,6 +39,10 @@ The splitter is a modelling decision. The default assumes that rows are independ
 
 Scaling or selecting features before the split leaks the test statistics into training. Put the steps in a `Pipeline` and pass the pipeline to `cross_val_score`. Each step is then refitted inside each fold.
 
+`cv` takes a number of folds, a splitter, or a list or generator of `(train, test)` index pairs. A generator can be read once. Each search reads `cv` once in each `fit`. In a search that gives each round a sample of the rows, each pair keeps only the sampled rows. `cross_val_predict` needs test folds that hold each row exactly once.
+
+`learning_curve` fits on the first rows of each training fold. With `shuffle=True`, `random_state` sets the order of those rows. Without `shuffle`, `random_state` has no effect.
+
 ## Search
 
 | Class | Behaviour |
