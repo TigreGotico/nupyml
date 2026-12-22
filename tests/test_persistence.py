@@ -132,8 +132,6 @@ def test_bytes_values_and_dict_keys(path):
     assert type(loaded.d_[b"key"][1]) is bytes
 
 
-@pytest.mark.xfail(strict=True, raises=TypeError,
-                   reason="roadmap 1.3: nupyml.save refuses Counter and defaultdict")
 def test_counter_and_defaultdict_keep_their_type_order_and_factory(path):
     counts = collections.Counter({"b": 2, ("a", "c"): 2, "z": 1})
     nested = collections.defaultdict(collections.Counter, {("x",): collections.Counter("yy")})
@@ -152,6 +150,19 @@ def test_counter_and_defaultdict_keep_their_type_order_and_factory(path):
     assert type(loaded.nested_[("x",)]) is collections.Counter
     assert loaded.counts_.most_common() == [("b", 2), (("a", "c"), 2), ("z", 1)]
     assert loaded.ints_["new"] == 0 and loaded.sets_["new"] == set()
+
+
+def test_a_default_factory_that_is_a_lambda_is_refused(path):
+    with pytest.raises(TypeError, match=r"cannot save StandardScaler\.bad_\.default_factory: function"):
+        holding(path, bad_=collections.defaultdict(lambda: 0))
+
+
+@pytest.mark.parametrize("factory", ["eval", {"__function__": "system", "module": "os"}])
+def test_load_refuses_a_default_factory_outside_the_trusted_set(path, factory):
+    write_header(path, crafted([{"__estimator__": "preprocessing.StandardScaler", "params": {},
+                                 "state": {"bad_": {"__defaultdict__": [], "factory": factory}}}]))
+    with pytest.raises(ValueError):
+        nupyml.load(path)
 
 
 def test_cdtree_round_trip(path):

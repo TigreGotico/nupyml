@@ -81,6 +81,8 @@ An object that occurs twice in the tree is stored once, and `load` restores it a
 | `{"__tuple__": [...]}`, `{"__set__": [...]}` | A `tuple`, a `set` |
 | `{"__dict__": {...}}` | A `dict` with only `str` keys |
 | `{"__items__": [[k, v], ...]}` | A `dict` with other keys |
+| `{"__counter__": [[k, v], ...]}` | A `collections.Counter`, in its insertion order |
+| `{"__defaultdict__": [[k, v], ...], "factory": f}` | A `collections.defaultdict`. `f` is `null`, the name of a builtin type such as `"int"`, the name `"Counter"`, or a `__function__` node |
 | `{"__bytes__": text}` | A `bytes` value, base64 in the header. A `bytes` key of a `dict` uses the same node |
 | `{"__kdtree__": {...}}` | A `scipy.spatial.cKDTree`. `save` stores its `data`, `leafsize` and `boxsize`, and `load` rebuilds the tree |
 | `{"__sparse__": format, ...}` | A `scipy.sparse` matrix or array: the format, the dtype and the values stay |

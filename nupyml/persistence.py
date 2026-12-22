@@ -9,7 +9,9 @@ It runs no code of the file.
 The header is ``{"format": 1, "nupyml": version, "objects": [...], "root": node}``.
 Each estimator and each helper object is one entry of ``objects`` and a node
 refers to it as ``{"__ref__": n}``. A function is ``{"__function__": name,
-"module": module}``. An object that occurs twice is stored once, a
+"module": module}``. A ``Counter``
+and a ``defaultdict`` keep their type. The factory of a ``defaultdict`` is a type
+of ``FACTORIES`` or a function that the file can name. An object that occurs twice is stored once, a
 cycle ends, and a chain of 5000 linked nodes needs no recursion: the writer
 visits objects through a queue, and the nesting of the JSON stays shallow.
 """
@@ -21,6 +23,7 @@ import math
 import os
 import sys
 import warnings
+from collections import Counter, defaultdict
 from functools import cache
 
 import numpy as np
@@ -33,6 +36,9 @@ FORMAT = 1
 TRUSTED_ROOTS = ("nupyml", "numpy", "math")
 FLOATS = {"nan": math.nan, "inf": math.inf, "-inf": -math.inf}
 BIT_GENERATORS = ("PCG64", "PCG64DXSM", "MT19937", "Philox", "SFC64")
+# default factories that a file names by their type name
+FACTORIES = {t.__name__: t for t in (bool, int, float, complex, str, bytes, list, tuple, set,
+                                     frozenset, dict, Counter)}
 
 
 @cache
@@ -119,8 +125,12 @@ class _Writer:
         if kind is dict:
             if all(type(k) is str for k in value):
                 return {"__dict__": {k: self.node(v, f"{path}[{k!r}]") for k, v in value.items()}}
-            return {"__items__": [[self.node(k, f"{path} key"), self.node(v, f"{path}[{k!r}]")]
-                                  for k, v in value.items()]}
+            return {"__items__": self.items(value, path)}
+        if kind is Counter:
+            return {"__counter__": self.items(value, path)}
+        if kind is defaultdict:
+            return {"__defaultdict__": self.items(value, path),
+                    "factory": self.factory(value.default_factory, f"{path}.default_factory")}
         if kind is np.ndarray:
             return self.array(value, path)
         if isinstance(value, np.generic):
@@ -140,6 +150,21 @@ class _Writer:
         if self.spatial_module is not None and isinstance(value, self.spatial_module.cKDTree):
             return self.kdtree(value, path)
         return self.other(value, path)
+
+    def items(self, mapping, path):
+        return [[self.node(k, f"{path} key"), self.node(v, f"{path}[{k!r}]")]
+                for k, v in mapping.items()]
+
+    def factory(self, value, path):
+        if value is None:
+            return None
+        for name, known in FACTORIES.items():
+            if value is known:
+                return name
+        node = self.function(value)
+        if node is None:
+            self.refuse(path, value)
+        return node
 
     def kdtree(self, value, path):
         return {"__kdtree__": {
@@ -331,6 +356,18 @@ class _Reader:
             return {k: self.node(v) for k, v in value["__dict__"].items()}
         if "__items__" in value:
             return {self.node(k): self.node(v) for k, v in value["__items__"]}
+        if "__counter__" in value:
+            return Counter({self.node(k): self.node(v) for k, v in value["__counter__"]})
+        if "__defaultdict__" in value:
+            factory = value["factory"]
+            if isinstance(factory, str):
+                if factory not in FACTORIES:
+                    raise ValueError(f"unknown default factory {factory!r}")
+                factory = FACTORIES[factory]
+            else:
+                factory = self.node(factory)
+            return defaultdict(factory, {self.node(k): self.node(v)
+                                         for k, v in value["__defaultdict__"]})
         if "__sparse__" in value:
             import scipy.sparse as sparse
             build = sparse.csr_array if value["family"] == "array" else sparse.csr_matrix
