@@ -9,6 +9,7 @@ from nupyml.cluster import (Birch, OPTICS, AffinityPropagation, HDBSCAN,
                             KMeans, DBSCAN)
 from nupyml.mixture import BayesianGaussianMixture, GaussianMixture
 from nupyml.manifold import SpectralEmbedding, TSNEBarnesHut, TSNE
+from nupyml.manifold.tsne_barnes_hut import _barnes_hut_repulsion
 from nupyml.metrics import adjusted_rand_score as ari
 from nupyml.datasets import make_blobs, make_moons, make_circles
 
@@ -269,20 +270,29 @@ def test_barnes_hut_tsne_rejects_non_2d():
         TSNEBarnesHut(n_components=3).fit_transform(X)
 
 
-@pytest.mark.xfail(reason="the result changes between runs of the same code: issue #16",
-                   raises=AssertionError, strict=False)
 def test_barnes_hut_small_angle_is_more_accurate():
     """angle trades accuracy for speed: a smaller theta means fewer cells are
     collapsed into their center of mass, so the forces are closer to exact."""
+    for seed in range(30):
+        Y = np.random.RandomState(seed).normal(size=(60, 2))
+        diff = Y[:, None] - Y[None]
+        q = 1.0 / (1.0 + (diff ** 2).sum(axis=2))
+        np.fill_diagonal(q, 0.0)
+        exact = ((q ** 2)[:, :, None] * diff).sum(axis=1) / q.sum()
+        error = {theta: np.linalg.norm(_barnes_hut_repulsion(Y, theta) - exact)
+                 / np.linalg.norm(exact) for theta in (0.0, 0.2, 0.8)}
+        assert error[0.0] < 1e-12
+        assert error[0.2] < error[0.8]
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="issue #16")
+def test_barnes_hut_tsne_separates_blobs_from_every_seed():
     X, y = make_blobs(n_samples=120, centers=3, cluster_std=0.5, random_state=21)
-    scores = {}
-    for angle in (0.2, 0.8):
-        emb = TSNEBarnesHut(perplexity=10, max_iter=600, angle=angle,
-                            random_state=0).fit_transform(X)
+    for seed in range(3):
+        emb = TSNEBarnesHut(perplexity=10, max_iter=600,
+                            random_state=seed).fit_transform(X)
         labels = KMeans(n_clusters=3, random_state=0).fit(emb).labels_
-        scores[angle] = ari(y, labels)
-    assert scores[0.2] > 0.8
-    assert scores[0.2] >= scores[0.8]
+        assert ari(y, labels) > 0.9
 
 
 def test_barnes_hut_matches_exact_tsne_quality():

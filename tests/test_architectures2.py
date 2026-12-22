@@ -97,8 +97,7 @@ def test_neural_ode_trains_a_mapping():
 
 # --- state-space model ----------------------------------------------------
 
-@pytest.mark.xfail(reason="the model has no seed, so the result changes between runs: issue #16",
-                   raises=AssertionError, strict=False)
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="issue #16")
 def test_state_space_model_has_long_range_memory():
     """A copy task: the output at the LAST step must recall the FIRST input --
     information carried across the whole sequence by the linear recurrence."""
@@ -106,10 +105,20 @@ def test_state_space_model_has_long_range_memory():
     T = 30
     u = rng.randn(200, T, 1)
     y = u[:, 0, 0]                                     # target = the first input
-    ssm = nn.StateSpaceModel(1, state_dim=16, out_dim=1)
+    ssm = nn.StateSpaceModel(1, state_dim=16, out_dim=1,
+                              rng=np.random.RandomState(0))
     first, last = _fit(ssm, lambda: ssm(u)[:, -1, 0], y, ssm.parameters(),
                        steps=300, lr=0.02)
     assert last < 0.5 * first                          # learns to carry it forward
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="issue #16")
+def test_state_space_model_layers_draw_different_weights():
+    ssm = nn.StateSpaceModel(1, state_dim=16, out_dim=1,
+                              rng=np.random.RandomState(0))
+    # equal draws differ only by the Kaiming bound of each layer
+    assert not np.allclose(ssm.encode.weight.data.ravel() / np.sqrt(6 / 1),
+                           ssm.decode.weight.data.ravel() / np.sqrt(6 / 16))
 
 
 # --- KAN ------------------------------------------------------------------
