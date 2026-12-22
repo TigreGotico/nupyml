@@ -78,6 +78,25 @@ class LoopOverModuleList(nn.Module):
         return x
 
 
+class TextbookELU(nn.Module):
+    def forward(self, x):
+        return Tensor.where(x > 0, x, 1.3 * (x.exp() - 1.0))
+
+
+class InsideTheBand(nn.Module):
+    def forward(self, x):
+        return Tensor.where((x >= -0.5) & (x <= 0.5), x, 0.0)
+
+
+class LearnedThreshold(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.threshold = nn.Parameter(np.array([-0.4, 0.0, 0.3, 0.8]))
+
+    def forward(self, x):
+        return x * (x >= self.threshold)
+
+
 class Method(nn.Module):
     """Exports one method of ``model`` as the forward pass."""
 
@@ -176,6 +195,9 @@ ROWS = [
     Row("SimSiamEncode", lambda: Method(nn.SimSiam(in_dim=4, hidden=8, proj_dim=4, rng=0), "encode"),
         floats(4), BATCH),
     Row("Sequential", lambda: nn.Sequential(nn.Linear(3, 3, rng=0), nn.Tanh()), floats(3), BATCH),
+    Row("TextbookELU", TextbookELU, floats(4), BATCH),
+    Row("InsideTheBand", InsideTheBand, floats(4), BATCH),
+    Row("LearnedThreshold", LearnedThreshold, floats(4), BATCH),
 ]
 
 # Models that the exporter refuses: the error text goes into the support table.
