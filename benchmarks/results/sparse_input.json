@@ -991,126 +991,96 @@
       "data": "iris",
       "scaled": false,
       "fitted": 0.00032334994016969265,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 6.682104529900923e-05
     },
     {
       "class": "LogisticRegression",
       "data": "iris",
       "scaled": true,
       "fitted": 8.881784197001252e-16,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 2.220446049250313e-16
     },
     {
       "class": "LogisticRegression",
       "data": "wine",
       "scaled": false,
       "fitted": 0.19954836669341147,
-      "labels_changed": 3
+      "labels_changed": 3,
+      "proba": 0.21248581983427411
     },
     {
       "class": "LogisticRegression",
       "data": "wine",
       "scaled": true,
       "fitted": 3.68594044175552e-14,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 1.9595436384634013e-14
     },
     {
       "class": "LogisticRegression",
       "data": "breast_cancer",
       "scaled": false,
       "fitted": 0.5260861498736265,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 0.21805582557149572
     },
     {
       "class": "LogisticRegression",
       "data": "breast_cancer",
       "scaled": true,
       "fitted": 1.6209811271039598e-12,
-      "labels_changed": 0
-    },
-    {
-      "class": "LogisticRegression-C1e4",
-      "data": "iris",
-      "scaled": false,
-      "fitted": 0.03089678225125958,
-      "labels_changed": 0
-    },
-    {
-      "class": "LogisticRegression-C1e4",
-      "data": "iris",
-      "scaled": true,
-      "fitted": 0.0004056266662519903,
-      "labels_changed": 0
-    },
-    {
-      "class": "LogisticRegression-C1e4",
-      "data": "wine",
-      "scaled": false,
-      "fitted": 1.4670832941570877,
-      "labels_changed": 3
-    },
-    {
-      "class": "LogisticRegression-C1e4",
-      "data": "wine",
-      "scaled": true,
-      "fitted": 6.574625599498063e-08,
-      "labels_changed": 0
-    },
-    {
-      "class": "LogisticRegression-C1e4",
-      "data": "breast_cancer",
-      "scaled": false,
-      "fitted": 1.9759570502820603,
-      "labels_changed": 7
-    },
-    {
-      "class": "LogisticRegression-C1e4",
-      "data": "breast_cancer",
-      "scaled": true,
-      "fitted": 3.197693466667765,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 6.655787032627813e-13
     },
     {
       "class": "LogisticRegressionCV",
       "data": "iris",
       "scaled": false,
       "fitted": 0.0009470863908271898,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 8.863828671623608e-05
     },
     {
       "class": "LogisticRegressionCV",
       "data": "iris",
       "scaled": true,
       "fitted": 1.850297692840286e-11,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 4.978240042419202e-13
     },
     {
       "class": "LogisticRegressionCV",
       "data": "wine",
       "scaled": false,
       "fitted": 0.01898364400804642,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 0.022385502674375612
     },
     {
       "class": "LogisticRegressionCV",
       "data": "wine",
       "scaled": true,
       "fitted": 3.885780586188048e-16,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 3.3306690738754696e-16
     },
     {
       "class": "LogisticRegressionCV",
       "data": "breast_cancer",
       "scaled": false,
       "fitted": 1.9186566862543322,
-      "labels_changed": 7
+      "labels_changed": 7,
+      "proba": 0.6102527989399414
     },
     {
       "class": "LogisticRegressionCV",
       "data": "breast_cancer",
       "scaled": true,
       "fitted": 2.634892304342884e-12,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 1.1696199564426024e-12
     },
     {
       "class": "SGDClassifier-hinge",
@@ -1407,6 +1377,54 @@
       "predict": 1.734723475976807e-17
     },
     {
+      "class": "LogisticRegression-C1e4",
+      "data": "iris",
+      "scaled": false,
+      "fitted": 0.03089678225125958,
+      "labels_changed": 0,
+      "proba": 0.00019058970410479326
+    },
+    {
+      "class": "LogisticRegression-C1e4",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 0.0004056266662519903,
+      "labels_changed": 0,
+      "proba": 5.377188233679497e-06
+    },
+    {
+      "class": "LogisticRegression-C1e4",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 0.9577665735864054,
+      "labels_changed": 0,
+      "proba": 0.00018602243889476178
+    },
+    {
+      "class": "LogisticRegression-C1e4",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 6.574625599498063e-08,
+      "labels_changed": 0,
+      "proba": 4.59234872351999e-11
+    },
+    {
+      "class": "LogisticRegression-C1e4",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 4.425940871886596,
+      "labels_changed": 2,
+      "proba": 0.08673408177644681
+    },
+    {
+      "class": "LogisticRegression-C1e4",
+      "data": "breast_cancer",
+      "scaled": true,
+      "fitted": 0.4470420268129871,
+      "labels_changed": 0,
+      "proba": 0.0005825565700364188
+    },
+    {
       "class": "LinearRegression",
       "data": "iris",
       "scaled": false,
@@ -1579,126 +1597,144 @@
       "data": "iris",
       "scaled": false,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 0.0
     },
     {
       "class": "GaussianNB",
       "data": "iris",
       "scaled": true,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 0.0
     },
     {
       "class": "GaussianNB",
       "data": "wine",
       "scaled": false,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 0.0
     },
     {
       "class": "GaussianNB",
       "data": "wine",
       "scaled": true,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 0.0
     },
     {
       "class": "GaussianNB",
       "data": "breast_cancer",
       "scaled": false,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 0.0
     },
     {
       "class": "GaussianNB",
       "data": "breast_cancer",
       "scaled": true,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 0.0
     },
     {
       "class": "MultinomialNB",
       "data": "iris",
       "scaled": false,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 3.4416913763379853e-15
     },
     {
       "class": "MultinomialNB",
       "data": "wine",
       "scaled": false,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 9.581224702515101e-14
     },
     {
       "class": "MultinomialNB",
       "data": "breast_cancer",
       "scaled": false,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 3.113065361048939e-13
     },
     {
       "class": "ComplementNB",
       "data": "iris",
       "scaled": false,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 3.6637359812630166e-15
     },
     {
       "class": "ComplementNB",
       "data": "wine",
       "scaled": false,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 1.0669243266647754e-13
     },
     {
       "class": "ComplementNB",
       "data": "breast_cancer",
       "scaled": false,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 3.008704396734174e-13
     },
     {
       "class": "BernoulliNB",
       "data": "iris",
       "scaled": false,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 0.0
     },
     {
       "class": "BernoulliNB",
       "data": "iris",
       "scaled": true,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 0.0
     },
     {
       "class": "BernoulliNB",
       "data": "wine",
       "scaled": false,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 0.0
     },
     {
       "class": "BernoulliNB",
       "data": "wine",
       "scaled": true,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 0.0
     },
     {
       "class": "BernoulliNB",
       "data": "breast_cancer",
       "scaled": false,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 0.0
     },
     {
       "class": "BernoulliNB",
       "data": "breast_cancer",
       "scaled": true,
       "fitted": 0.0,
-      "labels_changed": 0
+      "labels_changed": 0,
+      "proba": 0.0
     }
   ]
 }
