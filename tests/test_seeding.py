@@ -20,6 +20,9 @@ _NET = {"n_features": 4, "hidden": (4, 4)}
 MODULES = {
     "gnn.GAT": {"in_features": 4, "hidden": 4, "n_classes": 4, "n_layers": 3},
     "gnn.GCN": {"in_features": 4, "hidden": 4, "n_classes": 4, "n_layers": 3},
+    "gnn.GCNLayer": {"in_features": 4, "out_features": 4},
+    "gnn.GATLayer": {"in_features": 4, "out_features": 4},
+    "gnn.GraphSAGELayer": {"in_features": 4, "out_features": 4},
     "gnn.GraphSAGE": {"in_features": 4, "hidden": 4, "n_classes": 4, "n_layers": 3},
     "nn.AffineCoupling": {"dim": 4, "mask": [1, 0, 1, 0], "hidden": (4, 4)},
     "nn.ArcFaceLoss": {"in_features": 4, "n_classes": 4},
@@ -133,7 +136,10 @@ def same_stream(a, b):
                                 rtol=1e-12, atol=0)
 
 
-@pytest.mark.parametrize("name", cases(MODULES))
+@pytest.mark.parametrize("name", [
+    pytest.param(n, id=n, marks=[pytest.mark.xfail(reason="issue #77", strict=True)]
+                 if n == "gnn.GATLayer" else []) for n in sorted(MODULES)
+    if n not in PENDING or "test_one_seed_gives_each_parameter_its_own_draws" == "test_a_module_draws_from_one_generator"])
 def test_one_seed_gives_each_parameter_its_own_draws(name):
     # zero and constant initial values are not random draws
     drawn = [(path, p.data) for path, p in build(name, 0).named_parameters()
@@ -142,7 +148,10 @@ def test_one_seed_gives_each_parameter_its_own_draws(name):
     assert not repeated
 
 
-@pytest.mark.parametrize("name", sorted(MODULES))
+@pytest.mark.parametrize("name", [
+    pytest.param(n, id=n, marks=[pytest.mark.xfail(reason="issue #77", strict=True)]
+                 if n == "gnn.GraphSAGELayer" else []) for n in sorted(MODULES)
+    if n not in PENDING or "test_a_module_draws_from_one_generator" == "test_a_module_draws_from_one_generator"])
 def test_a_module_draws_from_one_generator(name):
     model = build(name, 0)
     held = {id(v): v for m in model.modules() for v in vars(m).values()
@@ -152,6 +161,19 @@ def test_a_module_draws_from_one_generator(name):
     if any(np.ptp(p.data) > 0 for p in model.parameters()):
         fresh = snapshot(np.random.RandomState(0))
         assert not any(same(snapshot(g), fresh) for g in held.values())
+
+
+# Initial values that spread over a range and are not draws, set by pull request #76.
+FIXED = {"nn.MixtureDensityNetwork": {"mu.bias"}, "nn.StateSpaceModel": {"a.bias"}}
+
+
+@pytest.mark.parametrize("name", sorted(MODULES))
+def test_two_seeds_give_a_module_different_weights(name):
+    first, second = (dict(build(name, seed).named_parameters()) for seed in (0, 1))
+    equal = [path for path, p in first.items()
+             if np.ptp(p.data) > 0 and path not in FIXED.get(name, ())
+             and np.array_equal(p.data, second[path].data)]
+    assert not equal
 
 
 def under_two_global_seeds(make):
