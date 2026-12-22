@@ -222,7 +222,6 @@ def test_module_astype_rejects_unsupported_dtypes(dtype):
         model.astype(dtype)
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#58")
 def test_gradcheck_restores_the_input_gradient_dtype():
     w = Tensor(np.array([1.0, 2.0], dtype=np.float32), requires_grad=True)
 

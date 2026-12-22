@@ -74,7 +74,7 @@ print(model(x).dtype)
 # float32
 ```
 
-`gradcheck` temporarily uses float64 data for each input. It restores the original arrays and dtypes before it returns, and the caller's tensors receive the analytic gradient.
+`gradcheck` temporarily uses float64 data for each input. It restores the original arrays and dtypes before it returns. The caller's tensors receive the analytic gradient. The gradient keeps the input dtype.
 
 `benchmarks/dtype_training.py` trains an MLP and an LSTM in both dtypes and writes `benchmarks/results/dtype_training.json`. The committed results show final-loss differences below `1e-3` and record the time and peak memory of each run.
 
