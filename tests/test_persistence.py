@@ -16,6 +16,7 @@ from nupyml.datasets import make_blobs, make_regression
 from nupyml.decomposition import PCA
 from nupyml.ensemble import GradientBoostingRegressor, RandomForestClassifier
 from nupyml.ensemble._hist_gb import _HistNode
+from nupyml.evolutionary import CartesianGP, GeneExpressionProgramming
 from nupyml.cluster import KMeans
 from nupyml.linear_model import LogisticRegression
 from nupyml.outlier import OneClassSVM
@@ -177,6 +178,33 @@ def test_one_class_svm_derives_the_kernel_from_stored_params(path):
     sqdist = ((X[:, None, :] - model._sv_X[None, :, :]) ** 2).sum(-1)
     expected = np.exp(-0.5 * sqdist) @ model._sv_alpha
     assert same(loaded.score_samples(X), expected, rel=1e-12)
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#63")
+def test_cartesian_gp_function_table_round_trip(path):
+    X = np.random.RandomState(0).rand(30, 2)
+    y = X[:, 0] + X[:, 1]
+    model = CartesianGP(n_inputs=2, n_nodes=5, generations=2, random_state=0).fit(X, y)
+    loaded = roundtrip(model, path)
+    a = np.array([1.0, -6.0, 3.0])
+    b = np.array([2.0, 0.0, -0.5])
+    assert same(loaded.funcs[3](a, b), a / (np.abs(b) + 1e-6))
+    assert all(getattr(f, "__name__", "") != "<lambda>" for f in loaded.funcs)
+    assert same(loaded.predict(X), model.predict(X))
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#63")
+def test_gene_expression_programming_function_table_round_trip(path):
+    X = np.linspace(-2, 2, 30).reshape(-1, 1)
+    y = X.ravel() ** 2 + X.ravel()
+    model = GeneExpressionProgramming(n_inputs=1, head_len=8, pop_size=50,
+                                      generations=5, random_state=0).fit(X, y)
+    loaded = roundtrip(model, path)
+    a = np.array([1.0, -6.0, 3.0])
+    b = np.array([2.0, 0.0, -0.5])
+    assert loaded.funcs["/"][1] == 2
+    assert same(loaded.funcs["/"][0](a, b), a / (np.abs(b) + 1e-6))
+    assert same(loaded.predict(X), model.predict(X))
 
 
 @pytest.mark.parametrize("matrix", [
