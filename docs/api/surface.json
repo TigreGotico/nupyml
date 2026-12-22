@@ -52,7 +52,7 @@
  },
  "base": {
   "classes": 6,
-  "functions": 3,
+  "functions": 4,
   "class_names": [
    "BaseEstimator",
    "ClassifierMixin",
@@ -64,6 +64,7 @@
   "function_names": [
    "check_is_fitted",
    "clone",
+   "get_tags",
    "is_fitted"
   ]
  },
@@ -357,7 +358,7 @@
   ]
  },
  "evolutionary": {
-  "classes": 33,
+  "classes": 34,
   "functions": 6,
   "class_names": [
    "AgeFitnessParetoOptimization",
@@ -383,6 +384,7 @@
    "MemeticAlgorithm",
    "NEAT",
    "NSGA2",
+   "Node",
    "NoveltySearch",
    "ParticleSwarm",
    "SHADE",
@@ -426,10 +428,12 @@
   ]
  },
  "export": {
-  "classes": 1,
+  "classes": 3,
   "functions": 9,
   "class_names": [
-   "Graph"
+   "Graph",
+   "GraphBuilder",
+   "OnnxModule"
   ],
   "function_names": [
    "estimator_graph",
@@ -526,12 +530,15 @@
   ]
  },
  "gnn": {
-  "classes": 3,
+  "classes": 6,
   "functions": 0,
   "class_names": [
    "GAT",
+   "GATLayer",
    "GCN",
-   "GraphSAGE"
+   "GCNLayer",
+   "GraphSAGE",
+   "GraphSAGELayer"
   ],
   "function_names": []
  },
@@ -957,7 +964,7 @@
   "function_names": []
  },
  "nn": {
-  "classes": 208,
+  "classes": 210,
   "functions": 23,
   "class_names": [
    "ALiBi",
@@ -1057,6 +1064,7 @@
    "LAMB",
    "LARC",
    "LARS",
+   "LRScheduler",
    "LSTM",
    "LabelSmoothingCrossEntropy",
    "LayerNorm",
@@ -1100,6 +1108,7 @@
    "NonSaturatingGANLoss",
    "NovoGrad",
    "OneCycleLR",
+   "Optimizer",
    "Parameter",
    "PointNet",
    "PointerNetwork",
