@@ -11,7 +11,8 @@ from nupyml.tree import DecisionTreeClassifier, DecisionTreeRegressor
 from nupyml.ensemble import (RandomForestClassifier, RandomForestRegressor,
                              GradientBoostingRegressor, AdaBoostClassifier,
                              HistGradientBoostingClassifier,
-                             HistGradientBoostingRegressor)
+                             HistGradientBoostingRegressor,
+                             ExtraTreesClassifier, ExtraTreesRegressor)
 from nupyml.naive_bayes import GaussianNB, MultinomialNB, BernoulliNB
 from nupyml.svm import SVC
 from nupyml.cluster import KMeans, MiniBatchKMeans
@@ -355,3 +356,39 @@ def test_weighted_metrics_match_sklearn():
         skm.mean_squared_error(yt, yp, sample_weight=ws))
     assert m.r2_score(yt, yp, sample_weight=ws) == pytest.approx(
         skm.r2_score(yt, yp, sample_weight=ws))
+
+
+# A row with weight 0 has no influence, as in scikit-learn. With bootstrap a
+# forest draws among all rows, so the two fits are compared without it.
+@pytest.mark.parametrize("cls, params", [
+    (DecisionTreeClassifier, {}), (DecisionTreeRegressor, {}),
+    (RandomForestClassifier, dict(bootstrap=False)),
+    (RandomForestRegressor, dict(bootstrap=False)),
+    (ExtraTreesClassifier, {}), (ExtraTreesRegressor, {}),
+])
+def test_tree_zero_weight_is_a_removed_row(cls, params):
+    r = np.random.default_rng(0)
+    X = r.uniform(size=(120, 3))
+    y = (X[:, 0] + X[:, 1] > 1).astype(int)
+    X[:5] *= 1000.0
+    w = r.uniform(0.5, 2.0, size=120)
+    w[:30] = 0.0
+    params = dict(params, min_samples_leaf=5, max_features=2, random_state=0)
+    weighted = cls(**params).fit(X, y, sample_weight=w)
+    removed = cls(**params).fit(X[30:], y[30:], sample_weight=w[30:])
+    method = "predict_proba" if "Classifier" in cls.__name__ else "predict"
+    np.testing.assert_array_equal(getattr(weighted, method)(X),
+                                  getattr(removed, method)(X))
+    trees = getattr(weighted, "estimators_", [weighted])
+    others = getattr(removed, "estimators_", [removed])
+    assert [t.get_n_leaves() for t in trees] == [t.get_n_leaves() for t in others]
+
+
+@pytest.mark.parametrize("cls", [ExtraTreesClassifier, ExtraTreesRegressor])
+def test_extra_trees_ignore_a_zero_weight_outlier(cls):
+    r = np.random.default_rng(0)
+    X = np.r_[r.uniform(size=(100, 1)), [[1000.0]]]
+    y = np.r_[X[:100, 0] > 0.5, 0].astype(int)
+    w = np.r_[np.ones(100), 0.0]
+    forest = cls(n_estimators=20, random_state=0).fit(X, y, sample_weight=w)
+    np.testing.assert_array_equal(forest.predict(X[:100]).round(), y[:100])
