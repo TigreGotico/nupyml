@@ -2,6 +2,7 @@
 import numpy as np
 from ..base import BaseEstimator
 from ..utils import check_random_state
+from .cartesian_gp import _protected_div
 
 
 class GeneExpressionProgramming(BaseEstimator):
@@ -25,7 +26,7 @@ class GeneExpressionProgramming(BaseEstimator):
         self.mutation_rate = mutation_rate
         self.random_state = random_state
         self.funcs = {"+": (np.add, 2), "-": (np.subtract, 2), "*": (np.multiply, 2),
-                      "/": (lambda a, b: a / (np.abs(b) + 1e-6), 2)}
+                      "/": (_protected_div, 2)}
         self.func_syms = list(self.funcs)
 
     def _terminals(self):

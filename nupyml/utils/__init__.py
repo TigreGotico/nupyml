@@ -127,7 +127,9 @@ def softmax(x, axis=-1):
 
 
 def sigmoid(x):
-    out = np.empty_like(x, dtype=np.float64)
+    x = np.asarray(x)
+    dtype = x.dtype if x.dtype == np.float32 else np.float64
+    out = np.empty_like(x, dtype=dtype)
     pos = x >= 0
     out[pos] = 1.0 / (1.0 + np.exp(-x[pos]))
     ex = np.exp(x[~pos])
