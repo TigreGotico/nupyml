@@ -21,60 +21,6 @@ DATA = ["breast_cancer", "wine", "diabetes"]
 STEPS = 20_000     # a step limit that keeps the slow linear kernel fits short
 
 
-FAILS = {
-    "test_linear_svc_raw[breast_cancer-0.01]",
-    "test_linear_svc_raw[breast_cancer-1.0]",
-    "test_linear_svc_raw[breast_cancer-10.0]",
-    "test_linear_svc_raw[breast_cancer-100.0]",
-    "test_linear_svc_raw[breast_cancer-10000.0]",
-    "test_linear_svc_raw[wine-1.0]",
-    "test_linear_svc_raw[wine-10.0]",
-    "test_linear_svc_raw[wine-100.0]",
-    "test_linear_svc_raw[wine-10000.0]",
-    "test_linear_svc_raw[diabetes-10.0]",
-    "test_linear_svc_raw[diabetes-100.0]",
-    "test_linear_svc_raw[diabetes-10000.0]",
-    "test_linear_svc_large_values[shape2-10000.0-100.0]",
-    "test_linear_svc_large_values[shape3-1000.0-1.0]",
-    "test_linear_svc_warns_at_its_step_limit",
-    "test_svc_raw[breast_cancer-linear-1.0]",
-    "test_svc_raw[breast_cancer-linear-10000.0]",
-    "test_svc_raw[wine-linear-1.0]",
-    "test_svc_raw[wine-linear-10000.0]",
-    "test_svc_raw[diabetes-linear-1.0]",
-    "test_svc_raw[diabetes-linear-10000.0]",
-    "test_nu_svr_raw[linear-10000.0-0.5]",
-    "test_smo_warns_at_its_step_limit[model0]",
-    "test_smo_warns_at_its_step_limit[model1]",
-    "test_smo_warns_at_its_step_limit[model2]",
-    "test_smo_warns_at_its_step_limit[model3]",
-    "test_nu_svc_keeps_its_support_vectors_on_large_features[0.3]",
-    "test_nu_svc_keeps_its_support_vectors_on_large_features[0.5]",
-    "test_nu_svc_keeps_its_support_vectors_on_large_features[0.73]",
-    "test_nu_svc_ignores_a_row_of_weight_zero",
-    "test_nu_svc_fits_a_small_margin",
-    "test_nu_svc_degenerate_pair_does_not_stop_a_multiclass_fit",
-    "test_nu_svc_raw[breast_cancer-rbf-0.05]",
-    "test_nu_svc_raw[breast_cancer-linear-0.05]",
-    "test_nu_svc_raw[wine-rbf-0.05]",
-    "test_nu_svc_raw[wine-rbf-0.3]",
-    "test_nu_svc_raw[wine-rbf-0.5]",
-    "test_nu_svc_raw[wine-linear-0.05]",
-    "test_nu_svc_raw[diabetes-rbf-0.05]",
-    "test_nu_svc_raw[diabetes-rbf-0.3]",
-    "test_nu_svc_raw[diabetes-rbf-0.5]",
-    "test_nu_svc_raw[diabetes-linear-0.05]",
-    "test_nu_svc_raw[diabetes-linear-0.3]",
-    "test_nu_svc_raw[diabetes-linear-0.5]",
-}
-
-
-@pytest.fixture(autouse=True)
-def _known_failures(request):
-    if request.node.name in FAILS:
-        request.applymarker(pytest.mark.xfail(strict=True, reason="review of #75"))
-
-
 @lru_cache
 def _data(name):
     if name == "diabetes":

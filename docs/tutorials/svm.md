@@ -39,13 +39,19 @@ An SVM is a constrained optimisation with box constraints and one equality. Grad
 
 `NuSVC`, `NuSVR` and `nupyml.outlier.OneClassSVM` use the same loop. The nu formulations keep one sum of alpha for each class, so both variables of a pair come from one class.
 
-`NuSVC` raises `ValueError` if `nu` is not feasible for two classes, or if the solution has no margin.
+`NuSVC` divides the model by its margin `r`, so `tol` applies to the divided problem. If `r` is small, the loop continues with a smaller tolerance. If two classes have no margin, the pair casts no vote and a warning names it. If no pair has a margin, `fit` raises `ValueError`, as it does for an infeasible `nu`.
+
+## Step limits and warnings
+
+`max_iter` counts pair updates in `SVC`, `NuSVC`, `NuSVR` and `OneClassSVM`. The default of the last three is one million. The default of `SVC` is -1, which means at least ten million. A fit that stops at the limit warns, and the warning names the KKT violation.
+
+Unscaled features make SMO slow, most of all with a linear kernel. A small margin does the same to `NuSVC`. Such a fit can run for minutes and then warn. Scale the features first.
 
 ## The linear solver
 
-`LinearSVC` minimises the hinge loss `0.5 ||w||^2 + C sum max(0, 1 - t (w x + b))`. The intercept is the weight of a constant column, so the penalty includes it. A primal-dual interior point method solves the dual. It takes a few tens of steps, and it stops when the duality gap is below `tol / 100` of the objective.
+`LinearSVC` minimises the hinge loss `0.5 ||w||^2 + C sum max(0, 1 - t (w x + b))`. The intercept is the weight of a constant column, so the penalty includes it. A primal-dual interior point method solves it. It takes tens of steps, also on unscaled features. It warns when the relative duality gap stays above `tol`.
 
-Each step solves one linear system. The system size is the smaller of the row count and the column count. Data with many rows and many columns is therefore slow.
+Each step solves one linear system. Its size is the smaller of the row count and the column count, and its memory is that size squared. Data with many rows and many columns is therefore slow. At 3000 rows and 3000 columns, one fit takes about 28 CPU seconds and 0.64 GB at peak.
 
 The solver is deterministic. `random_state` has no effect.
 

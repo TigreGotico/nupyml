@@ -14,7 +14,7 @@ see: index.md
 | `EllipticEnvelope` | class | `(contamination=0.1, support_fraction=None, n_trials=10, max_iter=30, random_state=None)` | Gaussian ellipse fit with the Minimum Covariance Determinant estimator. |
 | `IsolationForest` | class | `(n_estimators=100, max_samples='auto', contamination=0.1, max_features=1.0, random_state=None)` | Anomaly score from the average path length in random isolation trees. |
 | `LocalOutlierFactor` | class | `(n_neighbors=20, contamination=0.1, novelty=False)` | Density ratio against the local neighborhood (Breunig et al. 2000). |
-| `OneClassSVM` | class | `(nu=0.5, kernel='rbf', gamma='scale', degree=3, coef0=0.0, max_iter=-1)` | Schölkopf one-class SVM; SMO solves the simplex-constrained dual. |
+| `OneClassSVM` | class | `(nu=0.5, kernel='rbf', gamma='scale', degree=3, coef0=0.0, max_iter=1000000)` | Schölkopf one-class SVM; SMO solves the simplex-constrained dual. |
 | `OutlierMixin` | class | `()` |  |
 
 ---

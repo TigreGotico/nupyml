@@ -211,10 +211,13 @@ class LocalOutlierFactor(BaseEstimator, OutlierMixin):
 
 
 class OneClassSVM(BaseEstimator, OutlierMixin):
-    """Schölkopf one-class SVM; SMO solves the simplex-constrained dual."""
+    """Schölkopf one-class SVM; SMO solves the simplex-constrained dual.
+
+    ``max_iter`` counts SMO pair updates. A fit that stops at this limit warns.
+    """
 
     def __init__(self, nu=0.5, kernel="rbf", gamma="scale", degree=3, coef0=0.0,
-                 max_iter=-1):
+                 max_iter=1_000_000):
         self.nu = nu
         self.kernel = kernel
         self.gamma = gamma
@@ -245,10 +248,12 @@ class OneClassSVM(BaseEstimator, OutlierMixin):
         # min 0.5 a'Ka  s.t. 0 <= a <= 1, sum(a) = nu n; dividing by nu n gives
         # the dual on the simplex, and SMO's tolerance suits the larger scale
         total = self.nu * n
+        # libsvm's tol, made smaller for a kernel with small values
         alpha, b, self.n_iter_ = _smo(
-            K, np.ones(n), 1.0, max_iter=self.max_iter, p=np.zeros(n),
-            alpha=_fill(np.ones(n), total))
-        sv = alpha > 1e-8
+            K, np.ones(n), 1.0, 1e-3 * min(1.0, np.abs(np.diag(K)).max()),
+            self.max_iter, p=np.zeros(n), alpha=_fill(np.ones(n), total),
+            name="OneClassSVM")
+        sv = alpha > 0
         self._sv_X = X[sv]
         self._sv_alpha = alpha[sv] / total
         self.support_vectors_ = self._sv_X
