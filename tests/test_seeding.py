@@ -105,21 +105,11 @@ PENDING = {"nn.MixtureDensityNetwork", "nn.StateSpaceModel", "embed.EntityEmbedd
            "embed.LabelGuidedEmbeddings", "gaussian_process.DeepKernelGP"}
 
 
-def cases(names, defects=()):
-    """One case for each name, with the marks of the known defects."""
-    def marks(name):
-        if name in PENDING:
-            return [pytest.mark.xfail(reason="pull request #76")]
-        if name in defects:
-            return [pytest.mark.xfail(reason="issue #77", strict=True)]
-        return []
-    return [pytest.param(name, id=name, marks=marks(name)) for name in sorted(names)]
-
-
-REPEATS = {f"nn.{c}" for c in (
-    "CausalLanguageModel", "ConditionalVAE", "DeepSets", "GIN", "HighwayNetwork", "HyperNetwork",
-    "LinearAttention", "NeuralODE", "ResidualBlock", "SetTransformer", "SqueezeExcitation",
-    "SwiGLU", "TemporalConvNet", "TransformerDecoderLayer")}
+def cases(names):
+    """One case for each name."""
+    mark = [pytest.mark.xfail(reason="pull request #76")]
+    return [pytest.param(name, id=name, marks=mark if name in PENDING else [])
+            for name in sorted(names)]
 
 
 def build(name, seed):
@@ -140,7 +130,7 @@ def same_stream(a, b):
                                 rtol=1e-12, atol=0)
 
 
-@pytest.mark.parametrize("name", cases(MODULES, REPEATS))
+@pytest.mark.parametrize("name", cases(MODULES))
 def test_one_seed_gives_each_parameter_its_own_draws(name):
     # zero and constant initial values are not random draws
     drawn = [(path, p.data) for path, p in build(name, 0).named_parameters()
@@ -149,7 +139,7 @@ def test_one_seed_gives_each_parameter_its_own_draws(name):
     assert not repeated
 
 
-@pytest.mark.parametrize("name", cases(MODULES, {"nn.DenoisingAutoEncoder"}))
+@pytest.mark.parametrize("name", sorted(MODULES))
 def test_a_module_draws_from_one_generator(name):
     model = build(name, 0)
     held = {id(v): v for m in model.modules() for v in vars(m).values()
