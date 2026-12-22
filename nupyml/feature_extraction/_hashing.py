@@ -44,6 +44,8 @@ class FeatureHasher(BaseEstimator, TransformerMixin):
     Weinberger et al. (2009).
     """
 
+    _estimator_tags = {"input": "tokens"}
+
     def __init__(self, n_features=1024, alternate_sign=True):
         self.n_features = n_features
         self.alternate_sign = alternate_sign

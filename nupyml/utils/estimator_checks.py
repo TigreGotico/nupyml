@@ -9,7 +9,7 @@ from ..base import clone, get_tags
 
 
 # For a series with a ``forecast`` method the checks call ``forecast(HORIZON)``.
-FORECAST_INPUTS = ("series", "multiseries")
+FORECAST_INPUTS = ("series", "multiseries", "demand")
 HORIZON = 5
 
 _TOPICS = (
@@ -36,13 +36,16 @@ def _id_lists(n_lists=40, length=5):
 
 
 def _graph(n_nodes=30):
-    """A ring with chords to the third neighbour: connected, and each edge joins
-    an even node to an odd node. The node types are ``"a"`` and ``"b"``."""
+    """A ring with chords to the third neighbour, and three more chords at node 0
+    so that the degrees differ: connected, and each edge joins an even node to an
+    odd node. The node types are ``"a"`` and ``"b"``."""
     A = np.zeros((n_nodes, n_nodes))
     for i in range(n_nodes):
         for step in (1, 3):
             j = (i + step) % n_nodes
             A[i, j] = A[j, i] = 1.0
+    for j in (5, 9, 13):
+        A[0, j] = A[j, 0] = 1.0
     types = np.array(["a", "b"] * (n_nodes // 2))
     return A, types
 
@@ -122,6 +125,10 @@ def _make_data(estimator):
         return _sentences()
     if kind == "series":
         return _series(), None
+    if kind == "demand":
+        series = _series()
+        series[np.arange(len(series)) % 3 != 0] = 0.0
+        return series, None
     if kind == "multiseries":
         base = _series()
         rng = np.random.RandomState(1)
@@ -132,19 +139,17 @@ def _make_data(estimator):
     raise ValueError(f"unknown input kind {kind!r}")
 
 
-def _passes_y(estimator):
-    """``fit`` gets ``y`` when a parameter after the first is ``y``, or when the
-    second parameter has no default (a target under another name, such as
-    ``labels``)."""
-    params = list(inspect.signature(estimator.fit).parameters.values())
-    if any(p.name == "y" for p in params[1:]):
-        return True
-    return len(params) >= 2 and params[1].default is inspect.Parameter.empty \
-        and params[1].kind in (params[1].POSITIONAL_ONLY, params[1].POSITIONAL_OR_KEYWORD)
-
-
 def _fit(estimator, X, y):
-    if y is not None and _passes_y(estimator):
+    """``fit`` gets ``y`` by name when it has a parameter ``y`` after the first.
+    It gets it by position when the second parameter has no default (a target
+    under another name, such as ``labels``)."""
+    if y is None:
+        return estimator.fit(X)
+    params = list(inspect.signature(estimator.fit).parameters.values())[1:]
+    if any(p.name == "y" and p.kind is not p.POSITIONAL_ONLY for p in params):
+        return estimator.fit(X, y=y)
+    if params and params[0].default is inspect.Parameter.empty \
+            and params[0].kind in (params[0].POSITIONAL_ONLY, params[0].POSITIONAL_OR_KEYWORD):
         return estimator.fit(X, y)
     return estimator.fit(X)
 

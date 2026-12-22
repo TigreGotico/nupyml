@@ -108,12 +108,15 @@ The check makes its data from the tag `input` of the class, in `_estimator_tags`
 | `"edges"` | int array of node pairs | none |
 | `"sequence"` | list of int64 `(n_tokens, n_slots)` matrices | list of label arrays |
 | `"series"` | 1-D float array | none |
+| `"demand"` | 1-D float array with zeros between the demands | none |
 | `"multiseries"` | `(n_times, n_series)` float array | none |
 | `"panel"` | one series in each row | class of each series |
 
-`fit` gets `y` when a parameter after the first is `y`, or when the second parameter has no default. A class with `fit(X, y=None)` gets `y` and can ignore it. For `"series"` and `"multiseries"` the checks call `forecast(5)` on a class with a `forecast` method. A class of these kinds with no `forecast` method gets `predict(X)`, which must give one row for each value of `X`. For `"sequence"` they join the label arrays of all sentences into one array.
+`fit` gets `y` by name when it has a parameter `y` after the first. It gets `y` as the second argument when the second parameter has another name and no default. A class with `fit(X, y=None)` gets `y` and can ignore it. For `"series"`, `"multiseries"` and `"demand"` the checks call `forecast(5)` on a class with a `forecast` method. A class of these kinds with no `forecast` method gets `predict(X)`, which must give one row for each value of `X`. For `"sequence"` they join the label arrays of all sentences into one array.
 
-`check_init_does_not_modify_params` also gives each array argument as a nested list, so it finds an `__init__` that converts its argument. It reports an `__init__` that raises for a value that `set_params` accepts.
+`check_init_does_not_modify_params` also gives each required array argument as a nested list, so it finds an `__init__` that converts such an argument. For each parameter with an `int` or `float` default it gives a different value. It reports an `__init__` that raises for that value or changes it. It does not try other values.
+
+A class with no `predict`, `forecast`, `transform` or `predict_proba` method gets the parameter, clone, `repr` and `fit` checks only. No check compares its output. Examples are the clusterers with `fit_predict`, the samplers and the word embeddings.
 
 `benchmarks/conformance_report.py` rebuilds the file.
 

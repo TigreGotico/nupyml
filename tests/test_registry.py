@@ -128,7 +128,6 @@ def test_a_listed_outcome_that_differs_fails_the_conformance_test(monkeypatch, n
         test_estimator_conformance(name, dict(all_estimators())[name])
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 gatekeeper: G4")
 @pytest.mark.parametrize("name,tag,value", [
     ("feature_extraction.FeatureHasher", "input", "tokens"),
     ("pgm.MarkovChain", "input", "ids"),

@@ -2,7 +2,8 @@ import numpy as np
 import pytest
 from scipy import sparse
 
-from nupyml.utils.estimator_checks import check_estimator, check_init_does_not_modify_params
+from nupyml.utils.estimator_checks import (_make_data, check_estimator,
+                                           check_init_does_not_modify_params)
 from nupyml.base import BaseEstimator, clone
 
 from nupyml.linear_model import LogisticRegression, Ridge
@@ -293,7 +294,6 @@ def test_a_series_estimator_with_no_forecast_must_give_one_row_for_each_value():
         check_estimator(Short())
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 gatekeeper: G1")
 def test_fit_gets_a_keyword_only_y():
     class KeywordY(BaseEstimator):
         def fit(self, X, *, y=None):
@@ -304,7 +304,6 @@ def test_fit_gets_a_keyword_only_y():
     assert check_estimator(KeywordY())
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 gatekeeper: G1")
 def test_fit_gets_y_by_name_behind_another_parameter():
     seen = set()
 
@@ -365,3 +364,9 @@ def test_the_rows_of_a_sparse_transform_are_compared():
 def test_spell_corrector_fit_forgets_the_counts_of_an_earlier_fit():
     corrector = SpellCorrector().fit(["aa aa"]).fit(["bb"])
     assert corrector.freq_ == {"bb": 1}
+
+
+@pytest.mark.parametrize("cls", [Croston, CrostonSBA, CrostonTSB])
+def test_the_croston_classes_get_a_demand_series_with_zeros(cls):
+    y, _ = _make_data(cls())
+    assert np.mean(y == 0) > 0.5 and np.all(y >= 0)

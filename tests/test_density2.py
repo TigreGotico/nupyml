@@ -88,14 +88,12 @@ def test_a_maf_pickled_before_it_stored_its_parameters_still_works():
     assert old.fit(X).score_samples(X).shape == (30,)
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 gatekeeper: G2")
 def test_maf_fit_keeps_the_dtype_of_astype():
     X = np.random.RandomState(0).randn(30, 3)
     maf = MAF(3, n_transforms=2, hidden=(8,), n_epochs=2, random_state=0).astype(np.float32).fit(X)
     assert {p.data.dtype for p in maf.parameters()} == {np.dtype(np.float32)}
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 gatekeeper: G2")
 def test_maf_with_a_random_state_instance_draws_its_weights_once():
     X = np.random.RandomState(0).randn(30, 3)
     make = dict(n_transforms=2, hidden=(8,), n_epochs=2)

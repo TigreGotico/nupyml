@@ -14,7 +14,7 @@ class CrostonTSB(BaseEstimator):
     exactly where Croston fails. ``alpha`` smooths sizes, ``beta`` the probability.
     """
 
-    _estimator_tags = {"input": "series"}
+    _estimator_tags = {"input": "demand"}
 
     def __init__(self, alpha=0.1, beta=0.05):
         self.alpha = alpha

@@ -1,4 +1,6 @@
 """Masked Autoregressive Flow: stack autoregressive transforms (Papamakarios, 2017)."""
+import copy
+
 import numpy as np
 from ..autograd import Tensor
 from ..base import BaseEstimator
@@ -59,6 +61,12 @@ class MAF(Module, BaseEstimator):
     variable order reversed between them, so every dimension gets to condition on
     every other) makes it a very expressive density model. ``log_prob`` scores,
     ``fit`` maximises it.
+
+    ``fit`` starts from new weights that come from the parameters, with the dtype
+    of the current weights. It does not continue from an earlier ``fit`` or from
+    ``load_state_dict``. ``__init__`` also builds the transforms, so that
+    ``Module.load`` can fill them. It therefore raises for a ``hidden`` or a
+    ``random_state`` that cannot build them.
     """
 
     def __init__(self, n_features, n_transforms=5, hidden=(32, 32), lr=0.01,
@@ -70,7 +78,10 @@ class MAF(Module, BaseEstimator):
         self.lr = lr
         self.n_epochs = n_epochs
         self.random_state = random_state
-        self._build_transforms()
+        # a copy, so that fit draws the same numbers from a RandomState instance
+        self._build_transforms(copy.deepcopy(random_state)
+                               if isinstance(random_state, np.random.RandomState)
+                               else random_state)
 
     def __setstate__(self, state):
         if "d" in state:    # a pickle from before MAF stored its parameters
@@ -81,9 +92,9 @@ class MAF(Module, BaseEstimator):
             del state["_rng"]
         self.__dict__.update(state)
 
-    def _build_transforms(self):
+    def _build_transforms(self, random_state):
         from ..utils import check_random_state
-        rng = check_random_state(self.random_state)
+        rng = check_random_state(random_state)
         self.transforms = [_MADEConditioner(self.n_features, self.hidden, rng)
                            for _ in range(self.n_transforms)]
 
@@ -105,7 +116,9 @@ class MAF(Module, BaseEstimator):
     def fit(self, X):
         from .optim import Adam
         X = np.asarray(X, float)
-        self._build_transforms()               # set_params may have changed them
+        dtype = next(iter(self.parameters())).data.dtype
+        self._build_transforms(self.random_state)     # set_params may have changed them
+        self.astype(dtype)
         opt = Adam(self.parameters(), lr=self.lr)
         for _ in range(self.n_epochs):
             opt.zero_grad()

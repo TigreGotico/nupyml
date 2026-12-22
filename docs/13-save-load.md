@@ -87,18 +87,21 @@ An object that occurs twice in the tree is stored once, and `load` restores it a
 | `{"__kdtree__": {...}}` | A `scipy.spatial.cKDTree`. `save` stores its `data`, `leafsize` and `boxsize`, and `load` rebuilds the tree |
 | `{"__sparse__": format, ...}` | A `scipy.sparse` matrix or array: the format, the dtype and the values stay |
 | `{"__generator__": state}`, `{"__random_state__": state}` | A `numpy.random.Generator` or `RandomState`. The loaded object draws the next numbers of the original |
-| `{"__function__": name, "module": m}` | A function or class that is a module-level name of `nupyml`, `numpy` or `math`, for example `np.tanh` |
+| `{"__function__": name, "module": m}` | A function that `load` accepts (see below), for example `np.tanh` |
 | `{"__ref__": n}` | Entry `n` of `objects` |
 
 An entry of `objects` is `{"__estimator__": name, "params": {...}, "state": {...}}` for an estimator. `name` is the name in `nupyml.registry.all_estimators()`, for example `linear_model.LogisticRegression`. `params` are the entries of `get_params(deep=False)`, and `state` holds the other attributes. An entry for a helper object, such as a tree node, is `{"__object__": "module.Class", "state": {...}}`. The class is defined in a module of `nupyml`.
 
 ## What `load` checks
 
-`load` runs no code of the file: it uses no `eval`, no pickle and no import outside `nupyml`, `numpy` and `math`.
+`load` runs no code of the file: it uses no `eval` and no pickle, and it imports no module that the file names. It imports the `nupyml` package, and it looks up each name in a module that is loaded.
 
 - An estimator name must be in the registry.
 - An object class must be defined in a module of `nupyml`.
-- A function must be a callable of a module of `nupyml`, `numpy` or `math`. `load` imports the module only after the name passes this rule.
+- A function is a public function that a `nupyml` module defines, or a function of `numpy`, `numpy.fft`, `numpy.linalg` or `math`. A numpy scalar type such as `np.float32` and an estimator class of the registry are also accepted. The one accepted private function is `_protected_div` of `nupyml.evolutionary.cartesian_gp`.
+- A function of `numpy` that reads or writes a file or changes a global setting, such as `np.load` or `np.seterr`, is refused.
+- A name is one name of the module: `load` follows no dotted path and no attribute of another object.
+- An attribute that is a method of the class is refused.
 - An object class must not be an estimator or an `nn.Module`. An estimator is an `__estimator__` entry.
 - The factory of a `defaultdict` is `null` or a listed name, so `load` calls no function that the file names.
 - An attribute that is a property of the class is refused, because its setter runs code.
@@ -117,13 +120,17 @@ An entry of `objects` is `{"__estimator__": name, "params": {...}, "state": {...
 | `TypeError: ... is an nn.Module, use Module.save` | The object, or an attribute, is an `nn.Module` |
 | `TypeError: save takes an estimator, not ...` | The object is no `BaseEstimator` |
 | `ValueError: unknown file format ...` | `format` is not 1 |
-| `ValueError: the file names ...` | A function or class is outside the trusted packages, or the name does not exist |
+| `ValueError: the file names ...` | A function or class is not one that `load` accepts, or the name does not exist |
+| `ValueError: unknown default factory ...` | The factory of a `defaultdict` is absent or is not a listed name |
+| `ValueError: the file sets the attribute ...` | The name is a property or a method of the class, or has double underscores |
+| `ValueError: the file holds a generator state that is not a plain dict` | A random generator state holds another kind of node |
+| `ValueError: the file holds scipy data that is not an array` | A sparse matrix or a tree holds another kind of node |
 | `ValueError: the file names the estimator ..., which is not in nupyml.registry` | The estimator name is not in the registry |
 | `ValueError: the file holds an unknown node ...` | A node has no known kind |
 
 A failed `save` leaves no file. `save` writes a temporary file in the folder of `path`, and then renames it. The file gets the mode that `open` gives, `0o666` minus the umask: with the umask `0o022`, the mode is `0o644`.
 
-`load` makes an object with `cls.__new__` and sets each attribute with `setattr`. It runs no constructor. When a class has a property setter for an attribute, `load` runs that setter.
+`load` makes an object with `cls.__new__` and sets each attribute with `setattr`. It runs no constructor and no property setter.
 
 ## Limits
 

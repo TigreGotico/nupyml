@@ -509,7 +509,6 @@ def test_load_refuses_a_function_outside_the_trusted_set(path, module, name):
         nupyml.load(path)
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 gatekeeper: loader")
 @pytest.mark.parametrize("module, name", [
     ("numpy.f2py.__main__", "main"), ("numpy.f2py.f2py2e", "main"), ("numpy.os", "system"),
     ("numpy", "os.system"), ("nupyml.persistence", "sys.exit"), ("nupyml.persistence.sys", "exit"),
@@ -541,10 +540,17 @@ def test_load_gives_back_a_reference_that_it_accepts(path, value):
     assert holding(path, f_=value).f_ is value
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 gatekeeper: G3")
 def test_load_refuses_a_defaultdict_with_no_factory_key(path):
     write_header(path, crafted([scaler_entry(bad_={"__defaultdict__": []})]))
     with pytest.raises(ValueError, match="default factory"):
+        nupyml.load(path)
+
+
+@pytest.mark.parametrize("name", ["transform", "fit", "get_params"])
+def test_load_refuses_a_method_name_as_an_attribute(path, name):
+    write_header(path, crafted([scaler_entry(**{name: {"__function__": "add",
+                                                      "module": "numpy"}})]))
+    with pytest.raises(ValueError, match="sets the attribute"):
         nupyml.load(path)
 
 

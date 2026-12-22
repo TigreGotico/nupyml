@@ -25,6 +25,8 @@ class PUClassifier(BaseEstimator, ClassifierMixin):
     unlabeled.
     """
 
+    _estimator_tags = {"binary_only": True}
+
     def __init__(self, estimator=None, calibration_fraction=0.3, random_state=None):
         self.estimator = estimator
         self.calibration_fraction = calibration_fraction
