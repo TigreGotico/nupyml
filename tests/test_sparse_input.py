@@ -13,6 +13,7 @@ import scipy.sparse as sp
 from sklearn import naive_bayes as sk_nb
 
 import nupyml.linear_model as lm
+import nupyml.model_selection as ms
 import nupyml.naive_bayes as nb
 from nupyml.sequence import (HashedLinearTagger, LinearChainCRF, MEMM,
                              StructuredPerceptron)
@@ -261,3 +262,171 @@ def fit_tagger_both(name, to_sparse):
 def test_tagger_fit_on_csr_sentences_equals_fit_on_dense(name, to_sparse):
     found = fit_tagger_both(name, to_sparse)
     assert max(found.values()) <= TOL, found
+
+
+GROUPS = np.arange(12) % 4
+SPLITTERS = {
+    "KFold": lambda: ms.KFold(n_splits=3, shuffle=True, random_state=0),
+    "StratifiedKFold": lambda: ms.StratifiedKFold(n_splits=3),
+    "GroupKFold": lambda: ms.GroupKFold(n_splits=3),
+    "StratifiedGroupKFold": lambda: ms.StratifiedGroupKFold(n_splits=3),
+    "LeaveOneOut": lambda: ms.LeaveOneOut(),
+    "LeavePOut": lambda: ms.LeavePOut(p=2),
+    "ShuffleSplit": lambda: ms.ShuffleSplit(n_splits=3, random_state=0),
+    "StratifiedShuffleSplit": lambda: ms.StratifiedShuffleSplit(
+        n_splits=3, test_size=0.25, random_state=0),
+    "TimeSeriesSplit": lambda: ms.TimeSeriesSplit(n_splits=3),
+    "RepeatedKFold": lambda: ms.RepeatedKFold(n_splits=3, n_repeats=2,
+                                              random_state=0),
+    "RepeatedStratifiedKFold": lambda: ms.RepeatedStratifiedKFold(
+        n_splits=3, n_repeats=2, random_state=0),
+    "PredefinedSplit": lambda: ms.PredefinedSplit(GROUPS),
+}
+
+
+def folds(splitter, X):
+    y = np.arange(12) % 2
+    kwargs = {"groups": GROUPS} if "Group" in type(splitter).__name__ else {}
+    found = [(train.tolist(), test.tolist())
+             for train, test in splitter.split(X, y, **kwargs)]
+    assert splitter.get_n_splits(X, y, **kwargs) == len(found)
+    return found
+
+
+@pytest.mark.parametrize("convert", SPARSE_FORMATS + [np.ndarray.tolist])
+@pytest.mark.parametrize("name", SPLITTERS)
+def test_folds_of_sparse_and_list_input_equal_folds_of_the_array(name, convert):
+    X = np.arange(36.0).reshape(12, 3)
+    assert folds(SPLITTERS[name](), convert(X)) == folds(SPLITTERS[name](), X)
+
+
+@pytest.mark.parametrize("name", [n for n in SPLITTERS
+                                  if "Group" not in n and n != "PredefinedSplit"])
+def test_logistic_regression_cv_on_csr_equals_dense(name):
+    X, y = case("LogisticRegression")
+    X, y = X[:18], (y[:18] > 0).astype(int)
+    params = {"Cs": 2, "cv": SPLITTERS[name](), "max_iter": 10}
+    dense_model = lm.LogisticRegressionCV(**params).fit(X, y)
+    params["cv"] = SPLITTERS[name]()
+    sparse_model = lm.LogisticRegressionCV(**params).fit(sp.csr_matrix(X), y)
+    assert_same_model(dense_model, sparse_model, X, sp.csr_matrix(X))
+
+
+@pytest.mark.parametrize("to_sparse", SPARSE_FORMATS)
+def test_train_test_split_of_sparse_input_equals_split_of_the_array(to_sparse):
+    X = np.arange(36.0).reshape(12, 3)
+    expected = ms.train_test_split(X, np.arange(12), random_state=0)
+    got = ms.train_test_split(to_sparse(X), np.arange(12), random_state=0)
+    np.testing.assert_array_equal(got[0].toarray(), expected[0])
+    np.testing.assert_array_equal(got[1].toarray(), expected[1])
+    np.testing.assert_array_equal(got[2], expected[2])
+    np.testing.assert_array_equal(got[3], expected[3])
+
+
+def model_selection_results(X, y):
+    model = lm.LogisticRegression(max_iter=10)
+    cv = ms.KFold(n_splits=3)
+    search = ms.GridSearchCV(model, {"C": [0.1, 1.0]}, cv=cv).fit(X, y)
+    random = ms.RandomizedSearchCV(model, {"C": [0.1, 1.0]}, n_iter=2, cv=cv,
+                                   random_state=0).fit(X, y)
+    halving = ms.HalvingGridSearchCV(model, {"C": [0.1, 1.0]}, cv=cv,
+                                     random_state=0).fit(X, y)
+    curve = ms.learning_curve(model, X, y, cv=cv)
+    validation = ms.validation_curve(model, X, y, "C", [0.1, 1.0], cv=cv)
+    return [ms.cross_val_score(model, X, y, cv=cv),
+            ms.cross_val_predict(model, X, y, cv=cv),
+            search.cv_results_["mean_test_score"],
+            random.cv_results_["mean_test_score"],
+            halving.cv_results_["mean_test_score"], *curve, *validation]
+
+
+@pytest.mark.parametrize("to_sparse", SPARSE_FORMATS)
+def test_scores_and_searches_on_sparse_input_equal_dense(to_sparse):
+    X, y = case("LogisticRegression")
+    for got, expected in zip(model_selection_results(to_sparse(X), y),
+                             model_selection_results(X, y), strict=True):
+        np.testing.assert_allclose(got, expected, atol=TOL)
+
+
+@pytest.mark.parametrize("cls", ESTIMATORS, ids=lambda c: c.__name__)
+def test_predict_refuses_a_1d_sparse_array(cls):
+    X, y = case(cls.__name__)
+    model = make(cls).fit(X, y)
+    with pytest.raises(ValueError, match="Expected 2D array"):
+        model.predict(sp.csr_array(X)[0])
+
+
+@pytest.mark.parametrize("cls", ESTIMATORS, ids=lambda c: c.__name__)
+def test_fit_refuses_a_1d_sparse_array(cls):
+    X, y = case(cls.__name__)
+    with pytest.raises(ValueError, match="Expected 2D array"):
+        make(cls).fit(sp.csr_array(X)[:, 0], y)
+
+
+BROKEN = {
+    "test_folds_of_sparse_and_list_input_equal_folds_of_the_array[KFold-csr_matrix]",
+    "test_folds_of_sparse_and_list_input_equal_folds_of_the_array[KFold-csr_array]",
+    "test_folds_of_sparse_and_list_input_equal_folds_of_the_array[LeaveOneOut-csr_matrix]",
+    "test_folds_of_sparse_and_list_input_equal_folds_of_the_array[LeaveOneOut-csr_array]",
+    "test_folds_of_sparse_and_list_input_equal_folds_of_the_array[LeavePOut-csr_matrix]",
+    "test_folds_of_sparse_and_list_input_equal_folds_of_the_array[LeavePOut-csr_array]",
+    "test_folds_of_sparse_and_list_input_equal_folds_of_the_array[ShuffleSplit-csr_matrix]",
+    "test_folds_of_sparse_and_list_input_equal_folds_of_the_array[ShuffleSplit-csr_array]",
+    "test_folds_of_sparse_and_list_input_equal_folds_of_the_array[TimeSeriesSplit-csr_matrix]",
+    "test_folds_of_sparse_and_list_input_equal_folds_of_the_array[TimeSeriesSplit-csr_array]",
+    "test_folds_of_sparse_and_list_input_equal_folds_of_the_array[RepeatedKFold-csr_matrix]",
+    "test_folds_of_sparse_and_list_input_equal_folds_of_the_array[RepeatedKFold-csr_array]",
+    "test_logistic_regression_cv_on_csr_equals_dense[KFold]",
+    "test_logistic_regression_cv_on_csr_equals_dense[LeaveOneOut]",
+    "test_logistic_regression_cv_on_csr_equals_dense[LeavePOut]",
+    "test_logistic_regression_cv_on_csr_equals_dense[ShuffleSplit]",
+    "test_logistic_regression_cv_on_csr_equals_dense[TimeSeriesSplit]",
+    "test_logistic_regression_cv_on_csr_equals_dense[RepeatedKFold]",
+    "test_train_test_split_of_sparse_input_equals_split_of_the_array[csr_matrix]",
+    "test_train_test_split_of_sparse_input_equals_split_of_the_array[csr_array]",
+    "test_scores_and_searches_on_sparse_input_equal_dense[csr_matrix]",
+    "test_scores_and_searches_on_sparse_input_equal_dense[csr_array]",
+    "test_predict_refuses_a_1d_sparse_array[LinearRegression]",
+    "test_predict_refuses_a_1d_sparse_array[Ridge]",
+    "test_predict_refuses_a_1d_sparse_array[Lasso]",
+    "test_predict_refuses_a_1d_sparse_array[ElasticNet]",
+    "test_predict_refuses_a_1d_sparse_array[LogisticRegression]",
+    "test_predict_refuses_a_1d_sparse_array[Perceptron]",
+    "test_predict_refuses_a_1d_sparse_array[SGDClassifier]",
+    "test_predict_refuses_a_1d_sparse_array[SGDRegressor]",
+    "test_predict_refuses_a_1d_sparse_array[HuberRegressor]",
+    "test_predict_refuses_a_1d_sparse_array[QuantileRegressor]",
+    "test_predict_refuses_a_1d_sparse_array[TheilSenRegressor]",
+    "test_predict_refuses_a_1d_sparse_array[ARDRegression]",
+    "test_predict_refuses_a_1d_sparse_array[PoissonRegressor]",
+    "test_predict_refuses_a_1d_sparse_array[GammaRegressor]",
+    "test_predict_refuses_a_1d_sparse_array[TweedieRegressor]",
+    "test_predict_refuses_a_1d_sparse_array[RidgeCV]",
+    "test_predict_refuses_a_1d_sparse_array[LassoCV]",
+    "test_predict_refuses_a_1d_sparse_array[ElasticNetCV]",
+    "test_predict_refuses_a_1d_sparse_array[LogisticRegressionCV]",
+    "test_predict_refuses_a_1d_sparse_array[OrthogonalMatchingPursuit]",
+    "test_predict_refuses_a_1d_sparse_array[Lars]",
+    "test_predict_refuses_a_1d_sparse_array[LassoLars]",
+    "test_predict_refuses_a_1d_sparse_array[LinearSVR]",
+    "test_predict_refuses_a_1d_sparse_array[RidgeClassifier]",
+    "test_predict_refuses_a_1d_sparse_array[MultiTaskLasso]",
+    "test_predict_refuses_a_1d_sparse_array[MultiTaskElasticNet]",
+    "test_predict_refuses_a_1d_sparse_array[MultinomialNB]",
+    "test_predict_refuses_a_1d_sparse_array[ComplementNB]",
+    "test_predict_refuses_a_1d_sparse_array[BernoulliNB]",
+    "test_fit_refuses_a_1d_sparse_array[LogisticRegression]",
+    "test_fit_refuses_a_1d_sparse_array[SGDClassifier]",
+    "test_fit_refuses_a_1d_sparse_array[SGDRegressor]",
+    "test_fit_refuses_a_1d_sparse_array[LogisticRegressionCV]",
+    "test_fit_refuses_a_1d_sparse_array[MultinomialNB]",
+    "test_fit_refuses_a_1d_sparse_array[ComplementNB]",
+    "test_fit_refuses_a_1d_sparse_array[BernoulliNB]",
+}
+
+
+@pytest.fixture(autouse=True)
+def xfail_broken(request):
+    if request.node.name in BROKEN:
+        request.node.add_marker(pytest.mark.xfail(
+            strict=True, reason="review of PR #53: sparse splitters and 1-D"))
