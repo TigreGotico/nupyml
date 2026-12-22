@@ -5,11 +5,11 @@
   },
   "causal.CausalForest": {
     "check": "check_fit_returns_self",
-    "error": "TypeError: CausalForest.fit() missing 1 required positional argument: 'y'"
+    "error": "TypeError: CausalForest.fit() missing 1 required positional argument: 'treatment'"
   },
   "causal.DoubleML": {
     "check": "check_fit_returns_self",
-    "error": "TypeError: DoubleML.fit() missing 1 required positional argument: 'y'"
+    "error": "TypeError: DoubleML.fit() missing 1 required positional argument: 'T'"
   },
   "causal.DoublyRobust": {
     "check": "check_fit_returns_self",
@@ -17,7 +17,7 @@
   },
   "causal.InstrumentalVariables": {
     "check": "check_fit_returns_self",
-    "error": "TypeError: InstrumentalVariables.fit() missing 1 required positional argument: 'y'"
+    "error": "TypeError: InstrumentalVariables.fit() missing 1 required positional argument: 'T'"
   },
   "causal.InversePropensityWeighting": {
     "check": "check_fit_returns_self",
@@ -29,7 +29,7 @@
   },
   "causal.RLearner": {
     "check": "check_fit_returns_self",
-    "error": "TypeError: RLearner.fit() missing 1 required positional argument: 'y'"
+    "error": "TypeError: RLearner.fit() missing 1 required positional argument: 'treatment'"
   },
   "causal.RegressionDiscontinuity": {
     "check": "check_fit_returns_self",
@@ -41,11 +41,11 @@
   },
   "causal.TLearner": {
     "check": "check_fit_returns_self",
-    "error": "TypeError: TLearner.fit() missing 1 required positional argument: 'y'"
+    "error": "TypeError: TLearner.fit() missing 1 required positional argument: 'T'"
   },
   "causal.XLearner": {
     "check": "check_fit_returns_self",
-    "error": "TypeError: XLearner.fit() missing 1 required positional argument: 'y'"
+    "error": "TypeError: XLearner.fit() missing 1 required positional argument: 'T'"
   },
   "copula.ClaytonCopula": {
     "check": "check_fit_returns_self",
@@ -101,7 +101,7 @@
   },
   "embed.Sent2Vec": {
     "check": "check_transform_shape",
-    "error": "TypeError: cannot use 'list' as a dict key (unhashable type: 'list')"
+    "error": "TypeError: unhashable type: 'list'"
   },
   "encoders.DateTimeFeatures": {
     "check": "check_transform_shape",
@@ -201,7 +201,7 @@
   },
   "hmm.MultinomialHMM": {
     "check": "check_fit_returns_self",
-    "error": "ValueError: too many values to unpack (expected 2, got 3)"
+    "error": "ValueError: too many values to unpack (expected 2)"
   },
   "image.BagOfVisualWords": {
     "check": "check_fit_returns_self",
@@ -380,10 +380,6 @@
     "error": "AssertionError: BayesianNetwork: __init__ changed parameter 'edges' from its default None to []; validation belongs in fit"
   },
   "pgm.GaussianBayesianNetwork": {
-    "check": "check_fit_returns_self",
-    "error": "IndexError: only integers, slices (`:`), ellipsis (`...`), numpy.newaxis (`None`) and integer or boolean arrays are valid indices"
-  },
-  "pgm.MarkovChain": {
     "check": "check_fit_returns_self",
     "error": "IndexError: only integers, slices (`:`), ellipsis (`...`), numpy.newaxis (`None`) and integer or boolean arrays are valid indices"
   },
