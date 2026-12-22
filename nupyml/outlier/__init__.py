@@ -223,21 +223,23 @@ class OneClassSVM(BaseEstimator, OutlierMixin):
         self.coef0 = coef0
         self.max_iter = max_iter
 
-    def _kernel_fn(self, X):
-        from ..svm import _kernel_fn
+    def _gamma_value(self, X):
         if self.gamma == "scale":
-            g = 1.0 / (X.shape[1] * X.var())
-        elif self.gamma == "auto":
-            g = 1.0 / X.shape[1]
-        else:
-            g = float(self.gamma)
-        return _kernel_fn(self.kernel, g, self.degree, self.coef0)
+            return 1.0 / (X.shape[1] * X.var())
+        if self.gamma == "auto":
+            return 1.0 / X.shape[1]
+        return float(self.gamma)
+
+    def _kernel(self):
+        from ..svm import _kernel_fn
+        return _kernel_fn(self.kernel, self._gamma, self.degree, self.coef0)
 
     def fit(self, X, y=None):
         X = check_array(X)
         n = len(X)
-        self._kfn = self._kernel_fn(X)
-        K = self._kfn(X, X)
+        self._gamma = self._gamma_value(X)
+        kfn = self._kernel()
+        K = kfn(X, X)
         C = 1.0 / (self.nu * n)
 
         # min 0.5 a'Ka  s.t. 0 <= a <= C, sum(a) = 1
@@ -258,7 +260,7 @@ class OneClassSVM(BaseEstimator, OutlierMixin):
         self.support_vectors_ = self._sv_X
         # rho from the margin support vectors (0 < alpha < C)
         margin = sv & (alpha < C - 1e-8)
-        scores_all = self._kfn(X, self._sv_X) @ self._sv_alpha
+        scores_all = kfn(X, self._sv_X) @ self._sv_alpha
         self.offset_ = -float(np.mean(scores_all[margin])) if margin.any() \
             else -float(np.percentile(scores_all, 100 * self.nu))
         return self
@@ -266,7 +268,7 @@ class OneClassSVM(BaseEstimator, OutlierMixin):
     def score_samples(self, X):
         check_is_fitted(self, "_sv_X")
         X = check_array(X)
-        return self._kfn(X, self._sv_X) @ self._sv_alpha
+        return self._kernel()(X, self._sv_X) @ self._sv_alpha
 
     def decision_function(self, X):
         return self.score_samples(X) + self.offset_

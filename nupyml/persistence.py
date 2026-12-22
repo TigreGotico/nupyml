@@ -13,6 +13,7 @@ refers to it as ``{"__ref__": n}``. A function is ``{"__function__": name,
 cycle ends, and a chain of 5000 linked nodes needs no recursion: the writer
 visits objects through a queue, and the nesting of the JSON stays shallow.
 """
+import base64
 import importlib
 import inspect
 import json
@@ -92,6 +93,7 @@ class _Writer:
         self.queue = []
         self.sources = []
         self.sparse_module = sys.modules.get("scipy.sparse")
+        self.spatial_module = sys.modules.get("scipy.spatial")
         self.random_module = sys.modules.get("numpy.random")
 
     def node(self, value, path):
@@ -102,6 +104,8 @@ class _Writer:
             if math.isfinite(value):
                 return value
             return {"__float__": "nan" if math.isnan(value) else "inf" if value > 0 else "-inf"}
+        if kind is bytes:
+            return {"__bytes__": base64.b64encode(value).decode("ascii")}
         if kind is list:
             return [self.node(v, f"{path}[{i}]") for i, v in enumerate(value)]
         if kind is tuple:
@@ -133,7 +137,16 @@ class _Writer:
             return {"__generator__": self.node(value.bit_generator.state, path)}
         if isinstance(value, np.random.RandomState):
             return {"__random_state__": self.node(value.get_state(legacy=False), path)}
+        if self.spatial_module is not None and isinstance(value, self.spatial_module.cKDTree):
+            return self.kdtree(value, path)
         return self.other(value, path)
+
+    def kdtree(self, value, path):
+        return {"__kdtree__": {
+            "data": self.node(value.data, f"{path}.data"),
+            "leafsize": self.node(value.leafsize, f"{path}.leafsize"),
+            "boxsize": self.node(value.boxsize, f"{path}.boxsize"),
+        }}
 
     def other(self, value, path):
         if callable(value):
@@ -303,6 +316,8 @@ class _Reader:
             return self.array(value["__array__"])
         if "__float__" in value:
             return FLOATS[value["__float__"]]
+        if "__bytes__" in value:
+            return base64.b64decode(value["__bytes__"], validate=True)
         if "__scalar__" in value:
             scalar = self.array(value["__scalar__"])
             if scalar.ndim:
@@ -333,6 +348,12 @@ class _Reader:
             state = np.random.RandomState()
             state.set_state(self.node(value["__random_state__"]))
             return state
+        if "__kdtree__" in value:
+            from scipy.spatial import cKDTree
+            spec = value["__kdtree__"]
+            return cKDTree(self.node(spec["data"]),
+                           leafsize=self.node(spec["leafsize"]),
+                           boxsize=self.node(spec["boxsize"]))
         if "__function__" in value:
             return _lookup(value["module"], value["__function__"])
         raise ValueError(f"the file holds an unknown node: {sorted(value)}")

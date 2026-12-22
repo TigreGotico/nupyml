@@ -1,0 +1,120 @@
+{
+ "acceptance": "roadmap 1.5: the round-trip test over the registry passes or lists each failing class as xfail with an issue",
+ "acceptance_passed": true,
+ "versions": {
+  "python": "3.14.10",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1"
+ },
+ "registry_estimators_fitted": 335,
+ "round_trip_passed": 318,
+ "xfail": 17,
+ "xfail_all_have_issue": true,
+ "mismatches": [],
+ "xfail_entries": [
+  {
+   "class": "anomaly.DeepSVDD",
+   "issue": 65,
+   "step": "save",
+   "error": "TypeError: cannot save DeepSVDD.l1: Linear is an nn.Module, use Module.save"
+  },
+  {
+   "class": "embed.EntityEmbeddingEncoder",
+   "issue": 65,
+   "step": "save",
+   "error": "TypeError: cannot save EntityEmbeddingEncoder.tables_[0]: Embedding is an nn.Module, use Module.save"
+  },
+  {
+   "class": "ensemble.GrowNet",
+   "issue": 65,
+   "step": "save",
+   "error": "TypeError: cannot save GrowNet.stages_[0][0]: Linear is an nn.Module, use Module.save"
+  },
+  {
+   "class": "ensemble.MixtureOfExpertsClassifier",
+   "issue": 65,
+   "step": "save",
+   "error": "TypeError: cannot save MixtureOfExpertsClassifier.gate_: _Gate is an nn.Module, use Module.save"
+  },
+  {
+   "class": "ensemble.MixtureOfExpertsRegressor",
+   "issue": 65,
+   "step": "save",
+   "error": "TypeError: cannot save MixtureOfExpertsRegressor.gate_: _Gate is an nn.Module, use Module.save"
+  },
+  {
+   "class": "ensemble.NegativeCorrelationLearning",
+   "issue": 65,
+   "step": "save",
+   "error": "TypeError: cannot save NegativeCorrelationLearning.members_[0][0]: Linear is an nn.Module, use Module.save"
+  },
+  {
+   "class": "ensemble.SnapshotEnsemble",
+   "issue": 65,
+   "step": "save",
+   "error": "TypeError: cannot save SnapshotEnsemble._net[0]: Linear is an nn.Module, use Module.save"
+  },
+  {
+   "class": "inference.ABC",
+   "issue": 66,
+   "step": "save",
+   "error": "TypeError: cannot save ABC.prior_sampler: function"
+  },
+  {
+   "class": "inference.BayesianNeuralNetwork",
+   "issue": 65,
+   "step": "save",
+   "error": "TypeError: cannot save BayesianNeuralNetwork.layers_[0]: Linear is an nn.Module, use Module.save"
+  },
+  {
+   "class": "inference.MeanFieldVI",
+   "issue": 66,
+   "step": "save",
+   "error": "TypeError: cannot save MeanFieldVI.log_prob: function"
+  },
+  {
+   "class": "inference.MondrianConformalRegressor",
+   "issue": 66,
+   "step": "save",
+   "error": "TypeError: cannot save MondrianConformalRegressor.group_fn: function"
+  },
+  {
+   "class": "inference.SequentialMonteCarlo",
+   "issue": 66,
+   "step": "save",
+   "error": "TypeError: cannot save SequentialMonteCarlo.log_likelihood: function"
+  },
+  {
+   "class": "nn.MLPClassifier",
+   "issue": 65,
+   "step": "save",
+   "error": "TypeError: cannot save MLPClassifier.model_: Sequential is an nn.Module, use Module.save"
+  },
+  {
+   "class": "nn.MLPRegressor",
+   "issue": 65,
+   "step": "save",
+   "error": "TypeError: cannot save MLPRegressor.model_: Sequential is an nn.Module, use Module.save"
+  },
+  {
+   "class": "nonparametric.NonlinearLeastSquares",
+   "issue": 66,
+   "step": "save",
+   "error": "TypeError: cannot save NonlinearLeastSquares.model: function"
+  },
+  {
+   "class": "timeseries.DeepAR",
+   "issue": 65,
+   "step": "save",
+   "error": "TypeError: cannot save DeepAR.l1: Linear is an nn.Module, use Module.save"
+  },
+  {
+   "class": "timeseries.NBeats",
+   "issue": 65,
+   "step": "save",
+   "error": "TypeError: cannot save NBeats.blocks_[0][0]: Linear is an nn.Module, use Module.save"
+  }
+ ],
+ "seconds": 36.4,
+ "command": "python benchmarks/persistence_acceptance.py"
+}
