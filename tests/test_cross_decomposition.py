@@ -1,8 +1,11 @@
+import warnings
+
 import numpy as np
 import pytest
+from sklearn.cross_decomposition import PLSCanonical as CanonicalReference
 from sklearn.cross_decomposition import PLSRegression as Reference
 
-from nupyml.cross_decomposition import CCA, PLSRegression
+from nupyml.cross_decomposition import CCA, PLSCanonical, PLSRegression
 
 
 # scikit-learn stops its power iteration early at the default tolerance
@@ -74,3 +77,128 @@ def test_pls_transform_gives_the_scores_of_scikit_learn(scale):
     np.testing.assert_allclose(scores, model.x_scores_, atol=1e-9 * np.abs(scores).max())
     expected = Reference(n_components=3, scale=scale, **TIGHT).fit(X, Y).transform(X)
     np.testing.assert_allclose(np.abs(scores), np.abs(expected), rtol=1e-4, atol=1e-6 * np.abs(expected).max())
+
+
+def three_targets():
+    rng = np.random.RandomState(0)
+    X = rng.normal(size=(300, 8)) * rng.uniform(0.1, 10.0, size=8)
+    Y = X @ rng.normal(size=(8, 3)) + rng.normal(size=(300, 3))
+    return X, Y * [1.0, 10.0, 0.5] + [3.0, -2.0, 7.0]
+
+
+def assert_equal_up_to_sign(ours, expected):
+    """Columns that agree up to one sign each."""
+    signs = np.sign((ours * expected).sum(axis=0))
+    np.testing.assert_allclose(ours * signs, expected, atol=1e-6 * np.abs(expected).max())
+
+
+@pytest.mark.xfail(strict=True, reason="#26")
+@pytest.mark.parametrize("scale", [True, False])
+def test_canonical_mode_equals_scikit_learn(scale):
+    X, Y = three_targets()
+    model = PLSCanonical(n_components=3, scale=scale, tol=1e-12, max_iter=5000).fit(X, Y)
+    reference = CanonicalReference(n_components=3, scale=scale, tol=1e-24, max_iter=5000).fit(X, Y)
+    for name in ("x_weights_", "x_loadings_", "x_rotations_", "y_weights_", "y_loadings_"):
+        assert_equal_up_to_sign(getattr(model, name), getattr(reference, name))
+    x_scores, y_scores = reference.transform(X, Y)
+    assert_equal_up_to_sign(model.x_scores_, x_scores)
+    # the training y scores of scikit-learn come from the deflated blocks
+    assert_equal_up_to_sign(model.y_scores_, reference._y_scores)
+    np.testing.assert_allclose(model.predict(X), reference.predict(X), rtol=1e-6)
+
+
+@pytest.mark.parametrize("scale", [True, False])
+@pytest.mark.xfail(strict=True, reason="#26")
+def test_regression_mode_y_attributes_equal_scikit_learn(scale):
+    X, Y = three_targets()
+    model = PLSRegression(n_components=3, scale=scale, tol=1e-12, max_iter=5000).fit(X, Y)
+    reference = Reference(n_components=3, scale=scale, tol=1e-24, max_iter=5000).fit(X, Y)
+    for name in ("y_weights_", "y_loadings_"):
+        assert_equal_up_to_sign(getattr(model, name), getattr(reference, name))
+    assert_equal_up_to_sign(model.y_scores_, reference._y_scores)
+
+
+@pytest.mark.xfail(strict=True, reason="#26")
+def test_canonical_mode_with_a_1d_target_equals_scikit_learn():
+    X, Y = three_targets()
+    expected = CanonicalReference(n_components=1).fit(X, Y[:, 0]).predict(X)
+    ours = PLSCanonical(n_components=1).fit(X, Y[:, 0]).predict(X)
+    assert ours.shape == expected.shape
+    np.testing.assert_allclose(ours, expected, rtol=1e-8)
+
+
+@pytest.mark.xfail(strict=True, reason="#28")
+@pytest.mark.parametrize("model", [PLSRegression, PLSCanonical])
+@pytest.mark.parametrize("scale", [True, False])
+@pytest.mark.parametrize("values", [[5.0, 5.0], [0.1, 0.1], [0.1, 1e6 / 3]])
+def test_pls_with_a_constant_target_predicts_the_means(model, scale, values):
+    X = np.random.RandomState(0).normal(size=(300, 8))
+    Y = np.tile(values, (300, 1))
+    with pytest.warns(UserWarning, match="y residual is constant at iteration 0"):
+        fitted = model(n_components=2, scale=scale).fit(X, Y)
+    np.testing.assert_allclose(fitted.predict(X + 1.0), Y, rtol=1e-12)
+    assert fitted.n_iter_ == []
+
+
+@pytest.mark.xfail(strict=True, reason="#29")
+@pytest.mark.parametrize("model,reference,n_targets,limit", [
+    (PLSRegression, Reference, 2, 8),
+    (PLSRegression, Reference, 1, 8),
+    (PLSCanonical, CanonicalReference, 2, 2),
+    (PLSCanonical, CanonicalReference, 1, 1),
+])
+def test_pls_refuses_more_components_than_scikit_learn(model, reference, n_targets, limit):
+    X, Y = three_targets()
+    Y = Y[:, :n_targets]
+    with pytest.raises(ValueError, match=f"upper bound is {limit}"):
+        reference(n_components=limit + 1).fit(X, Y)
+    with pytest.raises(ValueError, match=f"between 1 and {limit}"):
+        model(n_components=limit + 1).fit(X, Y)
+
+
+@pytest.mark.xfail(strict=True, reason="#29")
+@pytest.mark.parametrize("scale", [True, False])
+@pytest.mark.parametrize("offset", [0.0, 1e6])
+def test_pls_on_rank_deficient_x_is_the_least_squares_fit(scale, offset):
+    rng = np.random.RandomState(0)
+    A = rng.normal(size=(300, 4))
+    X = np.column_stack([A, A @ rng.normal(size=(4, 4))]) + offset
+    Y = A @ rng.normal(size=(4, 2)) + rng.normal(size=(300, 2))
+    with pytest.warns(UserWarning, match="x residual is zero at iteration 4"):
+        model = PLSRegression(n_components=6, scale=scale, tol=1e-12, max_iter=5000).fit(X, Y)
+    design = np.column_stack([np.ones(300), A])
+    expected = design @ np.linalg.lstsq(design, Y, rcond=None)[0]
+    np.testing.assert_allclose(model.predict(X), expected, atol=1e-6 * np.ptp(expected))
+    assert len(model.n_iter_) == 4
+
+
+@pytest.mark.xfail(strict=True, reason="#29")
+def test_pls_on_constant_x_predicts_the_target_means():
+    _, Y = three_targets()
+    X = np.full((300, 3), 0.1)
+    with pytest.warns(UserWarning, match="x residual is zero at iteration 0"):
+        model = PLSRegression(n_components=2).fit(X, Y)
+    np.testing.assert_allclose(model.predict(X + 1.0), np.tile(Y.mean(axis=0), (300, 1)), rtol=1e-12)
+
+
+@pytest.mark.xfail(strict=True, reason="#30")
+@pytest.mark.parametrize("model", [PLSRegression, PLSCanonical])
+def test_pls_warns_when_the_power_iteration_does_not_converge(model):
+    rng = np.random.RandomState(0)
+    Q = rng.normal(size=(300, 8))
+    Q = np.linalg.qr(Q - Q.mean(axis=0))[0]
+    turn = np.array([[np.cos(0.5), -np.sin(0.5)], [np.sin(0.5), np.cos(0.5)]])
+    Y = np.column_stack([Q[:, 0], 1.001 * Q[:, 1]]) @ turn
+    with pytest.warns(UserWarning, match="component 1 did not converge in 50 iterations"):
+        fitted = model(n_components=1, scale=False, max_iter=50).fit(Q, Y)
+    assert fitted.n_iter_ == [50]
+
+
+@pytest.mark.xfail(strict=True, reason="#30")
+def test_pls_counts_the_iterations_of_each_component():
+    X, Y = three_targets()
+    expected = Reference(n_components=3, max_iter=2).fit(X, Y[:, 0]).n_iter_
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        model = PLSRegression(n_components=3, max_iter=2).fit(X, Y[:, 0])
+    assert model.n_iter_ == expected == [1, 1, 1]
