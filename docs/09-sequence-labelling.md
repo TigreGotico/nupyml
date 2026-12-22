@@ -206,7 +206,8 @@ print([[LABELS[i] for i in path] for path in found])
 | `tagger.loss(words, labels, chars=None, lengths=None)` | With the CRF: the negative log-likelihood, a mean over the sentences. With `crf=False`: the cross-entropy, a mean over the tokens |
 | `tagger.predict(words, chars=None, lengths=None)` | A list of integer arrays, one for each sentence |
 
-- Pad `words` and `labels` on the right and give `lengths`. The padded values are not read.
+- Pad `words` and `labels` on the right and give `lengths`. A padded word id must be a valid id, for example 0, because the model looks it up. Its value does not change the result. The padded labels are not read.
+- A word id that is not from 0 to `num_words - 1` raises `ValueError`.
 - `chars` has the shape `(n_sentences, n_tokens, n_chars)`. Id 0 marks the places after the last character of a word, so give each character an id from 1. The amount of padding does not change the result.
 - `cell="gru"` uses GRU layers, `num_layers` sets the depth and `dropout` applies to the embeddings and to the output of each layer. Call `eval()` before `predict` when you use dropout.
 - Without `num_chars` the model has no character CNN and reads the word ids only.

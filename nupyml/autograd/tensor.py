@@ -394,25 +394,21 @@ class Tensor:
         other = self._wrap(other)
         a, b = self.data, other.data
         def backward(g):
+            # numpy reads a 1-D left operand as a row and a 1-D right one as a column.
+            a2 = a[None, :] if a.ndim == 1 else a
+            b2 = b[:, None] if b.ndim == 1 else b
+            batch = np.broadcast_shapes(a2.shape[:-2], b2.shape[:-2])
+            g = g.reshape(*batch, a2.shape[-2], b2.shape[-1])
             if self.requires_grad:
-                if b.ndim == 1:
-                    ga = np.outer(g, b) if a.ndim == 2 else g[..., None] * b
-                elif a.ndim == 1:
-                    ga = g @ np.swapaxes(b, -1, -2)
-                else:
-                    ga = g @ np.swapaxes(b, -1, -2)
-                self._accumulate(ga.reshape(a.shape) if ga.shape != a.shape and ga.size == a.size else ga)
+                self._accumulate(g @ np.swapaxes(b2, -1, -2))
             if other.requires_grad:
-                if a.ndim == 1:
-                    gb = np.outer(a, g) if b.ndim == 2 else a[..., None] * g
-                elif b.ndim == 1:
-                    gb = np.swapaxes(a, -1, -2) @ g
-                elif b.ndim == 2:
-                    # One product over all rows, not one (D, K) array per batch entry.
-                    gb = a.reshape(-1, a.shape[-1]).T @ g.reshape(-1, g.shape[-1])
+                if b2.ndim == 2:
+                    # One product over all rows, not one (K, M) array per batch entry.
+                    rows = list(range(a2.ndim - 1))
+                    gb = np.tensordot(a2, g, (rows, rows))
                 else:
-                    gb = np.swapaxes(a, -1, -2) @ g
-                other._accumulate(gb.reshape(b.shape) if gb.shape != b.shape and gb.size == b.size else gb)
+                    gb = np.swapaxes(a2, -1, -2) @ g
+                other._accumulate(gb[..., 0] if b.ndim == 1 else gb)
         return Tensor._make(a @ b, (self, other), backward, "matmul")
 
     def __rmatmul__(self, other):

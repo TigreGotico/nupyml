@@ -180,7 +180,8 @@ def _lstm_step(drive, state, weight, t, live):
         if drive.requires_grad:
             if drive.grad is None:
                 drive.grad = np.zeros_like(drive.data)
-            drive.grad[:, t] += d_gates
+            # One sequence against a batch of states is one row of ``drive``.
+            drive.grad[:, t] += d_gates if len(drive.data) == len(d_gates) else d_gates.sum(axis=0)
         if weight.requires_grad:
             weight._accumulate(h.T @ d_gates)
         if state.requires_grad:
@@ -229,7 +230,7 @@ class LSTM(_RecurrentBase):
         H = self.hidden_size
         x, live = self._masked(x, lengths)
         start = (Tensor.batch_zeros(x, 2 * H) if state is None
-                 else Tensor.concatenate(state, axis=1))
+                 else Tensor.concatenate([Tensor.batch_zeros(x, H) + s for s in state], axis=1))
         states, last = self._unroll(x @ self.W_ih + self.b, start, live, reverse)
         out = states[:, :, :H]
         return out if live is None else _or_zero(live, out), (last[:, :H], last[:, H:])

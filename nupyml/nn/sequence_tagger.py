@@ -80,6 +80,10 @@ class SequenceTagger(Module):
     def forward(self, words, chars=None, lengths=None):
         if (chars is None) != (self.char_embedding is None):
             raise ValueError("give chars when, and only when, num_chars is set")
+        ids, size = np.asarray(words), len(self.embedding.weight.data)
+        outside = ids[(ids < 0) | (ids >= size)]
+        if outside.size:
+            raise ValueError(f"word id {outside[0]} is not from 0 to {size - 1}")
         x = self.embedding(words)
         if chars is not None:
             x = Tensor.concatenate([x, self.char_features(chars)], axis=2)
