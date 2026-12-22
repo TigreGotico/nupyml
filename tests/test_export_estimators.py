@@ -382,7 +382,6 @@ def test_trees_of_different_depths():
     _same_as_python(classifier, X_TEST)
 
 
-@pytest.mark.xfail(strict=True, reason="issue #49")
 def test_a_forest_with_a_tree_that_misses_a_class():
     labels = np.where(np.arange(N_TRAIN) < 2, 9, TARGETS["binary"][:N_TRAIN])
     forest = _fit_trees(RandomForestClassifier, X_TRAIN, labels, n_estimators=20)

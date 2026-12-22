@@ -206,6 +206,7 @@ class _BaseForest(BaseEstimator):
         self.random_state = random_state
 
     _bootstrap_samples = True
+    _random_cuts = False
 
     @property
     def feature_importances_(self):
@@ -213,6 +214,9 @@ class _BaseForest(BaseEstimator):
         return np.mean([t.feature_importances_ for t in self.estimators_], axis=0)
 
     def _fit_forest(self, X, y, tree_cls, criterion, sample_weight=None):
+        if self.n_estimators < 1:
+            raise ValueError(
+                f"n_estimators must be at least 1, got {self.n_estimators}")
         if getattr(self, "warm_start", False) and hasattr(self, "estimators_"):
             existing = self.estimators_
             rng = self._rng
@@ -235,6 +239,7 @@ class _BaseForest(BaseEstimator):
                 monotonic_cst=self.monotonic_cst,
                 random_state=rng.randint(0, 2 ** 31 - 1),
             )
+            tree._random_cuts = self._random_cuts
             if self.bootstrap and self._bootstrap_samples:
                 idx = rng.randint(0, n, size=n)
                 tree.fit(X[idx], y[idx], sample_weight=None if w is None else w[idx])
@@ -243,6 +248,26 @@ class _BaseForest(BaseEstimator):
                 tree.fit(X, y, sample_weight=w)
                 self._oob_idx.append(np.array([], dtype=int))
             self.estimators_.append(tree)
+
+
+def _give_classes(tree, classes):
+    """Give each node of ``tree`` one count for each class of the forest.
+
+    A bootstrap sample can miss a class. The tree then agrees with the forest
+    on the columns, in Python and in the exported graph.
+    """
+    if len(tree.classes_) == len(classes):
+        return
+    columns = np.searchsorted(classes, tree.classes_)
+    nodes = [tree.tree_]
+    while nodes:
+        node = nodes.pop()
+        counts = np.zeros(len(classes))
+        counts[columns] = node.value
+        node.value = counts
+        if not node.is_leaf:
+            nodes += [node.left, node.right]
+    tree.classes_ = classes
 
 
 class RandomForestClassifier(_BaseForest, ClassifierMixin):
@@ -262,6 +287,8 @@ class RandomForestClassifier(_BaseForest, ClassifierMixin):
         self.classes_ = self._le.classes_
         self._fit_forest(X, y, DecisionTreeClassifier, self.criterion,
                          sample_weight)
+        for tree in self.estimators_:
+            _give_classes(tree, self.classes_)
         if self.oob_score:
             k = len(self.classes_)
             votes = np.zeros((len(X), k))
@@ -320,19 +347,22 @@ class RandomForestRegressor(_BaseForest, RegressorMixin):
 
 
 class ExtraTreesClassifier(RandomForestClassifier):
-    """Extremely randomised trees: no bootstrap, more randomness per split.
+    """Extremely randomised trees (Geurts, Ernst and Wehenkel 2006).
 
-    Pushes the decorrelation argument further. Each tree sees all the data --
-    no bootstrap -- but randomness at the splits keeps them diverse. Trading
-    even more individual accuracy for even less correlation, this often matches
-    a random forest while fitting faster, since less effort goes into choosing
-    thresholds carefully.
+    Each split draws ``max_features`` features among those that are not constant
+    in the node. It draws one threshold for each of them, uniformly between the
+    node minimum and maximum, and keeps the best of these splits. Each tree
+    sees all the data, with no bootstrap. The random thresholds make the trees
+    different, which lowers their correlation more than a random forest does.
     """
     _bootstrap_samples = False
+    _random_cuts = True
 
 
 class ExtraTreesRegressor(RandomForestRegressor):
+    """The regression form of ``ExtraTreesClassifier``."""
     _bootstrap_samples = False
+    _random_cuts = True
 
 
 class AdaBoostClassifier(BaseEstimator, ClassifierMixin):

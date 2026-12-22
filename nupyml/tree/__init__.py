@@ -86,7 +86,7 @@ class _Node:
 
 
 def _best_split_classification(X, y_onehot, w, feature_indices, criterion,
-                               min_leaf, monotonic_cst=None):
+                               min_leaf, monotonic_cst=None, min_gain=0.0):
     """Find the split that most reduces impurity.
 
     THE CUMSUM TRICK
@@ -127,7 +127,7 @@ def _best_split_classification(X, y_onehot, w, feature_indices, criterion,
         return -(p * logp).sum(axis=1)
 
     parent_imp = impurity(total[None, :], np.array([total_w]))[0]
-    best = (-1, 0.0, 0.0, True)
+    best = (-1, 0.0, min_gain, True)
     for j in feature_indices:
         col = X[:, j]
         nan_mask = np.isnan(col)
@@ -186,7 +186,7 @@ def _best_split_classification(X, y_onehot, w, feature_indices, criterion,
 
 
 def _best_split_regression(X, y, w, feature_indices, min_leaf,
-                           monotonic_cst=None):
+                           monotonic_cst=None, min_gain=0.0):
     """The same scan, with variance as the impurity.
 
     Variance needs the mean of each side at every threshold, which would seem
@@ -207,7 +207,7 @@ def _best_split_regression(X, y, w, feature_indices, min_leaf,
     total_sum = (w * y).sum()
     total_sq = (w * y ** 2).sum()
     parent_imp = total_sq / total_w - (total_sum / total_w) ** 2
-    best = (-1, 0.0, 0.0, True)
+    best = (-1, 0.0, min_gain, True)
     for j in feature_indices:
         col = X[:, j]
         nan_mask = np.isnan(col)
@@ -266,7 +266,28 @@ def _best_split_regression(X, y, w, feature_indices, min_leaf,
     return best
 
 
+def _draw_cuts(X, k, rng):
+    """One uniform cut for each of at most ``k`` features that vary in the node.
+
+    Returns the features, their cuts, and one column for each cut that says on
+    which side a row falls (NaN stays NaN). The split search then scores each
+    column as it scores a feature with two values.
+    """
+    observed = ~np.isnan(X)
+    low = np.where(observed, X, np.inf).min(axis=0)
+    high = np.where(observed, X, -np.inf).max(axis=0)
+    features = rng.permutation(np.flatnonzero(low < high))[:k]
+    cuts = rng.uniform(low[features], high[features])
+    chosen = X[:, features]
+    sides = np.where(np.isnan(chosen), np.nan, chosen > cuts)
+    return features, cuts, sides
+
+
 class _BaseDecisionTree(BaseEstimator):
+    # The extra-trees forests set this on their trees: one random cut per
+    # feature, not the best cut.
+    _random_cuts = False
+
     def __init__(self, criterion, max_depth=None, min_samples_split=2,
                  min_samples_leaf=1, max_features=None, min_impurity_decrease=0.0,
                  ccp_alpha=0.0, monotonic_cst=None, random_state=None):
@@ -343,17 +364,30 @@ class _BaseDecisionTree(BaseEstimator):
                 or (self.max_depth is not None and depth >= self.max_depth)):
             return node
         k = self._n_features_to_try(d)
-        features = rng.choice(d, size=k, replace=False) if k < d else np.arange(d)
         cst = self._monotonic_cst
+        if self._random_cuts:
+            drawn, cuts, table = _draw_cuts(X, k, rng)
+            features = np.arange(len(drawn))
+            table_cst = None if cst is None else cst[drawn]
+            # as in the paper, a node that is not pure splits also when no
+            # cut gains anything
+            min_gain, slack = -np.inf, -1e-15
+        else:
+            features = rng.choice(d, size=k, replace=False) if k < d else np.arange(d)
+            table, table_cst = X, cst
+            min_gain, slack = 0.0, 1e-15
         if is_classification:
             j, thr, gain, missing_left = _best_split_classification(
-                X, y_enc, w, features, self.criterion, self.min_samples_leaf,
-                cst)
+                table, y_enc, w, features, self.criterion,
+                self.min_samples_leaf, table_cst, min_gain)
         else:
             j, thr, gain, missing_left = _best_split_regression(
-                X, y_enc, w, features, self.min_samples_leaf, cst)
-        if j < 0 or gain * wsum / self._w_total < self.min_impurity_decrease + 1e-15:
+                table, y_enc, w, features, self.min_samples_leaf, table_cst,
+                min_gain)
+        if j < 0 or gain * wsum / self._w_total < self.min_impurity_decrease + slack:
             return node
+        if self._random_cuts:
+            j, thr = int(drawn[j]), float(cuts[j])
         col = X[:, j]
         nan_mask = np.isnan(col)
         mask = np.where(nan_mask, missing_left, col <= thr)
