@@ -21,15 +21,6 @@ DATA = ["breast_cancer", "wine", "diabetes"]
 STEPS = 20_000     # a step limit that keeps the slow linear kernel fits short
 
 
-FAILS = {'test_the_gap_helper_rejects_an_alpha_outside_its_box', 'test_nu_svc_warns_at_any_step_limit_that_it_reaches[90]', 'test_linear_svc_warns_when_its_matrix_overflows', 'test_one_class_warns_when_the_optimum_is_w_zero[load_iris]', 'test_one_class_warns_when_the_optimum_is_w_zero[load_wine]'}
-
-
-@pytest.fixture(autouse=True)
-def _known_failures(request):
-    if request.node.name in FAILS:
-        request.applymarker(pytest.mark.xfail(strict=True, reason="review of #75"))
-
-
 @lru_cache
 def _data(name):
     if name == "diabetes":

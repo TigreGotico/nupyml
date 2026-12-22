@@ -12,15 +12,6 @@ from nupyml.outlier import OneClassSVM
 from nupyml.svm import LinearSVC, NuSVC, NuSVR
 
 
-FAILS = {'test_a_model_saved_without_a_step_count_still_works[LinearSVC]', 'test_a_model_saved_without_a_step_count_still_works[NuSVC]', 'test_a_model_saved_without_a_step_count_still_works[NuSVR]', 'test_a_model_saved_without_a_step_count_still_works[OneClassSVM]'}
-
-
-@pytest.fixture(autouse=True)
-def _known_failures(request):
-    if request.node.name in FAILS:
-        request.applymarker(pytest.mark.xfail(strict=True, reason="review of #75"))
-
-
 def _data(kind):
     rng = np.random.RandomState(0)
     sizes, gap = {"separable": ((60, 60), 6.0), "overlapping": ((60, 60), 1.0),
