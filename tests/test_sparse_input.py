@@ -406,3 +406,5 @@ def test_permutation_importance_names_the_accepted_format(to_sparse):
     model = lm.Ridge().fit(X, y)
     with pytest.raises(TypeError, match="permutation_importance needs a dense array"):
         permutation_importance(model, to_sparse(X), y)
+    with pytest.raises(TypeError, match="permutation_importance needs a dense array"):
+        ms.permutation_importance(model, to_sparse(X), y)

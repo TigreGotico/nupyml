@@ -88,7 +88,7 @@ A prediction of a linear model is a product with `X`, so `X` stays sparse. `Baye
 
 The splitters of `nupyml.model_selection` accept CSR input. The folds are equal to the folds of the dense copy. A 1-D sparse array raises the same `ValueError` as a 1-D dense array.
 
-`train_test_split`, `cross_val_score` and `cross_val_predict` accept each `scipy.sparse` format and give CSR parts. `nupyml.explain.permutation_importance` takes a dense array only. It raises a `TypeError` for sparse input.
+`train_test_split`, `cross_val_score` and `cross_val_predict` accept each `scipy.sparse` format and give CSR parts. Each `permutation_importance`, in `nupyml.model_selection` and in `nupyml.explain`, takes a dense array only. It raises a `TypeError` for sparse input.
 
 The sequence taggers accept sparse sentences too. Refer to [Sequence labelling](09-sequence-labelling.md).
 
