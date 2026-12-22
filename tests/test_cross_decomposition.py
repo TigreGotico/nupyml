@@ -92,7 +92,6 @@ def assert_equal_up_to_sign(ours, expected):
     np.testing.assert_allclose(ours * signs, expected, atol=1e-6 * np.abs(expected).max())
 
 
-@pytest.mark.xfail(strict=True, reason="#26")
 @pytest.mark.parametrize("scale", [True, False])
 def test_canonical_mode_equals_scikit_learn(scale):
     X, Y = three_targets()
@@ -108,7 +107,6 @@ def test_canonical_mode_equals_scikit_learn(scale):
 
 
 @pytest.mark.parametrize("scale", [True, False])
-@pytest.mark.xfail(strict=True, reason="#26")
 def test_regression_mode_y_attributes_equal_scikit_learn(scale):
     X, Y = three_targets()
     model = PLSRegression(n_components=3, scale=scale, tol=1e-12, max_iter=5000).fit(X, Y)
@@ -118,7 +116,6 @@ def test_regression_mode_y_attributes_equal_scikit_learn(scale):
     assert_equal_up_to_sign(model.y_scores_, reference._y_scores)
 
 
-@pytest.mark.xfail(strict=True, reason="#26")
 def test_canonical_mode_with_a_1d_target_equals_scikit_learn():
     X, Y = three_targets()
     expected = CanonicalReference(n_components=1).fit(X, Y[:, 0]).predict(X)
@@ -127,7 +124,6 @@ def test_canonical_mode_with_a_1d_target_equals_scikit_learn():
     np.testing.assert_allclose(ours, expected, rtol=1e-8)
 
 
-@pytest.mark.xfail(strict=True, reason="#28")
 @pytest.mark.parametrize("model", [PLSRegression, PLSCanonical])
 @pytest.mark.parametrize("scale", [True, False])
 @pytest.mark.parametrize("values", [[5.0, 5.0], [0.1, 0.1], [0.1, 1e6 / 3]])
@@ -140,7 +136,6 @@ def test_pls_with_a_constant_target_predicts_the_means(model, scale, values):
     assert fitted.n_iter_ == []
 
 
-@pytest.mark.xfail(strict=True, reason="#29")
 @pytest.mark.parametrize("model,reference,n_targets,limit", [
     (PLSRegression, Reference, 2, 8),
     (PLSRegression, Reference, 1, 8),
@@ -156,7 +151,6 @@ def test_pls_refuses_more_components_than_scikit_learn(model, reference, n_targe
         model(n_components=limit + 1).fit(X, Y)
 
 
-@pytest.mark.xfail(strict=True, reason="#29")
 @pytest.mark.parametrize("scale", [True, False])
 @pytest.mark.parametrize("offset", [0.0, 1e6])
 def test_pls_on_rank_deficient_x_is_the_least_squares_fit(scale, offset):
@@ -172,7 +166,6 @@ def test_pls_on_rank_deficient_x_is_the_least_squares_fit(scale, offset):
     assert len(model.n_iter_) == 4
 
 
-@pytest.mark.xfail(strict=True, reason="#29")
 def test_pls_on_constant_x_predicts_the_target_means():
     _, Y = three_targets()
     X = np.full((300, 3), 0.1)
@@ -181,7 +174,6 @@ def test_pls_on_constant_x_predicts_the_target_means():
     np.testing.assert_allclose(model.predict(X + 1.0), np.tile(Y.mean(axis=0), (300, 1)), rtol=1e-12)
 
 
-@pytest.mark.xfail(strict=True, reason="#30")
 @pytest.mark.parametrize("model", [PLSRegression, PLSCanonical])
 def test_pls_warns_when_the_power_iteration_does_not_converge(model):
     rng = np.random.RandomState(0)
@@ -194,7 +186,6 @@ def test_pls_warns_when_the_power_iteration_does_not_converge(model):
     assert fitted.n_iter_ == [50]
 
 
-@pytest.mark.xfail(strict=True, reason="#30")
 def test_pls_counts_the_iterations_of_each_component():
     X, Y = three_targets()
     expected = Reference(n_components=3, max_iter=2).fit(X, Y[:, 0]).n_iter_
