@@ -4,21 +4,12 @@ import warnings
 
 import numpy as np
 
-from ..base import clone
-
-
-def _tags(estimator):
-    """Estimator tags describe what data an estimator can legally accept, so
-    the harness can build valid input instead of tripping over its own data."""
-    default = {"binary_only": False, "requires_positive_y": False,
-               "requires_positive_X": False, "non_deterministic": False}
-    default.update(getattr(estimator, "_estimator_tags", {}))
-    return default
+from ..base import clone, get_tags
 
 
 def _make_data(estimator):
     from ..datasets import make_blobs, make_regression
-    tags = _tags(estimator)
+    tags = get_tags(estimator)
     kind = getattr(estimator, "_estimator_type", None)
     if kind == "regressor":
         X, y = make_regression(n_samples=80, n_features=4, noise=1.0,
@@ -218,7 +209,8 @@ def check_predict_proba_is_a_distribution(name, estimator):
 
 
 def check_fit_is_deterministic(name, estimator):
-    if "random_state" not in type(estimator)._get_param_names():
+    if get_tags(estimator)["non_deterministic"] \
+            or "random_state" not in type(estimator)._get_param_names():
         return
     X, y = _make_data(estimator)
     a = clone(estimator).set_params(random_state=0)
@@ -237,7 +229,7 @@ def check_refit_overwrites(name, estimator):
     Only meaningful once randomness is pinned: with random_state=None a refit
     is legitimately allowed to land somewhere else.
     """
-    if _tags(estimator)["non_deterministic"]:
+    if get_tags(estimator)["non_deterministic"]:
         return
     base = clone(estimator)
     if "random_state" in type(estimator)._get_param_names():
@@ -310,4 +302,4 @@ def check_estimator(estimator, generate_only=False):
     return passed
 
 
-__all__ = ["check_estimator", "_tags"]
+__all__ = ["check_estimator"]

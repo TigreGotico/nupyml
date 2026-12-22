@@ -7,11 +7,13 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-1 classes and 9 functions. Read the docstring of each name for its parameters.
+3 classes and 9 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
 | `Graph` | class | `(inputs: list, outputs: list, nodes: list = <factory>, initializers: dict = <factory>, constants: list = None) -> None` | The input of an ONNX writer. |
+| `GraphBuilder` | class | `(prefix='')` | Collects nodes and constants of one graph. |
+| `OnnxModule` | class | `(graph_proto, constants=None)` | The graph of an ONNX file, run with ``Tensor`` operations so that it trains. |
 | `estimator_graph` | function | `(estimator)` | The ``Graph`` of a fitted estimator of one of the classes in this module. |
 | `graph_to_onnx` | function | `(graph, path=None, *, dtype=<class 'numpy.float32'>, opset=17, metadata=None)` | Build a checked ``ModelProto`` from a ``Graph``, and write it when ``path`` is given. |
 | `load_onnx` | function | `(path_or_model)` | Load an ONNX file or ``ModelProto`` of a ``Module`` export as a trainable ``Module``. |

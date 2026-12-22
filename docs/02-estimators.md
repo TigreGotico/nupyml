@@ -56,6 +56,15 @@ print(len(check_estimator(LogisticRegression())))
 
 The mixins give default behaviour. `ClassifierMixin` and `RegressorMixin` give `score`. `TransformerMixin` gives `fit_transform`. `ClusterMixin` gives `fit_predict`. `DensityMixin` marks density estimators.
 
+Tags tell `check_estimator` which data an estimator accepts. `nupyml.base.DEFAULT_TAGS` holds the default of each tag. A class sets the tags that are different in a dict `_estimator_tags`, as a class attribute, or as a property when a tag depends on a parameter. `nupyml.base.get_tags(estimator)` returns all the tags.
+
+| Tag | When it is `True` |
+| :--- | :--- |
+| `binary_only` | The classifier accepts two classes only |
+| `requires_positive_X` | Each feature value must be zero or more |
+| `requires_positive_y` | No target value can be negative. Some models also refuse zero |
+| `non_deterministic` | Two fits with the same seed can give different results |
+
 ## Sparse input
 
 The linear models (`nupyml.linear_model`) and the naive Bayes models (`nupyml.naive_bayes`) accept a `scipy.sparse` matrix or array in `fit`, `partial_fit` and each prediction method. The results are equal to the results on the dense copy to 1e-10. `tests/test_sparse_input.py` checks this for each class, and `benchmarks/sparse_input_report.py` writes the differences to `benchmarks/results/sparse_input.json`.
@@ -92,6 +101,8 @@ The sequence taggers accept sparse sentences too. Refer to [Sequence labelling](
 
 `benchmarks/conformance_report.py` rebuilds the file.
 
+`nupyml.registry.public_classes()` lists each public class. A class is public when no part of its module path and no part of its name starts with an underscore. A class is also public when a public package holds it under a public name. PEP 8 gives the underscore rule. That each other name is public is the rule of this project. `benchmarks/registry_count.py` counts the public classes with these rules and without `__all__`, and writes the two counts to `benchmarks/results/registry_count.json`. `tests/test_registry_contract.py` fails when the counts are different.
+
 | Check | Rule |
 | :--- | :--- |
 | `check_get_params_returns_init_args` | `get_params` exposes exactly the constructor arguments |
@@ -123,6 +134,10 @@ The sequence taggers accept sparse sentences too. Refer to [Sequence labelling](
 | Judge predictions | `nupyml.metrics`: 41 functions for classification, regression, ranking and clustering |
 
 `scoring` takes a string such as `"roc_auc"`. `get_scorer_names()` lists the strings.
+
+Each search class, `evolutionary.GASearchCV` included, has one base class. After `fit`, each search has `cv_results_`, `best_params_` and `best_score_`. With `refit=True`, it also has `best_estimator_`, and `predict`, `predict_proba` and `score` use it. With `refit=False`, these three methods raise `RuntimeError`.
+
+A search never selects a candidate with a score of `nan`. It raises `ValueError` if no candidate has a score. `GASearchCV` gives a candidate whose fit fails a score of `nan`. In the other six searches, the error of that candidate stops `fit`.
 
 ## Reference
 
