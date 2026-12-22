@@ -47,8 +47,10 @@ def gradcheck(fn, inputs, eps=1e-6, rtol=1e-4, atol=1e-6, raise_on_fail=True):
                 return False
         return True
     finally:
+        # restore all the data first: a cast of a gradient can raise
         for t, data in original_data:
             t.data = data
+        for t, data in original_data:
             if t.grad is not None:
                 t.grad = np.asarray(t.grad, dtype=data.dtype)
 

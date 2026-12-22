@@ -1,8 +1,13 @@
+import operator
+import weakref
+
 import numpy as np
+import pandas as pd
 import pytest
 
 from nupyml.autograd import Tensor, no_grad, gradcheck
 from nupyml.autograd import functional as F
+from nupyml.autograd.tensor import full_tape
 
 rng = np.random.RandomState(42)
 
@@ -165,6 +170,211 @@ def test_dropout():
     assert abs((out.data == 0).mean() - 0.5) < 0.05
     out_eval = F.dropout(x, p=0.5, training=False)
     assert out_eval is x
+
+
+# ---------------------------------------------------------------------------
+# comparisons
+# ---------------------------------------------------------------------------
+
+_A = np.array([[-1.0, 0.5, np.nan], [2.0, 0.0, -3.0]])
+_B = np.array([[-1.0, 0.0, 1.0], [3.0, 0.0, -4.0]])
+COMPARISONS = [
+    (lambda a, b: a > b, np.greater), (lambda a, b: a >= b, np.greater_equal),
+    (lambda a, b: a < b, np.less), (lambda a, b: a <= b, np.less_equal),
+]
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+@pytest.mark.parametrize("compare, numpy_compare", COMPARISONS, ids=["gt", "ge", "lt", "le"])
+def test_comparison_is_a_tensor_of_zeros_and_ones(compare, numpy_compare, dtype):
+    a = Tensor(_A.astype(dtype), requires_grad=True)
+    for other, plain in ((Tensor(_B), _B), (_B, _B), (0.5, 0.5)):
+        mask = compare(a, other)
+        assert isinstance(mask, Tensor) and mask.dtype == dtype
+        np.testing.assert_array_equal(mask.data, numpy_compare(_A, plain))
+    np.testing.assert_array_equal(compare(_B, a).data, numpy_compare(_B, _A))
+    np.testing.assert_array_equal(compare(0.5, a).data, numpy_compare(0.5, _A))
+
+
+def test_comparison_records_its_inputs_only_on_a_full_tape():
+    a = t(3)
+    mask = a > 0
+    assert mask._prev == () and not mask.requires_grad
+    assert not Tensor.where(mask, 1.0, -1.0).requires_grad
+    with full_tape():
+        assert (a > 0)._prev[0] is a
+        with no_grad():
+            assert (a > 0)._prev == ()
+        assert (a.detach() > 0)._prev == ()
+
+
+def test_gradient_flows_through_the_masked_values_and_not_the_mask():
+    x = np.array([[-2.0, -0.5, 0.3, 1.7], [0.9, -1.1, 2.5, -0.2]])
+    a = Tensor(x, requires_grad=True)
+    (a * a * (a > 0) + Tensor.where(a <= 0, 3.0 * a, 0.0)).sum().backward()
+    np.testing.assert_allclose(a.grad, np.where(x > 0, 2 * x, 3.0), atol=1e-15)
+    a.zero_grad()
+    Tensor.where((a > -1.0) & (a < 1.0), a * a, a).sum().backward()
+    np.testing.assert_allclose(a.grad, np.where(np.abs(x) < 1.0, 2 * x, 1.0), atol=1e-15)
+
+
+def test_masks_combine_like_numpy_booleans():
+    x = np.array([-2.0, -0.5, 0.5, 2.0])
+    a = Tensor(x, requires_grad=True)
+    np.testing.assert_array_equal(((a > -1) & (a < 1)).data, (x > -1) & (x < 1))
+    np.testing.assert_array_equal(((a < -1) | (a > -3)).data, (x < -1) | (x > -3))
+    np.testing.assert_array_equal((~(a > 0)).data, ~(x > 0))
+    np.testing.assert_array_equal(((x > -1) & (a < 1)).data, (x > -1) & (x < 1))
+    np.testing.assert_array_equal(((x < -1) | (a > 1)).data, (x < -1) | (x > 1))
+    for combine in (lambda: a & (a > 0), lambda: (a > 0) | a, lambda: ~a):
+        with pytest.raises(TypeError, match="mask"):
+            combine()
+
+
+def test_mask_selects_elements():
+    x = np.array([[-2.0, 0.5], [3.0, -1.0], [4.0, 5.0]])
+    a = Tensor(x, requires_grad=True)
+    np.testing.assert_array_equal(a[a > 0].data, x[x > 0])
+    np.testing.assert_array_equal(a[a[:, 0] > 0, 1].data, x[x[:, 0] > 0, 1])
+    a[a > 0].sum().backward()
+    np.testing.assert_array_equal(a.grad, x > 0)
+    with pytest.raises(TypeError, match="mask"):
+        a[Tensor([0.0, 2.0, 1.0])]
+
+
+def test_truth_of_a_comparison_is_its_value():
+    a = Tensor(np.array([2.0]), requires_grad=True)
+    assert a > 1 and not a < 1
+    assert a.sum() > 1 and not a.sum() < 1
+    assert max(Tensor(1.0), Tensor(3.0), Tensor(2.0)).item() == 3.0
+    with pytest.raises(ValueError, match="ambiguous"):
+        bool(t(3) > 0)
+    with pytest.raises(TypeError, match="NoneType"):
+        a < None
+
+
+@pytest.mark.parametrize("compare, numpy_compare", [
+    (lambda x, y: x == y, np.equal), (lambda x, y: x != y, np.not_equal),
+], ids=["eq", "ne"])
+def test_equality_compares_elements(compare, numpy_compare):
+    x = np.array([-1.0, 0.0, 2.0, np.nan], dtype=np.float32)
+    y = np.array([-1.0, 1.0, 2.0, np.nan], dtype=np.float32)
+    a = Tensor(x, requires_grad=True)
+    for left, right, expected in (
+            (a, Tensor(y), numpy_compare(x, y)), (a, y, numpy_compare(x, y)),
+            (y, a, numpy_compare(y, x)), (a, 2.0, numpy_compare(x, 2.0)),
+            (np.float32(2.0), a, numpy_compare(2.0, x)), (a, list(y), numpy_compare(x, y))):
+        mask = compare(left, right)
+        assert isinstance(mask, Tensor) and mask.dtype == np.float32 and not mask.requires_grad
+        np.testing.assert_array_equal(mask.data, expected)
+
+
+_WORDS = ["0", "1", "0", "0"]
+_NOT_NUMBERS = {
+    "object": np.array([0, 1, 0, None], dtype=object),
+    "str": np.array(_WORDS),
+    "bytes": np.array(_WORDS, dtype="S1"),
+    "datetime": np.array(["2020-01-01"] * 4, dtype="datetime64[D]"),
+    "complex": np.array([0, 1j, 0, 0]),
+    "object scalar": np.array(1, dtype=object),
+    "datetime scalar": np.datetime64("2020-01-01"),
+    "complex scalar": np.complex128(1),
+    "list with None": [0, 1, 0, None],
+    "list of words": _WORDS,
+    "object column": pd.Series([0, 1, 0, 0], dtype=object),
+    "string column": pd.Series(_WORDS),
+    "categorical column": pd.Series(_WORDS, dtype="category"),
+    "boolean column with NA": pd.Series([False, True, False, None], dtype="boolean"),
+}
+
+
+@pytest.mark.parametrize("op", [operator.eq, operator.ne, operator.lt, operator.le,
+                                operator.gt, operator.ge])
+@pytest.mark.parametrize("values", _NOT_NUMBERS.values(), ids=_NOT_NUMBERS)
+def test_comparison_with_an_array_that_is_not_numeric_names_its_dtype(values, op):
+    mask = Tensor([-1.0, 2.0, 3.0, -4.0]) > 0
+    for left, right in ((mask, values), (values, mask)):
+        with pytest.raises(TypeError, match="array of dtype"):
+            op(left, right)
+
+
+@pytest.mark.parametrize("make", [
+    lambda v: pd.Series(v, dtype="Int64"),
+    lambda v: pd.Series(v, dtype=float),
+    lambda v: pd.array(v, dtype="Int64"),
+    pd.Index,
+], ids=["Int64 column", "float column", "Int64 array", "index"])
+def test_comparison_with_numeric_pandas_values_is_a_mask_on_both_sides(make):
+    mask = Tensor([-1.0, 2.0, 3.0, -4.0]) > 0
+    values = make([0, 1, 0, 0])
+    for out, expected in (
+            (mask == values, [1, 1, 0, 1]), (values == mask, [1, 1, 0, 1]),
+            (values != mask, [0, 0, 1, 0]), (values < mask, [0, 0, 1, 0])):
+        assert isinstance(out, Tensor)
+        np.testing.assert_array_equal(out.data, expected)
+
+
+def test_a_missing_value_of_a_numeric_column_is_equal_to_nothing():
+    mask = Tensor([-1.0, 2.0, 3.0, -4.0]) > 0
+    labels = pd.Series([0, 1, 0, None], dtype="Int64")     # numpy reads it as float with NaN
+    np.testing.assert_array_equal((mask == labels).data, [1, 1, 0, 0])
+    np.testing.assert_array_equal((labels != mask).data, [0, 0, 1, 1])
+
+
+def test_equality_with_a_value_that_is_not_numeric_is_the_python_answer():
+    a = Tensor([1.0, 2.0])
+    for other in (None, "a", np.str_("a"), b"a", object(), {}):
+        assert (a == other) is False and (a != other) is True
+        assert (other == a) is False and (other != a) is True
+    assert hash(a) == object.__hash__(a) and a in {a}
+
+
+def test_numpy_reduction_of_a_mask_equality_names_data():
+    z = Tensor([-1.0, 2.0, 3.0, -4.0], requires_grad=True)
+    y = np.array([0.0, 1.0, 0.0, 0.0])
+    for reduce in (np.mean, np.sum):
+        for mask in ((z > 0) == y, (z > 0) != y, y == (z > 0)):
+            with pytest.raises(TypeError, match=r"\.data"):
+                reduce(mask)
+    assert ((z > 0) == y).data.mean() == 0.75
+    assert np.count_nonzero((z > 0) == y) == 3
+    assert not np.array_equal(z > 0, y) and np.array_equal(z > 0, [0, 1, 1, 0])
+
+
+def test_a_count_of_a_mask_keeps_no_graph():
+    w = Tensor(np.ones((3, 3)), requires_grad=True)
+    pos, activations = 0, []
+    for _ in range(3):
+        out = w * 2.0
+        activations.append(weakref.ref(out.data))
+        pos = pos + (out > 0).sum()
+        del out
+    assert pos.data == 27 and pos._prev == ()
+    assert [ref() for ref in activations] == [None, None, None]
+
+
+@pytest.mark.parametrize("scalar_first", [False, True])
+@pytest.mark.parametrize("operand", [np.asarray, Tensor], ids=["array", "tensor"])
+def test_where_with_a_scalar_takes_the_dtype_of_the_other_operand(operand, scalar_first):
+    x = operand(np.array([1.0, 2.0, 3.0], dtype=np.float32))
+    cond = np.array([True, False, True])
+    out = Tensor.where(cond, 0.5, x) if scalar_first else Tensor.where(cond, x, 0.5)
+    assert out.dtype == np.float32
+    np.testing.assert_array_equal(out.data, [0.5, 2, 0.5] if scalar_first else [1, 0.5, 3])
+
+
+def test_where_with_two_scalars_is_float64():
+    out = Tensor.where(np.array([True, False]), 1, 0.1)
+    assert out.dtype == np.float64
+    np.testing.assert_array_equal(out.data, [1.0, 0.1])
+
+
+def test_gradcheck_restores_every_input_when_a_gradient_overflows_float32():
+    a = Tensor(np.array([1.0], dtype=np.float32), requires_grad=True)
+    b = Tensor(np.array([1.0], dtype=np.float32), requires_grad=True)
+    with np.errstate(over="raise"), pytest.raises(FloatingPointError):
+        gradcheck(lambda x, y: (x * 1e39).sum() + y.sum(), [a, b], raise_on_fail=False)
+    assert a.data.dtype == np.float32 and b.data.dtype == np.float32
 
 
 # ---------------------------------------------------------------------------
