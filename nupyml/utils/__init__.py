@@ -45,17 +45,26 @@ def check_random_state(seed):
 
 def check_array(X, dtype=np.float64, accept_sparse=False, ensure_2d=True,
                 allow_nd=False, copy=False, force_all_finite=True):
-    """Input validation on an array-like."""
+    """Input validation on an array-like.
+
+    ``accept_sparse`` sets what happens to a ``scipy.sparse`` matrix: False
+    refuses it, True gives it back as CSR, and ``"dense"`` gives a dense array
+    for a solver that needs dense columns. A CSR result gets the same dtype
+    and finite-value checks as a dense array.
+    """
     if sp.issparse(X):
         if not accept_sparse:
             raise TypeError(
                 "Sparse input is not supported by this estimator; "
                 "convert with .toarray()"
             )
+        if accept_sparse == "dense":
+            X = X.toarray()
+    if sp.issparse(X):
         X = X.tocsr().astype(dtype, copy=copy) if dtype is not None else X.tocsr()
-        return X
-    X = np.array(X, dtype=dtype) if copy else np.asarray(X, dtype=dtype)
-    if ensure_2d:
+    else:
+        X = np.array(X, dtype=dtype) if copy else np.asarray(X, dtype=dtype)
+    if ensure_2d and not sp.issparse(X):
         if X.ndim == 1:
             raise ValueError(
                 f"Expected 2D array, got 1D array instead: {X!r}. "

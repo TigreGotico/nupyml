@@ -99,7 +99,7 @@ class LinearRegression(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y, sample_weight=None):
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         if self.fit_intercept:
             if sample_weight is not None:
                 w = np.asarray(sample_weight, dtype=np.float64)
@@ -120,7 +120,7 @@ class LinearRegression(BaseEstimator, RegressorMixin):
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
 
 
 class Ridge(BaseEstimator, RegressorMixin):
@@ -157,7 +157,7 @@ class Ridge(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y, sample_weight=None):
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         if self.fit_intercept:
             if sample_weight is not None:
                 w = np.asarray(sample_weight, dtype=np.float64)
@@ -179,7 +179,7 @@ class Ridge(BaseEstimator, RegressorMixin):
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
 
 
 class _CoordinateDescent(BaseEstimator, RegressorMixin):
@@ -232,7 +232,7 @@ class _CoordinateDescent(BaseEstimator, RegressorMixin):
         self.tol = tol
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         n, d = X.shape
         if self.fit_intercept:
             X_mean, y_mean = _add_intercept_stats(X, y)
@@ -265,7 +265,7 @@ class _CoordinateDescent(BaseEstimator, RegressorMixin):
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
 
 
 class Lasso(_CoordinateDescent):
@@ -464,7 +464,7 @@ class Perceptron(BaseEstimator, ClassifierMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y)
+        X, y = check_X_y(X, y, accept_sparse="dense")
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         if len(self.classes_) != 2:
@@ -490,7 +490,7 @@ class Perceptron(BaseEstimator, ClassifierMixin):
 
     def decision_function(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
 
     def predict(self, X):
         return self.classes_[(self.decision_function(X) > 0).astype(int)]
@@ -539,7 +539,7 @@ class SGDClassifier(BaseEstimator, ClassifierMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y)
+        X, y = check_X_y(X, y, accept_sparse=True)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
@@ -583,7 +583,7 @@ class SGDClassifier(BaseEstimator, ClassifierMixin):
 
     def partial_fit(self, X, y, classes=None, sample_weight=None):
         """One SGD pass over the given chunk; keeps existing coefficients."""
-        X, y = check_X_y(X, y)
+        X, y = check_X_y(X, y, accept_sparse=True)
         if not hasattr(self, "coef_"):
             if classes is None:
                 raise ValueError("classes must be passed on the first call")
@@ -599,7 +599,7 @@ class SGDClassifier(BaseEstimator, ClassifierMixin):
         W = self.coef_.T.copy()
         b = self.intercept_.copy()
         T = (2.0 * y_idx - 1.0)[:, None] if k == 2 else np.eye(k)[y_idx] * 2 - 1
-        sw = np.ones(len(X)) if sample_weight is None \
+        sw = np.ones(X.shape[0]) if sample_weight is None \
             else np.asarray(sample_weight, dtype=np.float64)
         Z = X @ W + b
         if self.loss == "hinge":
@@ -607,7 +607,7 @@ class SGDClassifier(BaseEstimator, ClassifierMixin):
         else:
             dZ = -T * sigmoid(-T * Z)
         dZ = dZ * sw[:, None]
-        W -= self.learning_rate * (X.T @ dZ / len(X) + self.alpha * W)
+        W -= self.learning_rate * (X.T @ dZ / X.shape[0] + self.alpha * W)
         b -= self.learning_rate * dZ.mean(axis=0)
         self.coef_ = W.T
         self.intercept_ = b
@@ -615,7 +615,7 @@ class SGDClassifier(BaseEstimator, ClassifierMixin):
 
     def decision_function(self, X):
         check_is_fitted(self, "coef_")
-        scores = check_array(X) @ self.coef_.T + self.intercept_
+        scores = check_array(X, accept_sparse=True) @ self.coef_.T + self.intercept_
         return scores.ravel() if scores.shape[1] == 1 else scores
 
     def predict(self, X):
@@ -636,7 +636,7 @@ class SGDRegressor(BaseEstimator, RegressorMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
         n, d = X.shape
         rng = check_random_state(self.random_state)
         w = np.zeros(d)
@@ -662,21 +662,21 @@ class SGDRegressor(BaseEstimator, RegressorMixin):
         return self
 
     def partial_fit(self, X, y, sample_weight=None):
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
         if not hasattr(self, "coef_"):
             self.coef_ = np.zeros(X.shape[1])
             self.intercept_ = 0.0
-        sw = np.ones(len(X)) if sample_weight is None \
+        sw = np.ones(X.shape[0]) if sample_weight is None \
             else np.asarray(sample_weight, dtype=np.float64)
         err = (X @ self.coef_ + self.intercept_ - y) * sw
-        self.coef_ -= self.learning_rate * (X.T @ err / len(X)
+        self.coef_ -= self.learning_rate * (X.T @ err / X.shape[0]
                                             + self.alpha * self.coef_)
         self.intercept_ -= self.learning_rate * err.mean()
         return self
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
 
 
 from ._robust import (  # noqa: E402
