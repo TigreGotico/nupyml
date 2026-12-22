@@ -96,8 +96,8 @@ The naive Bayes models and the models that make a dense copy to fit agree with t
 The models that fit on sparse products iterate. A sparse product adds the terms in a different order from a dense product, and an iterative solver can make this rounding difference larger. On the small random matrix, these fits also agree to 1e-10. On real data:
 
 - On standardised features, with the default parameters, the coefficients agree to 1e-8. `SGDClassifier` and `SGDRegressor` need a fixed `random_state`.
-- On standardised features with a weak penalty (`LogisticRegression(C=1e4)`), the loss is flat near its minimum. On breast_cancer the coefficients differ by up to 3.2 at the default `max_iter`, and the probabilities by up to 0.05.
-- On raw features, there is no useful limit. On wine, the coefficients of the default `LogisticRegression` differ by 0.2 and 3 of 178 labels change. On breast_cancer, the default `SGDClassifier(loss="log")` changes 110 of 569 labels. A change of the memory order of a dense array has an effect of the same kind.
+- On standardised features with a weak penalty (`LogisticRegression(C=1e4)`), the loss is flat near its minimum. With `max_iter=20000` on breast_cancer, the coefficients differ by 0.45 and the probabilities by 0.0006. At the default `max_iter` the solver stops early, and the difference is larger.
+- On raw features, there is no useful limit. On wine, the coefficients of the default `LogisticRegression` differ by 0.2 and 3 of 178 labels change. On breast_cancer, the default `SGDClassifier(loss="log")` changes more than 100 of 569 labels. A change of the memory order of a dense array has an effect of the same kind.
 
 Standardise the features before you fit an iterative model. `LogisticRegression` gives a `UserWarning` when its solver stops before convergence. `benchmarks/sparse_input_report.py` writes the measured differences to `benchmarks/results/sparse_input.json`.
 
