@@ -49,6 +49,8 @@ def gradcheck(fn, inputs, eps=1e-6, rtol=1e-4, atol=1e-6, raise_on_fail=True):
     finally:
         for t, data in original_data:
             t.data = data
+            if t.grad is not None:
+                t.grad = np.asarray(t.grad, dtype=data.dtype)
 
 
 __all__ = ["gradcheck"]
