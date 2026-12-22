@@ -382,6 +382,13 @@ def test_trees_of_different_depths():
     _same_as_python(classifier, X_TEST)
 
 
+def test_a_forest_with_a_tree_that_misses_a_class():
+    labels = np.where(np.arange(N_TRAIN) < 2, 9, TARGETS["binary"][:N_TRAIN])
+    forest = _fit_trees(RandomForestClassifier, X_TRAIN, labels, n_estimators=20)
+    assert list(forest.classes_) == [2, 7, 9]
+    _same_as_python(forest, X_MORE)
+
+
 def test_a_value_equal_to_a_threshold_goes_left():
     tree = fitted(DecisionTreeRegressor)
     root = tree.tree_

@@ -205,7 +205,7 @@ class _BaseForest(BaseEstimator):
         self.monotonic_cst = monotonic_cst
         self.random_state = random_state
 
-    _bootstrap_samples = True
+    _random_cuts = False
 
     @property
     def feature_importances_(self):
@@ -213,7 +213,17 @@ class _BaseForest(BaseEstimator):
         return np.mean([t.feature_importances_ for t in self.estimators_], axis=0)
 
     def _fit_forest(self, X, y, tree_cls, criterion, sample_weight=None):
-        if getattr(self, "warm_start", False) and hasattr(self, "estimators_"):
+        if self.n_estimators < 1:
+            raise ValueError(
+                f"n_estimators must be at least 1, got {self.n_estimators}")
+        if self.oob_score and not self.bootstrap:
+            raise ValueError("oob_score=True needs bootstrap=True")
+        if self.warm_start and hasattr(self, "estimators_"):
+            if self.n_estimators < len(self.estimators_):
+                raise ValueError(
+                    f"n_estimators={self.n_estimators} is lower than the "
+                    f"{len(self.estimators_)} fitted trees; warm_start cannot "
+                    "remove trees")
             existing = self.estimators_
             rng = self._rng
         else:
@@ -235,7 +245,8 @@ class _BaseForest(BaseEstimator):
                 monotonic_cst=self.monotonic_cst,
                 random_state=rng.randint(0, 2 ** 31 - 1),
             )
-            if self.bootstrap and self._bootstrap_samples:
+            tree._random_cuts = self._random_cuts
+            if self.bootstrap:
                 idx = rng.randint(0, n, size=n)
                 tree.fit(X[idx], y[idx], sample_weight=None if w is None else w[idx])
                 self._oob_idx.append(np.setdiff1d(np.arange(n), idx))
@@ -243,6 +254,26 @@ class _BaseForest(BaseEstimator):
                 tree.fit(X, y, sample_weight=w)
                 self._oob_idx.append(np.array([], dtype=int))
             self.estimators_.append(tree)
+
+
+def _give_classes(tree, classes):
+    """Give each node of ``tree`` one count for each class of the forest.
+
+    A bootstrap sample can miss a class. The tree then agrees with the forest
+    on the columns, in Python and in the exported graph.
+    """
+    if len(tree.classes_) == len(classes):
+        return
+    columns = np.searchsorted(classes, tree.classes_)
+    nodes = [tree.tree_]
+    while nodes:
+        node = nodes.pop()
+        counts = np.zeros(len(classes))
+        counts[columns] = node.value
+        node.value = counts
+        if not node.is_leaf:
+            nodes += [node.left, node.right]
+    tree.classes_ = classes
 
 
 class RandomForestClassifier(_BaseForest, ClassifierMixin):
@@ -258,10 +289,18 @@ class RandomForestClassifier(_BaseForest, ClassifierMixin):
 
     def fit(self, X, y, sample_weight=None):
         X, y = check_X_y(X, y, force_all_finite="allow-nan")
-        self._le = LabelEncoder().fit(y)
-        self.classes_ = self._le.classes_
+        le = LabelEncoder().fit(y)
+        if (self.warm_start and hasattr(self, "estimators_")
+                and not np.isin(self.classes_, le.classes_).all()):
+            raise ValueError(
+                f"warm_start needs all the classes of the fitted trees, "
+                f"{self.classes_}; y has {le.classes_}")
+        self._le = le
+        self.classes_ = le.classes_
         self._fit_forest(X, y, DecisionTreeClassifier, self.criterion,
                          sample_weight)
+        for tree in self.estimators_:
+            _give_classes(tree, self.classes_)
         if self.oob_score:
             k = len(self.classes_)
             votes = np.zeros((len(X), k))
@@ -320,19 +359,39 @@ class RandomForestRegressor(_BaseForest, RegressorMixin):
 
 
 class ExtraTreesClassifier(RandomForestClassifier):
-    """Extremely randomised trees: no bootstrap, more randomness per split.
+    """Extremely randomised trees (Geurts, Ernst and Wehenkel 2006).
 
-    Pushes the decorrelation argument further. Each tree sees all the data --
-    no bootstrap -- but randomness at the splits keeps them diverse. Trading
-    even more individual accuracy for even less correlation, this often matches
-    a random forest while fitting faster, since less effort goes into choosing
-    thresholds carefully.
+    Each split draws ``max_features`` features among those that are not constant
+    in the node. It draws one threshold for each of them, uniformly between the
+    node minimum and maximum, and keeps the best of these splits. By default,
+    each tree sees all the data (``bootstrap=False``). The random thresholds
+    make the trees different, which lowers their correlation more than a random
+    forest does.
     """
-    _bootstrap_samples = False
+    _random_cuts = True
+
+    def __init__(self, n_estimators=100, criterion="gini",
+                 max_depth=None, min_samples_split=2, min_samples_leaf=1,
+                 max_features="sqrt", bootstrap=False, oob_score=False,
+                 warm_start=False, ccp_alpha=0.0, monotonic_cst=None,
+                 random_state=None):
+        super().__init__(n_estimators, criterion, max_depth, min_samples_split,
+                         min_samples_leaf, max_features, bootstrap, oob_score,
+                         warm_start, ccp_alpha, monotonic_cst, random_state)
 
 
 class ExtraTreesRegressor(RandomForestRegressor):
-    _bootstrap_samples = False
+    """The regression form of ``ExtraTreesClassifier``."""
+    _random_cuts = True
+
+    def __init__(self, n_estimators=100, criterion="squared_error",
+                 max_depth=None, min_samples_split=2, min_samples_leaf=1,
+                 max_features=1.0, bootstrap=False, oob_score=False,
+                 warm_start=False, ccp_alpha=0.0, monotonic_cst=None,
+                 random_state=None):
+        super().__init__(n_estimators, criterion, max_depth, min_samples_split,
+                         min_samples_leaf, max_features, bootstrap, oob_score,
+                         warm_start, ccp_alpha, monotonic_cst, random_state)
 
 
 class AdaBoostClassifier(BaseEstimator, ClassifierMixin):
