@@ -117,3 +117,72 @@ def test_ga_search_positional_arguments_keep_their_order():
                         3, None, 4, 2, 0)
     assert (search.population_size, search.n_generations,
             search.random_state, search.refit) == (4, 2, 0, True)
+
+
+def _regression_data():
+    X = np.random.default_rng(0).normal(size=(60, 4))
+    return X, X @ np.array([1.0, -2.0, 0.5, 0.0])
+
+
+def _ga(estimator, space=None, **kwargs):
+    from nupyml.evolutionary import GASearchCV
+
+    return GASearchCV(estimator, space or {"alpha": (0.1, 1.0)}, population_size=4,
+                      n_generations=2, random_state=0, **kwargs)
+
+
+class _FailingRidge(nupyml.linear_model.Ridge):
+    def fit(self, X, y):
+        raise ValueError("the fit of this candidate failed")
+
+
+@pytest.mark.xfail(strict=True, reason="review of #55, F1")
+def test_ga_search_without_refit_rejects_an_unknown_parameter():
+    X, y = _regression_data()
+    with pytest.raises(ValueError, match="Invalid parameter 'alhpa'"):
+        _ga(nupyml.linear_model.Ridge(), {"alhpa": (0.1, 1.0)}, refit=False).fit(X, y)
+
+
+@pytest.mark.xfail(strict=True, reason="review of #55, N2")
+def test_ga_search_raises_when_every_candidate_fails():
+    X, y = _regression_data()
+    with pytest.raises(ValueError, match="the fit of this candidate failed"):
+        _ga(_FailingRidge(), refit=False).fit(X, y)
+
+
+@pytest.mark.xfail(strict=True, reason="review of #55, N2")
+def test_ga_search_raises_when_every_score_is_nan():
+    X, y = _regression_data()
+    with pytest.raises(ValueError, match="every candidate"):
+        _ga(nupyml.linear_model.Ridge(), scoring=lambda est, X, y: np.nan,
+            refit=False).fit(X, y)
+
+
+@pytest.mark.xfail(strict=True, reason="review of #55, N2")
+def test_ga_search_rejects_a_misspelled_scoring():
+    X, y = _regression_data()
+    with pytest.raises(ValueError, match="^Unknown scoring 'r3'"):
+        _ga(nupyml.linear_model.Ridge(), scoring="r3", refit=False).fit(X, y)
+
+
+@pytest.mark.xfail(strict=True, reason="review of #55, N1")
+@pytest.mark.parametrize("name", [
+    "GridSearchCV", "RandomizedSearchCV", "HalvingGridSearchCV",
+    "HyperbandSearchCV", "TPESearchCV", "BOHBSearchCV", "GASearchCV"])
+def test_search_without_refit_names_refit_as_the_reason(name):
+    from nupyml.datasets import make_blobs
+
+    X, y = make_blobs(n_samples=60, centers=2, random_state=0)
+    estimator = nupyml.linear_model.LogisticRegression()
+    grid = {"C": [0.1, 1.0]}
+    if name == "GASearchCV":
+        search = _ga(estimator, grid, refit=False)
+    else:
+        kwargs = {"n_iter": 3} if name in ("RandomizedSearchCV", "TPESearchCV") else {}
+        search = dict(all_estimators())[f"model_selection.{name}"](
+            estimator, grid, refit=False, **kwargs)
+    search.fit(X, y)
+    for call in (lambda: search.predict(X), lambda: search.predict_proba(X),
+                 lambda: search.score(X, y)):
+        with pytest.raises(RuntimeError, match="refit=False"):
+            call()
