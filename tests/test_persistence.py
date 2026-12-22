@@ -118,6 +118,17 @@ def test_tuple_set_and_both_dict_forms(path):
     assert loaded.e_ == {} and loaded.n_ == ()
 
 
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#60")
+def test_bytes_values_and_dict_keys(path):
+    loaded = holding(path, b_=b"\x00\xff\x10abc", empty_=b"",
+                     d_={b"key": [1, b"value"]})
+    assert type(loaded.b_) is bytes and loaded.b_ == b"\x00\xff\x10abc"
+    assert type(loaded.empty_) is bytes and loaded.empty_ == b""
+    assert list(loaded.d_) == [b"key"]
+    assert loaded.d_[b"key"] == [1, b"value"]
+    assert type(loaded.d_[b"key"][1]) is bytes
+
+
 @pytest.mark.parametrize("matrix", [
     sparse.csr_matrix(np.array([[0, 1.5, 0], [2, 0, 0]], dtype=np.float32)),
     sparse.csc_matrix(np.array([[0, 1, 0], [2, 0, 5]])),
