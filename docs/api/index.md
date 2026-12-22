@@ -14,7 +14,7 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.active](active.md) | 0 | 6 |
 | [nupyml.anomaly](anomaly.md) | 14 | 4 |
 | [nupyml.autograd](autograd.md) | 1 | 3 |
-| [nupyml.base](base.md) | 6 | 3 |
+| [nupyml.base](base.md) | 6 | 4 |
 | [nupyml.calibration](calibration.md) | 4 | 1 |
 | [nupyml.causal](causal.md) | 11 | 4 |
 | [nupyml.changepoint](changepoint.md) | 0 | 4 |
@@ -30,14 +30,14 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.embed](embed.md) | 26 | 2 |
 | [nupyml.encoders](encoders.md) | 11 | 0 |
 | [nupyml.ensemble](ensemble.md) | 42 | 4 |
-| [nupyml.evolutionary](evolutionary.md) | 33 | 6 |
+| [nupyml.evolutionary](evolutionary.md) | 34 | 6 |
 | [nupyml.explain](explain.md) | 6 | 8 |
-| [nupyml.export](export.md) | 1 | 9 |
+| [nupyml.export](export.md) | 3 | 9 |
 | [nupyml.fairness](fairness.md) | 4 | 6 |
 | [nupyml.feature_extraction](feature_extraction.md) | 6 | 0 |
 | [nupyml.feature_selection](feature_selection.md) | 10 | 7 |
 | [nupyml.gaussian_process](gaussian_process.md) | 17 | 1 |
-| [nupyml.gnn](gnn.md) | 3 | 0 |
+| [nupyml.gnn](gnn.md) | 6 | 0 |
 | [nupyml.graph](graph.md) | 3 | 19 |
 | [nupyml.hmm](hmm.md) | 3 | 0 |
 | [nupyml.image](image.md) | 3 | 46 |
@@ -58,7 +58,7 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.multilabel](multilabel.md) | 5 | 0 |
 | [nupyml.naive_bayes](naive_bayes.md) | 5 | 0 |
 | [nupyml.neighbors](neighbors.md) | 8 | 0 |
-| [nupyml.nn](nn.md) | 210 | 23 |
+| [nupyml.nn](nn.md) | 212 | 23 |
 | [nupyml.nonparametric](nonparametric.md) | 16 | 1 |
 | [nupyml.optimal_transport](optimal_transport.md) | 0 | 10 |
 | [nupyml.optimize](optimize.md) | 0 | 31 |
