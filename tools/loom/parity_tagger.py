@@ -43,6 +43,8 @@ def main(tagger_path, gguf_path, vectors_path):
     chain = host_chain(gguf_path, row["n_labels"])
     tokens = different = 0
     for ids, labels in zip(sentences, expected):
+        if not len(ids):
+            continue  # the driver refuses a sentence with no token
         flat = model.infer(features=ids.ravel().tolist())
         scores = np.asarray(flat, np.float64).reshape(len(ids), row["n_labels"])
         got = (scores.argmax(axis=1) if chain is None

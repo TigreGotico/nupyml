@@ -260,11 +260,6 @@ def test_exact_is_refused_where_it_has_no_meaning():
         to_torch(fitted(MEMM), exact=True)
 
 
-def review(finding):
-    return pytest.mark.xfail(strict=True, reason=f"review of #79, {finding}")
-
-
-@review("finding 2")
 @pytest.mark.parametrize("name", ["transitions_", "start_", "end_"])
 def test_exact_refuses_a_chain_value_that_float32_does_not_hold(name):
     tagger = fitted(LinearChainCRF)
@@ -300,7 +295,6 @@ def neural_with_own_output():
     return model
 
 
-@review("finding 6")
 @pytest.mark.parametrize("build, name", [
     (lambda: nn.Softmax(axis=None), "Softmax"),
     (lambda: nn.Softmax(axis=(0, 1)), "Softmax"),
@@ -362,25 +356,21 @@ def train_and_compare(layer, x_shape):
     assert_close(twin(torch.from_numpy(x).float()), layer(Tensor(x)).data)
 
 
-@review("finding 7")
 @pytest.mark.parametrize("cls, x_shape", [
     (nn.BatchNorm1d, (4, 3)), (nn.BatchNorm2d, (4, 3, 2, 5))])
 def test_batch_norm_in_train_mode(cls, x_shape):
     train_and_compare(normalised(cls, 3, momentum=0.3), x_shape)
 
 
-@review("low: BatchNorm1d on (N, L, C)")
 @pytest.mark.parametrize("x_shape", [(4, 5, 3), (4, 3, 3)])
 def test_batch_norm_1d_takes_the_last_axis(x_shape):
     one_layer(normalised(nn.BatchNorm1d, 3), np.random.RandomState(10).normal(size=x_shape))
 
 
-@review("low: BatchNorm1d on (N, L, C)")
 def test_batch_norm_1d_trains_as_nupyml_on_three_axes():
     train_and_compare(normalised(nn.BatchNorm1d, 3, momentum=0.3), (4, 5, 3))
 
 
-@review("low: shared layer")
 def test_a_layer_used_twice_stays_one_layer():
     shared = nn.Linear(4, 4, rng=0)
     model = nn.Sequential(shared, nn.Tanh(), shared, nn.Sequential(shared))

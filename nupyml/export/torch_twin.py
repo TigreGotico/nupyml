@@ -21,8 +21,15 @@ def to_torch(obj, *, exact=False):
     equals ``predict_linear_table``. A float32 sum of integers is exact while
     it stays below 2^24.
 
-    Raises ``TypeError`` that names the object or the layer with no twin. Needs
-    ``torch``: install ``nupyml[loom]``.
+    The twin is for these exact classes. A subclass can compute something
+    else, so it has no twin.
+
+    Raises ``TypeError`` that names the object or the layer with no twin, and
+    ``ImportError`` with no ``torch``: install ``nupyml[loom]``.
     """
+    try:
+        import torch  # noqa: F401
+    except ImportError as error:
+        raise ImportError("to_torch needs torch: install nupyml[loom]") from error
     from ._torch_layers import build
     return build(obj, exact).eval()

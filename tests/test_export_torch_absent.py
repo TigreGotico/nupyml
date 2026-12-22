@@ -14,7 +14,6 @@ def test_import_of_export_does_not_import_torch():
     assert out.stdout.strip() == "False"
 
 
-@pytest.mark.xfail(strict=True, reason="review of #79, finding 5")
 def test_without_torch_the_error_names_the_extra(monkeypatch):
     monkeypatch.setitem(sys.modules, "torch", None)  # makes "import torch" raise
     with pytest.raises(ImportError, match=r"nupyml\[loom\]"):

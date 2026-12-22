@@ -42,7 +42,6 @@ def load_script(monkeypatch, has_trace=True):
     return module
 
 
-@pytest.mark.xfail(strict=True, reason="review of #79, finding 4")
 def test_a_torch_with_no_jit_trace_is_refused_at_the_start(monkeypatch):
     with pytest.raises(SystemExit, match=r'torch<2\.16'):
         load_script(monkeypatch, has_trace=False)
@@ -57,7 +56,6 @@ def tagger_with_bias(bias):
     return tagger
 
 
-@pytest.mark.xfail(strict=True, reason="review of #79, finding 3")
 @pytest.mark.parametrize("sign", [1, -1])
 def test_a_sum_that_can_reach_2_to_the_24_is_refused(monkeypatch, tmp_path, sign):
     script = load_script(monkeypatch)
@@ -69,7 +67,6 @@ def test_a_sum_that_can_reach_2_to_the_24_is_refused(monkeypatch, tmp_path, sign
 
 
 @pytest.mark.skipif(shutil.which("lua") is None, reason="needs the lua program")
-@pytest.mark.xfail(strict=True, reason="review of #79, low: empty sentence")
 def test_the_driver_names_an_empty_sentence():
     code = f"local features, n_features = {{}}, 8\n{(TOOLS / 'zero_row.lua').read_text()}"
     run = subprocess.run(["lua", "-"], input=code, capture_output=True, text=True)

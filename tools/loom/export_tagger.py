@@ -22,10 +22,15 @@ import coremltools as ct
 import numpy as np
 import torch
 
+if not hasattr(torch.jit, "trace"):
+    sys.exit("loom-exporter needs torch.jit.trace, which torch 2.16 removed. "
+             'Install an older torch: uv pip install "torch<2.16"')
+
 import loom_exporter  # noqa: F401  registers the compiler backend
 from loom_exporter.multi_phase_export import BaseMultiPhaseModelExportConfig, ExportPhase
 
 from nupyml.export import to_linear_table, to_torch
+from nupyml.export.linear_table import INT16_MAX
 from nupyml.persistence import load
 
 MAX_TOKENS = 4096
@@ -99,6 +104,10 @@ class TaggerExportConfig(BaseMultiPhaseModelExportConfig):
 def export(tagger, labels, n_slots, path):
     if len(labels) != tagger.n_labels_:
         raise ValueError(f"the tagger has {tagger.n_labels_} labels, not {len(labels)}")
+    bias = to_linear_table(tagger)[1]["bias"]
+    if max(map(abs, bias)) + n_slots * INT16_MAX >= 2 ** 24:
+        raise ValueError(f"a sum of {n_slots} rows and the bias can reach 2^24, "
+                         "and float32 does not hold it")
     return TaggerExportConfig(tagger=tagger, labels=labels, n_slots=n_slots,
                               output_path=str(path)).export()
 
