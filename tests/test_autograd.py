@@ -1,3 +1,5 @@
+from itertools import product
+
 import numpy as np
 import pytest
 
@@ -68,6 +70,63 @@ def test_matmul_batched():
     assert gradcheck(lambda a, b: a @ b, [t(2, 3, 4), t(2, 4, 5)])
     assert gradcheck(lambda a, b: a @ b, [t(2, 3, 4), t(4, 5)])
     assert gradcheck(lambda a, b: a @ b, [t(2, 1, 3, 4), t(4, 5)])
+
+
+def _matmul_shapes(rank_a, rank_b):
+    """Operand shapes of one pair of ranks: batch axes that broadcast, sizes 1 and 0."""
+    def batches(rank):
+        return product(*[(size, 1, 0) for size in (2, 3)[4 - rank:]]) if rank > 2 else [()]
+
+    def shapes(batch_a, batch_b, n, k, m):
+        a = (k,) if rank_a == 1 else (*batch_a, n, k)
+        b = (k,) if rank_b == 1 else (*batch_b, k, m)
+        return a, b
+
+    cases = {shapes(a, b, 2, 3, 2) for a, b in product(batches(rank_a), batches(rank_b))}
+    full_a, full_b = (2, 3)[4 - rank_a:] if rank_a > 2 else (), (2, 3)[4 - rank_b:] if rank_b > 2 else ()
+    cases |= {shapes(full_a, full_b, n, k, m) for n, k, m in product((2, 1, 0), (3, 1, 0), (2, 1, 0))}
+    valid = []
+    for a, b in sorted(cases):
+        try:
+            np.matmul(np.zeros(a), np.zeros(b))
+        except ValueError:
+            continue  # batch axes that do not broadcast
+        valid.append((a, b))
+    return valid
+
+
+def _unit_differences(f, x):
+    """Central differences with step 1: exact for a function that is linear in ``x``."""
+    grad = np.zeros_like(x)
+    for index in np.ndindex(x.shape):
+        step = np.zeros_like(x)
+        step[index] = 1.0
+        grad[index] = (f(x + step) - f(x - step)) / 2
+    return grad
+
+
+@pytest.mark.parametrize("dtype", [np.float64, np.float32])
+@pytest.mark.parametrize("rank_b", [1, 2, 3, 4])
+@pytest.mark.parametrize("rank_a", [1, 2, 3, 4])
+def test_matmul_gradients_of_every_shape(rank_a, rank_b, dtype):
+    draw = np.random.RandomState(0)
+    wrong = []
+    for shape_a, shape_b in _matmul_shapes(rank_a, rank_b):
+        a, b = (draw.randint(-3, 4, size=shape).astype(np.float64) for shape in (shape_a, shape_b))
+        weight = np.asarray(draw.randint(-3, 4, size=np.matmul(a, b).shape), dtype=np.float64)
+        x, y = (Tensor(v.astype(dtype), requires_grad=True) for v in (a, b))
+        try:
+            ((x @ y) * weight.astype(dtype)).sum().backward()
+        except (ValueError, IndexError) as error:
+            wrong.append((shape_a, shape_b, str(error)))
+            continue
+        want_a = _unit_differences(lambda v: (np.matmul(v, b) * weight).sum(), a)
+        want_b = _unit_differences(lambda v: (np.matmul(a, v) * weight).sum(), b)
+        for tensor, want in ((x, want_a), (y, want_b)):
+            if (tensor.grad.shape != want.shape or tensor.grad.dtype != dtype
+                    or not np.array_equal(tensor.grad, want)):
+                wrong.append((shape_a, shape_b, "value"))
+    assert not wrong, f"{len(wrong)} wrong: {wrong[:5]}"
 
 
 @pytest.mark.parametrize("idx", [

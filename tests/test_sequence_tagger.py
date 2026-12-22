@@ -122,6 +122,45 @@ def test_recurrent_gradients_match_finite_differences(name, lengths, reverse):
     assert gradcheck(loss, inputs, rtol=1e-6, atol=1e-7)
 
 
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("name, batch, shapes", [
+    ("lstm", N, [(1, H), (1, H)]),
+    ("lstm", N, [(H,), (H,)]),
+    ("lstm", N, [(1, H), (N, H)]),
+    ("lstm", N, [(N, H), (H,)]),
+    ("lstm", 1, [(N, H), (N, H)]),
+    ("gru", N, [(1, H)]),
+    ("rnn", N, [(1, H)]),
+    ("rnn", N, [(H,)]),
+])
+def test_an_initial_state_broadcasts_over_the_batch(name, batch, shapes, reverse):
+    layer = CELLS[name](D, H, rng=0)
+    x = Tensor(rng(2).normal(size=(batch, T, D)), requires_grad=True)
+    states = [Tensor(rng(3 + k).normal(size=shape), requires_grad=True)
+              for k, shape in enumerate(shapes)]
+
+    def run():
+        out, final = layer(x, tuple(states) if name == "lstm" else states[0], reverse=reverse)
+        return out, final if name == "lstm" else (final,)
+
+    out, final = run()
+    want, want_final = _operator(
+        name, [layer], np.broadcast_to(x.data, (N, T, D)), [T] * N,
+        "reverse" if reverse else "forward",
+        [np.broadcast_to(state.data, (N, H)) for state in states])
+    for actual, expected in zip((out, *final), (want, *want_final)):
+        np.testing.assert_allclose(actual.data, expected, atol=1e-5)
+
+    def loss(*_):
+        out, final = run()
+        total = (out * rng(5).normal(size=out.shape)).sum()
+        for state in final:
+            total = total + (state * rng(6).normal(size=state.shape)).sum()
+        return total
+
+    assert gradcheck(loss, [x, *states, layer.W_ih, layer.W_hh, layer.b], rtol=1e-6, atol=1e-7)
+
+
 @pytest.mark.parametrize("name", sorted(CELLS))
 def test_padding_changes_no_output_and_no_gradient(name):
     grads = []
@@ -327,6 +366,14 @@ def test_the_loss_without_a_crf_is_the_mean_cross_entropy_of_the_real_tokens():
     want = np.mean([logsumexp(scores[n, t]) - scores[n, t, labels[n, t]]
                     for n in range(N) for t in range(LENGTHS[n])])
     np.testing.assert_allclose(tagger.loss(words, labels, lengths=LENGTHS).data, want, rtol=1e-12)
+
+
+@pytest.mark.parametrize("bad", [-100, -1, 12])
+def test_a_word_id_outside_the_table_is_named(bad):
+    words, _ = _word_batch()
+    words[1, T - 1] = bad  # a padded place: the model looks it up too
+    with pytest.raises(ValueError, match=f"word id {bad} "):
+        _tagger()(words, lengths=LENGTHS)
 
 
 def test_characters_and_the_setting_must_agree():
