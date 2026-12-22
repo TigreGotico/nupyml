@@ -81,6 +81,8 @@ An object that occurs twice in the tree is stored once, and `load` restores it a
 | `{"__tuple__": [...]}`, `{"__set__": [...]}` | A `tuple`, a `set` |
 | `{"__dict__": {...}}` | A `dict` with only `str` keys |
 | `{"__items__": [[k, v], ...]}` | A `dict` with other keys |
+| `{"__bytes__": text}` | A `bytes` value, base64 in the header. A `bytes` key of a `dict` uses the same node |
+| `{"__kdtree__": {...}}` | A `scipy.spatial.cKDTree`. `save` stores its `data`, `leafsize` and `boxsize`, and `load` rebuilds the tree |
 | `{"__sparse__": format, ...}` | A `scipy.sparse` matrix or array: the format, the dtype and the values stay |
 | `{"__generator__": state}`, `{"__random_state__": state}` | A `numpy.random.Generator` or `RandomState`. The loaded object draws the next numbers of the original |
 | `{"__function__": name, "module": m}` | A function or class that is a module-level name of `nupyml`, `numpy` or `math`, for example `np.tanh` |
@@ -120,7 +122,7 @@ A failed `save` leaves no file. `save` writes a temporary file in the folder of 
 
 ## Limits
 
-- An estimator that holds a lambda, a closure, a bound method, a `scipy.spatial.cKDTree`, a `bytes` key or an `nn.Module` is refused. Examples are the kernel function of `SVC`, the tree of `KNeighborsClassifier` and the layers of `MLPClassifier`. The list is in `tests/persistence_xfail.json`.
+- An estimator that holds a lambda, a closure, a bound method, a function outside `nupyml`, `numpy` and `math`, or an `nn.Module` is refused. Examples are the layers of `MLPClassifier` and a user-provided `prior_sampler` of `ABC`. Each remaining registry case and its issue are listed in `tests/persistence_xfail.json`.
 - A subclass of an estimator that you define yourself is refused, because the file names registry classes only.
 - An array of dtype `object` is refused, because it needs pickle.
 - An array that is a view of another array comes back as a separate array. The two arrays do not share memory after `load`.

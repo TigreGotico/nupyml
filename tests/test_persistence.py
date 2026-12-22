@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from scipy import sparse
+from scipy.spatial import cKDTree
 
 import nupyml
 from nupyml.base import BaseEstimator
@@ -15,13 +16,16 @@ from nupyml.datasets import make_blobs, make_regression
 from nupyml.decomposition import PCA
 from nupyml.ensemble import GradientBoostingRegressor, RandomForestClassifier
 from nupyml.ensemble._hist_gb import _HistNode
+from nupyml.evolutionary import CartesianGP, GeneExpressionProgramming
 from nupyml.cluster import KMeans
 from nupyml.linear_model import LogisticRegression
+from nupyml.outlier import OneClassSVM
 from nupyml.pipeline import Pipeline
 from nupyml.preprocessing import StandardScaler
 from nupyml.registry import all_estimators
 from nupyml.sequence import (HashedLinearTagger, HMMTagger, LinearChainCRF, MEMM,
                              StructuredPerceptron)
+from nupyml.svm import SVC, SVR
 from nupyml.utils.estimator_checks import _make_data
 
 from persistence_cases import round_trip, same
@@ -116,6 +120,89 @@ def test_tuple_set_and_both_dict_forms(path):
     assert list(loaded.k_) == [1, (2, 3), "s", 2.5]
     assert same(loaded.k_[(2, 3)], np.arange(2)) and loaded.k_[2.5] == (1,)
     assert loaded.e_ == {} and loaded.n_ == ()
+
+
+def test_bytes_values_and_dict_keys(path):
+    loaded = holding(path, b_=b"\x00\xff\x10abc", empty_=b"",
+                     d_={b"key": [1, b"value"]})
+    assert type(loaded.b_) is bytes and loaded.b_ == b"\x00\xff\x10abc"
+    assert type(loaded.empty_) is bytes and loaded.empty_ == b""
+    assert list(loaded.d_) == [b"key"]
+    assert loaded.d_[b"key"] == [1, b"value"]
+    assert type(loaded.d_[b"key"][1]) is bytes
+
+
+def test_cdtree_round_trip(path):
+    X = np.random.RandomState(0).rand(20, 3)
+    boxsize = np.array([1.0, 1.0, 1.0])
+    tree = cKDTree(X, leafsize=7, boxsize=boxsize)
+    loaded = holding(path, tree_=tree).tree_
+    query = np.random.RandomState(1).rand(5, 3)
+    expected = cKDTree(X, leafsize=7, boxsize=boxsize)
+    assert same(loaded.query(query, k=3)[0], expected.query(query, k=3)[0])
+    assert same(loaded.query(query, k=3)[1], expected.query(query, k=3)[1])
+    for got_ball, want_ball in zip(loaded.query_ball_point(query, 0.5),
+                                    expected.query_ball_point(query, 0.5)):
+        assert same(got_ball, want_ball)
+    assert loaded.leafsize == 7
+    assert same(loaded.boxsize, boxsize)
+
+
+def test_svc_derives_the_kernel_from_stored_params(path):
+    X, y = make_blobs(n_samples=60, n_features=4, centers=2, random_state=0)
+    model = SVC(kernel="rbf", gamma=0.5).fit(X, y)
+    loaded = roundtrip(model, path)
+    assert "_kfn" not in vars(loaded)
+    sv, coef, b = model._models[(0, 1)]
+    sqdist = ((X[:, None, :] - sv[None, :, :]) ** 2).sum(-1)
+    expected = np.exp(-0.5 * sqdist) @ coef + b
+    assert same(loaded.decision_function(X), expected, rel=1e-12)
+    assert same(loaded.predict(X), model.predict(X))
+
+
+def test_svr_derives_the_kernel_from_stored_params(path):
+    X, y = make_regression(n_samples=60, n_features=3, noise=1.0, random_state=1)
+    model = SVR(C=10.0, kernel="rbf", gamma=0.5).fit(X, y)
+    loaded = roundtrip(model, path)
+    assert "_kfn" not in vars(loaded)
+    sqdist = ((X[:, None, :] - model._sv_X[None, :, :]) ** 2).sum(-1)
+    expected = np.exp(-0.5 * sqdist) @ model._sv_coef + model.intercept_
+    assert same(loaded.predict(X), expected, rel=1e-12)
+
+
+def test_one_class_svm_derives_the_kernel_from_stored_params(path):
+    X = np.random.RandomState(0).rand(40, 3)
+    model = OneClassSVM(nu=0.1, gamma=0.5).fit(X)
+    loaded = roundtrip(model, path)
+    assert "_kfn" not in vars(loaded)
+    sqdist = ((X[:, None, :] - model._sv_X[None, :, :]) ** 2).sum(-1)
+    expected = np.exp(-0.5 * sqdist) @ model._sv_alpha
+    assert same(loaded.score_samples(X), expected, rel=1e-12)
+
+
+def test_cartesian_gp_function_table_round_trip(path):
+    X = np.random.RandomState(0).rand(30, 2)
+    y = X[:, 0] + X[:, 1]
+    model = CartesianGP(n_inputs=2, n_nodes=5, generations=2, random_state=0).fit(X, y)
+    loaded = roundtrip(model, path)
+    a = np.array([1.0, -6.0, 3.0])
+    b = np.array([2.0, 0.0, -0.5])
+    assert same(loaded.funcs[3](a, b), a / (np.abs(b) + 1e-6))
+    assert all(getattr(f, "__name__", "") != "<lambda>" for f in loaded.funcs)
+    assert same(loaded.predict(X), model.predict(X))
+
+
+def test_gene_expression_programming_function_table_round_trip(path):
+    X = np.linspace(-2, 2, 30).reshape(-1, 1)
+    y = X.ravel() ** 2 + X.ravel()
+    model = GeneExpressionProgramming(n_inputs=1, head_len=8, pop_size=50,
+                                      generations=5, random_state=0).fit(X, y)
+    loaded = roundtrip(model, path)
+    a = np.array([1.0, -6.0, 3.0])
+    b = np.array([2.0, 0.0, -0.5])
+    assert loaded.funcs["/"][1] == 2
+    assert same(loaded.funcs["/"][0](a, b), a / (np.abs(b) + 1e-6))
+    assert same(loaded.predict(X), model.predict(X))
 
 
 @pytest.mark.parametrize("matrix", [
@@ -487,7 +574,10 @@ def _cases():
         elif entry["step"] == "timeout":
             marks.append(pytest.mark.skip(reason=f"timeout: {entry['error']}"))
         else:
-            marks.append(pytest.mark.xfail(strict=True, reason=f"{entry['step']}: {entry['error']}"))
+            reason = f"{entry['step']}: {entry['error']}"
+            if "issue" in entry:
+                reason += f" (TigreGotico/nupyml#{entry['issue']})"
+            marks.append(pytest.mark.xfail(strict=True, reason=reason))
         cases.append(pytest.param(name, cls, id=name, marks=marks))
     return cases
 
@@ -495,6 +585,7 @@ def _cases():
 def test_persistence_xfail_names_are_fittable_estimators():
     names = {n for n, _ in all_estimators()}
     assert set(XFAIL) <= names - set(UNFITTABLE)
+    assert all("issue" in entry for entry in XFAIL.values())
 
 
 @pytest.mark.parametrize("name,cls", _cases())

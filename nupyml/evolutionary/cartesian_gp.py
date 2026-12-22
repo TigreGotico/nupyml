@@ -4,6 +4,11 @@ from ..base import BaseEstimator
 from ..utils import check_random_state
 
 
+def _protected_div(a, b):
+    """Divide with an epsilon guard against a zero denominator."""
+    return a / (np.abs(b) + 1e-6)
+
+
 class CartesianGP(BaseEstimator):
     """Genetic programming over an indexed GRAPH of nodes (Miller, 2000).
 
@@ -23,8 +28,7 @@ class CartesianGP(BaseEstimator):
         self.generations = generations
         self.n_offspring = n_offspring
         self.random_state = random_state
-        self.funcs = [np.add, np.subtract, np.multiply,
-                      lambda a, b: a / (np.abs(b) + 1e-6)]
+        self.funcs = [np.add, np.subtract, np.multiply, _protected_div]
 
     def _random_genome(self, rng):
         genome = []
