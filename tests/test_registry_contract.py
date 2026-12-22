@@ -24,7 +24,6 @@ from nupyml.model_selection._search import _BaseSearchCV
 from nupyml.registry import all_estimators
 
 ROOT = Path(__file__).parents[1]
-pending = pytest.mark.xfail(strict=True, reason="roadmap 1.3, card t_8d4cf002")
 
 
 def _count_script():
@@ -78,7 +77,6 @@ def test_estimator_checks_keeps_no_tag_code():
     assert not hasattr(checks, "_tags")
 
 
-@pending
 def test_every_search_estimator_uses_one_search_base():
     searches = {n: c for n, c in all_estimators() if n.endswith("SearchCV")}
     assert set(searches) == {
@@ -89,7 +87,6 @@ def test_every_search_estimator_uses_one_search_base():
     assert [n for n, c in searches.items() if not issubclass(c, _BaseSearchCV)] == []
 
 
-@pending
 def test_ga_search_has_the_shared_search_results():
     from nupyml.evolutionary import GASearchCV
     from nupyml.datasets import make_blobs
@@ -98,7 +95,7 @@ def test_ga_search_has_the_shared_search_results():
     search = GASearchCV(nupyml.linear_model.LogisticRegression(), {"C": (0.01, 1.0)},
                         population_size=4, n_generations=2, random_state=0).fit(X, y)
     assert len(search.cv_results_["mean_test_score"]) == search.n_evaluations_
-    assert search.best_score_ == max(search.cv_results_["mean_test_score"])
+    assert search.best_score_ == np.nanmax(search.cv_results_["mean_test_score"])
     np.testing.assert_array_equal(search.predict_proba(X),
                                   search.best_estimator_.predict_proba(X))
 

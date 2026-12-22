@@ -20,6 +20,7 @@ import numpy as np
 
 from ..base import BaseEstimator, TransformerMixin, clone, check_is_fitted
 from ..model_selection import cross_val_score, KFold
+from ..model_selection._search import _BaseSearchCV
 from ..utils import check_array, check_random_state
 from .genetic import BinaryGeneticAlgorithm
 
@@ -112,7 +113,7 @@ class GAFeatureSelector(BaseEstimator, TransformerMixin):
         return np.asarray(input_features)[self.support_]
 
 
-class GASearchCV(BaseEstimator):
+class GASearchCV(_BaseSearchCV):
     """Hyperparameter search by genetic algorithm.
 
     WHERE THIS BEATS THE ALTERNATIVES
@@ -131,21 +132,23 @@ class GASearchCV(BaseEstimator):
 
     Bayesian optimization is the stronger answer when evaluations are the
     bottleneck, since it MODELS the objective rather than merely remembering good
-    points. It arrives in a later phase of this library.
+    points: see ``TPESearchCV`` and ``BOHBSearchCV`` in ``model_selection``.
 
     ``param_space`` maps a name to either ``(lo, hi)`` for a continuous parameter
     or a list of discrete choices. Discrete parameters are searched by evolving a
     real value and rounding it to an index -- a small dishonesty that keeps one
     representation for both kinds, at the cost of imposing an ordering on
     categories that may have none.
+
+    The search shares ``_BaseSearchCV`` with ``GridSearchCV``: ``cv_results_``
+    holds one row for each distinct candidate, and a candidate whose fit fails
+    has a score of ``nan``.
     """
 
-    def __init__(self, estimator, param_space, cv=3, scoring=None,
+    def __init__(self, estimator, param_space, cv=3, scoring=None, refit=True,
                  population_size=20, n_generations=15, random_state=None):
-        self.estimator = estimator
+        super().__init__(estimator, cv, scoring, refit)
         self.param_space = param_space
-        self.cv = cv
-        self.scoring = scoring
         self.population_size = population_size
         self.n_generations = n_generations
         self.random_state = random_state
@@ -179,6 +182,7 @@ class GASearchCV(BaseEstimator):
         y = np.asarray(y)
         rng = check_random_state(self.random_state)
         seen = {}
+        results = {"params": [], "mean_test_score": [], "std_test_score": []}
 
         def objective(vector):
             params = self._decode(vector)
@@ -189,36 +193,26 @@ class GASearchCV(BaseEstimator):
             # the expensive thing here
             if key in seen:
                 return seen[key]
-            est = clone(self.estimator).set_params(**params)
             try:
-                score = cross_val_score(est, X, y, cv=self.cv,
-                                        scoring=self.scoring).mean()
+                row, _, _ = self._evaluate([params], X, y)
             except Exception:
                 # an invalid combination is a normal event in a stochastic
                 # search, not an error: score it as terrible and move on
-                score = -1e10
-            seen[key] = -score      # negated: the GA minimises
+                row = {"params": [params], "mean_test_score": [np.nan],
+                       "std_test_score": [np.nan]}
+            for name, values in row.items():
+                results[name] += values
+            score = row["mean_test_score"][0]
+            seen[key] = 1e10 if np.isnan(score) else -score   # the GA minimises
             return seen[key]
 
         ga = GeneticAlgorithm(
             objective, self._bounds(), population_size=self.population_size,
             n_generations=self.n_generations, random_state=rng).run()
 
-        self.best_params_ = self._decode(ga.best_)
-        self.best_score_ = float(-ga.best_fitness_)
         self.history_ = [-h for h in ga.history_]
         self.n_evaluations_ = len(seen)
-        self.best_estimator_ = clone(self.estimator).set_params(
-            **self.best_params_).fit(X, y)
-        return self
-
-    def predict(self, X):
-        check_is_fitted(self, "best_estimator_")
-        return self.best_estimator_.predict(X)
-
-    def score(self, X, y):
-        check_is_fitted(self, "best_estimator_")
-        return self.best_estimator_.score(X, y)
+        return self._finalize(results, float(-ga.best_fitness_), self._decode(ga.best_), X, y)
 
 
 __all__ = ["GAFeatureSelector", "GASearchCV"]
