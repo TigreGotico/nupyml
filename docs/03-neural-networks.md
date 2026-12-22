@@ -78,6 +78,52 @@ print(model(x).dtype)
 
 `benchmarks/dtype_training.py` trains an MLP and an LSTM in both dtypes and writes `benchmarks/results/dtype_training.json`. The committed results show final-loss differences below `1e-3` and record the time and peak memory of each run.
 
+## Comparisons and masks
+
+`>`, `>=`, `<`, `<=`, `==` and `!=` on a tensor return a mask: a tensor of 1.0 and 0.0 in the dtype of the tensor. The comparison is on the tape, so the [ONNX export](10-export-onnx.md#masks-that-depend-on-the-input) can write it. A mask has no derivative. The gradient flows through the values that it selects.
+
+```python
+x = Tensor([-2.0, -0.5, 0.5, 2.0], requires_grad=True)
+inside = (x > -1.0) & (x < 1.0)
+y = Tensor.where(inside, x * x, x)
+y.sum().backward()
+print(inside.data)
+print(x.grad)
+# [0. 1. 1. 0.]
+# [ 1. -1.  1.  1.]
+```
+
+- `&`, `|` and `~` combine masks. They raise `TypeError` for a tensor with other values than 0 and 1.
+- `x[mask]` selects the elements of a tensor. To index a numpy array, compare the data: `array[x.data > 0]`.
+- `if a < b:` works for tensors of one element. For more elements it raises `ValueError`, the same as numpy.
+- `==` and `!=` compare elements. To find out if two names hold one tensor, use `a is b`. Sets and dictionaries hold tensors by identity.
+- With a value that is not an array, such as `None`, a string or another object, `==` is `False` and `!=` is `True`.
+- An array or a list must hold bool, integer or float values. For another dtype, such as object, string, datetime or complex, each comparison raises `TypeError` that names the dtype. Convert the values first, for example `x == labels.astype(int)`.
+- A pandas Series, DataFrame, Index or array follows the same rules on each side. An operator between pandas values and a tensor returns a tensor. A missing value in an `Int64` or `Float64` column becomes NaN, which is not equal to any value. Remove such rows before you count correct labels.
+- A mask records its inputs only while the ONNX export traces the module. Thus a running count such as `positives + (x > 0).sum()` keeps no graph.
+
+A mask is not a numpy bool array. In the table, `x`, `y`, `a` and `b` are tensors, and `array` is a numpy array.
+
+| Expression | Result | Write |
+| :--- | :--- | :--- |
+| `array[x > 0]` | `IndexError` | `array[x.data > 0]` |
+| `(x > 0).any()`, `.all()`, `.astype(int)` | `AttributeError` | `(x.data > 0).any()` |
+| `(x > 0) + (y > 0)` | a sum, which can be 2 | `(x > 0) \| (y > 0)` |
+| `(x > 0) ^ (y > 0)` | `TypeError` | `(x > 0) != (y > 0)` |
+| `np.sum(x > 0)`, `np.mean((x > 0) == labels)` | `TypeError` | `np.mean((x.data > 0) == labels)` |
+| `int((x > 0).sum())`, `f"{(x > 0).sum():.1f}"` | `TypeError` | `int((x > 0).sum().item())`, `f"{(x > 0).sum().item():.1f}"` |
+| `sum(x > 0)`, `(x > 0).sum()` | a tensor | `(x.data > 0).sum()` |
+| `array * (x > 0)`, `array + (x > 0)` | a tensor | `array * (x.data > 0)` |
+| `np.asarray(x > 0)` | an array of tensor objects | `x.data > 0` |
+| `(x > 0).dtype` | the float dtype of `x` | `(x.data > 0).dtype` |
+| `array[:] = x > 0` | `ValueError` | `array[:] = x.data > 0` |
+| `x[index]`, with a tensor of 0 and 1 in `index` | selects the elements where `index` is 1 | `x[index.data.astype(int)]` to take elements by position |
+| `if x:` | the truth of one value, `ValueError` for more | `if len(x):` for the length |
+| `a == b` to find one tensor | a mask | `a is b` |
+| `x == labels`, `labels` an object array | `TypeError` | `x == labels.astype(int)` |
+| `series > x`, `series` a pandas Series | a tensor | `series > x.data` |
+| `a in tensors`, `tensors.index(a)` | can raise `ValueError` | `any(t is a for t in tensors)` |
+
 ## Write your own layer
 
 A layer subclasses `nn.Module`, stores `nn.Parameter` values and child modules as attributes and defines `forward` with `Tensor` operations. No layer writes its own backward pass. Assign each child module to an attribute so that `parameters()`, `state_dict()` and `eval()` reach it.

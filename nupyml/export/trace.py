@@ -8,9 +8,11 @@ walks the tape from the outputs and writes one or more ONNX nodes per tape node.
 import numpy as np
 
 from ..autograd import Tensor, is_grad_enabled
+from ..autograd.tensor import full_tape
 from .graph import Graph
 
 _END = int(np.iinfo(np.int64).max)
+TO_BOOL = 9  # TensorProto.BOOL
 
 
 class _Mismatch(Exception):
@@ -334,8 +336,19 @@ def emit_stack(b, n):
                  {"axis": int(axis)})
 
 
+def _comparison(op_type, negate=False):
+    """A comparison as a float mask, because a tensor of the tape is always float."""
+    def emit(b, n):
+        mask = b.add(op_type, n.inputs)
+        if negate:
+            mask = b.add("Not", [mask])
+        return b.add("Where", [mask, b.const(1.0), b.const(0.0)])
+    return emit
+
+
 def emit_where(b, n):
-    return b.add("Where", [b.const(np.asarray(n.attrs["cond"], dtype=bool))] + n.inputs)
+    cond, *branches = n.inputs
+    return b.add("Where", [b.add("Cast", [cond], {"to": TO_BOOL})] + branches)
 
 
 def emit_softmax(b, n):
@@ -401,6 +414,9 @@ emitters = {
     "abs": _direct("Abs"), "clip": emit_clip, "sum": emit_sum, "max": emit_max,
     "reshape": emit_reshape, "transpose": emit_transpose, "getitem": emit_getitem,
     "pad": emit_pad, "concatenate": emit_concatenate, "stack": emit_stack,
+    "greater": _comparison("Greater"), "greater_equal": _comparison("GreaterOrEqual"),
+    "less": _comparison("Less"), "less_equal": _comparison("LessOrEqual"),
+    "equal": _comparison("Equal"), "not_equal": _comparison("Equal", negate=True),
     "where": emit_where, "softmax": emit_softmax, "log_softmax": emit_log_softmax,
     "leaky_relu": emit_leaky_relu, "gelu": emit_gelu, "conv2d": emit_conv2d,
     "max_pool2d": emit_max_pool2d, "avg_pool2d": emit_avg_pool2d,
@@ -455,8 +471,9 @@ def _build(run_a, run_b, names, output_names, params, buffers, dynamic_axes):
                 buffer = _buffer_name(tensor, buffers)
                 if buffer is None and not _same(tensor.data, other.data):
                     user = consumer.get(key)
-                    raise _outside_tape(user._op if user else "output",
-                                        run_a.owner(user) if user else run_a.root)
+                    if user is None:
+                        raise _outside_tape("output", run_a.root)
+                    raise _outside_tape(user._op, run_a.owner(user))
                 if buffer is None:
                     value[key] = builder.const(tensor.data)
                 else:
@@ -529,8 +546,8 @@ def trace(module, example_inputs, input_names=None, output_names=None, dynamic_a
     A graph that differs between the runs depends on the input in a way the
     tape cannot express, and raises ``ValueError``. A value that is equal in
     both runs is written as a constant, so the check cannot see it: an integer
-    division of a dynamic size, a comparison that is true for both inputs, a
-    branch on a size. The ``training`` flag of every module is restored afterwards.
+    division of a dynamic size, a numpy comparison that is true for both inputs,
+    a Python branch. The ``training`` flag of every module is restored afterwards.
     """
     if not is_grad_enabled():
         raise RuntimeError("trace needs gradient tracking: call it outside no_grad()")
@@ -550,8 +567,9 @@ def trace(module, example_inputs, input_names=None, output_names=None, dynamic_a
     modes = [(m, m.training) for m in module.modules()]
     module.eval()
     try:
-        run_a = _Run(module, arrays)
-        run_b = _Run(module, _second_inputs(arrays, input_names, inputs_dynamic))
+        with full_tape():
+            run_a = _Run(module, arrays)
+            run_b = _Run(module, _second_inputs(arrays, input_names, inputs_dynamic))
     finally:
         for m, mode in modes:
             m.training = mode
