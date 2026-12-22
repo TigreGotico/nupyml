@@ -62,7 +62,6 @@ TAG_CASES = [
 ]
 
 
-@pending
 @pytest.mark.parametrize("ours,theirs", TAG_CASES, ids=lambda e: repr(e))
 def test_base_get_tags_agrees_with_scikit_learn(ours, theirs):
     from nupyml.base import get_tags
@@ -73,7 +72,6 @@ def test_base_get_tags_agrees_with_scikit_learn(ours, theirs):
     assert tags["requires_positive_y"] == expected.target_tags.positive_only
 
 
-@pending
 def test_estimator_checks_keeps_no_tag_code():
     import nupyml.utils.estimator_checks as checks
 
