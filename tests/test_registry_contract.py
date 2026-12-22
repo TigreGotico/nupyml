@@ -35,7 +35,6 @@ def _count_script():
     return module
 
 
-@pending
 def test_registry_count_equals_public_class_count(capsys):
     result = _count_script().compare()
     with capsys.disabled():
@@ -46,7 +45,6 @@ def test_registry_count_equals_public_class_count(capsys):
     assert result["registry_count"] == result["public_class_count"]
 
 
-@pending
 def test_committed_count_matches_the_code():
     committed = json.loads((ROOT / "benchmarks" / "results" / "registry_count.json").read_text())
     assert committed == _count_script().compare()

@@ -76,7 +76,7 @@ from .strategies import CMAES, EvolutionStrategy
 from .swarm import DifferentialEvolution, ParticleSwarm
 from .annealing import SimulatedAnnealing, TabuSearch
 from .multiobjective import NSGA2, pareto_front, non_dominated_sort
-from .programming import SymbolicRegressor, GeneticProgram
+from .programming import SymbolicRegressor, GeneticProgram, Node
 from .sklearn_api import GAFeatureSelector, GASearchCV
 from ._qd import IslandModelGA, NoveltySearch, MAPElites
 from .neat import NEAT
@@ -112,6 +112,6 @@ __all__ = [
     "DifferentialEvolution", "ParticleSwarm",
     "SimulatedAnnealing", "TabuSearch",
     "NSGA2", "pareto_front", "non_dominated_sort",
-    "SymbolicRegressor", "GeneticProgram",
+    "SymbolicRegressor", "GeneticProgram", "Node",
     "GAFeatureSelector", "GASearchCV",
 ]
