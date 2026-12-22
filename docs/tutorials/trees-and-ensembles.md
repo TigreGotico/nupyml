@@ -33,6 +33,8 @@ A tree is a piecewise-constant function. Its pieces are axis-aligned boxes. Thre
 - Interactions come free. A split inside a split is a conjunction.
 - Diagonal boundaries are awkward. A staircase of axis-aligned cuts approximates a 45-degree line.
 
+As in scikit-learn, a row with `sample_weight` 0 has no effect on a tree. It does not count towards `min_samples_leaf`. A forest with `bootstrap=True` still draws such rows.
+
 A tree left alone fits the training data perfectly and generalises poorly. The parameters `max_depth`, `min_samples_leaf` and `ccp_alpha` stop that, and the ensembles exist because averaging many trees works better.
 
 Finding the optimal tree is NP-complete, so CART is greedy. Each node takes the single best split and never reconsiders it. "Best" means the split that most reduces impurity: Gini `1 - sum(p_k^2)`, entropy `-sum(p_k log p_k)`, or variance for regression.

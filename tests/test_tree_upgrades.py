@@ -232,7 +232,6 @@ def _order_breaks(model, X, cst, method):
     return breaks
 
 
-@pytest.mark.xfail(strict=True, reason="a midpoint outside the bounds of the node")
 @pytest.mark.parametrize("cls", [
     DecisionTreeRegressor, DecisionTreeClassifier, RandomForestRegressor,
     RandomForestClassifier, ExtraTreesRegressor, ExtraTreesClassifier])

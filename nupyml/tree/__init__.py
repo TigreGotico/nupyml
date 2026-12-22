@@ -283,6 +283,13 @@ def _draw_cuts(X, k, rng):
     return features, cuts, sides
 
 
+def _weighted_rows(X, y, w):
+    """The rows with a weight. A row of weight 0 must not set a cut range or
+    count towards a leaf size. All-zero weights keep every row."""
+    rows = w != 0 if w.any() else slice(None)
+    return X[rows], y[rows], w[rows]
+
+
 class _BaseDecisionTree(BaseEstimator):
     # The extra-trees forests set this on their trees: one random cut per
     # feature, not the best cut.
@@ -409,7 +416,8 @@ class _BaseDecisionTree(BaseEstimator):
 
             m_l = side_score(y_enc[mask], w[mask])
             m_r = side_score(y_enc[~mask], w[~mask])
-            middle = (m_l + m_r) / 2
+            # inside the bounds, or a child's interval would be empty
+            middle = float(np.clip((m_l + m_r) / 2, lower, upper))
             if cst[j] == 1:
                 left_bounds = (lower, min(upper, middle))
                 right_bounds = (max(lower, middle), upper)
@@ -621,7 +629,7 @@ class DecisionTreeClassifier(_BaseDecisionTree, ClassifierMixin):
         self._w_total = w.sum()
         self._monotonic_cst = (None if self.monotonic_cst is None
                                else np.asarray(self.monotonic_cst, dtype=int))
-        self.tree_ = self._grow(X, y_onehot, w, 0, rng, True)
+        self.tree_ = self._grow(*_weighted_rows(X, y_onehot, w), 0, rng, True)
         self.n_features_in_ = X.shape[1]
         if self.ccp_alpha > 0:
             self._prune_ccp(self.ccp_alpha)
@@ -660,7 +668,7 @@ class DecisionTreeRegressor(_BaseDecisionTree, RegressorMixin):
         self._w_total = w.sum()
         self._monotonic_cst = (None if self.monotonic_cst is None
                                else np.asarray(self.monotonic_cst, dtype=int))
-        self.tree_ = self._grow(X, y, w, 0, rng, False)
+        self.tree_ = self._grow(*_weighted_rows(X, y, w), 0, rng, False)
         self.n_features_in_ = X.shape[1]
         if self.ccp_alpha > 0:
             self._prune_ccp(self.ccp_alpha)

@@ -289,8 +289,14 @@ class RandomForestClassifier(_BaseForest, ClassifierMixin):
 
     def fit(self, X, y, sample_weight=None):
         X, y = check_X_y(X, y, force_all_finite="allow-nan")
-        self._le = LabelEncoder().fit(y)
-        self.classes_ = self._le.classes_
+        le = LabelEncoder().fit(y)
+        if (self.warm_start and hasattr(self, "estimators_")
+                and not np.isin(self.classes_, le.classes_).all()):
+            raise ValueError(
+                f"warm_start needs all the classes of the fitted trees, "
+                f"{self.classes_}; y has {le.classes_}")
+        self._le = le
+        self.classes_ = le.classes_
         self._fit_forest(X, y, DecisionTreeClassifier, self.criterion,
                          sample_weight)
         for tree in self.estimators_:

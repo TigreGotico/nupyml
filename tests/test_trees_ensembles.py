@@ -234,20 +234,18 @@ def test_extra_trees_cuts_are_uniform_in_the_node_range(cls):
     assert stats.kstest(below, "uniform").pvalue > 0.01
 
 
-@pytest.mark.xfail(strict=True, reason="a midpoint outside the bounds of the node")
 def test_extra_trees_constraint_follows_the_drawn_features():
     """The constraint of a feature must stay with it when only some are drawn."""
-    r = np.random.default_rng(0)
-    X = r.uniform(size=(150, 4))
-    # feature 0 rises with y, the constraint asks feature 3 to fall
-    y = 5 * X[:, 0] - 5 * X[:, 3]
+    X = np.random.default_rng(0).uniform(size=(150, 4))
+    # y rises with features 0 and 3, and the constraint forbids it for feature 3
+    y = 5 * X[:, 0] + 5 * X[:, 3]
     forest = ExtraTreesRegressor(n_estimators=10, max_features=2,
                                  monotonic_cst=[0, 0, 0, -1],
                                  random_state=0).fit(X, y)
     rows = np.repeat(X[:10], 30, axis=0)
     rows[:, 3] = np.tile(np.linspace(0, 1, 30), 10)
     assert np.all(np.diff(forest.predict(rows).reshape(10, 30), axis=1) <= 1e-12)
-    # and feature 0 stays free to rise
+    # feature 0 has no constraint and still rises
     rows = np.repeat(X[:10], 2, axis=0)
     rows[:, 0] = np.tile([0.05, 0.95], 10)
     assert np.all(np.diff(forest.predict(rows).reshape(10, 2), axis=1) > 2)
@@ -412,7 +410,6 @@ def test_warm_start_cannot_lower_n_estimators(cls):
     assert forest.estimators_ == trees
 
 
-@pytest.mark.xfail(strict=True, reason="warm start with fewer classes")
 @pytest.mark.parametrize("cls", [RandomForestClassifier, ExtraTreesClassifier])
 def test_warm_start_needs_the_classes_of_the_fitted_trees(cls):
     X = np.arange(30.0).reshape(-1, 1)

@@ -360,7 +360,6 @@ def test_weighted_metrics_match_sklearn():
 
 # A row with weight 0 has no influence, as in scikit-learn. With bootstrap a
 # forest draws among all rows, so the two fits are compared without it.
-@pytest.mark.xfail(strict=True, reason="zero weights set cut ranges and leaf sizes")
 @pytest.mark.parametrize("cls, params", [
     (DecisionTreeClassifier, {}), (DecisionTreeRegressor, {}),
     (RandomForestClassifier, dict(bootstrap=False)),
@@ -385,7 +384,6 @@ def test_tree_zero_weight_is_a_removed_row(cls, params):
     assert [t.get_n_leaves() for t in trees] == [t.get_n_leaves() for t in others]
 
 
-@pytest.mark.xfail(strict=True, reason="a zero-weight outlier stops the split")
 @pytest.mark.parametrize("cls", [ExtraTreesClassifier, ExtraTreesRegressor])
 def test_extra_trees_ignore_a_zero_weight_outlier(cls):
     r = np.random.default_rng(0)
