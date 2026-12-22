@@ -1,0 +1,190 @@
+"""A seed is one stream: layers draw different weights, and only the seed decides a result."""
+import inspect
+import itertools
+
+import numpy as np
+import pytest
+
+from nupyml import nn
+from nupyml.registry import all_estimators, all_modules
+
+from persistence_cases import same
+from seeding_cases import run, snapshot
+
+# Arguments with equal sizes where the class permits it, so equal shapes are frequent.
+_AE = {"n_features": 4, "latent_dim": 4, "hidden": (4, 4)}
+_NET = {"n_features": 4, "hidden": (4, 4)}
+MODULES = {
+    "gnn.GAT": {"in_features": 4, "hidden": 4, "n_classes": 4, "n_layers": 3},
+    "gnn.GCN": {"in_features": 4, "hidden": 4, "n_classes": 4, "n_layers": 3},
+    "gnn.GraphSAGE": {"in_features": 4, "hidden": 4, "n_classes": 4, "n_layers": 3},
+    "nn.AffineCoupling": {"dim": 4, "mask": [1, 0, 1, 0], "hidden": (4, 4)},
+    "nn.ArcFaceLoss": {"in_features": 4, "n_classes": 4},
+    "nn.AutoEncoder": _AE,
+    "nn.BYOL": {**_NET, "embed_dim": 4, "proj_dim": 4},
+    "nn.BarlowTwins": {**_NET, "embed_dim": 4},
+    "nn.Bidirectional": {"input_size": 4, "hidden_size": 4},
+    "nn.CapsuleLayer": {"n_in": 4, "d_in": 4, "n_out": 4, "d_out": 4},
+    "nn.CausalConv1d": {"in_ch": 4, "out_ch": 4, "kernel_size": 2},
+    "nn.CausalLanguageModel": {"vocab_size": 8, "embed_dim": 8, "num_heads": 2, "max_len": 8},
+    "nn.CenterLoss": {"n_classes": 4, "n_features": 4},
+    "nn.ConditionalNeuralProcess": {"x_dim": 2, "y_dim": 2, "hidden": 4, "r_dim": 4},
+    "nn.ConditionalVAE": {**_AE, "n_classes": 4},
+    "nn.Conv2d": {"in_channels": 4, "out_channels": 4, "kernel_size": 3},
+    "nn.CosFaceLoss": {"in_features": 4, "n_classes": 4},
+    "nn.DDPM": _NET,
+    "nn.DeepSets": {"in_dim": 4, "hidden": 4, "out_dim": 4},
+    "nn.DenoisingAutoEncoder": _AE,
+    "nn.DifferentiableNeuralComputer": {"n_slots": 4, "slot_dim": 4, "input_dim": 4,
+                                        "controller_dim": 4},
+    "nn.Discriminator": _NET,
+    "nn.Dropout": {},
+    "nn.Embedding": {"num_embeddings": 4, "embedding_dim": 4},
+    "nn.EnergyBasedModel": {"dim": 4, "hidden": 4},
+    "nn.GAN": {**_NET, "latent_dim": 4},
+    "nn.GATv2": {"in_dim": 4, "out_dim": 4},
+    "nn.GIN": {"in_dim": 4, "hidden": 4, "n_layers": 3},
+    "nn.GRU": {"input_size": 4, "hidden_size": 4},
+    "nn.Generator": {**_NET, "latent_dim": 4},
+    "nn.Glow": {"dim": 4, "hidden": 4},
+    "nn.GraphTransformer": {"dim": 4},
+    "nn.HighwayNetwork": {"dim": 4},
+    "nn.HyperNetwork": {"context_dim": 4, "in_dim": 4, "out_dim": 4, "hidden": 4},
+    "nn.KAN": {"in_dim": 4, "out_dim": 4},
+    "nn.LSTM": {"input_size": 4, "hidden_size": 4},
+    "nn.Linear": {"in_features": 4, "out_features": 4},
+    "nn.LinearAttention": {"embed_dim": 4},
+    "nn.MADE": {"n_features": 4, "hidden": (4, 4)},
+    "nn.MAF": {"n_features": 4, "n_transforms": 3, "hidden": (4, 4)},
+    "nn.MaskedAutoEncoder": {**_NET, "embed_dim": 4},
+    "nn.MaskedLinear": {"in_features": 4, "out_features": 4},
+    "nn.MixtureDensityNetwork": {"in_dim": 4, "n_components": 4, "hidden": 4},
+    "nn.MultiHeadAttention": {"embed_dim": 4, "num_heads": 2},
+    "nn.NeuralODE": {"dim": 4, "hidden": 4},
+    "nn.NeuralSplineFlow": {"dim": 4, "hidden": 4},
+    "nn.NeuralTuringMachine": {"n_slots": 4, "slot_dim": 4, "input_dim": 4,
+                               "controller_dim": 4},
+    "nn.NoisePredictor": {**_NET, "time_dim": 4},
+    "nn.PointNet": {"point_dim": 4, "n_classes": 4, "hidden": 4},
+    "nn.PointerNetwork": {"hidden": 4},
+    "nn.ProxyAnchorLoss": {"n_classes": 4, "dim": 4},
+    "nn.RNN": {"input_size": 4, "hidden_size": 4},
+    "nn.RealNVP": {"dim": 4, "hidden": (4, 4)},
+    "nn.RelativePositionAttention": {"dim": 4, "max_len": 4},
+    "nn.ResidualBlock": {"dim": 4, "hidden": 4},
+    "nn.SetTransformer": {"in_dim": 4, "embed_dim": 4, "num_heads": 2, "out_dim": 4},
+    "nn.SimCLR": {**_NET, "embed_dim": 4, "proj_dim": 4},
+    "nn.SimSiam": {"in_dim": 4, "hidden": 4, "proj_dim": 4},
+    "nn.SoftTripleLoss": {"n_classes": 4, "dim": 4},
+    "nn.SparseAutoEncoder": _AE,
+    "nn.SpatialTransformer": {"in_h": 4, "in_w": 4},
+    "nn.SqueezeExcitation": {"channels": 4, "reduction": 1},
+    "nn.StateSpaceModel": {"in_dim": 4, "state_dim": 4, "out_dim": 4},
+    "nn.StochasticDepth": {"block": nn.ReLU()},
+    "nn.SwiGLU": {"dim": 4, "hidden_dim": 4},
+    "nn.TemporalConvNet": {"in_ch": 4, "channels": 4},
+    "nn.TransformerDecoderLayer": {"embed_dim": 4, "num_heads": 2, "ff_dim": 4},
+    "nn.TransformerEncoderLayer": {"embed_dim": 4, "num_heads": 2, "ff_dim": 4},
+    "nn.VAE": _AE,
+    "nn.VGAE": {"in_dim": 4, "hidden": 4, "latent": 4},
+    "nn.VQVAE": {"n_features": 4, "code_dim": 4, "n_codes": 4, "hidden": (4, 4)},
+    "nn.VectorQuantizer": {"n_codes": 4, "code_dim": 4},
+    "nn.VisionTransformer": {"img_size": 4, "patch_size": 2, "n_classes": 4, "embed_dim": 8,
+                             "n_heads": 2},
+    "nn.WaveNet": {"in_ch": 4, "residual_ch": 4, "skip_ch": 4, "out_ch": 4},
+}
+# The target path of BYOL starts as a copy of the online path.
+COPIES = {"nn.BYOL": "target"}
+
+SEEDED = {name: cls for name, cls in all_modules()
+          if {"rng", "random_state"} & set(inspect.signature(cls).parameters)}
+
+
+# Open pull request #76 gives these their seed; the marks go when it merges.
+PENDING = {"nn.MixtureDensityNetwork", "nn.StateSpaceModel", "embed.EntityEmbeddingEncoder",
+           "embed.LabelGuidedEmbeddings", "gaussian_process.DeepKernelGP"}
+
+
+def cases(names, defects=()):
+    """One case for each name, with the marks of the known defects."""
+    def marks(name):
+        if name in PENDING:
+            return [pytest.mark.xfail(reason="pull request #76")]
+        if name in defects:
+            return [pytest.mark.xfail(reason="issue #77", strict=True)]
+        return []
+    return [pytest.param(name, id=name, marks=marks(name)) for name in sorted(names)]
+
+
+REPEATS = {f"nn.{c}" for c in (
+    "CausalLanguageModel", "ConditionalVAE", "DeepSets", "GIN", "HighwayNetwork", "HyperNetwork",
+    "LinearAttention", "NeuralODE", "ResidualBlock", "SetTransformer", "SqueezeExcitation",
+    "SwiGLU", "TemporalConvNet", "TransformerDecoderLayer")}
+
+
+def build(name, seed):
+    cls = SEEDED[name]
+    keyword = "rng" if "rng" in inspect.signature(cls).parameters else "random_state"
+    return cls(**MODULES[name], **{keyword: seed})
+
+
+def test_every_seeded_module_has_arguments():
+    assert set(MODULES) == set(SEEDED)
+
+
+def same_stream(a, b):
+    """True when the first draws of one array are a multiple of those of the other."""
+    n = min(a.size, b.size)
+    a, b = a.ravel()[:n], b.ravel()[:n]
+    return n > 2 and np.isclose(abs(a @ b), np.linalg.norm(a) * np.linalg.norm(b),
+                                rtol=1e-12, atol=0)
+
+
+@pytest.mark.parametrize("name", cases(MODULES, REPEATS))
+def test_one_seed_gives_each_parameter_its_own_draws(name):
+    # zero and constant initial values are not random draws
+    drawn = [(path, p.data) for path, p in build(name, 0).named_parameters()
+             if np.ptp(p.data) > 0 and not path.startswith(COPIES.get(name, " "))]
+    repeated = [(p, q) for (p, a), (q, b) in itertools.combinations(drawn, 2) if same_stream(a, b)]
+    assert not repeated
+
+
+@pytest.mark.parametrize("name", cases(MODULES, {"nn.DenoisingAutoEncoder"}))
+def test_a_module_draws_from_one_generator(name):
+    model = build(name, 0)
+    held = {id(v): v for m in model.modules() for v in vars(m).values()
+            if isinstance(v, np.random.RandomState)}
+    assert len(held) <= 1
+    # a generator for later noise continues the stream of the weights, not a copy of it
+    if any(np.ptp(p.data) > 0 for p in model.parameters()):
+        fresh = snapshot(np.random.RandomState(0))
+        assert not any(same(snapshot(g), fresh) for g in held.values())
+
+
+def under_two_global_seeds(make):
+    """The result of ``make`` under two global seeds, and the calls that moved the global state."""
+    results, moved = [], 0
+    for global_seed in (1, 2):
+        np.random.seed(global_seed)
+        before = snapshot(np.random.get_state())
+        results.append(make())
+        moved += not same(before, snapshot(np.random.get_state()))
+    return results, moved
+
+
+@pytest.mark.parametrize("name", sorted(MODULES))
+def test_only_the_seed_decides_a_module(name):
+    (first, second), moved = under_two_global_seeds(
+        lambda: snapshot(build(name, 0).state_dict()))
+    assert same(first, second) and not moved
+
+
+ESTIMATORS = {name: cls for name, cls in all_estimators()
+              if "random_state" in cls._get_param_names()}
+
+
+@pytest.mark.filterwarnings("ignore")
+@pytest.mark.parametrize("name", cases(ESTIMATORS))
+def test_only_the_seed_decides_a_fit(name):
+    (first, second), moved = under_two_global_seeds(lambda: run(name, ESTIMATORS[name]))
+    assert same(first, second) and not moved
