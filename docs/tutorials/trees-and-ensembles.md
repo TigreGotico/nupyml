@@ -49,7 +49,7 @@ The split search is fast because thresholds are nested. After a sort by the feat
 
 A deep tree has low bias and high variance. Averaging independent estimates cancels the noise. Bagging resamples the data with replacement, so each tree sees about 63 percent of the rows. The trees stay correlated, so the variance reduction is partial. `RandomForestClassifier` hides features at each split to reduce the correlation. Bagging uses deep trees on purpose. It leaves the bias untouched.
 
-`ExtraTreesClassifier` and `ExtraTreesRegressor` (Geurts, Ernst and Wehenkel 2006) do not resample. At each split, they draw one uniform threshold for each candidate feature, between the minimum and the maximum in the node. They keep the best of these splits. A feature that is constant in the node is not a candidate. The number of candidates is `max_features`: `"sqrt"` for the classifier and all features for the regressor.
+`ExtraTreesClassifier` and `ExtraTreesRegressor` (Geurts, Ernst and Wehenkel 2006) do not resample by default (`bootstrap=False`). At each split, they draw one uniform threshold for each candidate feature, between the minimum and the maximum in the node. They keep the best of these splits. A feature that is constant in the node is not a candidate. The number of candidates is `max_features`: `"sqrt"` for the classifier and all features for the regressor.
 
 ## Boosting: attack the bias
 
@@ -93,7 +93,7 @@ The boosting variants in `_boosting_variants.py` add one idea each.
 | Specialised forests | `ExplainableBoostingClassifier`, `RotationForestClassifier`, `CascadeForestClassifier`, `RegularizedGreedyForest`, `MondrianForest` (online), `ProbabilisticRandomForest`, `RegressionViaClassification` |
 | Neural members | `NegativeCorrelationLearning`, `GrowNet`, `SnapshotEnsemble` |
 
-`sample_weight` is available in `fit` for `DecisionTreeClassifier`, `DecisionTreeRegressor`, the forests, `ExtraTrees*`, `Bagging*`, `GradientBoostingRegressor` and `HistGradientBoosting*`. `warm_start` is available for the forests, `ExtraTrees*` and `GradientBoostingRegressor`.
+`sample_weight` is available in `fit` for `DecisionTreeClassifier`, `DecisionTreeRegressor`, the forests, `ExtraTrees*`, `Bagging*`, `GradientBoostingRegressor` and `HistGradientBoosting*`. `warm_start` is available for the forests, `ExtraTrees*` and `GradientBoostingRegressor`. A warm start of a forest only adds trees: a lower `n_estimators` raises `ValueError`. `oob_score=True` needs `bootstrap=True`.
 
 The histogram trees in `nupyml/ensemble/_hist_gb.py` are worth reading. They use `np.bincount` instead of `np.add.at`, and they use the subtraction trick (`parent - child == sibling`) to halve the work at every level.
 

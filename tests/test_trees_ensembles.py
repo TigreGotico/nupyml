@@ -317,9 +317,7 @@ _FORESTS = [RandomForestClassifier, RandomForestRegressor, ExtraTreesClassifier,
             ExtraTreesRegressor]
 
 
-@pytest.mark.parametrize("cls", _FORESTS[:2] + [
-    pytest.param(c, marks=pytest.mark.xfail(strict=True, reason="default True"))
-    for c in _FORESTS[2:]])
+@pytest.mark.parametrize("cls", _FORESTS)
 def test_forest_bootstrap_default_is_the_one_of_sklearn(cls):
     ref = getattr(skensemble, cls.__name__)()
     assert cls().get_params()["bootstrap"] is ref.bootstrap
@@ -327,20 +325,23 @@ def test_forest_bootstrap_default_is_the_one_of_sklearn(cls):
         RandomForestClassifier().get_params())
 
 
-@pytest.mark.xfail(strict=True, reason="extra trees ignore bootstrap")
 @pytest.mark.parametrize("cls", [ExtraTreesClassifier, ExtraTreesRegressor])
 def test_extra_trees_honour_bootstrap(cls):
     X = np.random.default_rng(0).standard_normal((60, 3))
-    y = np.arange(60) % 3
     # a root holds the class counts, or the mean, of the rows that the tree saw
-    whole = np.bincount(y) if cls is ExtraTreesClassifier else y.mean()
+    if cls is ExtraTreesClassifier:
+        y = np.arange(60) % 3
+        whole = np.bincount(y)
+    else:
+        y = X @ [1.0, 2.0, 3.0]
+        whole = y.mean()
     for bootstrap in (False, True):
         forest = cls(n_estimators=10, bootstrap=bootstrap, random_state=0).fit(X, y)
-        same = [np.array_equal(t.tree_.value, whole) for t in forest.estimators_]
+        same = [np.allclose(t.tree_.value, whole, rtol=0, atol=1e-9)
+                for t in forest.estimators_]
         assert not any(same) if bootstrap else all(same)
 
 
-@pytest.mark.xfail(strict=True, reason="extra trees ignore bootstrap")
 @pytest.mark.parametrize("cls", [ExtraTreesClassifier, ExtraTreesRegressor])
 def test_extra_trees_out_of_bag_score_as_sklearn(cls):
     X, y = skd.make_friedman1(n_samples=200, noise=1.0, random_state=0)
@@ -353,7 +354,6 @@ def test_extra_trees_out_of_bag_score_as_sklearn(cls):
     assert abs(scores[0] - scores[1]) < 0.05
 
 
-@pytest.mark.xfail(strict=True, reason="out-of-bag score without bootstrap")
 @pytest.mark.parametrize("cls", _FORESTS)
 def test_out_of_bag_score_needs_bootstrap(cls):
     X, y = np.arange(20.0).reshape(-1, 1), np.arange(20) % 2
@@ -361,7 +361,6 @@ def test_out_of_bag_score_needs_bootstrap(cls):
         cls(n_estimators=3, bootstrap=False, oob_score=True).fit(X, y)
 
 
-@pytest.mark.xfail(strict=True, reason="warm start with fewer trees")
 @pytest.mark.parametrize("cls", _FORESTS)
 def test_warm_start_cannot_lower_n_estimators(cls):
     X, y = np.arange(20.0).reshape(-1, 1), np.arange(20) % 2

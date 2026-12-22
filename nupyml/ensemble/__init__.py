@@ -205,7 +205,6 @@ class _BaseForest(BaseEstimator):
         self.monotonic_cst = monotonic_cst
         self.random_state = random_state
 
-    _bootstrap_samples = True
     _random_cuts = False
 
     @property
@@ -217,7 +216,14 @@ class _BaseForest(BaseEstimator):
         if self.n_estimators < 1:
             raise ValueError(
                 f"n_estimators must be at least 1, got {self.n_estimators}")
-        if getattr(self, "warm_start", False) and hasattr(self, "estimators_"):
+        if self.oob_score and not self.bootstrap:
+            raise ValueError("oob_score=True needs bootstrap=True")
+        if self.warm_start and hasattr(self, "estimators_"):
+            if self.n_estimators < len(self.estimators_):
+                raise ValueError(
+                    f"n_estimators={self.n_estimators} is lower than the "
+                    f"{len(self.estimators_)} fitted trees; warm_start cannot "
+                    "remove trees")
             existing = self.estimators_
             rng = self._rng
         else:
@@ -240,7 +246,7 @@ class _BaseForest(BaseEstimator):
                 random_state=rng.randint(0, 2 ** 31 - 1),
             )
             tree._random_cuts = self._random_cuts
-            if self.bootstrap and self._bootstrap_samples:
+            if self.bootstrap:
                 idx = rng.randint(0, n, size=n)
                 tree.fit(X[idx], y[idx], sample_weight=None if w is None else w[idx])
                 self._oob_idx.append(np.setdiff1d(np.arange(n), idx))
@@ -351,18 +357,35 @@ class ExtraTreesClassifier(RandomForestClassifier):
 
     Each split draws ``max_features`` features among those that are not constant
     in the node. It draws one threshold for each of them, uniformly between the
-    node minimum and maximum, and keeps the best of these splits. Each tree
-    sees all the data, with no bootstrap. The random thresholds make the trees
-    different, which lowers their correlation more than a random forest does.
+    node minimum and maximum, and keeps the best of these splits. By default,
+    each tree sees all the data (``bootstrap=False``). The random thresholds
+    make the trees different, which lowers their correlation more than a random
+    forest does.
     """
-    _bootstrap_samples = False
     _random_cuts = True
+
+    def __init__(self, n_estimators=100, criterion="gini",
+                 max_depth=None, min_samples_split=2, min_samples_leaf=1,
+                 max_features="sqrt", bootstrap=False, oob_score=False,
+                 warm_start=False, ccp_alpha=0.0, monotonic_cst=None,
+                 random_state=None):
+        super().__init__(n_estimators, criterion, max_depth, min_samples_split,
+                         min_samples_leaf, max_features, bootstrap, oob_score,
+                         warm_start, ccp_alpha, monotonic_cst, random_state)
 
 
 class ExtraTreesRegressor(RandomForestRegressor):
     """The regression form of ``ExtraTreesClassifier``."""
-    _bootstrap_samples = False
     _random_cuts = True
+
+    def __init__(self, n_estimators=100, criterion="squared_error",
+                 max_depth=None, min_samples_split=2, min_samples_leaf=1,
+                 max_features=1.0, bootstrap=False, oob_score=False,
+                 warm_start=False, ccp_alpha=0.0, monotonic_cst=None,
+                 random_state=None):
+        super().__init__(n_estimators, criterion, max_depth, min_samples_split,
+                         min_samples_leaf, max_features, bootstrap, oob_score,
+                         warm_start, ccp_alpha, monotonic_cst, random_state)
 
 
 class AdaBoostClassifier(BaseEstimator, ClassifierMixin):
