@@ -31,14 +31,6 @@
     "step": "save",
     "error": "TypeError: cannot save SnapshotEnsemble._net[0]: Linear is an nn.Module, use Module.save"
   },
-  "evolutionary.CartesianGP": {
-    "step": "save",
-    "error": "TypeError: cannot save CartesianGP.funcs[3]: function"
-  },
-  "evolutionary.GeneExpressionProgramming": {
-    "step": "save",
-    "error": "TypeError: cannot save GeneExpressionProgramming.funcs['/'][0]: function"
-  },
   "inference.ABC": {
     "step": "save",
     "error": "TypeError: cannot save ABC.prior_sampler: function"

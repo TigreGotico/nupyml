@@ -180,7 +180,6 @@ def test_one_class_svm_derives_the_kernel_from_stored_params(path):
     assert same(loaded.score_samples(X), expected, rel=1e-12)
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#63")
 def test_cartesian_gp_function_table_round_trip(path):
     X = np.random.RandomState(0).rand(30, 2)
     y = X[:, 0] + X[:, 1]
@@ -193,7 +192,6 @@ def test_cartesian_gp_function_table_round_trip(path):
     assert same(loaded.predict(X), model.predict(X))
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#63")
 def test_gene_expression_programming_function_table_round_trip(path):
     X = np.linspace(-2, 2, 30).reshape(-1, 1)
     y = X.ravel() ** 2 + X.ravel()
