@@ -271,7 +271,8 @@ def test_ga_search_saved_without_refit_still_works():
 
 @pytest.mark.parametrize("name", SEARCHES)
 def test_search_refits_with_the_best_parameters(name):
-    search, X, y = _search(name, scoring=lambda est, X, y: -est.C)
+    kwargs = {"population_size": 10} if name == "GASearchCV" else {}
+    search, X, y = _search(name, scoring=lambda est, X, y: -est.C, **kwargs)
     search.fit(X, y)
     assert search.best_params_ == {"C": 0.1}     # the default of C is 1.0
     assert search.best_estimator_.C == 0.1

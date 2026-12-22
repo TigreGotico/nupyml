@@ -53,6 +53,8 @@ class _BaseSearchCV(BaseEstimator):
     candidate has a score.
     """
 
+    refit = True    # for a search that was saved before its class had the parameter
+
     def __init__(self, estimator, cv=None, scoring=None, refit=True):
         self.estimator = estimator
         self.cv = cv

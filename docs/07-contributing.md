@@ -48,9 +48,11 @@ print(est.predict(np.zeros((2, 2))))
 2. Store each parameter unchanged in `__init__`. Add no validation there.
 3. Learn in `fit` only. End each learned attribute with an underscore. Return `self`.
 4. Run `check_estimator` on the class. See [Estimators](02-estimators.md).
-5. Export the name in the `__all__` of the subpackage. [The API reference](api/index.md) and `nupyml.registry` are built from `__all__`. Run `PYTHONPATH=. python docs/api/generate.py` to rebuild the reference. Each class with no leading underscore in its name and module path is public, and `tests/test_registry_contract.py` fails when it is not in `__all__`. Give an internal class a name that starts with an underscore.
+5. Export the name in the `__all__` of the subpackage. [The API reference](api/index.md) and `nupyml.registry` are built from `__all__`. Run `PYTHONPATH=. python docs/api/generate.py` to rebuild the reference. A class is public when no part of its module path and no part of its name starts with an underscore, or when a public package holds it under a public name. `tests/test_registry_contract.py` fails when a public class is not in `__all__`. Give an internal class a name that starts with an underscore, and do not import it into a public package under a public name.
 6. Update the class counts in `tests/test_registry.py`. That test runs `check_estimator` on the class. A class that needs a constructor argument gets an entry in `ARGUMENTS` of `tests/registry_cases.py`. When the class fails a check, run `benchmarks/conformance_report.py --only <subpackage>` to list it in `tests/conformance_xfail.json`.
-7. Add a test file `tests/test_<topic>.py`. One file covers one topic.
+7. Run `python benchmarks/registry_count.py`. It writes the class counts to `benchmarks/results/registry_count.json`.
+8. Run `PYTHONPATH=. python docs/img/plot_library_map.py`. It writes the figure and its data. Then copy the new counts into the alt text and the table of [the library map](04-library-map.md).
+9. Add a test file `tests/test_<topic>.py`. One file covers one topic.
 
 ## Add a layer
 

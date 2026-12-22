@@ -62,7 +62,7 @@ Tags tell `check_estimator` which data an estimator accepts. `nupyml.base.DEFAUL
 | :--- | :--- |
 | `binary_only` | The classifier accepts two classes only |
 | `requires_positive_X` | Each feature value must be zero or more |
-| `requires_positive_y` | Each target value must be more than zero |
+| `requires_positive_y` | No target value can be negative. Some models also refuse zero |
 | `non_deterministic` | Two fits with the same seed can give different results |
 
 ## Sparse input
@@ -101,7 +101,7 @@ The sequence taggers accept sparse sentences too. Refer to [Sequence labelling](
 
 `benchmarks/conformance_report.py` rebuilds the file.
 
-`nupyml.registry.public_classes()` lists each public class. The rule for a public name comes from PEP 8: no part of the module path and no part of the class name starts with an underscore. `benchmarks/registry_count.py` counts the public classes with this rule and without `__all__`, and writes the two counts to `benchmarks/results/registry_count.json`. `tests/test_registry_contract.py` fails when the counts are different.
+`nupyml.registry.public_classes()` lists each public class. A class is public when no part of its module path and no part of its name starts with an underscore. A class is also public when a public package holds it under a public name. PEP 8 gives the underscore rule. That each other name is public is the rule of this project. `benchmarks/registry_count.py` counts the public classes with these rules and without `__all__`, and writes the two counts to `benchmarks/results/registry_count.json`. `tests/test_registry_contract.py` fails when the counts are different.
 
 | Check | Rule |
 | :--- | :--- |
@@ -137,7 +137,7 @@ The sequence taggers accept sparse sentences too. Refer to [Sequence labelling](
 
 Each search class, `evolutionary.GASearchCV` included, has one base class. After `fit`, each search has `cv_results_`, `best_params_` and `best_score_`. With `refit=True`, it also has `best_estimator_`, and `predict`, `predict_proba` and `score` use it. With `refit=False`, these three methods raise `RuntimeError`.
 
-A search never selects a candidate with a score of `nan`. It raises `ValueError` if no candidate has a score. `GASearchCV` gives a candidate whose fit fails a score of `nan`.
+A search never selects a candidate with a score of `nan`. It raises `ValueError` if no candidate has a score. `GASearchCV` gives a candidate whose fit fails a score of `nan`. In the other six searches, the error of that candidate stops `fit`.
 
 ## Reference
 
