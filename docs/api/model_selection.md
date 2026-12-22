@@ -12,7 +12,7 @@ see: index.md
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
 | `BOHBSearchCV` | class | `(estimator, param_distributions, max_resource=1.0, eta=3, min_resource=30, gamma=0.25, cv=None, scoring=None, refit=True, random_state=None)` | BOHB = Hyperband's schedule + TPE's PROPOSALS (Falkner et al., 2018). |
-| `GridSearchCV` | class | `(estimator, param_grid, cv=None, scoring=None, refit=True)` |  |
+| `GridSearchCV` | class | `(estimator, param_grid, cv=None, scoring=None, refit=True)` | Score every combination of ``param_grid``. |
 | `GroupKFold` | class | `(n_splits=5)` | K-fold with non-overlapping groups, balanced by group size. |
 | `HalvingGridSearchCV` | class | `(estimator, param_grid, factor=3, min_resources=None, cv=None, scoring=None, refit=True, random_state=None)` | Successive halving over a full grid, growing the sample budget. |
 | `HyperbandSearchCV` | class | `(estimator, param_distributions, max_resource=1.0, eta=3, min_resource=30, cv=None, scoring=None, refit=True, random_state=None)` | Hyperband: hedge across DIFFERENT successive-halving aggressions. |

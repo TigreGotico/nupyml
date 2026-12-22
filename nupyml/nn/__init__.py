@@ -199,7 +199,7 @@ from .self_supervised import (
     SimCLR, MaskedAutoEncoder, GaussianNoiseAugment, MaskingAugment,
 )
 from .optim import (
-    SGD, Adam, AdamW, RMSprop, clip_grad_norm, StepLR, CosineAnnealingLR,
+    Optimizer, LRScheduler, SGD, Adam, AdamW, RMSprop, clip_grad_norm, StepLR, CosineAnnealingLR,
     WarmupLR,
 )
 from .activations import SiLU, Mish, ELU, SELU, Softplus, GLU, SwiGLU
@@ -241,6 +241,7 @@ __all__ = [
     "DDPM", "NoisePredictor", "linear_beta_schedule", "cosine_beta_schedule",
     "timestep_embedding", "BernoulliRBM", "MADE", "MaskedLinear",
     "SimCLR", "MaskedAutoEncoder", "GaussianNoiseAugment", "MaskingAugment",
+    "Optimizer", "LRScheduler",
     "SGD", "Adam", "AdamW", "RMSprop", "clip_grad_norm",
     "StepLR", "CosineAnnealingLR", "WarmupLR",
     "SiLU", "Mish", "ELU", "SELU", "Softplus", "GLU", "SwiGLU",

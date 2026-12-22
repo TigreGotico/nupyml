@@ -173,6 +173,20 @@ def check_is_fitted(estimator, attributes=None):
         )
 
 
+DEFAULT_TAGS = {"binary_only": False, "requires_positive_y": False,
+                "requires_positive_X": False, "non_deterministic": False}
+
+
+def get_tags(estimator):
+    """Return the tags of ``estimator``: the data it accepts.
+
+    A class declares the tags that differ from ``DEFAULT_TAGS`` in a dict
+    ``_estimator_tags`` (a class attribute, or a property when a tag depends on
+    a parameter). ``check_estimator`` reads the tags to make valid input.
+    """
+    return {**DEFAULT_TAGS, **getattr(estimator, "_estimator_tags", {})}
+
+
 class ClassifierMixin:
     _estimator_type = "classifier"
 
@@ -272,4 +286,5 @@ class DensityMixin:
 __all__ = [
     "BaseEstimator", "ClassifierMixin", "RegressorMixin", "TransformerMixin",
     "ClusterMixin", "DensityMixin", "clone", "check_is_fitted", "is_fitted",
+    "DEFAULT_TAGS", "get_tags",
 ]

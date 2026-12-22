@@ -62,9 +62,13 @@ def rows(data):
 
 
 def alt(data):
-    first, last = data["areas"][0], data["areas"][-1]
-    return (f"Public classes by library area: {first['area']} has the most at {first['classes']}, "
-            f"and {last['area']} has the fewest at {last['classes']}. "
+    def extreme(rank, count):
+        names = [a["area"] for a in data["areas"] if a["classes"] == count]
+        return f"{' and '.join(names)} {'has' if len(names) == 1 else 'have'} the {rank} at {count}"
+
+    counts = [a["classes"] for a in data["areas"]]
+    return (f"Public classes by library area: {extreme('most', max(counts))}, "
+            f"and {extreme('fewest', min(counts))}. "
             f"The library has {data['classes']} public classes in {data['subpackages']} modules. "
             f"Bars add the public functions of each area.")
 

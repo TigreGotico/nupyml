@@ -22,7 +22,7 @@ class BayesianRidge(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         n, d = X.shape
         if self.fit_intercept:
             X_mean, y_mean = X.mean(axis=0), y.mean()
@@ -61,7 +61,7 @@ class BayesianRidge(BaseEstimator, RegressorMixin):
 
     def predict(self, X, return_std=False):
         check_is_fitted(self, "coef_")
-        X = check_array(X)
+        X = check_array(X, accept_sparse="dense")
         mean = X @ self.coef_ + self.intercept_
         if not return_std:
             return mean
@@ -87,7 +87,7 @@ class ARDRegression(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         n, d = X.shape
         if self.fit_intercept:
             X_mean, y_mean = X.mean(axis=0), y.mean()
@@ -130,7 +130,7 @@ class ARDRegression(BaseEstimator, RegressorMixin):
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
 
 
 class _GLM(BaseEstimator, RegressorMixin):
@@ -189,7 +189,7 @@ class _GLM(BaseEstimator, RegressorMixin):
         return loss, np.concatenate(grad)
 
     def fit(self, X, y, sample_weight=None):
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         p = self._power
         # the Tweedie family's support depends on the power: normal (p=0)
         # spans the reals, Poisson/compound-Poisson need y >= 0, and gamma
@@ -219,7 +219,7 @@ class _GLM(BaseEstimator, RegressorMixin):
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        eta = check_array(X) @ self.coef_ + self.intercept_
+        eta = check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
         return eta if self._resolve_link() == "identity" else np.exp(eta)
 
     def score(self, X, y, sample_weight=None):
@@ -296,7 +296,7 @@ class _PathCV(BaseEstimator, RegressorMixin):
 
     def fit(self, X, y):
         from ..model_selection import _check_cv
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         alphas = self._alphas(X, y)
         cv = _check_cv(self.cv, y, classifier=False)
         scores = np.zeros((len(alphas), cv.get_n_splits(X, y)))
@@ -376,7 +376,7 @@ class LogisticRegressionCV(BaseEstimator, ClassifierMixin):
     def fit(self, X, y):
         from . import LogisticRegression
         from ..model_selection import _check_cv, cross_val_score
-        X, y = check_X_y(X, y)
+        X, y = check_X_y(X, y, accept_sparse=True)
         Cs = (np.logspace(-4, 4, self.Cs) if isinstance(self.Cs, int)
               else np.asarray(self.Cs, dtype=np.float64))
         cv = _check_cv(self.cv, y, classifier=True)
@@ -416,7 +416,7 @@ class OrthogonalMatchingPursuit(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         n, d = X.shape
         if self.fit_intercept:
             X_mean, y_mean = X.mean(axis=0), y.mean()
@@ -448,7 +448,7 @@ class OrthogonalMatchingPursuit(BaseEstimator, RegressorMixin):
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
 
 
 __all__ = ["BayesianRidge", "ARDRegression", "PoissonRegressor",
