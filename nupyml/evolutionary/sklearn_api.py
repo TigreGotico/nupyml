@@ -145,8 +145,9 @@ class GASearchCV(_BaseSearchCV):
     has a score of ``nan``.
     """
 
-    def __init__(self, estimator, param_space, cv=3, scoring=None, refit=True,
-                 population_size=20, n_generations=15, random_state=None):
+    def __init__(self, estimator, param_space, cv=3, scoring=None,
+                 population_size=20, n_generations=15, random_state=None,
+                 refit=True):
         super().__init__(estimator, cv, scoring, refit)
         self.param_space = param_space
         self.population_size = population_size

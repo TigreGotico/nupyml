@@ -109,3 +109,11 @@ def test_grid_search_scores_equal_scikit_learn():
     np.testing.assert_allclose(ours.cv_results_["mean_test_score"],
                                theirs.cv_results_["mean_test_score"], rtol=1e-9)
     assert ours.best_params_ == theirs.best_params_
+
+def test_ga_search_positional_arguments_keep_their_order():
+    from nupyml.evolutionary import GASearchCV
+
+    search = GASearchCV(nupyml.linear_model.Ridge(), {"alpha": (0.01, 1.0)},
+                        3, None, 4, 2, 0)
+    assert (search.population_size, search.n_generations,
+            search.random_state, search.refit) == (4, 2, 0, True)
