@@ -144,7 +144,8 @@ def test_each_default_template_gives_the_brute_force_rules(template):
     for seed in range(6):
         X, y = corpus(100 + seed, n_words=3)
         learned += check_against_oracle(X, y, None, (template,))
-    assert learned
+    # The word alone cannot improve on the most frequent label of that word.
+    assert bool(learned) == (template != ((0, (0,)),))
 
 
 @pytest.mark.parametrize("seed", range(12))

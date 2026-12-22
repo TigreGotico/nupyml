@@ -76,7 +76,7 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.rl](rl.md) | 20 | 3 |
 | [nupyml.search](search.md) | 11 | 0 |
 | [nupyml.semi_supervised](semi_supervised.md) | 6 | 0 |
-| [nupyml.sequence](sequence.md) | 5 | 9 |
+| [nupyml.sequence](sequence.md) | 7 | 12 |
 | [nupyml.signal](signal.md) | 0 | 11 |
 | [nupyml.stats](stats.md) | 6 | 9 |
 | [nupyml.streaming](streaming.md) | 6 | 0 |

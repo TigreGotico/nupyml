@@ -1504,25 +1504,30 @@
   "function_names": []
  },
  "sequence": {
-  "classes": 5,
-  "functions": 9,
+  "classes": 7,
+  "functions": 12,
   "class_names": [
+   "BrillTagger",
    "HMMTagger",
    "HashedLinearTagger",
    "LinearChainCRF",
    "MEMM",
+   "NltkVocabulary",
    "StructuredPerceptron"
   ],
   "function_names": [
    "damerau_levenshtein",
+   "default_templates",
    "dtw_distance",
    "dtw_path",
+   "from_nltk",
    "hamming",
    "jaro",
    "jaro_winkler",
    "levenshtein",
    "longest_common_subsequence",
-   "needleman_wunsch"
+   "needleman_wunsch",
+   "to_nltk"
   ]
  },
  "signal": {

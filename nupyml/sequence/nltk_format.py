@@ -98,12 +98,16 @@ def _state(value, size, name):
 
 
 def _ngram_key(text, n, name):
-    """``(tags before, word)`` of one key of an n-gram table."""
+    """``(tags before, word)`` of one key of an n-gram table.
+
+    A ``UnigramTagger`` keys on the word; every other n-gram class, also with
+    ``n=1``, keys on the pair.
+    """
     try:
         key = ast.literal_eval(text)
     except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
         key = None
-    if n > 1:
+    if name != "UnigramTagger":
         ok = (isinstance(key, tuple) and len(key) == 2 and isinstance(key[0], tuple)
               and len(key[0]) < n and _is_strings(key[0]))
         history, key = key if ok else ((), None)

@@ -591,6 +591,10 @@
     "check": "check_fit_returns_self",
     "error": "ValueError: n_features (4) must be divisible by n_subvectors (8)"
   },
+  "sequence.BrillTagger": {
+    "check": "check_fit_returns_self",
+    "error": "TypeError: BrillTagger takes sentences of int id rows only"
+  },
   "sequence.HMMTagger": {
     "check": "check_fit_returns_self",
     "error": "TypeError: HMMTagger takes sentences of int id rows only"
