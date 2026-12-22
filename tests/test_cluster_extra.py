@@ -303,8 +303,10 @@ def test_barnes_hut_duplicate_point_is_not_its_own_neighbour():
                         random_state=0).fit_transform(X)
     sk = skman.TSNE(perplexity=5, max_iter=500, init="random",
                     random_state=0).fit_transform(X)
+    # over 12 seeds the gap to scikit-learn is at most 0.03; a point kept as
+    # its own neighbour leaves a gap of more than 0.1
     assert (skman.trustworthiness(X, emb)
-            > skman.trustworthiness(X, sk) - 0.02)
+            > skman.trustworthiness(X, sk) - 0.05)
 
 
 def test_barnes_hut_repulsion_counts_coincident_points():
