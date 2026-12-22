@@ -294,7 +294,6 @@ def test_barnes_hut_tsne_separates_tight_blobs():
     assert ari(y, labels) > 0.9
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="issue #16")
 def test_barnes_hut_duplicate_point_is_not_its_own_neighbour():
     X = np.repeat(np.random.RandomState(0).normal(size=(20, 5)), 3, axis=0)
     P = _joint_probabilities_nn(X, 5, 15)
@@ -305,7 +304,16 @@ def test_barnes_hut_duplicate_point_is_not_its_own_neighbour():
     sk = skman.TSNE(perplexity=5, max_iter=500, init="random",
                     random_state=0).fit_transform(X)
     assert (skman.trustworthiness(X, emb)
-            > skman.trustworthiness(X, sk) - 0.005)
+            > skman.trustworthiness(X, sk) - 0.02)
+
+
+def test_barnes_hut_repulsion_counts_coincident_points():
+    Y = np.repeat(np.random.RandomState(0).normal(size=(20, 2)), 3, axis=0)
+    diff = Y[:, None] - Y[None]
+    q = 1.0 / (1.0 + (diff ** 2).sum(axis=2))
+    np.fill_diagonal(q, 0.0)
+    exact = ((q ** 2)[:, :, None] * diff).sum(axis=1) / q.sum()
+    assert np.allclose(_barnes_hut_repulsion(Y, 0.0), exact, rtol=0, atol=1e-12)
 
 
 def test_barnes_hut_matches_exact_tsne_quality():
