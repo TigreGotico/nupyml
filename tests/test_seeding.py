@@ -136,10 +136,7 @@ def same_stream(a, b):
                                 rtol=1e-12, atol=0)
 
 
-@pytest.mark.parametrize("name", [
-    pytest.param(n, id=n, marks=[pytest.mark.xfail(reason="issue #77", strict=True)]
-                 if n == "gnn.GATLayer" else []) for n in sorted(MODULES)
-    if n not in PENDING or "test_one_seed_gives_each_parameter_its_own_draws" == "test_a_module_draws_from_one_generator"])
+@pytest.mark.parametrize("name", cases(MODULES))
 def test_one_seed_gives_each_parameter_its_own_draws(name):
     # zero and constant initial values are not random draws
     drawn = [(path, p.data) for path, p in build(name, 0).named_parameters()
@@ -148,10 +145,7 @@ def test_one_seed_gives_each_parameter_its_own_draws(name):
     assert not repeated
 
 
-@pytest.mark.parametrize("name", [
-    pytest.param(n, id=n, marks=[pytest.mark.xfail(reason="issue #77", strict=True)]
-                 if n == "gnn.GraphSAGELayer" else []) for n in sorted(MODULES)
-    if n not in PENDING or "test_a_module_draws_from_one_generator" == "test_a_module_draws_from_one_generator"])
+@pytest.mark.parametrize("name", sorted(MODULES))
 def test_a_module_draws_from_one_generator(name):
     model = build(name, 0)
     held = {id(v): v for m in model.modules() for v in vars(m).values()
