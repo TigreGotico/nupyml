@@ -5,7 +5,6 @@ reverts to the mean; the Student-t process must match the GP mean and recover th
 GP as nu grows; the deep-kernel GP must fit a nonlinear regression.
 """
 import numpy as np
-import pytest
 
 from nupyml.gaussian_process import (GaussianProcessRegressor, RBF,
                                      SpectralMixtureKernel, StudentTProcess,
@@ -58,7 +57,6 @@ def test_deep_kernel_gp_fits_nonlinear_regression():
     assert np.all(std >= 0)                           # GP still gives uncertainty
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="issue #16")
 def test_deep_kernel_gp_random_state_is_the_only_random_source():
     X = np.random.RandomState(0).uniform(-2, 2, (30, 3))
     y = X[:, 0] ** 2

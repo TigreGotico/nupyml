@@ -55,7 +55,7 @@ def test_label_guided_embeddings_classify_and_cluster():
         lge = LabelGuidedEmbeddings(hidden=(16,), embedding_size=4, epochs=150,
                                     random_state=seed).fit(X, y)
         accuracy.append((lge.predict(X) == y).mean())
-    # the guiding classifier works; a few seeds in 100 lose every ReLU unit
+    # the guiding classifier works; a few seeds in 100 lose most ReLU units
     assert np.median(accuracy) > 0.9
     lge.set_params(random_state=0).fit(X, y)
     emb = lge.transform(X)
