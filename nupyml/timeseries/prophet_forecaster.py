@@ -15,6 +15,8 @@ class ProphetForecaster(BaseEstimator):
     ``n_changepoints`` how many candidate slope changes.
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, n_changepoints=10, seasonality=0, fourier_order=3):
         self.n_changepoints = n_changepoints
         self.seasonality = seasonality

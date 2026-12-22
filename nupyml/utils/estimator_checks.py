@@ -3,20 +3,107 @@ import inspect
 import warnings
 
 import numpy as np
+from scipy import sparse
 
 from ..base import clone
 
 
 def _tags(estimator):
     """Estimator tags describe what data an estimator can legally accept, so
-    the harness can build valid input instead of tripping over its own data."""
+    the harness can build valid input instead of tripping over its own data.
+
+    The tag ``input`` names the kind of ``X`` that ``fit`` takes:
+
+    * ``"table"``: a 2-D float array, one row for each sample (the default).
+    * ``"text"``: a list of documents, each one a string.
+    * ``"tokens"``: a list of documents, each one a list of word strings.
+    * ``"ids"``: a list of baskets or sessions, each one a list of int ids.
+    * ``"graph"``: a square 0/1 adjacency matrix, one row for each node.
+    * ``"edges"``: an int array of node pairs, shape ``(n_edges, 2)``.
+    * ``"sequence"``: a list of sentences for ``nupyml.sequence``, each one an
+      int64 ``(n_tokens, n_slots)`` matrix of feature ids.
+    * ``"series"``: one series, a 1-D float array in time order.
+    * ``"multiseries"``: several series, a ``(n_times, n_series)`` array.
+    * ``"panel"``: one series for each row, a ``(n_series, n_times)`` array.
+    """
     default = {"binary_only": False, "requires_positive_y": False,
-               "requires_positive_X": False, "non_deterministic": False}
+               "requires_positive_X": False, "non_deterministic": False,
+               "input": "table"}
     default.update(getattr(estimator, "_estimator_tags", {}))
     return default
 
 
-def _make_data(estimator):
+# A forecaster has no ``predict(X)``: the checks call ``forecast(HORIZON)``.
+FORECAST_INPUTS = ("series", "multiseries")
+HORIZON = 5
+
+_TOPICS = (
+    ("cat", "dog", "bird", "fish", "horse", "mouse", "sheep", "goat", "farm", "barn"),
+    ("bank", "money", "price", "market", "stock", "trade", "loan", "coin", "cash", "fund"),
+)
+_COMMON = ("the", "a", "and", "with", "near", "small", "big", "old", "new", "red")
+
+
+def _documents(n_documents=40, length=8):
+    """Word lists of two topics with shared filler words, and the topic of each."""
+    rng = np.random.RandomState(0)
+    topics = np.arange(n_documents) % 2
+    documents = [[str(w) for w in rng.choice(_TOPICS[t] + _COMMON, size=length)]
+                 for t in topics]
+    return documents, topics
+
+
+def _id_lists(n_lists=40, length=5):
+    """Lists of item ids: ids 0 to 3 for topic 0, ids 4 to 7 for topic 1."""
+    rng = np.random.RandomState(0)
+    topics = np.arange(n_lists) % 2
+    return [[int(i) for i in rng.randint(4 * t, 4 * t + 4, size=length)] for t in topics], topics
+
+
+def _graph(n_nodes=30):
+    """A ring with chords to the third neighbour: connected, and each edge joins
+    an even node to an odd node. The node types are ``"a"`` and ``"b"``."""
+    A = np.zeros((n_nodes, n_nodes))
+    for i in range(n_nodes):
+        for step in (1, 3):
+            j = (i + step) % n_nodes
+            A[i, j] = A[j, i] = 1.0
+    types = np.array(["a", "b"] * (n_nodes // 2))
+    return A, types
+
+
+def _sentences(n_sentences=30, n_slots=3, n_ids=40):
+    """Tagger sentences: slot 0 is a word id, the other slots are ids or ``-1``.
+    The label of a token is its word id modulo 3."""
+    rng = np.random.RandomState(0)
+    X, y = [], []
+    for _ in range(n_sentences):
+        n_tokens = rng.randint(3, 8)
+        words = rng.randint(0, n_ids, size=n_tokens)
+        slots = rng.randint(-1, n_ids, size=(n_tokens, n_slots - 1))
+        X.append(np.column_stack([words, slots]).astype(np.int64))
+        y.append(words % 3)
+    return X, y
+
+
+def _series(n_times=120):
+    """A positive series with a trend and a period of 12."""
+    rng = np.random.RandomState(0)
+    t = np.arange(n_times)
+    return 10.0 + 0.05 * t + 2.0 * np.sin(2 * np.pi * t / 12) + rng.normal(0, 0.3, n_times)
+
+
+def _panel(n_series=30, n_times=32):
+    """Rows of two classes: a slow sine and a fast sine, each with noise."""
+    rng = np.random.RandomState(0)
+    y = np.arange(n_series) % 2
+    t = np.linspace(0, 1, n_times)
+    X = np.sin(2 * np.pi * np.where(y[:, None] == 0, 2, 5) * t) \
+        + rng.normal(0, 0.2, (n_series, n_times))
+    return X, y
+
+
+def _table(estimator):
     from ..datasets import make_blobs, make_regression
     tags = _tags(estimator)
     kind = getattr(estimator, "_estimator_type", None)
@@ -35,19 +122,84 @@ def _make_data(estimator):
     return X, y
 
 
-def _is_unsupervised(estimator):
-    """Unsupervised fits either take no y at all, or default it to None."""
+def _make_data(estimator):
+    """Return ``(X, y)`` of the kind that the tag ``input`` names.
+
+    ``y`` holds a target for each sample of ``X``; the graph kind gives the
+    node types, and a series kind gives ``None``.
+    """
+    kind = _tags(estimator)["input"]
+    if kind == "table":
+        return _table(estimator)
+    if kind in ("text", "tokens"):
+        documents, topics = _documents()
+        if kind == "text":
+            documents = [" ".join(d) for d in documents]
+        return documents, topics
+    if kind == "ids":
+        return _id_lists()
+    if kind in ("graph", "edges"):
+        A, types = _graph()
+        if kind == "edges":
+            return np.argwhere(np.triu(A) > 0), None
+        return A, types
+    if kind == "sequence":
+        return _sentences()
+    if kind == "series":
+        return _series(), None
+    if kind == "multiseries":
+        base = _series()
+        rng = np.random.RandomState(1)
+        return np.column_stack([base, 0.5 * base + rng.normal(0, 0.3, len(base)),
+                                np.roll(base, 3)]), None
+    if kind == "panel":
+        return _panel()
+    raise ValueError(f"unknown input kind {kind!r}")
+
+
+def _passes_y(estimator):
+    """``fit`` gets ``y`` when a parameter after the first is ``y``, or when the
+    second parameter has no default (a target under another name, such as
+    ``labels``)."""
     params = list(inspect.signature(estimator.fit).parameters.values())
-    if len(params) < 2:
+    if any(p.name == "y" for p in params[1:]):
         return True
-    second = params[1]
-    return second.name == "y" and second.default is not inspect.Parameter.empty
+    return len(params) >= 2 and params[1].default is inspect.Parameter.empty \
+        and params[1].kind in (params[1].POSITIONAL_ONLY, params[1].POSITIONAL_OR_KEYWORD)
 
 
 def _fit(estimator, X, y):
-    if _is_unsupervised(estimator):
-        return estimator.fit(X)
-    return estimator.fit(X, y)
+    if y is not None and _passes_y(estimator):
+        return estimator.fit(X, y)
+    return estimator.fit(X)
+
+
+def _predicts(estimator):
+    if _tags(estimator)["input"] in FORECAST_INPUTS:
+        return hasattr(estimator, "forecast")
+    return hasattr(estimator, "predict")
+
+
+def _predict(estimator, X):
+    """``forecast(HORIZON)`` for a forecaster, else ``predict(X)``. The labels
+    of the sentences of a tagger come back as one flat array."""
+    kind = _tags(estimator)["input"]
+    if kind in FORECAST_INPUTS:
+        return estimator.forecast(HORIZON)
+    pred = estimator.predict(X)
+    if kind == "sequence":
+        return np.concatenate([np.asarray(p) for p in pred])
+    return pred
+
+
+def _n_outputs(estimator, X):
+    """The number of rows that ``_predict`` must return."""
+    kind = _tags(estimator)["input"]
+    if kind in FORECAST_INPUTS:
+        return HORIZON
+    if kind == "sequence":
+        return sum(len(s) for s in X)
+    return len(X)
 
 
 # ---------------------------------------------------------------------------
@@ -103,15 +255,34 @@ def check_init_does_not_modify_params(name, estimator):
             raise AssertionError(
                 f"{name}: __init__ changed parameter {key!r} from its default "
                 f"{default!r} to {stored!r}; validation belongs in fit")
-    # and explicitly-passed values must survive untouched too
+    # an array argument also goes in as a nested list: __init__ must not
+    # convert it, and np.asarray of an array is the array itself
+    as_lists = {key: value.tolist() for key, value in required.items()
+                if isinstance(value, np.ndarray)}
+    if as_lists:
+        try:
+            fresh = cls(**{**required, **as_lists})
+        except Exception as exc:
+            raise AssertionError(
+                f"{name}: __init__ raised {type(exc).__name__} for the nested "
+                f"list of {sorted(as_lists)}; validation belongs in fit") from exc
+        for key, value in as_lists.items():
+            if getattr(fresh, key, "<missing>") is not value:
+                raise AssertionError(
+                    f"{name}: __init__ did not store the nested list of the "
+                    f"required argument {key!r} unchanged")
+    # and explicitly-passed values must survive untouched too; set_params
+    # accepts each of them, so __init__ must accept them as well
     for key, default in defaults.items():
         probe = _probe_value(default)
         if probe is None:
             continue
         try:
             est = cls(**required, **{key: probe})
-        except (TypeError, ValueError):
-            continue
+        except Exception as exc:
+            raise AssertionError(
+                f"{name}: __init__ raised {type(exc).__name__} for {key}={probe!r}, "
+                f"which set_params accepts; validation belongs in fit") from exc
         if not _equal(getattr(est, key, "<missing>"), probe):
             raise AssertionError(
                 f"{name}: __init__ did not store {key}={probe!r} unchanged")
@@ -171,27 +342,28 @@ def check_fitted_attributes_have_trailing_underscore(name, estimator):
 
 
 def check_predict_before_fit_raises(name, estimator):
-    if not hasattr(estimator, "predict"):
+    if not _predicts(estimator):
         return
     X, _ = _make_data(estimator)
     est = clone(estimator)
     try:
-        est.predict(X)
+        _predict(est, X)
     except (RuntimeError, AttributeError, ValueError):
         return
     raise AssertionError(f"{name}: predict before fit must raise")
 
 
 def check_predict_shape_and_dtype(name, estimator):
-    if not hasattr(estimator, "predict"):
+    if not _predicts(estimator):
         return
     X, y = _make_data(estimator)
     est = clone(estimator)
     _fit(est, X, y)
-    pred = est.predict(X)
-    if len(pred) != len(X):
+    pred = _predict(est, X)
+    n_rows = _n_outputs(est, X)
+    if len(pred) != n_rows:
         raise AssertionError(
-            f"{name}: predict returned {len(pred)} rows for {len(X)} samples")
+            f"{name}: predict returned {len(pred)} rows, expected {n_rows}")
     if getattr(est, "_estimator_type", None) == "classifier":
         unseen = set(np.unique(pred)) - set(np.unique(est.classes_))
         if unseen:
@@ -225,8 +397,8 @@ def check_fit_is_deterministic(name, estimator):
     b = clone(estimator).set_params(random_state=0)
     _fit(a, X, y)
     _fit(b, X, y)
-    if hasattr(a, "predict"):
-        if not np.array_equal(np.asarray(a.predict(X)), np.asarray(b.predict(X))):
+    if _predicts(a):
+        if not np.array_equal(np.asarray(_predict(a, X)), np.asarray(_predict(b, X))):
             raise AssertionError(
                 f"{name}: same random_state produced different predictions")
 
@@ -250,9 +422,9 @@ def check_refit_overwrites(name, estimator):
     _fit(est, X, y)
     fresh = clone(base)
     _fit(fresh, X, y)
-    if hasattr(est, "predict"):
-        if not np.array_equal(np.asarray(est.predict(X)),
-                              np.asarray(fresh.predict(X))):
+    if _predicts(est):
+        if not np.array_equal(np.asarray(_predict(est, X)),
+                              np.asarray(_predict(fresh, X))):
             raise AssertionError(
                 f"{name}: refitting did not reset the model state")
 
@@ -263,8 +435,9 @@ def check_transform_shape(name, estimator):
     X, y = _make_data(estimator)
     est = clone(estimator)
     _fit(est, X, y)
-    Xt = np.asarray(est.transform(X))
-    if len(Xt) != len(X):
+    Xt = est.transform(X)
+    n_rows = Xt.shape[0] if sparse.issparse(Xt) else len(Xt)
+    if n_rows != len(X):
         raise AssertionError(f"{name}: transform changed the number of rows")
 
 

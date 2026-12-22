@@ -5,8 +5,9 @@ Usage: python benchmarks/persistence_report.py [--only SUBPACKAGE]
 Each estimator of ``all_estimators()`` that is not in
 ``tests/conformance_xfail.json`` is fitted, saved, loaded, and its methods are
 compared to 1e-12 of the largest value. The result merges into ``tests/persistence_xfail.json``:
-the classes that this run covers are replaced, and the entries of other
-registered classes stay.
+the classes that this run covers are replaced, the entries of the classes in
+``tests/conformance_xfail.json`` go away, and the entries of other registered
+classes stay.
 """
 import argparse
 import json
@@ -75,7 +76,8 @@ def main():
     merged = json.loads(XFAIL.read_text()) if XFAIL.exists() else {}
     covered = {n for n, _ in entries}
     known = {n for n, _ in estimators}
-    merged = {n: v for n, v in merged.items() if n in known and n not in covered}
+    merged = {n: v for n, v in merged.items()
+              if n in known and n not in covered and n not in unfittable}
     merged.update(results)
     XFAIL.write_text(json.dumps(dict(sorted(merged.items())), indent=2) + "\n")
 

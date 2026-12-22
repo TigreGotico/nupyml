@@ -14,6 +14,8 @@ class CrostonSBA(BaseEstimator):
     demand sizes and the gaps between them.
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, alpha=0.1):
         self.alpha = alpha
 

@@ -11,15 +11,13 @@ import json
 import signal
 import sys
 import time
-import warnings
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
 
-from registry_cases import ARGUMENTS  # noqa: E402
+from registry_cases import first_failure  # noqa: E402
 from nupyml.registry import all_estimators  # noqa: E402
-from nupyml.utils.estimator_checks import check_estimator  # noqa: E402
 
 XFAIL = ROOT / "tests" / "conformance_xfail.json"
 TIME_LIMIT = 60
@@ -35,25 +33,14 @@ def _alarm(signum, frame):
 
 def run_checks(name, cls):
     """Return None when all checks pass, else ``{"check": ..., "error": ...}``."""
-    estimator = cls(**ARGUMENTS.get(name, {}))
     signal.signal(signal.SIGALRM, _alarm)
     signal.alarm(TIME_LIMIT)
     try:
-        for _, check in check_estimator(estimator, generate_only=True):
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                try:
-                    check(cls.__name__, estimator)
-                except Timeout:
-                    return {"check": "timeout",
-                            "error": f"over {TIME_LIMIT} seconds"}
-                except Exception as exc:
-                    text = str(exc).strip() or type(exc).__name__
-                    line = f"{type(exc).__name__}: {text.splitlines()[0]}"
-                    return {"check": check.__name__, "error": line[:160]}
+        return first_failure(name, cls)
+    except Timeout:
+        return {"check": "timeout", "error": f"over {TIME_LIMIT} seconds"}
     finally:
         signal.alarm(0)
-    return None
 
 
 def main():

@@ -120,6 +120,8 @@ class HashingVectorizer(BaseEstimator, TransformerMixin):
     hash, and no way to map a column back to its word.
     """
 
+    _estimator_tags = {"input": "text"}
+
     def __init__(self, n_features=2 ** 18, alternate_sign=True):
         self.n_features = n_features
         self.alternate_sign = alternate_sign

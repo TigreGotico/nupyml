@@ -1,6 +1,7 @@
 """Masked Autoregressive Flow: stack autoregressive transforms (Papamakarios, 2017)."""
 import numpy as np
 from ..autograd import Tensor
+from ..base import BaseEstimator
 from .module import Module, Parameter
 
 
@@ -47,7 +48,7 @@ class _MADEConditioner(Module):
         return mu, log_s.clip(-5.0, 5.0)               # bound the scale for stability
 
 
-class MAF(Module):
+class MAF(Module, BaseEstimator):
     """Masked Autoregressive Flow: stack autoregressive transforms (Papamakarios, 2017).
 
     Each transform maps data to noise by ``z_i = (x_i - mu_i(x_{<i})) *
@@ -64,13 +65,15 @@ class MAF(Module):
                  n_epochs=200, random_state=None):
         super().__init__()
         from ..utils import check_random_state
-        rng = check_random_state(random_state)
-        self.d = n_features
-        self.transforms = [_MADEConditioner(n_features, hidden, rng)
-                           for _ in range(n_transforms)]
+        self.n_features = n_features
+        self.n_transforms = n_transforms
+        self.hidden = hidden
         self.lr = lr
         self.n_epochs = n_epochs
-        self._rng = rng
+        self.random_state = random_state
+        rng = check_random_state(random_state)
+        self.transforms = [_MADEConditioner(n_features, hidden, rng)
+                           for _ in range(n_transforms)]
 
     def log_prob(self, X):
         x = Tensor._wrap(X)
@@ -84,7 +87,7 @@ class MAF(Module):
                 x = x[:, ::-1]                         # reverse order between flows
         # standard-normal base density on the final z
         base = (-0.5 * (x * x).sum(axis=1)
-                - 0.5 * self.d * np.log(2 * np.pi))
+                - 0.5 * self.n_features * np.log(2 * np.pi))
         return base + log_det
 
     def fit(self, X):

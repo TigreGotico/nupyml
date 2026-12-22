@@ -60,10 +60,26 @@ The mixins give default behaviour. `ClassifierMixin` and `RegressorMixin` give `
 
 `check_estimator` runs the contract against any estimator. It returns the names of the checks that ran and raises `AssertionError` at the first violation.
 
-`nupyml.registry.all_estimators()` lists each public estimator class as `(name, class)`. `tests/test_registry.py` runs `check_estimator` over that list. `tests/conformance_xfail.json` names each class that fails and the first check that it fails. A class that is in the file has a contract defect, or the check cannot test it. There are two causes of the second kind:
+`nupyml.registry.all_estimators()` lists each public estimator class as `(name, class)`. Each public class with a `fit` method subclasses `BaseEstimator`. `tests/test_registry.py` runs `check_estimator` over that list. `tests/conformance_xfail.json` names each class that fails, the first check that it fails and the first line of the error. The test fails when a class fails another check or with another exception type than the file records, and when a listed class passes. A class that is in the file has a contract defect, or the check cannot test it.
 
-- The class takes input that is not a table of numbers, such as text, graphs or sequences, and the check has no data for it.
-- The signature of `fit` is `fit(X, y=None)`. The check then calls `fit(X)` with no `y` and treats the estimator as unsupervised. The search classes and `SelectFromModel` need a `y` and fail for this reason.
+The check makes its data from the tag `input` of the class, in `_estimator_tags`:
+
+| `input` | `X` | `y` |
+| :--- | :--- | :--- |
+| `"table"` (default) | 2-D float array | class labels or a regression target |
+| `"text"` | list of strings | topic of each document |
+| `"tokens"` | list of word lists | topic of each document |
+| `"ids"` | list of int id lists | topic of each list |
+| `"graph"` | square 0/1 adjacency matrix | type of each node, `"a"` or `"b"` |
+| `"edges"` | int array of node pairs | none |
+| `"sequence"` | list of int64 `(n_tokens, n_slots)` matrices | list of label arrays |
+| `"series"` | 1-D float array | none |
+| `"multiseries"` | `(n_times, n_series)` float array | none |
+| `"panel"` | one series in each row | class of each series |
+
+`fit` gets `y` when a parameter after the first is `y`, or when the second parameter has no default. A class with `fit(X, y=None)` gets `y` and can ignore it. For `"series"` and `"multiseries"` the checks call `forecast(5)` instead of `predict(X)`. For `"sequence"` they join the label arrays of all sentences into one array.
+
+`check_init_does_not_modify_params` also gives each array argument as a nested list, so it finds an `__init__` that converts its argument. It reports an `__init__` that raises for a value that `set_params` accepts.
 
 `benchmarks/conformance_report.py` rebuilds the file.
 

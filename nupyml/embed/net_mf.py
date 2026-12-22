@@ -16,6 +16,8 @@ class NetMF(BaseEstimator):
     skip-gram context size, ``negative`` its negative-sample count.
     """
 
+    _estimator_tags = {"input": "graph"}
+
     def __init__(self, dim=16, window=3, negative=1.0):
         self.dim = dim
         self.window = window

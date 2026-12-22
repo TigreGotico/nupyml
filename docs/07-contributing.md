@@ -47,7 +47,7 @@ print(est.predict(np.zeros((2, 2))))
 1. Put the class in the subpackage of its family. Subclass `BaseEstimator` and the mixin for its kind.
 2. Store each parameter unchanged in `__init__`. Add no validation there.
 3. Learn in `fit` only. End each learned attribute with an underscore. Return `self`.
-4. Run `check_estimator` on the class. See [Estimators](02-estimators.md).
+4. When `fit` takes input that is not a table of numbers, set the tag `input` in `_estimator_tags`, for example `_estimator_tags = {"input": "text"}`. Run `check_estimator` on the class. See [Estimators](02-estimators.md) for the input kinds.
 5. Export the name in the `__all__` of the subpackage. [The API reference](api/index.md) and `nupyml.registry` are built from `__all__`. Run `PYTHONPATH=. python docs/api/generate.py` to rebuild the reference.
 6. Update the class counts in `tests/test_registry.py`. That test runs `check_estimator` on the class. A class that needs a constructor argument gets an entry in `ARGUMENTS` of `tests/registry_cases.py`. When the class fails a check, run `benchmarks/conformance_report.py --only <subpackage>` to list it in `tests/conformance_xfail.json`.
 7. Add a test file `tests/test_<topic>.py`. One file covers one topic.

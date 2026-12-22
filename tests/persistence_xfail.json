@@ -75,6 +75,10 @@
     "step": "save",
     "error": "TypeError: cannot save NearestNeighbors._tree: cKDTree"
   },
+  "nn.MAF": {
+    "step": "save",
+    "error": "TypeError: cannot save MAF: an nn.Module is saved with Module.save"
+  },
   "nn.MLPClassifier": {
     "step": "save",
     "error": "TypeError: cannot save MLPClassifier.model_: Sequential is an nn.Module, use Module.save"
@@ -83,10 +87,6 @@
     "step": "save",
     "error": "TypeError: cannot save MLPRegressor.model_: Sequential is an nn.Module, use Module.save"
   },
-  "nonparametric.NonlinearLeastSquares": {
-    "step": "save",
-    "error": "TypeError: cannot save NonlinearLeastSquares.model: function"
-  },
   "outlier.LocalOutlierFactor": {
     "step": "save",
     "error": "TypeError: cannot save LocalOutlierFactor._tree: cKDTree"
@@ -94,6 +94,10 @@
   "outlier.OneClassSVM": {
     "step": "save",
     "error": "TypeError: cannot save OneClassSVM._kfn: function"
+  },
+  "recommend.GRU4Rec": {
+    "step": "save",
+    "error": "TypeError: cannot save GRU4Rec.embed_: Embedding is an nn.Module, use Module.save"
   },
   "search.LSHForest": {
     "step": "save",
@@ -123,16 +127,28 @@
     "step": "save",
     "error": "TypeError: cannot save SVR._kfn: function"
   },
+  "text.KneserNeyLM": {
+    "step": "save",
+    "error": "TypeError: cannot save KneserNeyLM.bigrams_: defaultdict"
+  },
+  "text.LanguageDetector": {
+    "step": "save",
+    "error": "TypeError: cannot save LanguageDetector.profiles_[np.int64(0)][0]: defaultdict"
+  },
   "text.PLSA": {
     "step": "compare",
     "error": "transform differs"
   },
-  "timeseries.DeepAR": {
+  "text.SpellCorrector": {
     "step": "save",
-    "error": "TypeError: cannot save DeepAR.l1: Linear is an nn.Module, use Module.save"
+    "error": "TypeError: cannot save SpellCorrector.freq_: Counter"
   },
-  "timeseries.NBeats": {
+  "text.UnigramTokenizer": {
     "step": "save",
-    "error": "TypeError: cannot save NBeats.blocks_[0][0]: Linear is an nn.Module, use Module.save"
+    "error": "TypeError: cannot save UnigramTokenizer.words_: Counter"
+  },
+  "topic.NGramLanguageModel": {
+    "step": "save",
+    "error": "TypeError: cannot save NGramLanguageModel.ngrams_: defaultdict"
   }
 }
