@@ -234,6 +234,46 @@ def test_extra_trees_cuts_are_uniform_in_the_node_range(cls):
     assert stats.kstest(below, "uniform").pvalue > 0.01
 
 
+@pytest.mark.xfail(strict=True, reason="a midpoint outside the bounds of the node")
+def test_extra_trees_constraint_follows_the_drawn_features():
+    """The constraint of a feature must stay with it when only some are drawn."""
+    r = np.random.default_rng(0)
+    X = r.uniform(size=(150, 4))
+    # feature 0 rises with y, the constraint asks feature 3 to fall
+    y = 5 * X[:, 0] - 5 * X[:, 3]
+    forest = ExtraTreesRegressor(n_estimators=10, max_features=2,
+                                 monotonic_cst=[0, 0, 0, -1],
+                                 random_state=0).fit(X, y)
+    rows = np.repeat(X[:10], 30, axis=0)
+    rows[:, 3] = np.tile(np.linspace(0, 1, 30), 10)
+    assert np.all(np.diff(forest.predict(rows).reshape(10, 30), axis=1) <= 1e-12)
+    # and feature 0 stays free to rise
+    rows = np.repeat(X[:10], 2, axis=0)
+    rows[:, 0] = np.tile([0.05, 0.95], 10)
+    assert np.all(np.diff(forest.predict(rows).reshape(10, 2), axis=1) > 2)
+
+
+@pytest.mark.parametrize("cls", [ExtraTreesClassifier, ExtraTreesRegressor])
+def test_extra_trees_send_missing_values_to_the_better_side(cls):
+    """Only missing rows have label 1, so a stump does best when they join the
+    side with fewer observed rows."""
+    observed = np.random.default_rng(0).uniform(size=40)
+    x = np.r_[observed, np.full(20, np.nan)]
+    y = np.r_[np.zeros(40), np.ones(20)].astype(int)
+    forest = cls(n_estimators=100, max_depth=1, random_state=0).fit(x[:, None], y)
+    sides = set()
+    for tree in forest.estimators_:
+        left = int((observed <= tree.tree_.threshold).sum())
+        if left == 20:
+            continue
+        sides.add(left < 20)
+        assert tree.tree_.missing_left == (left < 20)
+        got = (tree.predict_proba([[np.nan]])[0, 1] if cls is ExtraTreesClassifier
+               else tree.predict([[np.nan]])[0])
+        assert got == pytest.approx(20 / (20 + min(left, 40 - left)))
+    assert sides == {True, False}
+
+
 def test_extra_trees_skip_constant_features():
     X = np.zeros((30, 10))
     X[:, 7] = np.arange(30)
@@ -370,3 +410,18 @@ def test_warm_start_cannot_lower_n_estimators(cls):
     with pytest.raises(ValueError, match="n_estimators"):
         forest.set_params(n_estimators=3).fit(X, y)
     assert forest.estimators_ == trees
+
+
+@pytest.mark.xfail(strict=True, reason="warm start with fewer classes")
+@pytest.mark.parametrize("cls", [RandomForestClassifier, ExtraTreesClassifier])
+def test_warm_start_needs_the_classes_of_the_fitted_trees(cls):
+    X = np.arange(30.0).reshape(-1, 1)
+    y = np.arange(30) % 3
+    forest = cls(n_estimators=3, warm_start=True, random_state=0).fit(X, y)
+    proba = forest.predict_proba(X)
+    forest.set_params(n_estimators=5)
+    for labels in (y % 2, y + 1):
+        with pytest.raises(ValueError, match="classes"):
+            forest.fit(X, labels)
+    np.testing.assert_array_equal(forest.classes_, [0, 1, 2])
+    np.testing.assert_array_equal(forest.predict_proba(X), proba)

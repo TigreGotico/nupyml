@@ -7,7 +7,8 @@ import sklearn.ensemble as ske
 from nupyml.tree import DecisionTreeClassifier, DecisionTreeRegressor
 from nupyml.ensemble import (RandomForestClassifier, RandomForestRegressor,
                              HistGradientBoostingClassifier,
-                             HistGradientBoostingRegressor)
+                             HistGradientBoostingRegressor,
+                             ExtraTreesClassifier, ExtraTreesRegressor)
 from nupyml.datasets import make_moons, make_regression, make_classification
 
 rng = np.random.RandomState(0)
@@ -214,6 +215,49 @@ def test_monotonic_in_random_forest():
     grid = np.column_stack([np.linspace(0, 10, 60), np.full(60, 5.0)])
     # every member is monotone, so the average is too
     assert np.all(np.diff(rf.predict(grid)) >= -1e-9)
+
+
+def _order_breaks(model, X, cst, method):
+    """Count the grid steps that go against the constraint of a feature."""
+    breaks = 0
+    for j, sign in enumerate(cst):
+        if sign == 0:
+            continue
+        grid = np.linspace(np.nanmin(X[:, j]), np.nanmax(X[:, j]), 40)
+        rows = np.repeat(X[:10], len(grid), axis=0)
+        rows[:, j] = np.tile(grid, 10)
+        out = getattr(model, method)(rows)
+        steps = np.diff(out.reshape(10, len(grid), -1)[:, :, -1], axis=1)
+        breaks += int((sign * steps < -1e-12).sum())
+    return breaks
+
+
+@pytest.mark.xfail(strict=True, reason="a midpoint outside the bounds of the node")
+@pytest.mark.parametrize("cls", [
+    DecisionTreeRegressor, DecisionTreeClassifier, RandomForestRegressor,
+    RandomForestClassifier, ExtraTreesRegressor, ExtraTreesClassifier])
+def test_monotonic_order_holds_over_many_seeds(cls):
+    cst = [1, 1, 0, 0, -1]
+    classifier = "Classifier" in cls.__name__
+    params = dict(monotonic_cst=cst, min_samples_leaf=3, max_features=3)
+    if "Decision" not in cls.__name__:
+        params["n_estimators"] = 5
+    breaks = 0
+    for seed in range(12):
+        r = np.random.default_rng(seed)
+        X = r.uniform(size=(120, 5))
+        y = (10 * np.sin(np.pi * X[:, 0] * X[:, 1]) + 20 * (X[:, 2] - 0.5) ** 2
+             + 10 * X[:, 3] + 5 * X[:, 4] + r.normal(size=120))
+        if classifier:
+            y = (y > np.median(y)).astype(int)
+        X[r.uniform(size=X.shape) < 0.05] = np.nan
+        w = r.uniform(0.2, 3.0, size=120) if seed % 2 else None
+        signs = cst if seed % 4 < 2 else [-s for s in cst]
+        model = cls(**dict(params, monotonic_cst=signs), random_state=seed)
+        model.fit(X, y, sample_weight=w)
+        breaks += _order_breaks(model, X, signs,
+                                "predict_proba" if classifier else "predict")
+    assert breaks == 0
 
 
 # ---------------------------------------------------------------------------
