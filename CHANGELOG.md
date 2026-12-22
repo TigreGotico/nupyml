@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.6.0a1](https://github.com/TigreGotico/nupyml/tree/3.6.0a1) (2026-12-22)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.5.0a1...3.6.0a1)
+
+**Merged pull requests:**
+
+- feat: preserve float32 inputs and add Module.astype [\#52](https://github.com/TigreGotico/nupyml/pull/52) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: reject zero-variance components in PCA whitening [\#51](https://github.com/TigreGotico/nupyml/pull/51) ([HarshavardhanreddyR](https://github.com/HarshavardhanreddyR))
+
 ## [3.5.0a1](https://github.com/TigreGotico/nupyml/tree/3.5.0a1) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.4.0a1...3.5.0a1)
