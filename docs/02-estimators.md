@@ -56,6 +56,15 @@ print(len(check_estimator(LogisticRegression())))
 
 The mixins give default behaviour. `ClassifierMixin` and `RegressorMixin` give `score`. `TransformerMixin` gives `fit_transform`. `ClusterMixin` gives `fit_predict`. `DensityMixin` marks density estimators.
 
+Tags tell `check_estimator` which data an estimator accepts. `nupyml.base.DEFAULT_TAGS` holds the default of each tag. A class sets the tags that are different in a dict `_estimator_tags`, as a class attribute, or as a property when a tag depends on a parameter. `nupyml.base.get_tags(estimator)` returns all the tags.
+
+| Tag | When it is `True` |
+| :--- | :--- |
+| `binary_only` | The classifier accepts two classes only |
+| `requires_positive_X` | Each feature value must be zero or more |
+| `requires_positive_y` | Each target value must be more than zero |
+| `non_deterministic` | Two fits with the same seed can give different results |
+
 ## Check your own estimator
 
 `check_estimator` runs the contract against any estimator. It returns the names of the checks that ran and raises `AssertionError` at the first violation.
@@ -82,6 +91,8 @@ The check makes its data from the tag `input` of the class, in `_estimator_tags`
 `check_init_does_not_modify_params` also gives each array argument as a nested list, so it finds an `__init__` that converts its argument. It reports an `__init__` that raises for a value that `set_params` accepts.
 
 `benchmarks/conformance_report.py` rebuilds the file.
+
+`nupyml.registry.public_classes()` lists each public class. The rule for a public name comes from PEP 8: no part of the module path and no part of the class name starts with an underscore. `benchmarks/registry_count.py` counts the public classes with this rule and without `__all__`, and writes the two counts to `benchmarks/results/registry_count.json`. `tests/test_registry_contract.py` fails when the counts are different.
 
 | Check | Rule |
 | :--- | :--- |
@@ -114,6 +125,10 @@ The check makes its data from the tag `input` of the class, in `_estimator_tags`
 | Judge predictions | `nupyml.metrics`: 41 functions for classification, regression, ranking and clustering |
 
 `scoring` takes a string such as `"roc_auc"`. `get_scorer_names()` lists the strings.
+
+Each search class, `evolutionary.GASearchCV` included, has one base class. After `fit`, each search has `cv_results_`, `best_params_` and `best_score_`. With `refit=True`, it also has `best_estimator_`, and `predict`, `predict_proba` and `score` use it. With `refit=False`, these three methods raise `RuntimeError`.
+
+`GASearchCV` gives a candidate whose fit fails a score of `nan`. It raises `ValueError` if no candidate has a score.
 
 ## Reference
 

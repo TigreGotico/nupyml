@@ -37,6 +37,6 @@ choices of AGGREGATE and transform:
 
 Kipf & Welling (2017); Hamilton et al. (2017); Velickovic et al. (2018).
 """
-from .layers import GCN, GraphSAGE, GAT
+from .layers import GCN, GraphSAGE, GAT, GCNLayer, GraphSAGELayer, GATLayer
 
-__all__ = ["GCN", "GraphSAGE", "GAT"]
+__all__ = ["GCN", "GraphSAGE", "GAT", "GCNLayer", "GraphSAGELayer", "GATLayer"]

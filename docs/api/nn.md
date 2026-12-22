@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-208 classes and 23 functions. Read the docstring of each name for its parameters.
+210 classes and 23 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
@@ -108,6 +108,7 @@ see: index.md
 | `LAMB` | class | `(params, lr=0.001, betas=(0.9, 0.999), eps=1e-06, weight_decay=0.0)` | Layer-wise Adaptive Moments for large-BATCH training (You et al., 2020). |
 | `LARC` | class | `(params, lr=0.01, momentum=0.9, weight_decay=0.0001, eps=1e-08)` | LARS with the trust ratio CLIPPED to 1 (Ginsburg, 2018). |
 | `LARS` | class | `(params, lr=0.01, momentum=0.9, weight_decay=0.0001, eps=1e-08, clip=False)` | Layer-wise Adaptive Rate Scaling -- one trust ratio per layer (You, 2017). |
+| `LRScheduler` | class | `(optimizer)` |  |
 | `LSTM` | class | `(input_size, hidden_size, rng=None)` | Long Short-Term Memory: a protected cell state, controlled by gates. |
 | `LabelSmoothingCrossEntropy` | class | `(eps=0.1)` | Cross-entropy against softened targets rather than one-hot ones. |
 | `LayerNorm` | class | `(normalized_shape, eps=1e-05)` | Normalise each sample across its own features. |
@@ -151,6 +152,7 @@ see: index.md
 | `NonSaturatingGANLoss` | class | `()` | The fix everyone actually uses: flip the generator's objective. |
 | `NovoGrad` | class | `(params, lr=0.01, betas=(0.95, 0.98), eps=1e-08, weight_decay=0.0)` | Adam's adaptivity with ONE second-moment number per layer (Ginsburg, 2019). |
 | `OneCycleLR` | class | `(optimizer, max_lr, total_steps, pct_start=0.3)` | The 1cycle policy: warm up to a peak, then anneal below the start |
+| `Optimizer` | class | `(params, lr)` |  |
 | `Parameter` | class | `(data)` |  |
 | `PointNet` | class | `(point_dim=3, n_classes=2, hidden=64, rng=None)` | A network invariant to the ORDER of its inputs (Qi et al., 2017). |
 | `PointerNetwork` | class | `(hidden=32, rng=None)` | An output distribution over the INPUT positions (Vinyals et al., 2015). |

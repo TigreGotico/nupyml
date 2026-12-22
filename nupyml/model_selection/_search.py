@@ -1,7 +1,7 @@
 """Randomized and successive-halving search, curves, permutation importance."""
 import numpy as np
 
-from ..base import BaseEstimator, clone
+from ..base import BaseEstimator, check_is_fitted, clone
 from ..utils import check_random_state
 from ._scoring import check_scoring
 
@@ -43,6 +43,14 @@ class ParameterSampler:
 
 
 class _BaseSearchCV(BaseEstimator):
+    """The shared part of every search: score candidates by cross-validation,
+    keep the best, refit it.
+
+    A subclass makes the candidates in ``fit``, scores them with ``_evaluate``
+    and ends with ``_finalize``. The results go in ``cv_results_``,
+    ``best_score_``, ``best_params_`` and, with ``refit``, ``best_estimator_``.
+    """
+
     def __init__(self, estimator, cv=None, scoring=None, refit=True):
         self.estimator = estimator
         self.cv = cv
@@ -75,14 +83,34 @@ class _BaseSearchCV(BaseEstimator):
             self.best_estimator_.fit(X, y)
         return self
 
+    def _refitted(self):
+        if not self.refit and hasattr(self, "best_params_"):
+            raise RuntimeError(
+                f"This {type(self).__name__} instance was fitted with refit=False, "
+                "so it has no best_estimator_. Set refit=True and call 'fit' again.")
+        check_is_fitted(self, "best_estimator_")
+        return self.best_estimator_
+
     def predict(self, X):
-        return self.best_estimator_.predict(X)
+        return self._refitted().predict(X)
 
     def predict_proba(self, X):
-        return self.best_estimator_.predict_proba(X)
+        return self._refitted().predict_proba(X)
 
     def score(self, X, y):
-        return self.best_estimator_.score(X, y)
+        return self._refitted().score(X, y)
+
+
+class GridSearchCV(_BaseSearchCV):
+    """Score every combination of ``param_grid``."""
+
+    def __init__(self, estimator, param_grid, cv=None, scoring=None, refit=True):
+        super().__init__(estimator, cv, scoring, refit)
+        self.param_grid = param_grid
+
+    def fit(self, X, y=None):
+        from . import ParameterGrid
+        return self._finalize(*self._evaluate(ParameterGrid(self.param_grid), X, y), X, y)
 
 
 class RandomizedSearchCV(_BaseSearchCV):
@@ -210,5 +238,5 @@ def permutation_importance(estimator, X, y, n_repeats=5, scoring=None,
     return res
 
 
-__all__ = ["ParameterSampler", "RandomizedSearchCV", "HalvingGridSearchCV",
+__all__ = ["ParameterSampler", "GridSearchCV", "RandomizedSearchCV", "HalvingGridSearchCV",
            "learning_curve", "validation_curve", "permutation_importance"]

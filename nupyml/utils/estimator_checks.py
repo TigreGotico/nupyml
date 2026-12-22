@@ -5,32 +5,7 @@ import warnings
 import numpy as np
 from scipy import sparse
 
-from ..base import clone
-
-
-def _tags(estimator):
-    """Estimator tags describe what data an estimator can legally accept, so
-    the harness can build valid input instead of tripping over its own data.
-
-    The tag ``input`` names the kind of ``X`` that ``fit`` takes:
-
-    * ``"table"``: a 2-D float array, one row for each sample (the default).
-    * ``"text"``: a list of documents, each one a string.
-    * ``"tokens"``: a list of documents, each one a list of word strings.
-    * ``"ids"``: a list of baskets or sessions, each one a list of int ids.
-    * ``"graph"``: a square 0/1 adjacency matrix, one row for each node.
-    * ``"edges"``: an int array of node pairs, shape ``(n_edges, 2)``.
-    * ``"sequence"``: a list of sentences for ``nupyml.sequence``, each one an
-      int64 ``(n_tokens, n_slots)`` matrix of feature ids.
-    * ``"series"``: one series, a 1-D float array in time order.
-    * ``"multiseries"``: several series, a ``(n_times, n_series)`` array.
-    * ``"panel"``: one series for each row, a ``(n_series, n_times)`` array.
-    """
-    default = {"binary_only": False, "requires_positive_y": False,
-               "requires_positive_X": False, "non_deterministic": False,
-               "input": "table"}
-    default.update(getattr(estimator, "_estimator_tags", {}))
-    return default
+from ..base import clone, get_tags
 
 
 # A forecaster has no ``predict(X)``: the checks call ``forecast(HORIZON)``.
@@ -105,7 +80,7 @@ def _panel(n_series=30, n_times=32):
 
 def _table(estimator):
     from ..datasets import make_blobs, make_regression
-    tags = _tags(estimator)
+    tags = get_tags(estimator)
     kind = getattr(estimator, "_estimator_type", None)
     if kind == "regressor":
         X, y = make_regression(n_samples=80, n_features=4, noise=1.0,
@@ -128,7 +103,7 @@ def _make_data(estimator):
     ``y`` holds a target for each sample of ``X``; the graph kind gives the
     node types, and a series kind gives ``None``.
     """
-    kind = _tags(estimator)["input"]
+    kind = get_tags(estimator)["input"]
     if kind == "table":
         return _table(estimator)
     if kind in ("text", "tokens"):
@@ -175,7 +150,7 @@ def _fit(estimator, X, y):
 
 
 def _predicts(estimator):
-    if _tags(estimator)["input"] in FORECAST_INPUTS:
+    if get_tags(estimator)["input"] in FORECAST_INPUTS:
         return hasattr(estimator, "forecast")
     return hasattr(estimator, "predict")
 
@@ -183,7 +158,7 @@ def _predicts(estimator):
 def _predict(estimator, X):
     """``forecast(HORIZON)`` for a forecaster, else ``predict(X)``. The labels
     of the sentences of a tagger come back as one flat array."""
-    kind = _tags(estimator)["input"]
+    kind = get_tags(estimator)["input"]
     if kind in FORECAST_INPUTS:
         return estimator.forecast(HORIZON)
     pred = estimator.predict(X)
@@ -194,7 +169,7 @@ def _predict(estimator, X):
 
 def _n_outputs(estimator, X):
     """The number of rows that ``_predict`` must return."""
-    kind = _tags(estimator)["input"]
+    kind = get_tags(estimator)["input"]
     if kind in FORECAST_INPUTS:
         return HORIZON
     if kind == "sequence":
@@ -409,7 +384,7 @@ def check_refit_overwrites(name, estimator):
     Only meaningful once randomness is pinned: with random_state=None a refit
     is legitimately allowed to land somewhere else.
     """
-    if _tags(estimator)["non_deterministic"]:
+    if get_tags(estimator)["non_deterministic"]:
         return
     base = clone(estimator)
     if "random_state" in type(estimator)._get_param_names():
@@ -483,4 +458,4 @@ def check_estimator(estimator, generate_only=False):
     return passed
 
 
-__all__ = ["check_estimator", "_tags"]
+__all__ = ["check_estimator"]

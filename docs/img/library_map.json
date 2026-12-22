@@ -1,6 +1,6 @@
 {
  "subpackages": 78,
- "classes": 808,
+ "classes": 816,
  "areas": [
   {
    "area": "Neural networks",
@@ -10,7 +10,7 @@
     "gnn"
    ],
    "summary": "The autograd engine, layers, losses, optimizers, architectures and graph networks",
-   "classes": 212,
+   "classes": 217,
    "functions": 26
   },
   {
@@ -70,7 +70,7 @@
     "rl"
    ],
    "summary": "Numerical optimisation, evolutionary search and reinforcement learning",
-   "classes": 53,
+   "classes": 54,
    "functions": 40
   },
   {
@@ -193,7 +193,7 @@
    ],
    "summary": "Base classes, input checks, baseline estimators, the list of public classes and save and load without pickle",
    "classes": 8,
-   "functions": 16
+   "functions": 17
   },
   {
    "area": "Graphs and transport",
@@ -207,6 +207,15 @@
    "functions": 29
   },
   {
+   "area": "Export",
+   "subpackages": [
+    "export"
+   ],
+   "summary": "ONNX files for modules, taggers and estimators, and the int16 weight table of a tagger",
+   "classes": 3,
+   "functions": 9
+  },
+  {
    "area": "Vision",
    "subpackages": [
     "image"
@@ -214,15 +223,6 @@
    "summary": "Descriptors, filters, segmentation and geometry",
    "classes": 3,
    "functions": 46
-  },
-  {
-   "area": "Export",
-   "subpackages": [
-    "export"
-   ],
-   "summary": "ONNX files for modules, taggers and estimators, and the int16 weight table of a tagger",
-   "classes": 1,
-   "functions": 9
   }
  ]
 }

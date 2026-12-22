@@ -21,7 +21,7 @@ print(nupyml.cluster.__doc__.splitlines()[0])
 # Clustering: finding structure without labels.
 ```
 
-![Public classes by library area: Neural networks has the most at 212, and Export has the fewest at 1. The library has 808 public classes in 78 modules. Bars add the public functions of each area.](img/library_map.png)
+![Public classes by library area: Neural networks has the most at 217, and Vision has the fewest at 3. The library has 816 public classes in 78 modules. Bars add the public functions of each area.](img/library_map.png)
 
 `img/plot_library_map.py` makes this figure from `api/surface.json`.
 
@@ -31,11 +31,11 @@ Counts are public classes. A public name is an entry of `__all__`.
 
 | Area | Subpackages | Public classes | What it holds |
 | :--- | :--- | ---: | :--- |
-| Neural networks | `nn`, `autograd`, `gnn` | 212 | The autograd engine, layers, losses, optimizers, architectures and graph networks. |
+| Neural networks | `nn`, `autograd`, `gnn` | 217 | The autograd engine, layers, losses, optimizers, architectures and graph networks. |
 | Linear, kernel and nonparametric models | `linear_model`, `svm`, `discriminant`, `kernel_approximation`, `random_projection`, `gaussian_process`, `nonparametric`, `ordinal`, `isotonic` | 77 | Regularised, outlier-resistant and Bayesian linear models, margins, kernels, Gaussian processes, GAMs. |
 | Statistics and probabilistic models | `stats`, `inference`, `pgm`, `hmm`, `causal`, `survival`, `changepoint`, `copula` | 73 | Regression with inference, MCMC, conformal prediction, graphical models, causal and survival methods. |
 | Unsupervised learning | `cluster`, `mixture`, `decomposition`, `manifold`, `cross_decomposition`, `covariance`, `matrix`, `tensor` | 57 | Clustering, mixtures, factorisation, embeddings, covariance estimates and low-rank recovery. |
-| Optimisation and decision making | `optimize`, `evolutionary`, `rl` | 53 | Numerical optimisation, evolutionary search and reinforcement learning. |
+| Optimisation and decision making | `optimize`, `evolutionary`, `rl` | 54 | Numerical optimisation, evolutionary search and reinforcement learning. |
 | Data preparation | `preprocessing`, `feature_extraction`, `impute`, `feature_selection`, `encoders`, `datasets` | 48 | Scalers, encoders, vectorisers, imputers, feature selectors and data sets. |
 | Other supervised learning | `neighbors`, `naive_bayes`, `multiclass`, `multilabel`, `semi_supervised`, `calibration`, `active`, `imbalance`, `meta` | 48 | Neighbours, naive Bayes, multi-class and multi-label wrappers, calibration, resampling, active and few-shot learning. |
 | Trees and ensembles | `tree`, `ensemble` | 47 | CART, forests, boosting variants, stacking and mixtures. |
@@ -47,8 +47,8 @@ Counts are public classes. A public name is an entry of `__all__`.
 | Recommendation and ranking | `recommend`, `ranking` | 15 | Matrix factorisation, neural recommenders and learning to rank. |
 | Estimator contract | `base`, `utils`, `dummy`, `registry`, `persistence` | 8 | Base classes, input checks, baseline estimators, the list of public classes and save and load without pickle. |
 | Graphs and transport | `graph`, `optimal_transport`, `metric_learning` | 8 | Graph algorithms, optimal transport and learned distances. |
+| Export | `export` | 3 | ONNX files for modules, taggers and estimators, and the int16 weight table of a tagger. |
 | Vision | `image` | 3 | Descriptors, filters, segmentation and geometry. |
-| Export | `export` | 1 | ONNX files for modules, taggers and estimators, and the int16 weight table of a tagger. |
 
 ## How to find a class
 

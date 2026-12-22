@@ -11,11 +11,11 @@ from registry_cases import ARGUMENTS, first_failure
 
 XFAIL = json.loads((Path(__file__).parent / "conformance_xfail.json").read_text())
 
-N_CLASSES = 808
+N_CLASSES = 816
 N_ESTIMATORS = 527
-N_MODULES = 165
+N_MODULES = 169
 N_BOTH = 1          # nn.MAF is a module with fit
-N_OTHER = 117
+N_OTHER = 121
 
 
 def test_every_public_class_is_in_a_group_or_other():
