@@ -157,7 +157,7 @@ def test_an_ngram_tagger_with_n_1_keys_on_the_pair():
 
 
 def test_to_nltk_refuses_what_nltk_cannot_hold():
-    X = [np.array([[0, 1], [1, 0], [0, 1]])] * 4
+    X = [np.array([[0, 1], [1, 0], [0, 0]])] * 4
     y = [np.array([0, 1, 1])] * 4
     vocabulary, labels = {"a": 0, "b": 1}, ["N", "V"]
     with pytest.raises(ValueError, match="HMMTagger"):
