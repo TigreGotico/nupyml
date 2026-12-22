@@ -1,6 +1,6 @@
 # Support vector machines and kernel approximation
 <!-- agent-hint
-covers: the svm, kernel_approximation and random_projection packages: margin, kernel trick, cost and the SMO solver
+covers: the svm, kernel_approximation and random_projection packages: margin, kernel trick, cost, the SMO and linear solvers
 source: nupyml/svm/__init__.py, nupyml/kernel_approximation/, nupyml/random_projection/
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
@@ -37,6 +37,22 @@ The optimisation uses the data only through inner products. Replace each inner p
 
 An SVM is a constrained optimisation with box constraints and one equality. Gradient descent does not apply. The `_smo` function in `nupyml/svm/__init__.py` implements Sequential Minimal Optimization. It works with a working set of two variables, picks a violating pair by second-order selection, and keeps the gradient up to date incrementally, so each step costs O(n). It is a worked example of KKT conditions.
 
+`NuSVC`, `NuSVR` and `nupyml.outlier.OneClassSVM` use the same loop. The nu formulations keep one sum of alpha for each class, so both variables of a pair come from one class.
+
+`NuSVC` raises `ValueError` if `nu` is not feasible for two classes, or if the solution has no margin.
+
+## The linear solver
+
+`LinearSVC` minimises the hinge loss `0.5 ||w||^2 + C sum max(0, 1 - t (w x + b))`. The intercept is the weight of a constant column, so the penalty includes it. A primal-dual interior point method solves the dual. It takes a few tens of steps, and it stops when the duality gap is below `tol / 100` of the objective.
+
+Each step solves one linear system. The system size is the smaller of the row count and the column count. Data with many rows and many columns is therefore slow.
+
+The solver is deterministic. `random_state` has no effect.
+
+## Speed
+
+`python benchmarks/svm_speed.py` measures the CPU time of the fits against scikit-learn. It writes `benchmarks/results/svm_speed.json`, which records the versions, the times and the ratios.
+
 ## The cost
 
 The kernel matrix is n by n, so kernel SVMs fit thousands of samples, not millions. For more data, use `LinearSVC`, which never forms a kernel. Or approximate the kernel explicitly with `kernel_approximation` and feed a linear model.
@@ -47,7 +63,7 @@ The margin is a distance, not a probability. `SVC(probability=True)` fits a Plat
 
 | Package | Classes |
 | :--- | :--- |
-| `svm` | `SVC` (SMO, one-vs-one), `SVR`, `NuSVC`, `NuSVR`, `LinearSVC` |
+| `svm` | `SVC` (SMO, one-vs-one), `SVR`, `NuSVC`, `NuSVR` (SMO), `LinearSVC` (interior point) |
 | `kernel_approximation` | `Nystroem`, `RBFSampler`, `SkewedChi2Sampler`, `AdditiveChi2Sampler` |
 | `random_projection` | `GaussianRandomProjection`, `SparseRandomProjection`, `johnson_lindenstrauss_min_dim` |
 

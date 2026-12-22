@@ -1,0 +1,119 @@
+{
+ "python": "3.12.13",
+ "numpy": "2.6.0rc1",
+ "scipy": "2.0.0rc1",
+ "sklearn": "1.10.0",
+ "nupyml": "3.6.0a1",
+ "machine": "x86_64",
+ "method": "median CPU time (time.process_time) of one fit, one BLAS thread, nupyml and sklearn runs alternate",
+ "features": 8,
+ "repeats": 5,
+ "load_average": 91.2,
+ "results": [
+  {
+   "model": "SVC",
+   "rows": 100,
+   "nupyml_seconds": 0.015573322000000278,
+   "sklearn_seconds": 0.0027637610000001978,
+   "ratio": 5.6
+  },
+  {
+   "model": "NuSVC",
+   "rows": 100,
+   "nupyml_seconds": 0.014954884000000224,
+   "sklearn_seconds": 0.0023467190000001636,
+   "ratio": 6.4
+  },
+  {
+   "model": "LinearSVC",
+   "rows": 100,
+   "nupyml_seconds": 0.010367395000000279,
+   "sklearn_seconds": 0.0022904160000001283,
+   "ratio": 4.5
+  },
+  {
+   "model": "NuSVR",
+   "rows": 100,
+   "nupyml_seconds": 0.06883063400000022,
+   "sklearn_seconds": 0.003226417000000037,
+   "ratio": 21.3
+  },
+  {
+   "model": "OneClassSVM",
+   "rows": 100,
+   "nupyml_seconds": 0.004029846999999975,
+   "sklearn_seconds": 0.0015050299999996852,
+   "ratio": 2.7
+  },
+  {
+   "model": "SVC",
+   "rows": 300,
+   "nupyml_seconds": 0.036259299000000134,
+   "sklearn_seconds": 0.005143067000000112,
+   "ratio": 7.1
+  },
+  {
+   "model": "NuSVC",
+   "rows": 300,
+   "nupyml_seconds": 0.03496280099999982,
+   "sklearn_seconds": 0.005471916999999937,
+   "ratio": 6.4
+  },
+  {
+   "model": "LinearSVC",
+   "rows": 300,
+   "nupyml_seconds": 0.01934241499999967,
+   "sklearn_seconds": 0.004912314999999889,
+   "ratio": 3.9
+  },
+  {
+   "model": "NuSVR",
+   "rows": 300,
+   "nupyml_seconds": 0.21595949999999986,
+   "sklearn_seconds": 0.01327516899999992,
+   "ratio": 16.3
+  },
+  {
+   "model": "OneClassSVM",
+   "rows": 300,
+   "nupyml_seconds": 0.00955800399999962,
+   "sklearn_seconds": 0.004266570000000414,
+   "ratio": 2.2
+  },
+  {
+   "model": "SVC",
+   "rows": 1000,
+   "nupyml_seconds": 0.12557674600000013,
+   "sklearn_seconds": 0.027149134000000075,
+   "ratio": 4.6
+  },
+  {
+   "model": "NuSVC",
+   "rows": 1000,
+   "nupyml_seconds": 0.08680852799999972,
+   "sklearn_seconds": 0.03730058500000055,
+   "ratio": 2.3
+  },
+  {
+   "model": "LinearSVC",
+   "rows": 1000,
+   "nupyml_seconds": 0.038926455999999554,
+   "sklearn_seconds": 0.008582512000000264,
+   "ratio": 4.5
+  },
+  {
+   "model": "NuSVR",
+   "rows": 1000,
+   "nupyml_seconds": 1.2351563179999996,
+   "sklearn_seconds": 0.14368363400000028,
+   "ratio": 8.6
+  },
+  {
+   "model": "OneClassSVM",
+   "rows": 1000,
+   "nupyml_seconds": 0.04172622799999992,
+   "sklearn_seconds": 0.03271414000000128,
+   "ratio": 1.3
+  }
+ ]
+}

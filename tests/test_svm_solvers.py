@@ -8,40 +8,6 @@ from nupyml.outlier import OneClassSVM
 from nupyml.svm import LinearSVC, NuSVC, NuSVR
 
 
-FAILS = {
-    "test_linear_svc_matches_sklearn[overlapping-10.0]",
-    "test_linear_svc_matches_sklearn[multiclass-10.0]",
-    "test_linear_svc_more_features_than_rows",
-    "test_linear_svc_converges_on_unscaled_features",
-    "test_nusvc_sample_weight_matches_sklearn",
-    "test_nusvc_infeasible_nu_raises[0.0]",
-    "test_nusvc_infeasible_nu_raises[0.5]",
-    "test_nusvc_infeasible_nu_raises[1.2]",
-    "test_nusvc_without_a_margin_raises",
-    "test_one_class_svm_matches_sklearn[rbf-0.51]",
-    "test_nusvr_matches_sklearn[rbf-0.1]",
-    "test_nusvr_matches_sklearn[rbf-0.5]",
-    "test_nusvr_matches_sklearn[rbf-0.9]",
-    "test_nusvr_matches_sklearn[linear-0.1]",
-    "test_nusvr_matches_sklearn[linear-0.5]",
-    "test_nusvr_matches_sklearn[linear-0.9]",
-    "test_nusvc_matches_sklearn[separable-rbf]",
-    "test_nusvc_matches_sklearn[separable-linear]",
-    "test_nusvc_matches_sklearn[overlapping-rbf]",
-    "test_nusvc_matches_sklearn[overlapping-linear]",
-    "test_nusvc_matches_sklearn[imbalanced-rbf]",
-    "test_nusvc_matches_sklearn[imbalanced-linear]",
-    "test_nusvc_matches_sklearn[multiclass-rbf]",
-    "test_nusvc_matches_sklearn[multiclass-linear]",
-}
-
-
-@pytest.fixture(autouse=True)
-def _known_failures(request):
-    if request.node.name in FAILS:
-        request.applymarker(pytest.mark.xfail(strict=True, reason="issue #15"))
-
-
 def _data(kind):
     rng = np.random.RandomState(0)
     sizes, gap = {"separable": ((60, 60), 6.0), "overlapping": ((60, 60), 1.0),
@@ -200,3 +166,17 @@ def test_linear_svc_more_features_than_rows():
 def test_linear_svc_converges_on_unscaled_features():
     X, y = _data("overlapping")
     _check_linear(X * np.array([30.0, 1.0, 1.0, 0.1]) + 5.0, y, 10.0)
+
+
+@pytest.mark.parametrize("scale, C", [(1e4, 1.0), (1e3, 1e3)])
+def test_linear_svc_on_large_feature_values(scale, C):
+    rng = np.random.RandomState(1)
+    X = scale * rng.normal(size=(200, 5))
+    y = (X[:, 1] + scale * rng.normal(size=200) > 0).astype(int)
+    ours = LinearSVC(C=C).fit(X, y)
+    ref = sksvm.LinearSVC(C=C, loss="hinge", tol=1e-7, max_iter=10 ** 5,
+                          random_state=0).fit(X, y)
+    # liblinear can stop short on such data, so this bound is one-sided
+    assert _hinge_objective(X, y, C, ours.coef_, ours.intercept_) <= \
+        _hinge_objective(X, y, C, ref.coef_, ref.intercept_) * (1 + 1e-3)
+    assert ours.n_iter_ < 100

@@ -37,7 +37,6 @@ tell it 10% and it will find 10%, whether or not any exist.
 """
 import numpy as np
 import scipy.linalg
-import scipy.optimize
 from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 
@@ -212,10 +211,10 @@ class LocalOutlierFactor(BaseEstimator, OutlierMixin):
 
 
 class OneClassSVM(BaseEstimator, OutlierMixin):
-    """Schölkopf one-class SVM; the dual is a simplex-constrained QP."""
+    """Schölkopf one-class SVM; SMO solves the simplex-constrained dual."""
 
     def __init__(self, nu=0.5, kernel="rbf", gamma="scale", degree=3, coef0=0.0,
-                 max_iter=1000):
+                 max_iter=-1):
         self.nu = nu
         self.kernel = kernel
         self.gamma = gamma
@@ -235,34 +234,25 @@ class OneClassSVM(BaseEstimator, OutlierMixin):
         return _kernel_fn(self.kernel, self._gamma, self.degree, self.coef0)
 
     def fit(self, X, y=None):
+        from ..svm import _fill, _smo
         X = check_array(X)
         n = len(X)
+        if not 0 < self.nu <= 1:
+            raise ValueError(f"nu must be in (0, 1], got {self.nu}")
         self._gamma = self._gamma_value(X)
-        kfn = self._kernel()
-        K = kfn(X, X)
-        C = 1.0 / (self.nu * n)
+        K = self._kernel()(X, X)
 
-        # min 0.5 a'Ka  s.t. 0 <= a <= C, sum(a) = 1
-        def obj(a):
-            Ka = K @ a
-            return 0.5 * a @ Ka, Ka
-
-        res = scipy.optimize.minimize(
-            obj, np.full(n, 1.0 / n), jac=True, method="SLSQP",
-            bounds=[(0.0, C)] * n,
-            constraints=[{"type": "eq", "fun": lambda a: a.sum() - 1.0,
-                          "jac": lambda a: np.ones_like(a)}],
-            options={"maxiter": self.max_iter})
-        alpha = np.clip(res.x, 0.0, C)
+        # min 0.5 a'Ka  s.t. 0 <= a <= 1, sum(a) = nu n; dividing by nu n gives
+        # the dual on the simplex, and SMO's tolerance suits the larger scale
+        total = self.nu * n
+        alpha, b, self.n_iter_ = _smo(
+            K, np.ones(n), 1.0, max_iter=self.max_iter, p=np.zeros(n),
+            alpha=_fill(np.ones(n), total))
         sv = alpha > 1e-8
         self._sv_X = X[sv]
-        self._sv_alpha = alpha[sv]
+        self._sv_alpha = alpha[sv] / total
         self.support_vectors_ = self._sv_X
-        # rho from the margin support vectors (0 < alpha < C)
-        margin = sv & (alpha < C - 1e-8)
-        scores_all = kfn(X, self._sv_X) @ self._sv_alpha
-        self.offset_ = -float(np.mean(scores_all[margin])) if margin.any() \
-            else -float(np.percentile(scores_all, 100 * self.nu))
+        self.offset_ = b / total
         return self
 
     def score_samples(self, X):
