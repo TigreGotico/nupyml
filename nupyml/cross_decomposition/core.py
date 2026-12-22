@@ -141,11 +141,12 @@ class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
             Xd = Xd - t @ p.T
             Yd = Yd - score @ q.T
             # deflation copies the noise of the score into each column, in
-            # proportion to its loading
+            # proportion to its loading. Rounding errors are independent, so they
+            # add in quadrature; a plain sum grows exponentially with k
             x_score_noise = np.linalg.norm(w.ravel() * x_noise)
             score_noise = np.linalg.norm(c.ravel() * y_noise) if self._canonical else x_score_noise
-            x_noise = x_noise + np.abs(p.ravel()) * x_score_noise
-            y_noise = y_noise + np.abs(q.ravel()) * score_noise
+            x_noise = np.hypot(x_noise, p.ravel() * x_score_noise)
+            y_noise = np.hypot(y_noise, q.ravel() * score_noise)
             self.x_weights_[:, k] = w.ravel()
             self.x_loadings_[:, k] = p.ravel()
             self.y_weights_[:, k] = c.ravel()

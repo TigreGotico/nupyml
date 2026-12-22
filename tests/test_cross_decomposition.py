@@ -325,7 +325,6 @@ def test_pls_finds_no_covariance_in_the_noise_of_a_large_offset_block(offset_blo
     np.testing.assert_allclose(model.predict(X), np.full(200, y.mean()), rtol=1e-12, atol=1e-15)
 
 
-@pytest.mark.xfail(strict=True, reason="#29")
 def test_pls_fits_many_components_of_collinear_features_with_an_offset():
     rng = np.random.RandomState(0)
     peaks = np.exp(-(np.linspace(0, 1, 200) - rng.rand(8)[:, None]) ** 2 / .02)
