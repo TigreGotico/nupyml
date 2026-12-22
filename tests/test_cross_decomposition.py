@@ -1,3 +1,4 @@
+import itertools
 import warnings
 
 import numpy as np
@@ -209,3 +210,107 @@ def test_cca_refuses_a_component_count_that_scikit_learn_refuses(n_samples, n_ta
         CCAReference(n_components=n_components).fit(X, Y)
     with pytest.raises(ValueError, match=f"n_components={n_components} must be between 1 and {limit}"):
         CCA(n_components=n_components).fit(X, Y)
+
+
+def r2(y, prediction):
+    return 1 - ((y - prediction.ravel()) ** 2).sum() / ((y - y.mean()) ** 2).sum()
+
+
+@pytest.mark.xfail(strict=True, reason="#29")
+@pytest.mark.parametrize("n_samples,spread", [(20000, 1e-3), (200000, 1e-2)])
+@pytest.mark.parametrize("scale", [True, False])
+def test_pls_keeps_a_column_with_a_large_offset_and_a_small_spread(n_samples, spread, scale):
+    z = np.random.RandomState(0).normal(size=(n_samples, 2))
+    X = np.column_stack([1.7e9 + spread * z[:, 0], z[:, 1] * (1.0 if scale else spread)])
+    y = 3 * z[:, 0] + z[:, 1]
+    model = PLSRegression(n_components=2, scale=scale).fit(X, y)
+    design = np.column_stack([np.ones(n_samples), X[:, 0] - 1.7e9, X[:, 1]])
+    expected = r2(y, design @ np.linalg.lstsq(design, y, rcond=None)[0])
+    assert expected > 0.999
+    assert r2(y, model.predict(X)) == pytest.approx(expected, abs=1e-6)
+
+
+@pytest.mark.xfail(strict=True, reason="#28")
+@pytest.mark.parametrize("n_samples", [20000, 200000])
+def test_pls_sees_a_constant_column_in_many_rows(n_samples):
+    X = np.random.RandomState(0).normal(size=(n_samples, 2))
+    Y = np.tile([0.1, 1.7e9 + 0.1], (n_samples, 1))
+    with pytest.warns(UserWarning, match="y residual is constant at iteration 0"):
+        model = PLSRegression(n_components=2).fit(X, Y)
+    np.testing.assert_allclose(model.predict(X), Y, rtol=1e-15)
+
+
+def test_pls_counts_a_column_of_a_few_ulps_as_constant():
+    X = np.random.RandomState(0).normal(size=(300, 2))
+    y = np.full(300, 5.0)
+    y[::2] = np.nextafter(5.0, 6.0)
+    with pytest.warns(UserWarning, match="y residual is constant at iteration 0"):
+        PLSRegression(n_components=2).fit(X, y)
+
+
+@pytest.mark.xfail(strict=True, reason="#29")
+@pytest.mark.parametrize("model", [PLSRegression, PLSCanonical])
+@pytest.mark.parametrize("n_samples", [30, 2000])
+def test_pls_does_not_fit_the_noise_of_a_large_offset_column(model, n_samples):
+    rng = np.random.RandomState(0)
+    t, b = np.sort(rng.uniform(0, 3600, n_samples)), rng.normal(size=n_samples)
+    X = np.column_stack([1.7e9 + t, t, b])
+    Y = np.column_stack([t / 3600 + b, t / 3600 - b, b]) + 0.3 * rng.normal(size=(n_samples, 3))
+    with pytest.warns(UserWarning, match="x residual is zero at iteration 2"):
+        fitted = model(n_components=3).fit(X, Y)
+    assert len(fitted.n_iter_) == 2
+    design = np.column_stack([np.ones(n_samples), t, b])
+    expected = design @ np.linalg.lstsq(design, Y, rcond=None)[0]
+    if model is PLSRegression:
+        np.testing.assert_allclose(fitted.predict(X), expected, atol=1e-6 * np.ptp(expected))
+
+
+FACTORS = np.array(list(itertools.product([-1.0, 1.0], repeat=3)))
+
+
+@pytest.mark.xfail(strict=True, reason="#29")
+@pytest.mark.parametrize("model", [PLSRegression, PLSCanonical])
+def test_pls_stops_when_the_residuals_have_no_covariance(model):
+    x0, x1, _ = FACTORS.T
+    y = x0 + 2 * x1 + x0 * x1
+    target = y if model is PLSRegression else np.column_stack([y, x0 * x1, x0 * x1])
+    with pytest.warns(UserWarning, match="no covariance at iteration 1"):
+        fitted = model(n_components=3).fit(FACTORS, target)
+    expected = x0 + 2 * x1
+    prediction = fitted.predict(FACTORS)
+    np.testing.assert_allclose(prediction if model is PLSRegression else prediction[:, 0],
+                               expected, atol=1e-12)
+
+
+@pytest.mark.xfail(strict=True, reason="#29")
+def test_pls_starts_from_a_target_that_x_can_predict():
+    x0, x1, _ = FACTORS.T
+    Y = np.column_stack([10 * x0 * x1, x0])
+    model = PLSRegression(n_components=1, scale=False).fit(FACTORS, Y)
+    np.testing.assert_allclose(model.predict(FACTORS), np.column_stack([0 * x0, x0]), atol=1e-12)
+
+
+def test_canonical_mode_stops_when_y_is_exhausted():
+    X, Y = three_targets()
+    with pytest.warns(UserWarning, match="y residual is constant at iteration 1"):
+        model = PLSCanonical(n_components=2).fit(X, Y[:, [0, 0]])
+    assert len(model.n_iter_) == 1
+
+
+@pytest.mark.xfail(strict=True, reason="#29")
+def test_canonical_mode_does_not_fit_the_noise_of_a_large_offset_target():
+    rng = np.random.RandomState(0)
+    t, b = rng.uniform(0, 3600, 30), rng.normal(size=30)
+    X = rng.normal(size=(30, 3))
+    with pytest.warns(UserWarning, match="y residual is constant at iteration 2"):
+        model = PLSCanonical(n_components=3).fit(X, np.column_stack([1.7e9 + t, t, b]))
+    assert len(model.n_iter_) == 2
+
+
+@pytest.mark.xfail(strict=True, reason="#29")
+def test_pls_stops_when_only_the_noise_of_x_is_left_in_y():
+    z = np.random.RandomState(0).normal(size=(200, 3))
+    Q = np.linalg.qr(z - z.mean(axis=0))[0]
+    X = np.column_stack([1.7e9 + 1e3 * Q[:, 0], Q[:, 1], Q[:, 2]])
+    with pytest.warns(UserWarning, match="y residual is constant at iteration 1"):
+        PLSRegression(n_components=3).fit(X, Q[:, 0])
