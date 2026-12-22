@@ -10,12 +10,15 @@ import pytest
 import scipy.sparse as sp
 from registry_cases import ARGUMENTS
 from sklearn import linear_model as sk
+from sklearn import multiclass
 
 import nupyml.linear_model as lm
 from nupyml import registry
 from nupyml.explain import ExplainableBoostingClassifier
 from nupyml.inference import ExpectationPropagationClassifier
+from nupyml.multiclass import OneVsRestClassifier
 from nupyml.ordinal import OrdinalLogistic
+from nupyml.semi_supervised import TriTraining
 from nupyml.tsclass import RocketClassifier
 
 X = np.abs(np.random.default_rng(0).standard_normal((20, 3)))
@@ -65,6 +68,24 @@ def test_saved_one_class_model_gives_the_class(cls, coef):
     np.testing.assert_array_equal(model.predict(X), Y)
 
 
+def test_one_vs_rest_gives_the_one_class():
+    ours = OneVsRestClassifier(lm.LogisticRegression()).fit(X, Y)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        theirs = multiclass.OneVsRestClassifier(sk.LogisticRegression()).fit(X, Y)
+    np.testing.assert_array_equal(ours.predict(X), theirs.predict(X))
+    np.testing.assert_array_equal(ours.predict_proba(X), np.ones((20, 1)))
+
+
+def test_tri_training_draws_both_classes_of_a_rare_label():
+    X_two = np.random.default_rng(0).standard_normal((20, 2))
+    y = np.zeros(20, dtype=int)
+    y[0] = 1
+    for seed in range(5):
+        model = TriTraining(random_state=seed).fit(X_two, y)
+        assert [list(c.classes_) for c in model.clfs_] == [[0, 1]] * 3
+
+
 def test_rocket_classifier_gives_the_one_class():
     series = np.random.default_rng(1).standard_normal((12, 40))
     model = RocketClassifier(n_kernels=20, random_state=0).fit(series, Y[:12])
@@ -78,8 +99,7 @@ OTHER_DATA = {
     "multiclass.MultiOutputClassifier", "tsclass.BOSS", "tsclass.ShapeletTransformClassifier",
 }
 # Open defects in folders that this change does not touch.
-NOT_YET = {"ensemble.EnsembleSelectionClassifier", "ensemble.ExplainableBoostingClassifier",
-           "svm.LinearSVC"}
+NOT_YET = {"ensemble.ExplainableBoostingClassifier", "svm.LinearSVC"}
 CLASSIFIERS = [
     pytest.param(cls, ARGUMENTS.get(name, {}), id=name,
                  marks=pytest.mark.xfail(reason="#44") if name in NOT_YET else ())

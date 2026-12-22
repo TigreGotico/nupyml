@@ -11,7 +11,7 @@ one direction in feature space moves you monotonically up the scale.
 import numpy as np
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
-from ..utils import check_X_y, check_array
+from ..utils import check_X_y, check_array, check_two_classes
 from ..preprocessing import LabelEncoder
 
 
@@ -65,6 +65,7 @@ class OrdinalLogistic(BaseEstimator, ClassifierMixin):
         X, y = check_X_y(X, y)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
+        check_two_classes(self, self.classes_)
         yi = self._le.transform(y)
         self.K_ = len(self.classes_)
         d = X.shape[1]

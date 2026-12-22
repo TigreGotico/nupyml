@@ -55,7 +55,8 @@ class OneVsRestClassifier(BaseEstimator, ClassifierMixin):
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
         self.estimators_ = []
-        for c in range(len(self.classes_)):
+        # one class leaves no "rest" to separate it from, so no model to fit
+        for c in range(len(self.classes_) if len(self.classes_) > 1 else 0):
             binary = (y_idx == c).astype(int)
             self.estimators_.append(clone(self.estimator).fit(X, binary))
         return self
@@ -63,6 +64,8 @@ class OneVsRestClassifier(BaseEstimator, ClassifierMixin):
     def decision_function(self, X):
         check_is_fitted(self, "estimators_")
         X = check_array(X)
+        if not self.estimators_:
+            return np.ones((len(X), 1))
         return np.column_stack([_decision_or_proba(e, X)
                                 for e in self.estimators_])
 
@@ -72,6 +75,8 @@ class OneVsRestClassifier(BaseEstimator, ClassifierMixin):
     def predict_proba(self, X):
         check_is_fitted(self, "estimators_")
         X = check_array(X)
+        if not self.estimators_:
+            return np.ones((len(X), 1))
         proba = np.column_stack([e.predict_proba(X)[:, 1]
                                  for e in self.estimators_])
         total = proba.sum(axis=1, keepdims=True)

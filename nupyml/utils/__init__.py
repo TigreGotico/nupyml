@@ -83,10 +83,17 @@ def check_array(X, dtype=np.float64, accept_sparse=False, ensure_2d=True,
 
 
 def check_X_y(X, y, dtype=np.float64, accept_sparse=False, y_numeric=False,
-              force_all_finite=True):
+              force_all_finite=True, multi_output=False):
+    """Validate ``X`` and ``y``.
+
+    ``y`` is 1-D, and a single column becomes 1-D. With ``multi_output`` a
+    ``y`` of two or more columns stays 2-D.
+    """
     X = check_array(X, dtype=dtype, accept_sparse=accept_sparse,
                     force_all_finite=force_all_finite)
-    y = column_or_1d(y)
+    y = np.asarray(y)
+    if not (multi_output and y.ndim == 2 and y.shape[1] > 1):
+        y = column_or_1d(y)
     n = X.shape[0]
     if y.shape[0] != n:
         raise ValueError(
@@ -105,6 +112,15 @@ def column_or_1d(y):
     if y.ndim != 1:
         raise ValueError(f"y should be a 1d array, got shape {y.shape}")
     return y
+
+
+def check_two_classes(estimator, classes):
+    """Refuse a target that gives a classifier no boundary to find."""
+    if len(classes) < 2:
+        raise ValueError(
+            f"{type(estimator).__name__} needs at least two classes in y, "
+            f"got {len(classes)}"
+        )
 
 
 def num_samples(X):

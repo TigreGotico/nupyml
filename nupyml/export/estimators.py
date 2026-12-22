@@ -34,7 +34,7 @@ from ..linear_model import (
     Perceptron, PoissonRegressor, QuantileRegressor, Ridge, RidgeClassifier, RidgeCV,
     SGDClassifier, SGDRegressor, TheilSenRegressor, TweedieRegressor)
 from ..naive_bayes import GaussianNB
-from ..pipeline import Pipeline
+from ..pipeline import SKIPPED, Pipeline
 from ..preprocessing import MaxAbsScaler, MinMaxScaler, Normalizer, RobustScaler, StandardScaler
 from ..tree import DecisionTreeClassifier, DecisionTreeRegressor
 from .graph import GraphBuilder
@@ -312,6 +312,8 @@ def _pipeline(b, estimator, x):
     *front, (_, last) = estimator.steps
     width = DYNAMIC_WIDTH
     for name, step in front:
+        if step in SKIPPED:
+            continue
         outputs = _export(b, step, x)
         key = "transformed" if "transformed" in outputs else "distances"
         if key not in outputs:
@@ -366,7 +368,7 @@ _WIDTH_FROM = {cls: attribute for classes, _, attribute in _FAMILIES for cls in 
 def _width(estimator):
     """The number of input columns; ``"n_features"`` for a ``Normalizer``, which takes any."""
     if isinstance(estimator, Pipeline):
-        widths = (_width(step) for _, step in estimator.steps)
+        widths = (_width(step) for _, step in estimator.steps if step not in SKIPPED)
         return next((w for w in widths if w != DYNAMIC_WIDTH), DYNAMIC_WIDTH)
     attribute = _WIDTH_FROM[type(estimator)]
     if attribute is None:

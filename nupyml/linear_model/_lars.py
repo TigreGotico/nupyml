@@ -62,26 +62,45 @@ class Lars(BaseEstimator, RegressorMixin):
         self.eps = eps
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense",
+                         multi_output=True)
         n, p = X.shape
 
         # centre (and, for the coefficients to be comparable, standardise):
         # correlations are only meaningful on a common scale, or the feature
         # measured in large units always looks the most correlated
         self._x_mean = X.mean(axis=0) if self.fit_intercept else np.zeros(p)
-        self._y_mean = y.mean() if self.fit_intercept else 0.0
+        self._y_mean = y.mean(axis=0) if self.fit_intercept else np.zeros(y.shape[1:])
         Xc = X - self._x_mean
         yc = y - self._y_mean
         scale = np.sqrt((Xc ** 2).sum(axis=0))
         scale[scale == 0] = 1.0
         Xs = Xc / scale
 
+        # each target column has its own path
+        paths = [self._path(Xs, column) for column in np.atleast_2d(yc.T)]
+
+        # undo the standardisation to return coefficients in the original units
+        coef = np.array([beta / scale for beta, _, _ in paths])
+        active = [active for _, active, _ in paths]
+        coef_path = [np.array([b / scale for b in path]) for _, _, path in paths]
+        if y.ndim == 1:
+            coef, active, coef_path = coef[0], active[0], coef_path[0]
+        self.coef_ = coef
+        self.intercept_ = self._y_mean - self.coef_ @ self._x_mean
+        self.active_ = active
+        self.coef_path_ = coef_path
+        return self
+
+    def _path(self, Xs, yc):
+        """The LARS walk for one target, in the units of the standardised ``Xs``."""
+        p = Xs.shape[1]
         max_features = self.n_nonzero_coefs or p
         beta = np.zeros(p)
         active = []
         signs = []
         residual = yc.copy()
-        self.coef_path_ = [beta.copy()]
+        path = [beta.copy()]
 
         for _ in range(min(max_features, p) * (2 if self.lasso else 1) + p):
             corr = Xs.T @ residual
@@ -138,23 +157,17 @@ class Lars(BaseEstimator, RegressorMixin):
             for k, j in enumerate(active):
                 beta[j] += gamma * step[k]
             residual = residual - gamma * u
-            self.coef_path_.append(beta.copy())
+            path.append(beta.copy())
 
             if len(active) >= max_features and not self.lasso:
                 break
             if not inactive and self.lasso:
                 break
-
-        # undo the standardisation to return coefficients in the original units
-        self.coef_ = beta / scale
-        self.intercept_ = self._y_mean - self.coef_ @ self._x_mean
-        self.active_ = active
-        self.coef_path_ = np.array([b / scale for b in self.coef_path_])
-        return self
+        return beta, active, path
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_.T + self.intercept_
 
 
 class LassoLars(Lars):
@@ -284,6 +297,10 @@ class RidgeClassifier(BaseEstimator, ClassifierMixin):
         k = len(self.classes_)
 
         self._mean = X.mean(axis=0) if self.fit_intercept else np.zeros(X.shape[1])
+        if k == 1:       # no boundary: a negative score for each row gives the class
+            self.coef_ = np.zeros((1, X.shape[1]))
+            self.intercept_ = np.array([-1.0])
+            return self
         Xc = X - self._mean
 
         # one-vs-all targets in {-1, +1}; binary needs just one column
@@ -308,7 +325,8 @@ class RidgeClassifier(BaseEstimator, ClassifierMixin):
     def predict(self, X):
         scores = self.decision_function(X)
         if scores.ndim == 1:
-            return self.classes_[(scores > 0).astype(int)]
+            # a model saved with one class has no second label to index
+            return self.classes_[(scores > 0) * (len(self.classes_) - 1)]
         return self.classes_[np.argmax(scores, axis=1)]
 
 

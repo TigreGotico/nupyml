@@ -86,9 +86,21 @@ print(MultinomialNB().fit(X, y).predict(X))
 
 A prediction of a linear model is a product with `X`, so `X` stays sparse. `BayesianRidge`, `RANSACRegressor`, `GaussianNB` and `CategoricalNB` make a dense copy to predict. `BernoulliNB` makes a dense copy when `binarize` is below 0, because each zero then becomes 1. A sparse `X` that contains NaN or infinity raises the same `ValueError` as a dense `X`.
 
-The splitters of `nupyml.model_selection` and `train_test_split` accept CSR input. The folds are equal to the folds of the dense copy. A 1-D sparse array raises the same `ValueError` as a 1-D dense array.
+The splitters of `nupyml.model_selection` accept CSR input. The folds are equal to the folds of the dense copy. A 1-D sparse array raises the same `ValueError` as a 1-D dense array.
+
+`train_test_split`, `cross_val_score` and `cross_val_predict` accept each `scipy.sparse` format and give CSR parts. `nupyml.explain.permutation_importance` takes a dense array only. It raises a `TypeError` for sparse input.
 
 The sequence taggers accept sparse sentences too. Refer to [Sequence labelling](09-sequence-labelling.md).
+
+## Several target columns
+
+These linear regressors accept `y` of shape `(n_samples, n_targets)`: `LinearRegression`, `Ridge`, `RidgeCV`, `Lasso`, `ElasticNet`, `Lars`, `LassoLars`, `OrthogonalMatchingPursuit` and `RANSACRegressor`. `coef_` then has the shape `(n_targets, n_features)`, and `predict` gives `(n_samples, n_targets)`. A `y` of one column gives the same 1-D result as a 1-D `y`. `RidgeCV` selects one `alpha` for all targets.
+
+`MultiTaskLasso` and `MultiTaskElasticNet` select one set of features for all targets. The other linear regressors accept one target only.
+
+## A target with one class
+
+A classifier that finds a boundary by optimisation needs two classes. `LogisticRegression`, `LogisticRegressionCV`, `SGDClassifier`, `Perceptron`, `ExpectationPropagationClassifier`, `OrdinalLogistic` and `nupyml.explain.ExplainableBoostingClassifier` raise a `ValueError` in `fit` for a `y` with one class. `RidgeClassifier`, the naive Bayes models and the tree and neighbour classifiers give that class for each row. `OneVsRestClassifier` also gives that class. Other meta-estimators raise the error of the classifier that they fit.
 
 ## Check your own estimator
 
@@ -122,6 +134,8 @@ The sequence taggers accept sparse sentences too. Refer to [Sequence labelling](
 ## Pipelines
 
 `Pipeline` and `make_pipeline` chain transformers and one final estimator. `FeatureUnion` joins feature sets side by side. `ColumnTransformer` applies different transformers to different columns. Pass the whole pipeline to `cross_val_score`. Each step is then refitted inside each fold, so the test fold never leaks into scaling or selection. See [Evaluation and tuning](tutorials/evaluation-and-tuning.md).
+
+A step with the value `"passthrough"` or `None` does nothing. The data goes to the next step unchanged.
 
 ## Cross-validation, search and metrics
 
