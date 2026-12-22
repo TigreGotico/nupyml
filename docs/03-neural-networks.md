@@ -85,11 +85,11 @@ print(model(x).dtype)
 ```python
 x = Tensor([-2.0, -0.5, 0.5, 2.0], requires_grad=True)
 inside = (x > -1.0) & (x < 1.0)
-print(inside.data)
-# [0. 1. 1. 0.]
 y = Tensor.where(inside, x * x, x)
 y.sum().backward()
+print(inside.data)
 print(x.grad)
+# [0. 1. 1. 0.]
 # [ 1. -1.  1.  1.]
 ```
 
