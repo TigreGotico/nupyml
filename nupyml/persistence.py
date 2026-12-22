@@ -3,9 +3,9 @@
 The file has one entry ``header``, a strict JSON document stored as ``uint8``,
 and one entry per array (``a0``, ``a1``, ...). ``load`` reads it with
 ``allow_pickle=False`` and builds only registry estimators and classes of the
-``nupyml`` package. A function of the file is a public function of ``nupyml``, or
-a function of ``numpy``, ``numpy.fft``, ``numpy.linalg`` or ``math``. ``load`` imports no module
-that the file names, and it runs no code of the file.
+``nupyml`` package. A function of the file is a public function of ``nupyml``,
+or a function of ``numpy``, ``numpy.fft``, ``numpy.linalg`` or ``math``.
+``load`` imports no module that the file names, and it runs no code of the file.
 
 The header is ``{"format": 1, "nupyml": version, "objects": [...], "root": node}``.
 Each estimator and each helper object is one entry of ``objects`` and a node
@@ -13,8 +13,8 @@ refers to it as ``{"__ref__": n}``. A function is ``{"__function__": name,
 "module": module}``. A ``Counter`` and a ``defaultdict`` keep their type, and
 the factory of a ``defaultdict`` is ``None`` or a type of ``FACTORIES``. An
 object that occurs twice is stored once, a cycle ends, and a chain of 5000
-linked nodes needs no recursion: the writer
-visits objects through a queue, and the nesting of the JSON stays shallow.
+linked nodes needs no recursion: the writer visits objects through a queue, and
+the nesting of the JSON stays shallow.
 """
 import base64
 import inspect
