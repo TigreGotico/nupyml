@@ -165,6 +165,8 @@ class Tensor:
     # tells numpy to defer to our __radd__/__rmul__ instead of trying to
     # broadcast a Tensor into an ndarray elementwise
     __array_priority__ = 100
+    # the same for pandas, above the priority of a DataFrame
+    __pandas_priority__ = 5000
 
     def __init__(self, data, requires_grad=False, _prev=(), _op=""):
         if isinstance(data, Tensor):
@@ -457,9 +459,13 @@ class Tensor:
         which is what ``full_tape`` records.
         """
         if not isinstance(other, Tensor):
-            # None or a string: Python gives its own answer
-            if np.asarray(other).dtype.kind not in "biuf":
-                return NotImplemented
+            values = np.asarray(other)
+            if values.dtype.kind not in "biuf":
+                # None, a string or another object that is not an array
+                if isinstance(other, (str, bytes)) or values.ndim == 0 and values.item() is other:
+                    return NotImplemented          # Python gives its own answer
+                # for an array it would answer == with one False
+                raise TypeError(f"cannot compare a Tensor with an array of dtype {values.dtype}")
             other = self._wrap(other, self.data.dtype)
         return Tensor._make(compare(self.data, other.data).astype(self.data.dtype),
                             (self, other), None, op)

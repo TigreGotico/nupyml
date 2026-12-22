@@ -97,7 +97,9 @@ print(x.grad)
 - `x[mask]` selects the elements of a tensor. To index a numpy array, compare the data: `array[x.data > 0]`.
 - `if a < b:` works for tensors of one element. For more elements it raises `ValueError`, the same as numpy.
 - `==` and `!=` compare elements. To find out if two names hold one tensor, use `a is b`. Sets and dictionaries hold tensors by identity.
-- With a value that is not numeric, such as `None` or a string, `==` is `False` and `!=` is `True`.
+- With a value that is not an array, such as `None`, a string or another object, `==` is `False` and `!=` is `True`.
+- An array or a list must hold bool, integer or float values. For another dtype, such as object, string, datetime or complex, each comparison raises `TypeError` that names the dtype. Convert the values first, for example `x == labels.astype(int)`.
+- A pandas Series, DataFrame, Index or array follows the same rules on each side. An operator between pandas values and a tensor returns a tensor. A missing value in an `Int64` or `Float64` column becomes NaN, which is not equal to any value. Remove such rows before you count correct labels.
 - A mask records its inputs only while the ONNX export traces the module. Thus a running count such as `positives + (x > 0).sum()` keeps no graph.
 
 A mask is not a numpy bool array. In the table, `x`, `y`, `a` and `b` are tensors, and `array` is a numpy array.
@@ -118,6 +120,8 @@ A mask is not a numpy bool array. In the table, `x`, `y`, `a` and `b` are tensor
 | `x[index]`, with a tensor of 0 and 1 in `index` | selects the elements where `index` is 1 | `x[index.data.astype(int)]` to take elements by position |
 | `if x:` | the truth of one value, `ValueError` for more | `if len(x):` for the length |
 | `a == b` to find one tensor | a mask | `a is b` |
+| `x == labels`, `labels` an object array | `TypeError` | `x == labels.astype(int)` |
+| `series > x`, `series` a pandas Series | a tensor | `series > x.data` |
 | `a in tensors`, `tensors.index(a)` | can raise `ValueError` | `any(t is a for t in tensors)` |
 
 ## Write your own layer

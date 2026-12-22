@@ -284,11 +284,10 @@ _NOT_NUMBERS = {
     "object column": pd.Series([0, 1, 0, 0], dtype=object),
     "string column": pd.Series(_WORDS),
     "categorical column": pd.Series(_WORDS, dtype="category"),
-    "integer column with NA": pd.Series([0, 1, 0, None], dtype="Int64"),
+    "boolean column with NA": pd.Series([False, True, False, None], dtype="boolean"),
 }
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#71")
 @pytest.mark.parametrize("op", [operator.eq, operator.ne, operator.lt, operator.le,
                                 operator.gt, operator.ge])
 @pytest.mark.parametrize("values", _NOT_NUMBERS.values(), ids=_NOT_NUMBERS)
@@ -299,13 +298,10 @@ def test_comparison_with_an_array_that_is_not_numeric_names_its_dtype(values, op
             op(left, right)
 
 
-_PANDAS = pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#71")
-
-
 @pytest.mark.parametrize("make", [
-    pytest.param(lambda v: pd.Series(v, dtype="Int64"), marks=_PANDAS),
-    pytest.param(lambda v: pd.Series(v, dtype=float), marks=_PANDAS),
-    pytest.param(lambda v: pd.array(v, dtype="Int64"), marks=_PANDAS),
+    lambda v: pd.Series(v, dtype="Int64"),
+    lambda v: pd.Series(v, dtype=float),
+    lambda v: pd.array(v, dtype="Int64"),
     pd.Index,
 ], ids=["Int64 column", "float column", "Int64 array", "index"])
 def test_comparison_with_numeric_pandas_values_is_a_mask_on_both_sides(make):
@@ -316,6 +312,13 @@ def test_comparison_with_numeric_pandas_values_is_a_mask_on_both_sides(make):
             (values != mask, [0, 0, 1, 0]), (values < mask, [0, 0, 1, 0])):
         assert isinstance(out, Tensor)
         np.testing.assert_array_equal(out.data, expected)
+
+
+def test_a_missing_value_of_a_numeric_column_is_equal_to_nothing():
+    mask = Tensor([-1.0, 2.0, 3.0, -4.0]) > 0
+    labels = pd.Series([0, 1, 0, None], dtype="Int64")     # numpy reads it as float with NaN
+    np.testing.assert_array_equal((mask == labels).data, [1, 1, 0, 0])
+    np.testing.assert_array_equal((labels != mask).data, [0, 0, 1, 1])
 
 
 def test_equality_with_a_value_that_is_not_numeric_is_the_python_answer():
