@@ -196,7 +196,6 @@ def test_pls_counts_the_iterations_of_each_component():
     assert model.n_iter_ == expected == [1, 1, 1]
 
 
-@pytest.mark.xfail(strict=True, reason="#29")
 @pytest.mark.parametrize("n_samples,n_targets,n_components,limit", [
     (300, 2, 3, 2),
     (300, 1, 2, 1),

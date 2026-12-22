@@ -192,6 +192,8 @@ class CCA(BaseEstimator, TransformerMixin):
     singular values) say how strongly each paired direction co-varies: 1 is
     perfect, 0 is unrelated.
 
+    ``n_components`` is at most ``min(n_samples, n_features, n_targets)``.
+
     Hotelling (1936).
     """
 
@@ -205,6 +207,9 @@ class CCA(BaseEstimator, TransformerMixin):
         self._x_mean, self._y_mean = X.mean(axis=0), Y.mean(axis=0)
         Xc, Yc = X - self._x_mean, Y - self._y_mean
         n = len(X)
+        k, limit = self.n_components, min(*X.shape, Y.shape[1])
+        if not 1 <= k <= limit:
+            raise ValueError(f"n_components={k} must be between 1 and {limit}")
 
         # block and cross covariances, ridged so the whitening inverses exist
         Cxx = Xc.T @ Xc / n + self.reg * np.eye(X.shape[1])
@@ -218,7 +223,6 @@ class CCA(BaseEstimator, TransformerMixin):
         M = Cxx_inv_sqrt @ Cxy @ Cyy_inv_sqrt
         U, s, Vt = np.linalg.svd(M)
 
-        k = min(self.n_components, len(s))
         self.x_weights_ = Cxx_inv_sqrt @ U[:, :k]
         self.y_weights_ = Cyy_inv_sqrt @ Vt[:k].T
         self.correlations_ = s[:k]              # the canonical correlations
