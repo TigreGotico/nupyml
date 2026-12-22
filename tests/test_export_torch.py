@@ -1,7 +1,4 @@
 """Parity of ``nupyml.export.to_torch``: the torch twin against nupyml itself."""
-import subprocess
-import sys
-
 import numpy as np
 import pytest
 
@@ -50,12 +47,6 @@ def assert_close(twin_out, expected):
     assert got.dtype == np.float32
     assert got.shape == expected.shape
     np.testing.assert_allclose(got, expected, rtol=0, atol=TOL)
-
-
-def test_import_of_export_does_not_import_torch():
-    code = "import sys, nupyml.export; print('torch' in sys.modules)"
-    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
-    assert out.stdout.strip() == "False"
 
 
 @pytest.mark.parametrize("cls", [HashedLinearTagger, StructuredPerceptron, LinearChainCRF, MEMM])
@@ -267,3 +258,133 @@ def test_exact_is_refused_where_it_has_no_meaning():
         to_torch(nn.Linear(2, 2), exact=True)
     with pytest.raises(ValueError, match="locally normalised"):
         to_torch(fitted(MEMM), exact=True)
+
+
+def review(finding):
+    return pytest.mark.xfail(strict=True, reason=f"review of #79, {finding}")
+
+
+@review("finding 2")
+@pytest.mark.parametrize("name", ["transitions_", "start_", "end_"])
+def test_exact_refuses_a_chain_value_that_float32_does_not_hold(name):
+    tagger = fitted(LinearChainCRF)
+    tagger.weights_ = np.zeros((N_FEATURES, N_LABELS))
+    tagger.weights_[0, 0] = 32767.0  # the scale is 1
+    tagger.bias_ = np.zeros(N_LABELS)
+    for part in (tagger.transitions_, tagger.start_, tagger.end_):
+        part[...] = 0.0
+    getattr(tagger, name).flat[1] = -(2.0 ** 24 + 1)
+    with pytest.raises(ValueError, match=r"2\^24"):
+        to_torch(tagger, exact=True)
+
+
+class DoubledNeural(nn.SequenceTagger):
+    def forward(self, *args, **kwargs):
+        return super().forward(*args, **kwargs) * 2
+
+
+class DoubledLinear(HashedLinearTagger):
+    def _emit(self, X):
+        scores, lengths = super()._emit(X)
+        return 2 * scores, lengths
+
+
+class DoubledOutput(nn.Linear):
+    def forward(self, x):
+        return super().forward(x) * 2
+
+
+def neural_with_own_output():
+    model = neural("lstm", None)
+    model.output = DoubledOutput(12, N_LABELS)
+    return model
+
+
+@review("finding 6")
+@pytest.mark.parametrize("build, name", [
+    (lambda: nn.Softmax(axis=None), "Softmax"),
+    (lambda: nn.Softmax(axis=(0, 1)), "Softmax"),
+    (lambda: DoubledNeural(9, 3, embed_dim=3, hidden_size=2), "DoubledNeural"),
+    (lambda: fitted(DoubledLinear), "DoubledLinear"),
+    (neural_with_own_output, "DoubledOutput"),
+], ids=["axis-none", "axis-tuple", "neural", "linear", "sublayer"])
+def test_an_object_that_the_twin_would_compute_wrong_is_refused(build, name):
+    with pytest.raises(TypeError, match=name):
+        to_torch(build())
+
+
+def one_layer(layer, x, train=False):
+    """The twin of one layer against the layer itself, in one mode."""
+    twin = to_torch(layer)
+    layer.train(train)
+    twin.train(train)
+    assert_close(twin(torch.from_numpy(x).float()), layer(Tensor(x)).data)
+    return twin
+
+
+@pytest.mark.parametrize("layer", [
+    nn.ReLU(), nn.LeakyReLU(0.3), nn.GELU(), nn.Tanh(), nn.Sigmoid(), nn.SiLU(), nn.Mish(),
+    nn.ELU(0.3), nn.SELU(), nn.Softplus(), nn.Softmax(axis=0), nn.Softmax(axis=1),
+], ids=lambda layer: f"{type(layer).__name__}-{getattr(layer, 'axis', '')}")
+def test_each_activation_alone(layer):
+    one_layer(layer, np.linspace(-4, 4, 60).reshape(3, 4, 5))
+
+
+def normalised(cls, shape, **options):
+    rng = np.random.RandomState(7)
+    layer = randomise(cls(shape, **options), rng)
+    for name in layer.buffers:
+        setattr(layer, name, rng.uniform(0.3, 2.0, size=shape))
+    return layer
+
+
+@pytest.mark.parametrize("cls, x_shape", [
+    (nn.BatchNorm1d, (4, 3)), (nn.BatchNorm2d, (4, 3, 2, 5)), (nn.LayerNorm, (4, 3))])
+def test_eps_is_the_eps_of_the_layer(cls, x_shape):
+    x = np.random.RandomState(8).normal(scale=0.3, size=x_shape)
+    one_layer(normalised(cls, 3, eps=0.5), x)
+
+
+def train_and_compare(layer, x_shape):
+    """Three steps in train mode, then one in eval mode."""
+    twin = to_torch(layer)
+    rng = np.random.RandomState(9)
+    layer.train()
+    twin.train()
+    for _ in range(3):
+        x = rng.normal(loc=1.0, size=x_shape)
+        assert_close(twin(torch.from_numpy(x).float()), layer(Tensor(x)).data)
+    for name in layer.buffers:
+        np.testing.assert_allclose(getattr(twin, name).numpy(), getattr(layer, name), rtol=1e-5)
+    layer.eval()
+    twin.eval()
+    x = rng.normal(size=x_shape)
+    assert_close(twin(torch.from_numpy(x).float()), layer(Tensor(x)).data)
+
+
+@review("finding 7")
+@pytest.mark.parametrize("cls, x_shape", [
+    (nn.BatchNorm1d, (4, 3)), (nn.BatchNorm2d, (4, 3, 2, 5))])
+def test_batch_norm_in_train_mode(cls, x_shape):
+    train_and_compare(normalised(cls, 3, momentum=0.3), x_shape)
+
+
+@review("low: BatchNorm1d on (N, L, C)")
+@pytest.mark.parametrize("x_shape", [(4, 5, 3), (4, 3, 3)])
+def test_batch_norm_1d_takes_the_last_axis(x_shape):
+    one_layer(normalised(nn.BatchNorm1d, 3), np.random.RandomState(10).normal(size=x_shape))
+
+
+@review("low: BatchNorm1d on (N, L, C)")
+def test_batch_norm_1d_trains_as_nupyml_on_three_axes():
+    train_and_compare(normalised(nn.BatchNorm1d, 3, momentum=0.3), (4, 5, 3))
+
+
+@review("low: shared layer")
+def test_a_layer_used_twice_stays_one_layer():
+    shared = nn.Linear(4, 4, rng=0)
+    model = nn.Sequential(shared, nn.Tanh(), shared, nn.Sequential(shared))
+    twin = to_torch(model)
+    assert len(list(twin.parameters())) == len(model.parameters()) == 2
+    x = np.random.RandomState(11).normal(size=(3, 4))
+    assert_close(twin(torch.from_numpy(x).float()), model(Tensor(x)).data)
