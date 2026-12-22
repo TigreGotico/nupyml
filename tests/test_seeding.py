@@ -157,8 +157,10 @@ def test_a_module_draws_from_one_generator(name):
         assert not any(same(snapshot(g), fresh) for g in held.values())
 
 
-# Initial values that spread over a range and are not draws, set by pull request #76.
-FIXED = {"nn.MixtureDensityNetwork": {"mu.bias"}, "nn.StateSpaceModel": {"a.bias"}}
+# Initial values that spread over a range and are not draws: the identity transform, and
+# those that pull request #76 sets.
+FIXED = {"nn.SpatialTransformer": {"loc.bias"},
+         "nn.MixtureDensityNetwork": {"mu.bias"}, "nn.StateSpaceModel": {"a.bias"}}
 
 
 @pytest.mark.parametrize("name", sorted(MODULES))
