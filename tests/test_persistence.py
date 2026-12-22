@@ -176,7 +176,6 @@ def scaler_entry(**state):
     return {"__estimator__": "preprocessing.StandardScaler", "params": {}, "state": state}
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F2")
 @pytest.mark.parametrize("kind", ["__generator__", "__random_state__"])
 def test_load_calls_no_function_that_a_defaultdict_names(path, monkeypatch, kind):
     calls = recorder_for_numpy_test(monkeypatch)
@@ -187,7 +186,6 @@ def test_load_calls_no_function_that_a_defaultdict_names(path, monkeypatch, kind
     assert calls == []
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F2")
 def test_load_calls_no_function_through_a_property_of_the_class(path, monkeypatch):
     calls = recorder_for_numpy_test(monkeypatch)
     kernels = "nupyml.gaussian_process"
@@ -201,7 +199,6 @@ def test_load_calls_no_function_through_a_property_of_the_class(path, monkeypatc
     assert calls == []
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F2")
 @pytest.mark.parametrize("factory", [
     NUMPY_TEST, {"__ref__": 0}, ["int"], 1, {"__dict__": {}}, {"__set__": []},
     {"__items__": []}, True, "eval"])
@@ -212,13 +209,11 @@ def test_load_refuses_a_default_factory_that_is_not_a_listed_name(path, factory)
         nupyml.load(path)
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F2")
 def test_save_refuses_a_function_as_default_factory(path):
     with pytest.raises(TypeError, match=r"cannot save StandardScaler\.bad_\.default_factory"):
         holding(path, bad_=collections.defaultdict(np.zeros))
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F2")
 @pytest.mark.parametrize("state", [
     1, "PCG64", [], {"__ref__": 0}, {"__counter__": []}, {"__defaultdict__": [], "factory": "int"},
     {"__dict__": {}}, {"__dict__": {"bit_generator": {"__ref__": 0}}},
@@ -232,7 +227,6 @@ def test_load_refuses_a_generator_state_that_is_not_plain(path, kind, state):
         nupyml.load(path)
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F2")
 @pytest.mark.parametrize("node", [
     {"__sparse__": "csr", "family": "array", "shape": [1, 1],
      "data": {"__ref__": 0}, "indices": [0], "indptr": [0, 1]},

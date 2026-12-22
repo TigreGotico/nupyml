@@ -82,7 +82,7 @@ An object that occurs twice in the tree is stored once, and `load` restores it a
 | `{"__dict__": {...}}` | A `dict` with only `str` keys |
 | `{"__items__": [[k, v], ...]}` | A `dict` with other keys |
 | `{"__counter__": [[k, v], ...]}` | A `collections.Counter`, in its insertion order |
-| `{"__defaultdict__": [[k, v], ...], "factory": f}` | A `collections.defaultdict`. `f` is `null`, the name of a builtin type such as `"int"`, the name `"Counter"`, or a `__function__` node |
+| `{"__defaultdict__": [[k, v], ...], "factory": f}` | A `collections.defaultdict`. `f` is `null`, the name of a builtin type such as `"int"`, or the name `"Counter"`. `save` refuses another factory |
 | `{"__bytes__": text}` | A `bytes` value, base64 in the header. A `bytes` key of a `dict` uses the same node |
 | `{"__kdtree__": {...}}` | A `scipy.spatial.cKDTree`. `save` stores its `data`, `leafsize` and `boxsize`, and `load` rebuilds the tree |
 | `{"__sparse__": format, ...}` | A `scipy.sparse` matrix or array: the format, the dtype and the values stay |
@@ -100,6 +100,9 @@ An entry of `objects` is `{"__estimator__": name, "params": {...}, "state": {...
 - An object class must be defined in a module of `nupyml`.
 - A function must be a callable of a module of `nupyml`, `numpy` or `math`. `load` imports the module only after the name passes this rule.
 - An object class must not be an estimator or an `nn.Module`. An estimator is an `__estimator__` entry.
+- The factory of a `defaultdict` is `null` or a listed name, so `load` calls no function that the file names.
+- An attribute that is a property of the class is refused, because its setter runs code.
+- The state of a random generator is a plain `dict` of dicts, numbers, strings and arrays. The data of a sparse matrix and of a tree is arrays.
 - A reference `n` must be an `int` from 0 to the number of `objects` minus 1.
 - An attribute name between double underscores, such as `__class__`, is refused.
 - An array entry is read with `allow_pickle=False`.

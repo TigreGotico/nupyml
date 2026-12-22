@@ -263,7 +263,6 @@ def _broken(*args, **kwargs):
     raise ZeroDivisionError
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F1")
 @pytest.mark.parametrize("cls,method", [(CrostonSBA, "forecast"), (CrostonTSB, "forecast"),
                                         (Croston, "forecast"), (SPOT, "predict")])
 def test_a_series_estimator_with_a_broken_method_fails_the_check(monkeypatch, cls, method):
@@ -272,13 +271,11 @@ def test_a_series_estimator_with_a_broken_method_fails_the_check(monkeypatch, cl
         check_estimator(cls())
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F1")
 @pytest.mark.parametrize("cls", [CrostonSBA, CrostonTSB])
 def test_forecast_is_predict(cls):
     assert cls.forecast is cls.predict
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: F1")
 def test_a_series_estimator_with_no_forecast_must_give_one_row_for_each_value():
     class Short(BaseEstimator):
         _estimator_tags = {"input": "series"}
@@ -288,7 +285,7 @@ def test_a_series_estimator_with_no_forecast_must_give_one_row_for_each_value():
             return self
 
         def predict(self, y):
-            return np.zeros(3)
+            return np.zeros(min(self.n_, 3))
 
     with pytest.raises(AssertionError, match="predict returned 3 rows"):
         check_estimator(Short())

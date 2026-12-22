@@ -8,7 +8,7 @@ from scipy import sparse
 from ..base import clone, get_tags
 
 
-# A forecaster has no ``predict(X)``: the checks call ``forecast(HORIZON)``.
+# For a series with a ``forecast`` method the checks call ``forecast(HORIZON)``.
 FORECAST_INPUTS = ("series", "multiseries")
 HORIZON = 5
 
@@ -149,30 +149,30 @@ def _fit(estimator, X, y):
     return estimator.fit(X)
 
 
+def _forecasts(estimator):
+    return get_tags(estimator)["input"] in FORECAST_INPUTS and hasattr(estimator, "forecast")
+
+
 def _predicts(estimator):
-    if get_tags(estimator)["input"] in FORECAST_INPUTS:
-        return hasattr(estimator, "forecast")
-    return hasattr(estimator, "predict")
+    return _forecasts(estimator) or hasattr(estimator, "predict")
 
 
 def _predict(estimator, X):
     """``forecast(HORIZON)`` for a forecaster, else ``predict(X)``. The labels
     of the sentences of a tagger come back as one flat array."""
-    kind = get_tags(estimator)["input"]
-    if kind in FORECAST_INPUTS:
+    if _forecasts(estimator):
         return estimator.forecast(HORIZON)
     pred = estimator.predict(X)
-    if kind == "sequence":
+    if get_tags(estimator)["input"] == "sequence":
         return np.concatenate([np.asarray(p) for p in pred])
     return pred
 
 
 def _n_outputs(estimator, X):
     """The number of rows that ``_predict`` must return."""
-    kind = get_tags(estimator)["input"]
-    if kind in FORECAST_INPUTS:
+    if _forecasts(estimator):
         return HORIZON
-    if kind == "sequence":
+    if get_tags(estimator)["input"] == "sequence":
         return sum(len(s) for s in X)
     return len(X)
 

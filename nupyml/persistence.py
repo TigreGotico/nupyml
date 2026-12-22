@@ -10,8 +10,9 @@ The header is ``{"format": 1, "nupyml": version, "objects": [...], "root": node}
 Each estimator and each helper object is one entry of ``objects`` and a node
 refers to it as ``{"__ref__": n}``. A function is ``{"__function__": name,
 "module": module}``. A ``Counter``
-and a ``defaultdict`` keep their type. The factory of a ``defaultdict`` is a type
-of ``FACTORIES`` or a function that the file can name. An object that occurs twice is stored once, a
+and a ``defaultdict`` keep their type. The factory of a ``defaultdict`` is
+``None`` or a type of ``FACTORIES``. ``load`` calls no function that the file
+names. An object that occurs twice is stored once, a
 cycle ends, and a chain of 5000 linked nodes needs no recursion: the writer
 visits objects through a queue, and the nesting of the JSON stays shallow.
 """
@@ -78,6 +79,12 @@ def _lookup(module_name, qualname):
         raise ValueError(f"the file names {module_name}.{qualname}, "
                          "which is not a function or class of a trusted package")
     return found
+
+
+def _is_plain(value):
+    if type(value) is dict:
+        return all(map(_is_plain, value.values()))
+    return type(value) in (str, int, float, np.ndarray)
 
 
 def _slot_names(cls):
@@ -161,10 +168,7 @@ class _Writer:
         for name, known in FACTORIES.items():
             if value is known:
                 return name
-        node = self.function(value)
-        if node is None:
-            self.refuse(path, value)
-        return node
+        self.refuse(path, value)
 
     def kdtree(self, value, path):
         return {"__kdtree__": {
@@ -316,7 +320,9 @@ class _Reader:
         for obj, entry in zip(self.objects, self.table):
             for part in ("params", "state"):
                 for name, value in entry.get(part, {}).items():
-                    if name.startswith("__") and name.endswith("__"):
+                    # a property setter would run code on a value of the file
+                    if (name.startswith("__") and name.endswith("__")) \
+                            or isinstance(inspect.getattr_static(obj, name, None), property):
                         raise ValueError(f"the file sets the attribute {name}")
                     setattr(obj, name, self.node(value))
 
@@ -326,6 +332,21 @@ class _Reader:
                 raise ValueError(f"the file has no array {key}")
             self.arrays[key] = self.archive[key]
         return self.arrays[key]
+
+    def state(self, value):
+        """The state of a random generator: plain dicts, numbers, strings and arrays."""
+        state = self.node(value)
+        if type(state) is not dict or type(state.get("bit_generator")) is not str \
+                or not _is_plain(state):
+            raise ValueError("the file holds a generator state that is not a plain dict")
+        return state
+
+    def data(self, value):
+        """An array for scipy."""
+        array = self.node(value)
+        if type(array) is not np.ndarray:
+            raise ValueError("the file holds scipy data that is not an array")
+        return array
 
     def node(self, value):
         if isinstance(value, list):
@@ -360,22 +381,20 @@ class _Reader:
             return Counter({self.node(k): self.node(v) for k, v in value["__counter__"]})
         if "__defaultdict__" in value:
             factory = value["factory"]
-            if isinstance(factory, str):
-                if factory not in FACTORIES:
+            if factory is not None:
+                if type(factory) is not str or factory not in FACTORIES:
                     raise ValueError(f"unknown default factory {factory!r}")
                 factory = FACTORIES[factory]
-            else:
-                factory = self.node(factory)
             return defaultdict(factory, {self.node(k): self.node(v)
                                          for k, v in value["__defaultdict__"]})
         if "__sparse__" in value:
             import scipy.sparse as sparse
             build = sparse.csr_array if value["family"] == "array" else sparse.csr_matrix
-            csr = build((self.node(value["data"]), self.node(value["indices"]),
-                         self.node(value["indptr"])), shape=tuple(value["shape"]))
+            csr = build((self.data(value["data"]), self.data(value["indices"]),
+                         self.data(value["indptr"])), shape=tuple(value["shape"]))
             return csr.asformat(value["__sparse__"])
         if "__generator__" in value:
-            state = self.node(value["__generator__"])
+            state = self.state(value["__generator__"])
             if state["bit_generator"] not in BIT_GENERATORS:
                 raise ValueError(f"unknown bit generator {state['bit_generator']!r}")
             bits = getattr(np.random, state["bit_generator"])()
@@ -383,14 +402,15 @@ class _Reader:
             return np.random.Generator(bits)
         if "__random_state__" in value:
             state = np.random.RandomState()
-            state.set_state(self.node(value["__random_state__"]))
+            state.set_state(self.state(value["__random_state__"]))
             return state
         if "__kdtree__" in value:
             from scipy.spatial import cKDTree
             spec = value["__kdtree__"]
-            return cKDTree(self.node(spec["data"]),
+            return cKDTree(self.data(spec["data"]),
                            leafsize=self.node(spec["leafsize"]),
-                           boxsize=self.node(spec["boxsize"]))
+                           boxsize=None if spec["boxsize"] is None
+                           else self.data(spec["boxsize"]))
         if "__function__" in value:
             return _lookup(value["module"], value["__function__"])
         raise ValueError(f"the file holds an unknown node: {sorted(value)}")

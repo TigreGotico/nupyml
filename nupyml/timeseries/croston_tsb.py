@@ -38,5 +38,7 @@ class CrostonTSB(BaseEstimator):
     def predict(self, steps=1):
         return np.full(steps, self.rate_)
 
+    forecast = predict
+
 
 __all__ = ["CrostonTSB"]

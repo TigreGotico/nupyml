@@ -111,7 +111,7 @@ The check makes its data from the tag `input` of the class, in `_estimator_tags`
 | `"multiseries"` | `(n_times, n_series)` float array | none |
 | `"panel"` | one series in each row | class of each series |
 
-`fit` gets `y` when a parameter after the first is `y`, or when the second parameter has no default. A class with `fit(X, y=None)` gets `y` and can ignore it. For `"series"` and `"multiseries"` the checks call `forecast(5)` instead of `predict(X)`. For `"sequence"` they join the label arrays of all sentences into one array.
+`fit` gets `y` when a parameter after the first is `y`, or when the second parameter has no default. A class with `fit(X, y=None)` gets `y` and can ignore it. For `"series"` and `"multiseries"` the checks call `forecast(5)` on a class with a `forecast` method. A class of these kinds with no `forecast` method gets `predict(X)`, which must give one row for each value of `X`. For `"sequence"` they join the label arrays of all sentences into one array.
 
 `check_init_does_not_modify_params` also gives each array argument as a nested list, so it finds an `__init__` that converts its argument. It reports an `__init__` that raises for a value that `set_params` accepts.
 
