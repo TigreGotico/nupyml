@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from scipy import sparse
+from scipy.spatial import cKDTree
 
 import nupyml
 from nupyml.base import BaseEstimator
@@ -126,6 +127,21 @@ def test_bytes_values_and_dict_keys(path):
     assert list(loaded.d_) == [b"key"]
     assert loaded.d_[b"key"] == [1, b"value"]
     assert type(loaded.d_[b"key"][1]) is bytes
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#61")
+def test_cdtree_round_trip(path):
+    X = np.random.RandomState(0).rand(20, 3)
+    boxsize = np.array([1.0, 1.0, 1.0])
+    tree = cKDTree(X, leafsize=7, boxsize=boxsize)
+    loaded = holding(path, tree_=tree).tree_
+    query = np.random.RandomState(1).rand(5, 3)
+    expected = cKDTree(X, leafsize=7, boxsize=boxsize)
+    assert same(loaded.query(query, k=3)[0], expected.query(query, k=3)[0])
+    assert same(loaded.query(query, k=3)[1], expected.query(query, k=3)[1])
+    assert loaded.query_ball_point(query, 0.5) == expected.query_ball_point(query, 0.5)
+    assert loaded.leafsize == 7
+    assert same(loaded.boxsize, boxsize)
 
 
 @pytest.mark.parametrize("matrix", [
