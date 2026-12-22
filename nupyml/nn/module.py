@@ -58,9 +58,9 @@ class Module:
     Each call of ``parameters()``, ``zero_grad()``, ``train()`` or
     ``state_dict()`` reads every element of those containers, so keep large
     plain data (a vocabulary, a data set) out of list and dict attributes.
-    ``load_state_dict`` writes a buffer in place and keeps its dtype.
+    ``load_state_dict`` keeps the current dtype of each parameter and buffer.
     ``astype`` casts floating-point parameters and buffers in place; integer
-    buffers keep their dtype."""
+    buffers keep their dtype. It supports only float32 and float64."""
 
     buffers = ()
     training = True
@@ -111,8 +111,14 @@ class Module:
         return self.train(False)
 
     def astype(self, dtype):
-        """Cast floating-point parameters and buffers in place and return this module."""
+        """Cast floating-point parameters and buffers in place and return this module.
+
+        Only float32 and float64 are supported. Existing gradients are not
+        cast; call ``zero_grad()`` before this method after a backward pass.
+        """
         dtype = np.dtype(dtype)
+        if dtype not in (np.dtype(np.float32), np.dtype(np.float64)):
+            raise ValueError("astype supports only float32 and float64")
         for _, module in self._walk("", set()):
             for name, value in vars(module).items():
                 cast = _cast_leaves(value, dtype, name in module.buffers, set())
@@ -137,7 +143,7 @@ class Module:
                 raise ValueError(f"shape mismatch for {name}: "
                                  f"{shape} vs {state[name].shape}")
             if isinstance(v, Parameter):
-                v.data = np.array(state[name], dtype=np.float64)
+                v.data = np.array(state[name], dtype=v.data.dtype)
             else:
                 v[...] = state[name]
 

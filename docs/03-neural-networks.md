@@ -60,7 +60,7 @@ print(gradcheck(lambda a: (a @ a.T).sum(), [w]))
 
 ## Dtype
 
-`Tensor` keeps a float32 input as float32. Other inputs become float64. Python scalar operands keep the dtype of the tensor. `Module.astype(dtype)` casts the floating-point parameters and buffers of a module in place and returns the module. Integer buffers keep their dtype.
+`Tensor` keeps a float32 input as float32. Other inputs become float64. Python scalar operands keep the dtype of the tensor. `Module.astype(dtype)` casts the floating-point parameters and buffers of a module in place and returns the module. It supports float32 and float64. Integer buffers keep their dtype. It does not cast existing gradients; call `zero_grad()` before it after a backward pass.
 
 ```python
 import numpy as np
@@ -74,7 +74,9 @@ print(model(x).dtype)
 # float32
 ```
 
-`gradcheck` makes float64 copies of its inputs for the finite differences. It does not change the dtype of the caller's tensors.
+`gradcheck` temporarily uses float64 data for each input. It restores the original arrays and dtypes before it returns, and the caller's tensors receive the analytic gradient.
+
+`benchmarks/dtype_training.py` trains an MLP and an LSTM in both dtypes and writes `benchmarks/results/dtype_training.json`. The committed results show final-loss differences below `1e-3` and record the time and peak memory of each run.
 
 ## Write your own layer
 
@@ -102,7 +104,7 @@ print(sorted(a.state_dict()))
 # ['layers.0.bias', 'layers.0.weight', 'layers.2.bias', 'layers.2.weight']
 ```
 
-`Module.save` writes `state_dict()` to an npz file. `state_dict()` holds the parameters and the buffers, such as the running statistics of `BatchNorm1d`. A module finds its children in its attributes, and also inside a list, a tuple or a dict of an attribute. To save a fitted estimator, see [Save and load](13-save-load.md). To export a module for another runtime, see [Export to ONNX](10-export-onnx.md).
+`Module.save` writes `state_dict()` to an npz file. `state_dict()` holds the parameters and the buffers, such as the running statistics of `BatchNorm1d`. `load_state_dict` keeps the current dtype of each parameter and buffer. A module finds its children in its attributes, and also inside a list, a tuple or a dict of an attribute. To save a fitted estimator, see [Save and load](13-save-load.md). To export a module for another runtime, see [Export to ONNX](10-export-onnx.md).
 
 ## Reference
 

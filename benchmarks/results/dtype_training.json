@@ -33,8 +33,8 @@
         1.0256958553130322,
         1.0195796396546437
       ],
-      "seconds": 0.0069975650403648615,
-      "peak_rss_mb": 66.90234375,
+      "seconds": 0.004843673999857856,
+      "peak_rss_mb": 64.94140625,
       "parameter_bytes": 648,
       "prediction_dtype": "float64",
       "loss_dtype": "float64",
@@ -73,8 +73,8 @@
         1.02569580078125,
         1.0195796489715576
       ],
-      "seconds": 0.006278181041125208,
-      "peak_rss_mb": 66.96875,
+      "seconds": 0.0041781930001434375,
+      "peak_rss_mb": 64.625,
       "parameter_bytes": 324,
       "prediction_dtype": "float32",
       "loss_dtype": "float32",
@@ -103,8 +103,8 @@
         0.9429041500083102,
         0.9323973595934304
       ],
-      "seconds": 0.040502259973436594,
-      "peak_rss_mb": 69.62109375,
+      "seconds": 0.028195386000106737,
+      "peak_rss_mb": 66.765625,
       "parameter_bytes": 3144,
       "prediction_dtype": "float64",
       "loss_dtype": "float64",
@@ -133,8 +133,8 @@
         0.9429041743278503,
         0.9323973655700684
       ],
-      "seconds": 0.0446691139950417,
-      "peak_rss_mb": 68.44140625,
+      "seconds": 0.02873993100001826,
+      "peak_rss_mb": 66.0546875,
       "parameter_bytes": 1572,
       "prediction_dtype": "float32",
       "loss_dtype": "float32",
@@ -153,10 +153,10 @@
       "absolute_difference": 9.31691390704259e-09,
       "within_tolerance": true,
       "float32_dtypes_preserved": true,
-      "float64_seconds": 0.0069975650403648615,
-      "float32_seconds": 0.006278181041125208,
-      "float64_peak_rss_mb": 66.90234375,
-      "float32_peak_rss_mb": 66.96875
+      "float64_seconds": 0.004843673999857856,
+      "float32_seconds": 0.0041781930001434375,
+      "float64_peak_rss_mb": 64.94140625,
+      "float32_peak_rss_mb": 64.625
     },
     "lstm": {
       "float64_final_loss": 0.9323973595934304,
@@ -164,10 +164,10 @@
       "absolute_difference": 5.976637962312736e-09,
       "within_tolerance": true,
       "float32_dtypes_preserved": true,
-      "float64_seconds": 0.040502259973436594,
-      "float32_seconds": 0.0446691139950417,
-      "float64_peak_rss_mb": 69.62109375,
-      "float32_peak_rss_mb": 68.44140625
+      "float64_seconds": 0.028195386000106737,
+      "float32_seconds": 0.02873993100001826,
+      "float64_peak_rss_mb": 66.765625,
+      "float32_peak_rss_mb": 66.0546875
     }
   },
   "acceptance_passed": true

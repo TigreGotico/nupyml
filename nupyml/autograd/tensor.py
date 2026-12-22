@@ -118,8 +118,8 @@ class Tensor:
     ----------
     data : ndarray
         The value. A float32 input stays float32; other inputs become float64.
-        Autodiff on integers is meaningless. ``gradcheck`` uses float64 copies
-        for its finite differences.
+        Autodiff on integers is meaningless. ``gradcheck`` temporarily uses
+        float64 data for its finite differences.
     grad : ndarray or None
         Filled in by ``backward()``. ``None`` means "no gradient has arrived",
         which is deliberately distinct from "the gradient is zero".
