@@ -27,9 +27,13 @@ class StateSpaceModel(Module):
         self.decode = Linear(state_dim, out_dim, rng=rng)
         # log-decay -> A = sigmoid(a) in (0,1), a stable per-dim decay
         self.a = Linear(1, state_dim, rng=rng)
-        # start with memory time constants spread from 2 to 1000 steps
-        self.a.weight.data[:] = 0.0
-        self.a.bias.data[:] = np.log(np.geomspace(2, 1000, state_dim) - 1)
+        # one state in four starts with a memory of 30 to 1000 steps
+        slow = state_dim // 4
+        tau = np.geomspace(1000, 30, slow)
+        self.a.weight.data[0, state_dim - slow:] = 0.0
+        self.a.bias.data[state_dim - slow:] = np.log(tau - 1)
+        # a slow state sums about tau inputs, so its output starts 1/tau smaller
+        self.decode.weight.data[state_dim - slow:] /= tau[:, None]
         self.state_dim = state_dim
 
     def forward(self, u):

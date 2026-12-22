@@ -50,15 +50,16 @@ class _QuadTree:
         self.children[self._quadrant(p)].insert(p, depth + 1)
 
     def compute_forces(self, p, theta, out):
-        """Accumulate the repulsive term; returns the partition-function part."""
+        """Accumulate the repulsive term; returns the partition-function part.
+
+        ``p`` is one of the inserted points, so the sum includes its own q = 1.
+        """
         if self.count == 0:
             return 0.0
         diff = p - self.com
         dist_sq = float(diff @ diff)
         if self.children is None or (self.size ** 2 / max(dist_sq, 1e-12)
                                      < theta ** 2):
-            if dist_sq < 1e-12:
-                return 0.0
             q = 1.0 / (1.0 + dist_sq)
             out += self.count * q * q * diff
             return self.count * q
@@ -82,6 +83,7 @@ def _barnes_hut_repulsion(Y, theta):
         out = np.zeros(2)
         Z += tree.compute_forces(Y[i], theta, out)
         forces[i] = out
+        Z -= 1.0                        # the point itself
     return forces / max(Z, 1e-12)
 
 
@@ -92,7 +94,11 @@ def _joint_probabilities_nn(X, perplexity, n_neighbors):
     k = min(n_neighbors, n - 1)
     tree = cKDTree(X)
     dist, idx = tree.query(X, k=k + 1)
-    dist, idx = dist[:, 1:] ** 2, idx[:, 1:]
+    # drop each point itself; among duplicates it is not always the first hit
+    keep = idx != np.arange(n)[:, None]
+    keep[keep.all(axis=1), -1] = False
+    dist = dist[keep].reshape(n, k) ** 2
+    idx = idx[keep].reshape(n, k)
     rows = np.repeat(np.arange(n), k)
     vals = np.concatenate([_binary_search_perplexity(dist[i], np.log(perplexity))
                            for i in range(n)])
