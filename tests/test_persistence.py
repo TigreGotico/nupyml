@@ -18,11 +18,13 @@ from nupyml.ensemble import GradientBoostingRegressor, RandomForestClassifier
 from nupyml.ensemble._hist_gb import _HistNode
 from nupyml.cluster import KMeans
 from nupyml.linear_model import LogisticRegression
+from nupyml.outlier import OneClassSVM
 from nupyml.pipeline import Pipeline
 from nupyml.preprocessing import StandardScaler
 from nupyml.registry import all_estimators
 from nupyml.sequence import (HashedLinearTagger, HMMTagger, LinearChainCRF, MEMM,
                              StructuredPerceptron)
+from nupyml.svm import SVC, SVR
 from nupyml.utils.estimator_checks import _make_data
 
 from persistence_cases import round_trip, same
@@ -143,6 +145,41 @@ def test_cdtree_round_trip(path):
         assert same(got_ball, want_ball)
     assert loaded.leafsize == 7
     assert same(loaded.boxsize, boxsize)
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#62")
+def test_svc_derives_the_kernel_from_stored_params(path):
+    X, y = make_blobs(n_samples=60, n_features=4, centers=2, random_state=0)
+    model = SVC(kernel="rbf", gamma=0.5).fit(X, y)
+    loaded = roundtrip(model, path)
+    assert "_kfn" not in vars(loaded)
+    sv, coef, b = model._models[(0, 1)]
+    sqdist = ((X[:, None, :] - sv[None, :, :]) ** 2).sum(-1)
+    expected = np.exp(-0.5 * sqdist) @ coef + b
+    assert same(loaded.decision_function(X), expected, rel=1e-12)
+    assert same(loaded.predict(X), model.predict(X))
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#62")
+def test_svr_derives_the_kernel_from_stored_params(path):
+    X, y = make_regression(n_samples=60, n_features=3, noise=1.0, random_state=1)
+    model = SVR(C=10.0, kernel="rbf", gamma=0.5).fit(X, y)
+    loaded = roundtrip(model, path)
+    assert "_kfn" not in vars(loaded)
+    sqdist = ((X[:, None, :] - model._sv_X[None, :, :]) ** 2).sum(-1)
+    expected = np.exp(-0.5 * sqdist) @ model._sv_coef + model.intercept_
+    assert same(loaded.predict(X), expected, rel=1e-12)
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#62")
+def test_one_class_svm_derives_the_kernel_from_stored_params(path):
+    X = np.random.RandomState(0).rand(40, 3)
+    model = OneClassSVM(nu=0.1, gamma=0.5).fit(X)
+    loaded = roundtrip(model, path)
+    assert "_kfn" not in vars(loaded)
+    sqdist = ((X[:, None, :] - model._sv_X[None, :, :]) ** 2).sum(-1)
+    expected = np.exp(-0.5 * sqdist) @ model._sv_alpha
+    assert same(loaded.score_samples(X), expected, rel=1e-12)
 
 
 @pytest.mark.parametrize("matrix", [
