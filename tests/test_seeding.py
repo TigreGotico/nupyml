@@ -1,15 +1,18 @@
 """A seed is one stream: layers draw different weights, and only the seed decides a result."""
+import importlib
 import inspect
 import itertools
+import pkgutil
 
 import numpy as np
 import pytest
 
+import nupyml
 from nupyml import nn
 from nupyml.registry import all_estimators, all_modules
 
 from persistence_cases import same
-from seeding_cases import run, snapshot
+from seeding_cases import FUNCTIONS, UNLISTED, run, snapshot
 
 # Arguments with equal sizes where the class permits it, so equal shapes are frequent.
 _AE = {"n_features": 4, "latent_dim": 4, "hidden": (4, 4)}
@@ -177,4 +180,33 @@ ESTIMATORS = {name: cls for name, cls in all_estimators()
 @pytest.mark.parametrize("name", cases(ESTIMATORS))
 def test_only_the_seed_decides_a_fit(name):
     (first, second), moved = under_two_global_seeds(lambda: run(name, ESTIMATORS[name]))
+    assert same(first, second) and not moved
+
+
+def seeded_functions():
+    """The public functions of the subpackages that take a seed."""
+    found = set()
+    for info in pkgutil.iter_modules(nupyml.__path__):
+        module = importlib.import_module(f"nupyml.{info.name}")
+        for attr in module.__dict__.get("__all__", ()):
+            value = getattr(module, attr)
+            if inspect.isfunction(value) and {"rng", "random_state", "seed"} & set(
+                    inspect.signature(value).parameters):
+                found.add(f"{info.name}.{attr}")
+    return found - {"utils.check_random_state"}
+
+
+def test_every_seeded_function_has_a_call():
+    assert set(FUNCTIONS) == seeded_functions()
+
+
+CALLS = {**FUNCTIONS, **UNLISTED}
+
+
+@pytest.mark.parametrize("seed", [0, 5])
+@pytest.mark.parametrize("name", [
+    pytest.param(n, id=n, marks=[pytest.mark.xfail(reason="issue #77", strict=True)]
+                 if n in UNLISTED else []) for n in sorted(CALLS)])
+def test_only_the_seed_decides_a_call(name, seed):
+    (first, second), moved = under_two_global_seeds(lambda: snapshot(CALLS[name](seed)))
     assert same(first, second) and not moved
