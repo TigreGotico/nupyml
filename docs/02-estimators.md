@@ -112,7 +112,7 @@ Tags tell `check_estimator` which data an estimator accepts. `nupyml.base.DEFAUL
 
 Each search class, `evolutionary.GASearchCV` included, has one base class. After `fit`, each search has `cv_results_`, `best_params_` and `best_score_`. With `refit=True`, it also has `best_estimator_`, and `predict`, `predict_proba` and `score` use it. With `refit=False`, these three methods raise `RuntimeError`.
 
-`GASearchCV` gives a candidate whose fit fails a score of `nan`. It raises `ValueError` if no candidate has a score.
+A search never selects a candidate with a score of `nan`. It raises `ValueError` if no candidate has a score. `GASearchCV` gives a candidate whose fit fails a score of `nan`.
 
 ## Reference
 

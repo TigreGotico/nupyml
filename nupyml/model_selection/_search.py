@@ -49,6 +49,8 @@ class _BaseSearchCV(BaseEstimator):
     A subclass makes the candidates in ``fit``, scores them with ``_evaluate``
     and ends with ``_finalize``. The results go in ``cv_results_``,
     ``best_score_``, ``best_params_`` and, with ``refit``, ``best_estimator_``.
+    A ``nan`` score is never the best, and ``fit`` raises ``ValueError`` if no
+    candidate has a score.
     """
 
     def __init__(self, estimator, cv=None, scoring=None, refit=True):
@@ -73,7 +75,14 @@ class _BaseSearchCV(BaseEstimator):
                 best_score, best_params = mean, params
         return results, best_score, best_params
 
-    def _finalize(self, results, best_score, best_params, X, y):
+    def _finalize(self, results, best_score, best_params, X, y, error=None):
+        scored = np.flatnonzero(~np.isnan(results["mean_test_score"]))
+        # successive halving gives a nan best score if its last round has none
+        if np.isnan(best_score) or not len(scored):
+            raise ValueError("every candidate failed; last error: "
+                             f"{error or 'the score is nan'}") from error
+        if best_params is None:     # no score is above -inf
+            best_params = results["params"][scored[0]]
         self.cv_results_ = {k: (np.array(v) if k != "params" else v)
                             for k, v in results.items()}
         self.best_score_ = best_score

@@ -127,8 +127,8 @@ def _regression_data():
 def _ga(estimator, space=None, **kwargs):
     from nupyml.evolutionary import GASearchCV
 
-    return GASearchCV(estimator, space or {"alpha": (0.1, 1.0)}, population_size=4,
-                      n_generations=2, random_state=0, **kwargs)
+    kwargs = {"population_size": 4, "n_generations": 2, "random_state": 0, **kwargs}
+    return GASearchCV(estimator, space or {"alpha": (0.1, 1.0)}, **kwargs)
 
 
 class _FailingRidge(nupyml.linear_model.Ridge):
@@ -190,12 +190,13 @@ class _PartlyFailingRidge(nupyml.linear_model.Ridge):
         return super().fit(X, y)
 
 
-@pytest.mark.xfail(strict=True, reason="review of #55, F2")
 @pytest.mark.parametrize("refit", [True, False])
 def test_ga_search_never_selects_a_failed_candidate(refit):
     rng = np.random.default_rng(0)
     X, y = rng.normal(size=(60, 4)), 3e5 * rng.normal(size=60)
-    search = _ga(_PartlyFailingRidge(), scoring="neg_mean_squared_error", refit=refit).fit(X, y)
+    search = _ga(_PartlyFailingRidge(), scoring="neg_mean_squared_error", refit=refit,
+                 population_size=6, n_generations=3).fit(X, y)
+    assert np.isnan(search.cv_results_["mean_test_score"]).any()
     assert search.best_params_["alpha"] <= 0.5
     assert search.best_score_ == np.nanmax(search.cv_results_["mean_test_score"])
 
@@ -221,9 +222,7 @@ def _search(name, **kwargs):
 
 
 @pytest.mark.parametrize("refit", [True, False])
-@pytest.mark.parametrize("name", [
-    name if name == "GASearchCV" else pytest.param(name, marks=pytest.mark.xfail(
-        strict=True, reason="review of #55, off-path lead")) for name in SEARCHES])
+@pytest.mark.parametrize("name", SEARCHES)
 def test_search_raises_when_no_candidate_has_a_score(name, refit):
     search, X, y = _search(name, scoring=lambda est, X, y: np.nan, refit=refit)
     with pytest.raises(ValueError, match="every candidate failed"):
@@ -239,9 +238,7 @@ def test_search_never_selects_a_nan_score(name):
     assert search.best_score_ == 0.25
 
 
-@pytest.mark.parametrize("name", [
-    name if name in ("HalvingGridSearchCV", "GASearchCV") else pytest.param(name, marks=pytest.mark.xfail(
-        strict=True, reason="review of #55, a score of -inf is a score")) for name in SEARCHES])
+@pytest.mark.parametrize("name", SEARCHES)
 def test_search_selects_a_candidate_when_each_score_is_minus_infinity(name):
     search, X, y = _search(name, scoring=lambda est, X, y: -np.inf, refit=False)
     search.fit(X, y)
@@ -249,8 +246,9 @@ def test_search_selects_a_candidate_when_each_score_is_minus_infinity(name):
     assert search.best_score_ == -np.inf
 
 
-@pytest.mark.xfail(strict=True, reason="review of #55, F2")
 def test_ga_search_with_only_minus_infinity_scores_skips_failed_candidates():
     X, y = _regression_data()
-    search = _ga(_PartlyFailingRidge(), scoring=lambda est, X, y: -np.inf, refit=False).fit(X, y)
+    search = _ga(_PartlyFailingRidge(), scoring=lambda est, X, y: -np.inf, refit=False,
+                 population_size=6, n_generations=3).fit(X, y)
+    assert np.isnan(search.cv_results_["mean_test_score"]).any()
     assert search.best_params_["alpha"] <= 0.5
