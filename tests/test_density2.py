@@ -4,9 +4,12 @@ MAF must assign higher likelihood to in-distribution than out-of-distribution
 data; k-NN density must be higher in dense regions; conditional KDE must recover
 a bimodal p(y|x) that a mean-regressor would miss.
 """
+import pickle
+
 import numpy as np
 import pytest
 
+from nupyml.base import clone
 from nupyml.nn import MAF
 from nupyml.neighbors import KNNDensity
 from nupyml.nonparametric import ConditionalKDE
@@ -66,3 +69,21 @@ def test_maf_fit_uses_the_parameters_from_set_params():
     fresh = MAF(3, n_transforms=5, hidden=(8,), n_epochs=2, random_state=0).fit(X)
     assert len(maf.transforms) == 5
     np.testing.assert_array_equal(maf.score_samples(X), fresh.score_samples(X))
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#57 review: an old MAF pickle")
+def test_a_maf_pickled_before_it_stored_its_parameters_still_works():
+    X = np.random.RandomState(0).randn(30, 3)
+    maf = MAF(3, n_transforms=2, hidden=(8, 6), n_epochs=2, random_state=0).fit(X)
+    expected = maf.score_samples(X)
+    # the attributes that such a pickle holds: d and _rng, and no n_features
+    state = vars(maf)
+    for name in ("n_features", "n_transforms", "hidden", "random_state"):
+        del state[name]
+    state.update(d=3, _rng=np.random.RandomState(0))
+    old = pickle.loads(pickle.dumps(maf))
+    np.testing.assert_array_equal(old.score_samples(X), expected)
+    params = old.get_params()
+    assert (params["n_features"], params["n_transforms"], params["hidden"]) == (3, 2, (8, 6))
+    assert clone(old).fit(X).score_samples(X).shape == (30,)
+    assert old.fit(X).score_samples(X).shape == (30,)
