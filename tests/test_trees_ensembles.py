@@ -307,3 +307,67 @@ def test_forest_probabilities_when_a_tree_misses_a_class(labels):
 def test_forest_needs_a_tree(cls, n_estimators):
     with pytest.raises(ValueError, match="n_estimators"):
         cls(n_estimators=n_estimators).fit([[0.0], [1.0]], [0, 1])
+
+
+# ----------------------------------------------------------------------------
+# bootstrap, out-of-bag score and warm start
+# ----------------------------------------------------------------------------
+
+_FORESTS = [RandomForestClassifier, RandomForestRegressor, ExtraTreesClassifier,
+            ExtraTreesRegressor]
+
+
+@pytest.mark.parametrize("cls", _FORESTS[:2] + [
+    pytest.param(c, marks=pytest.mark.xfail(strict=True, reason="default True"))
+    for c in _FORESTS[2:]])
+def test_forest_bootstrap_default_is_the_one_of_sklearn(cls):
+    ref = getattr(skensemble, cls.__name__)()
+    assert cls().get_params()["bootstrap"] is ref.bootstrap
+    assert list(cls().get_params()) == list(
+        RandomForestClassifier().get_params())
+
+
+@pytest.mark.xfail(strict=True, reason="extra trees ignore bootstrap")
+@pytest.mark.parametrize("cls", [ExtraTreesClassifier, ExtraTreesRegressor])
+def test_extra_trees_honour_bootstrap(cls):
+    X = np.random.default_rng(0).standard_normal((60, 3))
+    y = np.arange(60) % 3
+    # a root holds the class counts, or the mean, of the rows that the tree saw
+    whole = np.bincount(y) if cls is ExtraTreesClassifier else y.mean()
+    for bootstrap in (False, True):
+        forest = cls(n_estimators=10, bootstrap=bootstrap, random_state=0).fit(X, y)
+        same = [np.array_equal(t.tree_.value, whole) for t in forest.estimators_]
+        assert not any(same) if bootstrap else all(same)
+
+
+@pytest.mark.xfail(strict=True, reason="extra trees ignore bootstrap")
+@pytest.mark.parametrize("cls", [ExtraTreesClassifier, ExtraTreesRegressor])
+def test_extra_trees_out_of_bag_score_as_sklearn(cls):
+    X, y = skd.make_friedman1(n_samples=200, noise=1.0, random_state=0)
+    if cls is ExtraTreesClassifier:
+        y = (y > np.median(y)).astype(int)
+    scores = [np.mean([c(n_estimators=40, bootstrap=True, oob_score=True,
+                         random_state=seed).fit(X, y).oob_score_
+                       for seed in range(3)])
+              for c in (cls, getattr(skensemble, cls.__name__))]
+    assert abs(scores[0] - scores[1]) < 0.05
+
+
+@pytest.mark.xfail(strict=True, reason="out-of-bag score without bootstrap")
+@pytest.mark.parametrize("cls", _FORESTS)
+def test_out_of_bag_score_needs_bootstrap(cls):
+    X, y = np.arange(20.0).reshape(-1, 1), np.arange(20) % 2
+    with pytest.raises(ValueError, match="bootstrap"):
+        cls(n_estimators=3, bootstrap=False, oob_score=True).fit(X, y)
+
+
+@pytest.mark.xfail(strict=True, reason="warm start with fewer trees")
+@pytest.mark.parametrize("cls", _FORESTS)
+def test_warm_start_cannot_lower_n_estimators(cls):
+    X, y = np.arange(20.0).reshape(-1, 1), np.arange(20) % 2
+    forest = cls(n_estimators=8, warm_start=True, random_state=0).fit(X, y)
+    trees = list(forest.estimators_)
+    assert forest.fit(X, y).estimators_ == trees
+    with pytest.raises(ValueError, match="n_estimators"):
+        forest.set_params(n_estimators=3).fit(X, y)
+    assert forest.estimators_ == trees
