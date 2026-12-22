@@ -254,7 +254,6 @@ def test_ga_search_with_only_minus_infinity_scores_skips_failed_candidates():
     assert search.best_params_["alpha"] <= 0.5
 
 
-@pytest.mark.xfail(strict=True, reason="gatekeeper review of #55, F1")
 def test_ga_search_saved_without_refit_still_works():
     from nupyml.base import clone
 
@@ -297,14 +296,12 @@ class _NonDeterministic(nupyml.base.BaseEstimator, nupyml.base.RegressorMixin):
         return np.full(len(X), self.value_)
 
 
-@pytest.mark.xfail(strict=True, reason="gatekeeper review of #55, F3")
 def test_check_estimator_accepts_different_results_with_the_non_deterministic_tag():
     from nupyml.utils.estimator_checks import check_estimator
 
     check_estimator(_NonDeterministic())
 
 
-@pytest.mark.xfail(strict=True, reason="gatekeeper review of #55, notes")
 def test_library_map_alt_text_names_every_area_in_a_tie():
     path = ROOT / "docs" / "img" / "plot_library_map.py"
     spec = importlib.util.spec_from_file_location("plot_library_map", path)
