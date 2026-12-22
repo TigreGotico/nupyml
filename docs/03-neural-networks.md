@@ -78,6 +78,26 @@ print(model(x).dtype)
 
 `benchmarks/dtype_training.py` trains an MLP and an LSTM in both dtypes and writes `benchmarks/results/dtype_training.json`. The committed results show final-loss differences below `1e-3` and record the time and peak memory of each run.
 
+## Comparisons and masks
+
+`>`, `>=`, `<` and `<=` on a tensor return a mask: a tensor of 1.0 and 0.0 in the dtype of the tensor on the left. The comparison is on the tape, so the [ONNX export](10-export-onnx.md#masks-that-depend-on-the-input) can write it. A mask has no derivative. The gradient flows through the values that it selects.
+
+```python
+x = Tensor([-2.0, -0.5, 0.5, 2.0], requires_grad=True)
+inside = (x > -1.0) & (x < 1.0)
+print(inside.data)
+# [0. 1. 1. 0.]
+y = Tensor.where(inside, x * x, x)
+y.sum().backward()
+print(x.grad)
+# [ 1. -1.  1.  1.]
+```
+
+- `&`, `|` and `~` combine masks. They raise `TypeError` for a tensor with other values than 0 and 1.
+- `x[mask]` selects the elements of a tensor. To index a numpy array, compare the data: `array[x.data > 0]`.
+- `if a < b:` works for tensors of one element. For more elements it raises `ValueError`, the same as numpy.
+- `==` and `!=` compare the identity of two tensor objects, not their values. Compare `x.data` for equal values.
+
 ## Write your own layer
 
 A layer subclasses `nn.Module`, stores `nn.Parameter` values and child modules as attributes and defines `forward` with `Tensor` operations. No layer writes its own backward pass. Assign each child module to an attribute so that `parameters()`, `state_dict()` and `eval()` reach it.

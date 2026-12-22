@@ -126,7 +126,8 @@ class Tensor:
     requires_grad : bool
         Whether this tensor is part of the graph. Inputs and constants are
         ``False``; parameters are ``True``. It spreads: any result computed
-        from a tracked tensor is itself tracked.
+        from a tracked tensor is itself tracked. A comparison stops it: the
+        result is on the tape, but it has no derivative.
     _backward : callable or None
         The VJP closure. Takes the gradient arriving at this node, and adds the
         appropriate share to each input's ``.grad``.
@@ -173,17 +174,23 @@ class Tensor:
         closure and the parent references are simply never stored, and the
         intermediates become garbage immediately.
 
+        ``backward`` is ``None`` for an operation with no derivative, such as a
+        comparison. Its result and the values computed from it alone need no
+        gradient, but they keep their parents, so that an exporter can still
+        follow them back to the input.
+
         ``attrs`` is a dict of the arguments of the operation besides its
         tensor inputs, for example ``{"axis": 1, "keepdims": False}`` for
         ``sum``. ``reshape`` stores the resolved ``shape``.
         """
-        req = _grad_enabled and any(p.requires_grad for p in parents)
-        out = Tensor(data, requires_grad=req)
-        if req:
+        out = Tensor(data)
+        if _grad_enabled and any(p.requires_grad or p._prev for p in parents):
             out._prev = tuple(parents)
-            out._backward = backward
             out._op = op
             out._attrs = attrs
+            if backward is not None and any(p.requires_grad for p in parents):
+                out.requires_grad = True
+                out._backward = backward
         return out
 
     @property
@@ -208,6 +215,10 @@ class Tensor:
 
     def __len__(self):
         return len(self.data)
+
+    def __bool__(self):
+        """The truth of a single value, as in ``if loss < best``."""
+        return bool(self.data)
 
     def __repr__(self):
         return f"Tensor({self.data!r}, requires_grad={self.requires_grad})"
@@ -415,18 +426,59 @@ class Tensor:
     def __rmatmul__(self, other):
         return self._wrap(other) @ self
 
-    # comparisons produce plain arrays (no grad)
+    # ------------------------------------------------------------------
+    # comparisons and masks
+    # ------------------------------------------------------------------
+    def _compare(self, other, compare, op):
+        """A mask: 1.0 where the comparison holds and 0.0 elsewhere.
+
+        A step function is flat except at the jump, so its derivative carries
+        no information and no gradient flows through a mask. The comparison is
+        on the tape all the same, because a mask that depends on the input is
+        part of the computation that an exporter writes.
+        """
+        if other is None:            # as a float it is nan, and the mask would hide the mistake
+            return NotImplemented
+        other = self._wrap(other, self.data.dtype)
+        return Tensor._make(compare(self.data, other.data).astype(self.data.dtype),
+                            (self, other), None, op)
+
     def __gt__(self, other):
-        return self.data > (other.data if isinstance(other, Tensor) else other)
+        return self._compare(other, np.greater, "greater")
 
     def __lt__(self, other):
-        return self.data < (other.data if isinstance(other, Tensor) else other)
+        return self._compare(other, np.less, "less")
 
     def __ge__(self, other):
-        return self.data >= (other.data if isinstance(other, Tensor) else other)
+        return self._compare(other, np.greater_equal, "greater_equal")
 
     def __le__(self, other):
-        return self.data <= (other.data if isinstance(other, Tensor) else other)
+        return self._compare(other, np.less_equal, "less_equal")
+
+    def _as_bool(self):
+        """The values of a mask as a bool array."""
+        if not np.isin(self.data, (0.0, 1.0)).all():
+            raise TypeError("expected a mask (a tensor of 0 and 1), such as the result of x > 0")
+        return self.data.astype(bool)
+
+    # On values of 0 and 1, "and" is the product and "not" is 1 - a.
+    def __and__(self, other):
+        other = self._wrap(other, self.data.dtype)
+        self._as_bool(), other._as_bool()
+        return self * other
+
+    __rand__ = __and__
+
+    def __or__(self, other):
+        other = self._wrap(other, self.data.dtype)
+        self._as_bool(), other._as_bool()
+        return self + other - self * other
+
+    __ror__ = __or__
+
+    def __invert__(self):
+        self._as_bool()
+        return 1.0 - self
 
     # ------------------------------------------------------------------
     # unary math
@@ -599,6 +651,10 @@ class Tensor:
         return self.transpose(*axes)
 
     def __getitem__(self, idx):
+        if isinstance(idx, Tensor):
+            idx = idx._as_bool()
+        elif isinstance(idx, tuple):
+            idx = tuple(i._as_bool() if isinstance(i, Tensor) else i for i in idx)
         def backward(g):
             if self.requires_grad:
                 full = np.zeros_like(self.data)
@@ -647,14 +703,17 @@ class Tensor:
 
     @staticmethod
     def where(cond, a, b):
+        """``a`` where ``cond`` is not 0, else ``b``. ``cond`` is an array or a mask tensor."""
         a, b = Tensor._wrap(a), Tensor._wrap(b)
-        cond = np.asarray(cond, dtype=bool)
+        if not isinstance(cond, Tensor):
+            cond = Tensor(np.asarray(cond, dtype=bool))
+        chosen = cond.data != 0
         def backward(g):
             if a.requires_grad:
-                a._accumulate(np.where(cond, g, 0.0))
+                a._accumulate(np.where(chosen, g, 0.0))
             if b.requires_grad:
-                b._accumulate(np.where(cond, 0.0, g))
-        return Tensor._make(np.where(cond, a.data, b.data), (a, b), backward, "where", {"cond": cond})
+                b._accumulate(np.where(chosen, 0.0, g))
+        return Tensor._make(np.where(chosen, a.data, b.data), (cond, a, b), backward, "where")
 
 
 __all__ = ["Tensor", "no_grad", "is_grad_enabled"]

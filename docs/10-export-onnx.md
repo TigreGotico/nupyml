@@ -78,11 +78,30 @@ Parameters keep their `named_parameters()` names in the file, and buffers keep t
 | `dtype` | `np.float32` (the default) or `np.float64` for the weights and the data |
 | `opset` | 13 to 17. The default is 17 |
 
+## Masks that depend on the input
+
+A comparison of tensors (`>`, `>=`, `<`, `<=`) is an operation on the tape, so the export writes it. Use the comparison as the condition of `Tensor.where`, or multiply by it.
+
+```python
+class Shrink(nn.Module):
+    def forward(self, x):
+        return Tensor.where((x > -0.5) & (x < 0.5), 0.0, x)
+
+
+proto = to_onnx(Shrink(), rng.normal(size=(3, 2)))
+session = onnxruntime.InferenceSession(proto.SerializeToString())
+x = np.array([[0.2, 2.0], [-0.4, -1.0], [0.6, 0.0]], dtype=np.float32)
+print(session.run(None, {"input_0": x})[0].tolist())
+# [[0.0, 2.0], [0.0, -1.0], [0.6000000238418579, 0.0]]
+```
+
+A mask made with numpy from `x.data` is outside the tape, and the export refuses it.
+
 ## Errors of an export
 
 | Error | Cause | What to do |
 | :--- | :--- | :--- |
-| `ValueError`: operation ... uses a value computed from the input outside the tape | The module computes a mask or an index with numpy from the input data | Compute the value with `Tensor` operations |
+| `ValueError`: operation ... uses a value computed from the input outside the tape | The module computes a mask or an index with numpy from the input data, for example `x.data > 0` | Compute the value with `Tensor` operations, for example `x > 0`. See [Masks that depend on the input](#masks-that-depend-on-the-input) |
 | `ValueError`: the graph structure depends on the input | A Python loop runs once for each step of a dynamic axis | Remove the axis from `dynamic_axes`, so that the file has a fixed length |
 | `ValueError`: dynamic axis ... needs a size of 2 or more | The example has fewer than 2 rows on a dynamic axis | Give 2 rows or more on each dynamic axis |
 | `ValueError`: input ... of the example has no elements | An example array has a length of 0 on one axis | Give an example with one row or more |
@@ -106,7 +125,7 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 # True
 ```
 
-`load_onnx` returns an `OnnxModule`. Its float weights are parameters under the names of the file, so an optimizer can train them. It reads the operators that the export of a module writes. A file with another operator raises `NotImplementedError` that names the operator. The file of a tagger has such operators (`Scan`, `Less`), so `load_onnx` does not read it. The running statistics of batch normalisation are float initializers too, so they also load as parameters.
+`load_onnx` returns an `OnnxModule`. Its float weights are parameters under the names of the file, so an optimizer can train them. It reads the operators that the export of a module writes. A file with another operator raises `NotImplementedError` that names the operator. The file of a tagger has such operators (`Scan`, `Or`), so `load_onnx` does not read it. The running statistics of batch normalisation are float initializers too, so they also load as parameters.
 
 ## Exported classes
 
@@ -182,7 +201,7 @@ These classes raise an error:
 
 - The export writes the forward pass of eval mode. Dropout is absent from the file, and batch normalisation uses its running statistics.
 - A recurrent layer over a dynamic time axis does not export: the loop over time steps is in Python. Export it with a fixed length.
-- The two runs cannot find a value that is equal in both. Three examples: an integer division of a dynamic length (`T // 2` is 2 for 5 rows and for 4 rows), a comparison of the data that is true for both inputs, and a branch on a size. The file then holds the value of the example. Compare the file with the module on an input of another shape when the module has such code.
+- The two runs cannot find a value that is equal in both. Three examples: an integer division of a dynamic length (`T // 2` is 2 for 5 rows and for 4 rows), a numpy comparison of the data that is true for both inputs, and a Python branch (`if x.shape[0] > 2` or `if x.mean() > 0`). The file then holds the value of the example. Compare the file with the module on an input of another shape when the module has such code.
 - The file holds no training state. Keep the npz file of `Module.save` to continue training with nupyml.
 
 ---

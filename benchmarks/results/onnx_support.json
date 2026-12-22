@@ -790,6 +790,11 @@
    "max_diff_float64": 4.440892098500626e-16,
    "status": "exported"
   },
+  "InsideTheBand": {
+   "max_diff_float32": 1.461492310506074e-08,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
   "InstanceNorm": {
    "max_diff_float32": 2.4208098725608806e-07,
    "max_diff_float64": 4.440892098500626e-16,
@@ -812,6 +817,11 @@
   },
   "LeakyReLU": {
    "max_diff_float32": 5.552381265871986e-08,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "LearnedThreshold": {
+   "max_diff_float32": 2.288034139930062e-08,
    "max_diff_float64": 0.0,
    "status": "exported"
   },
@@ -948,6 +958,11 @@
   "Tanh": {
    "max_diff_float32": 8.898421499647924e-08,
    "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
+  },
+  "TextbookELU": {
+   "max_diff_float32": 4.575030310149941e-08,
+   "max_diff_float64": 2.220446049250313e-16,
    "status": "exported"
   },
   "TransformerDecoderLayer": {

@@ -84,7 +84,7 @@ Each row lists what a package adds to the packages above.
 
 | File | What it teaches |
 | :--- | :--- |
-| `autograd/tensor.py` | Reverse-mode autodiff in about 650 lines: why reverse mode, why a tape and why topological order |
+| `autograd/tensor.py` | Reverse-mode autodiff in about 700 lines: why reverse mode, why a tape and why topological order |
 | `autograd/functional.py` | Convolution as a matrix product (im2col), and the numerically stable softmax and log-softmax |
 | `svm/__init__.py` | SMO with second-order working-set selection: the violating pair, the working set of two variables and the incremental gradient that keeps each step O(n) |
 | `ensemble/_hist_gb.py` | Histogram gradient boosting: why `np.bincount` beats `np.add.at`, and the subtraction trick (`parent - child == sibling`) that halves the work at each tree level |

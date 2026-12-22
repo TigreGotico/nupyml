@@ -179,7 +179,6 @@ COMPARISONS = [
 ]
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#69")
 @pytest.mark.parametrize("dtype", [np.float32, np.float64])
 @pytest.mark.parametrize("compare, numpy_compare", COMPARISONS, ids=["gt", "ge", "lt", "le"])
 def test_comparison_is_a_tensor_of_zeros_and_ones(compare, numpy_compare, dtype):
@@ -192,7 +191,6 @@ def test_comparison_is_a_tensor_of_zeros_and_ones(compare, numpy_compare, dtype)
     np.testing.assert_array_equal(compare(0.5, a).data, numpy_compare(0.5, _A))
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#69")
 def test_comparison_records_its_inputs_and_needs_no_gradient():
     a = t(3)
     mask = a > 0
@@ -213,7 +211,6 @@ def test_gradient_flows_through_the_masked_values_and_not_the_mask():
     np.testing.assert_allclose(a.grad, np.where(np.abs(x) < 1.0, 2 * x, 1.0), atol=1e-15)
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#69")
 def test_masks_combine_like_numpy_booleans():
     x = np.array([-2.0, -0.5, 0.5, 2.0])
     a = Tensor(x, requires_grad=True)
@@ -227,7 +224,6 @@ def test_masks_combine_like_numpy_booleans():
             combine()
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#69")
 def test_mask_selects_elements():
     x = np.array([[-2.0, 0.5], [3.0, -1.0], [4.0, 5.0]])
     a = Tensor(x, requires_grad=True)
@@ -246,6 +242,8 @@ def test_truth_of_a_comparison_is_its_value():
     assert max(Tensor(1.0), Tensor(3.0), Tensor(2.0)).item() == 3.0
     with pytest.raises(ValueError, match="ambiguous"):
         bool(t(3) > 0)
+    with pytest.raises(TypeError, match="NoneType"):
+        a < None
 
 
 # ---------------------------------------------------------------------------

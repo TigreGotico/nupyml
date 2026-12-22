@@ -12,7 +12,7 @@ from nupyml.autograd import Tensor, gradcheck
 from nupyml.export import to_onnx, trace
 
 import onnx_models as M
-from onnx_models import ROWS
+from onnx_models import ROWS, InsideTheBand, LearnedThreshold, TextbookELU
 
 ROW_IDS = [r.name for r in ROWS]
 
@@ -464,11 +464,6 @@ def test_load_onnx_reproduces_the_exported_module(row):
 # masks from a comparison of tensors
 # ----------------------------------------------------------------------------
 
-class TextbookELU(nn.Module):
-    def forward(self, x):
-        return Tensor.where(x > 0, x, 1.3 * (x.exp() - 1.0))
-
-
 class MaskTimesInput(nn.Module):
     def forward(self, x):
         return x * (x > 0) + (1.0 - (x > 0)) * 0.25
@@ -481,11 +476,6 @@ class SignFromMask(nn.Module):
         return Tensor.where(x > 0, 1.0, -1.0)
 
 
-class InsideTheBand(nn.Module):
-    def forward(self, x):
-        return Tensor.where((x >= -0.5) & (x <= 0.5), x, 0.0)
-
-
 class OutsideTheBand(nn.Module):
     def forward(self, x):
         return Tensor.where((x < -0.5) | ~(x <= 0.5), x, 0.0)
@@ -494,15 +484,6 @@ class OutsideTheBand(nn.Module):
 class AboveTheRowMean(nn.Module):
     def forward(self, x):
         return Tensor.where(x > x.mean(axis=1, keepdims=True), x, 0.0)
-
-
-class LearnedThreshold(nn.Module):
-    def __init__(self):
-        super().__init__()
-        self.threshold = Parameter(np.array([-0.4, 0.0, 0.3, 0.8]))
-
-    def forward(self, x):
-        return x * (x >= self.threshold)
 
 
 def _row_mean_mask(x):
@@ -520,7 +501,6 @@ DATA_MASKS = [
 ]
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#69")
 @pytest.mark.parametrize("dtype", [np.float32, np.float64])
 @pytest.mark.parametrize("cls, closed_form", DATA_MASKS, ids=lambda v: getattr(v, "__name__", ""))
 def test_a_mask_from_a_tensor_comparison_exports(cls, closed_form, dtype):
@@ -538,7 +518,29 @@ def test_a_mask_from_a_tensor_comparison_exports(cls, closed_form, dtype):
     np.testing.assert_allclose(again, want[:3], atol=1e-6)
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#69")
+def test_a_fixed_numpy_mask_still_exports():
+    fixed = np.array([True, False, False, True])
+
+    class FixedMask(nn.Module):
+        def forward(self, x):
+            return Tensor.where(fixed, x, -x)
+
+    x = np.random.default_rng(2).standard_normal((5, 4))
+    proto = to_onnx(FixedMask(), x[:3], dynamic_axes={"input_0": {0: "batch"}})
+    np.testing.assert_allclose(_ort(proto, (x,))[0], np.where(fixed, x, -x), atol=1e-6)
+    np.testing.assert_allclose(load_onnx(proto)(Tensor(x)).data, np.where(fixed, x, -x), atol=1e-6)
+
+
+def test_load_onnx_refuses_a_cast_to_another_type_than_bool():
+    from onnx import helper, TensorProto
+
+    graph = helper.make_graph([helper.make_node("Cast", ["x"], ["y"], to=TensorProto.INT64)], "g",
+                              [helper.make_tensor_value_info("x", TensorProto.FLOAT, [1])],
+                              [helper.make_tensor_value_info("y", TensorProto.INT64, [1])])
+    with pytest.raises(NotImplementedError, match="Cast"):
+        load_onnx(helper.make_model(graph))(Tensor([1.5]))
+
+
 @pytest.mark.parametrize("compare, numpy_compare", [
     (lambda x: x > 0.5, np.greater), (lambda x: x >= 0.5, np.greater_equal),
     (lambda x: x < 0.5, np.less), (lambda x: x <= 0.5, np.less_equal),
