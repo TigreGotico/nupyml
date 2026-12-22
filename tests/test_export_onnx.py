@@ -541,14 +541,11 @@ def test_load_onnx_refuses_a_cast_to_another_type_than_bool():
         load_onnx(helper.make_model(graph))(Tensor([1.5]))
 
 
-_EQUALITY = pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#71")
-
-
 @pytest.mark.parametrize("compare, numpy_compare", [
     (lambda x: x > 0.5, np.greater), (lambda x: x >= 0.5, np.greater_equal),
     (lambda x: x < 0.5, np.less), (lambda x: x <= 0.5, np.less_equal),
-    pytest.param(lambda x: x == 0.5, np.equal, marks=_EQUALITY),
-    pytest.param(lambda x: x != 0.5, np.not_equal, marks=_EQUALITY),
+    (lambda x: x == 0.5, np.equal),
+    (lambda x: x != 0.5, np.not_equal),
 ], ids=["gt", "ge", "lt", "le", "eq", "ne"])
 def test_each_comparison_exports_its_value_at_the_threshold_and_at_nan(compare, numpy_compare):
     class Compare(nn.Module):

@@ -230,6 +230,7 @@ _RUN = {
     "Where": lambda cond, a, b: Tensor.where(cond, a, b), "Cast": _cast,
     "Greater": lambda a, b: a > b, "GreaterOrEqual": lambda a, b: a >= b,
     "Less": lambda a, b: a < b, "LessOrEqual": lambda a, b: a <= b,
+    "Equal": lambda a, b: a == b, "Not": lambda a: ~a,
     "Softmax": lambda x, axis: F.softmax(x, axis=axis),
     "LogSoftmax": lambda x, axis: F.log_softmax(x, axis=axis),
     "LeakyRelu": lambda x, alpha: F.leaky_relu(x, alpha),

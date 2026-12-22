@@ -80,7 +80,7 @@ print(model(x).dtype)
 
 ## Comparisons and masks
 
-`>`, `>=`, `<` and `<=` on a tensor return a mask: a tensor of 1.0 and 0.0 in the dtype of the tensor on the left. The comparison is on the tape, so the [ONNX export](10-export-onnx.md#masks-that-depend-on-the-input) can write it. A mask has no derivative. The gradient flows through the values that it selects.
+`>`, `>=`, `<`, `<=`, `==` and `!=` on a tensor return a mask: a tensor of 1.0 and 0.0 in the dtype of the tensor. The comparison is on the tape, so the [ONNX export](10-export-onnx.md#masks-that-depend-on-the-input) can write it. A mask has no derivative. The gradient flows through the values that it selects.
 
 ```python
 x = Tensor([-2.0, -0.5, 0.5, 2.0], requires_grad=True)
@@ -96,7 +96,29 @@ print(x.grad)
 - `&`, `|` and `~` combine masks. They raise `TypeError` for a tensor with other values than 0 and 1.
 - `x[mask]` selects the elements of a tensor. To index a numpy array, compare the data: `array[x.data > 0]`.
 - `if a < b:` works for tensors of one element. For more elements it raises `ValueError`, the same as numpy.
-- `==` and `!=` compare the identity of two tensor objects, not their values. Compare `x.data` for equal values.
+- `==` and `!=` compare elements. To find out if two names hold one tensor, use `a is b`. Sets and dictionaries hold tensors by identity.
+- With a value that is not numeric, such as `None` or a string, `==` is `False` and `!=` is `True`.
+- A mask records its inputs only while the ONNX export traces the module. Thus a running count such as `positives + (x > 0).sum()` keeps no graph.
+
+A mask is not a numpy bool array. In the table, `x`, `y`, `a` and `b` are tensors, and `array` is a numpy array.
+
+| Expression | Result | Write |
+| :--- | :--- | :--- |
+| `array[x > 0]` | `IndexError` | `array[x.data > 0]` |
+| `(x > 0).any()`, `.all()`, `.astype(int)` | `AttributeError` | `(x.data > 0).any()` |
+| `(x > 0) + (y > 0)` | a sum, which can be 2 | `(x > 0) \| (y > 0)` |
+| `(x > 0) ^ (y > 0)` | `TypeError` | `(x > 0) != (y > 0)` |
+| `np.sum(x > 0)`, `np.mean((x > 0) == labels)` | `TypeError` | `np.mean((x.data > 0) == labels)` |
+| `int((x > 0).sum())`, `f"{(x > 0).sum():.1f}"` | `TypeError` | `int((x > 0).sum().item())`, `f"{(x > 0).sum().item():.1f}"` |
+| `sum(x > 0)`, `(x > 0).sum()` | a tensor | `(x.data > 0).sum()` |
+| `array * (x > 0)`, `array + (x > 0)` | a tensor | `array * (x.data > 0)` |
+| `np.asarray(x > 0)` | an array of tensor objects | `x.data > 0` |
+| `(x > 0).dtype` | the float dtype of `x` | `(x.data > 0).dtype` |
+| `array[:] = x > 0` | `ValueError` | `array[:] = x.data > 0` |
+| `x[index]`, with a tensor of 0 and 1 in `index` | selects the elements where `index` is 1 | `x[index.data.astype(int)]` to take elements by position |
+| `if x:` | the truth of one value, `ValueError` for more | `if len(x):` for the length |
+| `a == b` to find one tensor | a mask | `a is b` |
+| `a in tensors`, `tensors.index(a)` | can raise `ValueError` | `any(t is a for t in tensors)` |
 
 ## Write your own layer
 

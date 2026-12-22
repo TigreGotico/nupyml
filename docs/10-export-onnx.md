@@ -80,7 +80,7 @@ Parameters keep their `named_parameters()` names in the file, and buffers keep t
 
 ## Masks that depend on the input
 
-A comparison of tensors (`>`, `>=`, `<`, `<=`) is an operation on the tape, so the export writes it. Use the comparison as the condition of `Tensor.where`, or multiply by it.
+A comparison of tensors (`>`, `>=`, `<`, `<=`, `==`, `!=`) is an operation on the tape, so the export writes it. Use the comparison as the condition of `Tensor.where`, or multiply by it.
 
 ```python
 class Shrink(nn.Module):

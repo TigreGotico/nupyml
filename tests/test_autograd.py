@@ -5,6 +5,7 @@ import pytest
 
 from nupyml.autograd import Tensor, no_grad, gradcheck
 from nupyml.autograd import functional as F
+from nupyml.autograd.tensor import full_tape
 
 rng = np.random.RandomState(42)
 
@@ -193,14 +194,16 @@ def test_comparison_is_a_tensor_of_zeros_and_ones(compare, numpy_compare, dtype)
     np.testing.assert_array_equal(compare(0.5, a).data, numpy_compare(0.5, _A))
 
 
-def test_comparison_records_its_inputs_and_needs_no_gradient():
+def test_comparison_records_its_inputs_only_on_a_full_tape():
     a = t(3)
     mask = a > 0
-    assert mask._prev[0] is a and not mask.requires_grad
+    assert mask._prev == () and not mask.requires_grad
     assert not Tensor.where(mask, 1.0, -1.0).requires_grad
-    with no_grad():
-        assert (a > 0)._prev == ()
-    assert (a.detach() > 0)._prev == ()
+    with full_tape():
+        assert (a > 0)._prev[0] is a
+        with no_grad():
+            assert (a > 0)._prev == ()
+        assert (a.detach() > 0)._prev == ()
 
 
 def test_gradient_flows_through_the_masked_values_and_not_the_mask():
@@ -248,7 +251,6 @@ def test_truth_of_a_comparison_is_its_value():
         a < None
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#71")
 @pytest.mark.parametrize("compare, numpy_compare", [
     (lambda x, y: x == y, np.equal), (lambda x, y: x != y, np.not_equal),
 ], ids=["eq", "ne"])
@@ -273,7 +275,6 @@ def test_equality_with_a_value_that_is_not_numeric_is_the_python_answer():
     assert hash(a) == object.__hash__(a) and a in {a}
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#71")
 def test_numpy_reduction_of_a_mask_equality_names_data():
     z = Tensor([-1.0, 2.0, 3.0, -4.0], requires_grad=True)
     y = np.array([0.0, 1.0, 0.0, 0.0])
@@ -286,7 +287,6 @@ def test_numpy_reduction_of_a_mask_equality_names_data():
     assert not np.array_equal(z > 0, y) and np.array_equal(z > 0, [0, 1, 1, 0])
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#71")
 def test_a_count_of_a_mask_keeps_no_graph():
     w = Tensor(np.ones((3, 3)), requires_grad=True)
     pos, activations = 0, []
@@ -299,7 +299,6 @@ def test_a_count_of_a_mask_keeps_no_graph():
     assert [ref() for ref in activations] == [None, None, None]
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#70")
 @pytest.mark.parametrize("scalar_first", [False, True])
 @pytest.mark.parametrize("operand", [np.asarray, Tensor], ids=["array", "tensor"])
 def test_where_with_a_scalar_takes_the_dtype_of_the_other_operand(operand, scalar_first):
@@ -316,7 +315,6 @@ def test_where_with_two_scalars_is_float64():
     np.testing.assert_array_equal(out.data, [1.0, 0.1])
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#68")
 def test_gradcheck_restores_every_input_when_a_gradient_overflows_float32():
     a = Tensor(np.array([1.0], dtype=np.float32), requires_grad=True)
     b = Tensor(np.array([1.0], dtype=np.float32), requires_grad=True)
