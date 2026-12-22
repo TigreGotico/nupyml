@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-33 classes and 6 functions. Read the docstring of each name for its parameters.
+34 classes and 6 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
@@ -21,7 +21,7 @@ see: index.md
 | `DifferentialEvolution` | class | `(func, bounds, population_size=None, F=0.8, CR=0.9, n_generations=200, strategy='rand1bin', random_state=None)` | DE: use the population's own spread as the mutation step. |
 | `EvolutionStrategy` | class | `(func, x0, sigma=0.5, population_size=None, mu=None, n_generations=200, random_state=None)` | (mu, lambda)-ES with self-adaptive step size: the simple ancestor. |
 | `GAFeatureSelector` | class | `(estimator, cv=3, scoring=None, population_size=30, n_generations=20, size_penalty=0.001, tournament_k=3, random_state=None)` | Choose a feature subset with a genetic algorithm. |
-| `GASearchCV` | class | `(estimator, param_space, cv=3, scoring=None, population_size=20, n_generations=15, random_state=None)` | Hyperparameter search by genetic algorithm. |
+| `GASearchCV` | class | `(estimator, param_space, cv=3, scoring=None, refit=True, population_size=20, n_generations=15, random_state=None)` | Hyperparameter search by genetic algorithm. |
 | `GeneExpressionProgramming` | class | `(n_inputs=1, head_len=8, pop_size=200, generations=100, mutation_rate=0.1, random_state=None)` | Programs as fixed-length LINEAR genes that are always valid (Ferreira, 2001). |
 | `GeneticAlgorithm` | class | `(func, bounds, population_size=50, n_generations=100, crossover_rate=0.8, mutation_rate=0.1, mutation_sigma=0.1, selection='tournament', tournament_k=3, elitism=1, random_state=None)` | A GA over real-valued vectors. |
 | `GeneticProgram` | class | `(n_features, functions=('add', 'sub', 'mul', 'div'), population_size=200, n_generations=30, max_depth=4, tournament_k=3, crossover_rate=0.9, mutation_rate=0.1, parsimony_coefficient=0.001, const_range=(-5.0, 5.0), random_state=None)` | Evolve expression trees against an arbitrary fitness function. |
@@ -34,6 +34,7 @@ see: index.md
 | `MemeticAlgorithm` | class | `(fitness, n_var, bounds, pop_size=30, generations=50, local_steps=10, local_sigma=0.1, random_state=None)` | A GA that also does LOCAL SEARCH (Moscato, 1989). |
 | `NEAT` | class | `(n_inputs, n_outputs, pop_size=150, generations=80, add_conn_rate=0.3, add_node_rate=0.1, weight_mut=0.8, random_state=None)` | Evolve a network's TOPOLOGY, not just its weights (Stanley & Miikkulainen, 2002). |
 | `NSGA2` | class | `(func, bounds, n_objectives=2, population_size=50, n_generations=100, crossover_rate=0.9, mutation_rate=None, eta_c=15.0, eta_m=20.0, random_state=None)` | Evolve the Pareto front rather than a single solution. |
+| `Node` | class | `(op=None, children=None, value=None, var=None)` | One node of an expression tree: a function, a variable, or a constant. |
 | `NoveltySearch` | class | `(behavior_fn, bounds, pop_size=30, n_gen=50, k=5, mutation=0.15, random_state=None)` | Reward behavioural NOVELTY, not fitness (Lehman & Stanley, 2011). |
 | `ParticleSwarm` | class | `(func, bounds, n_particles=30, n_iterations=200, w=(0.9, 0.4), c1=1.5, c2=1.5, random_state=None)` | PSO: candidates with momentum, pulled between memory and gossip. |
 | `SHADE` | class | `(fitness, n_var, bounds, pop_size=50, generations=200, memory_size=10, p_best=0.1, random_state=None)` | Differential evolution that ADAPTS its own knobs (Tanabe & Fukunaga, 2013). |
