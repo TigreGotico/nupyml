@@ -129,7 +129,6 @@ def test_bytes_values_and_dict_keys(path):
     assert type(loaded.d_[b"key"][1]) is bytes
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#61")
 def test_cdtree_round_trip(path):
     X = np.random.RandomState(0).rand(20, 3)
     boxsize = np.array([1.0, 1.0, 1.0])
@@ -139,7 +138,9 @@ def test_cdtree_round_trip(path):
     expected = cKDTree(X, leafsize=7, boxsize=boxsize)
     assert same(loaded.query(query, k=3)[0], expected.query(query, k=3)[0])
     assert same(loaded.query(query, k=3)[1], expected.query(query, k=3)[1])
-    assert loaded.query_ball_point(query, 0.5) == expected.query_ball_point(query, 0.5)
+    for got_ball, want_ball in zip(loaded.query_ball_point(query, 0.5),
+                                    expected.query_ball_point(query, 0.5)):
+        assert same(got_ball, want_ball)
     assert loaded.leafsize == 7
     assert same(loaded.boxsize, boxsize)
 

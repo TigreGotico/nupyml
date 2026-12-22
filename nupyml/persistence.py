@@ -93,6 +93,7 @@ class _Writer:
         self.queue = []
         self.sources = []
         self.sparse_module = sys.modules.get("scipy.sparse")
+        self.spatial_module = sys.modules.get("scipy.spatial")
         self.random_module = sys.modules.get("numpy.random")
 
     def node(self, value, path):
@@ -136,7 +137,16 @@ class _Writer:
             return {"__generator__": self.node(value.bit_generator.state, path)}
         if isinstance(value, np.random.RandomState):
             return {"__random_state__": self.node(value.get_state(legacy=False), path)}
+        if self.spatial_module is not None and isinstance(value, self.spatial_module.cKDTree):
+            return self.kdtree(value, path)
         return self.other(value, path)
+
+    def kdtree(self, value, path):
+        return {"__kdtree__": {
+            "data": self.node(value.data, f"{path}.data"),
+            "leafsize": self.node(value.leafsize, f"{path}.leafsize"),
+            "boxsize": self.node(value.boxsize, f"{path}.boxsize"),
+        }}
 
     def other(self, value, path):
         if callable(value):
@@ -338,6 +348,12 @@ class _Reader:
             state = np.random.RandomState()
             state.set_state(self.node(value["__random_state__"]))
             return state
+        if "__kdtree__" in value:
+            from scipy.spatial import cKDTree
+            spec = value["__kdtree__"]
+            return cKDTree(self.node(spec["data"]),
+                           leafsize=self.node(spec["leafsize"]),
+                           boxsize=self.node(spec["boxsize"]))
         if "__function__" in value:
             return _lookup(value["module"], value["__function__"])
         raise ValueError(f"the file holds an unknown node: {sorted(value)}")

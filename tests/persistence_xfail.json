@@ -59,22 +59,6 @@
     "step": "save",
     "error": "TypeError: cannot save SequentialMonteCarlo.log_likelihood: function"
   },
-  "neighbors.KNeighborsClassifier": {
-    "step": "save",
-    "error": "TypeError: cannot save KNeighborsClassifier._tree: cKDTree"
-  },
-  "neighbors.KNeighborsRegressor": {
-    "step": "save",
-    "error": "TypeError: cannot save KNeighborsRegressor._tree: cKDTree"
-  },
-  "neighbors.KernelDensity": {
-    "step": "save",
-    "error": "TypeError: cannot save KernelDensity._tree: cKDTree"
-  },
-  "neighbors.NearestNeighbors": {
-    "step": "save",
-    "error": "TypeError: cannot save NearestNeighbors._tree: cKDTree"
-  },
   "nn.MLPClassifier": {
     "step": "save",
     "error": "TypeError: cannot save MLPClassifier.model_: Sequential is an nn.Module, use Module.save"
@@ -86,10 +70,6 @@
   "nonparametric.NonlinearLeastSquares": {
     "step": "save",
     "error": "TypeError: cannot save NonlinearLeastSquares.model: function"
-  },
-  "outlier.LocalOutlierFactor": {
-    "step": "save",
-    "error": "TypeError: cannot save LocalOutlierFactor._tree: cKDTree"
   },
   "outlier.OneClassSVM": {
     "step": "save",
