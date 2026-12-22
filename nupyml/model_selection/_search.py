@@ -2,7 +2,7 @@
 import numpy as np
 
 from ..base import BaseEstimator, clone
-from ..utils import check_random_state
+from ..utils import check_random_state, num_samples
 from ._scoring import check_scoring
 
 
@@ -114,7 +114,7 @@ class HalvingGridSearchCV(_BaseSearchCV):
         from . import ParameterGrid
         rng = check_random_state(self.random_state)
         candidates = list(ParameterGrid(self.param_grid))
-        n = len(X) if not hasattr(X, "shape") else X.shape[0]
+        n = num_samples(X)
         n_resources = self.min_resources or max(20, n // (self.factor **
                                                           max(1, int(np.log(len(candidates)) / np.log(self.factor)))))
         all_results = {"params": [], "mean_test_score": [], "std_test_score": [],

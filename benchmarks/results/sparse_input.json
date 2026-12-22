@@ -1,0 +1,988 @@
+{
+  "tolerance": 1e-10,
+  "max_abs_difference": 2.3141488725286763e-12,
+  "acceptance_passed": true,
+  "estimators": 33,
+  "taggers": 6,
+  "versions": {
+    "python": "3.14.10",
+    "numpy": "2.6.0rc1",
+    "scipy": "2.0.0rc1"
+  },
+  "results": [
+    {
+      "class": "LinearRegression",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.7763568394002505e-15,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "Ridge",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 8.881784197001252e-16,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "Lasso",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "ElasticNet",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 8.881784197001252e-16,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "LogisticRegression",
+      "format": "csr_matrix",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 3.774758283725532e-15,
+      "compared": [
+        "coef_",
+        "decision_function",
+        "intercept_",
+        "predict",
+        "predict_proba"
+      ]
+    },
+    {
+      "class": "Perceptron",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.4210854715202004e-14,
+      "compared": [
+        "coef_",
+        "decision_function",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "SGDClassifier",
+      "format": "csr_matrix",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 4.440892098500626e-16,
+      "compared": [
+        "coef_",
+        "decision_function",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "SGDRegressor",
+      "format": "csr_matrix",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 1.7763568394002505e-15,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "HuberRegressor",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.7763568394002505e-15,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict",
+        "scale_"
+      ]
+    },
+    {
+      "class": "QuantileRegressor",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "TheilSenRegressor",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.7763568394002505e-15,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "RANSACRegressor",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "predict"
+      ]
+    },
+    {
+      "class": "BayesianRidge",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "alpha_",
+        "coef_",
+        "intercept_",
+        "lambda_",
+        "predict",
+        "sigma_"
+      ]
+    },
+    {
+      "class": "ARDRegression",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 8.881784197001252e-16,
+      "compared": [
+        "alpha_",
+        "coef_",
+        "intercept_",
+        "lambda_",
+        "predict",
+        "sigma_"
+      ]
+    },
+    {
+      "class": "PoissonRegressor",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 2.220446049250313e-16,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "GammaRegressor",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.1102230246251565e-16,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "TweedieRegressor",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.1102230246251565e-16,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "RidgeCV",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 8.881784197001252e-16,
+      "compared": [
+        "alpha_",
+        "alphas_",
+        "coef_",
+        "intercept_",
+        "mse_path_",
+        "predict"
+      ]
+    },
+    {
+      "class": "LassoCV",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.7763568394002505e-15,
+      "compared": [
+        "alpha_",
+        "alphas_",
+        "coef_",
+        "intercept_",
+        "mse_path_",
+        "predict"
+      ]
+    },
+    {
+      "class": "ElasticNetCV",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.7763568394002505e-15,
+      "compared": [
+        "alpha_",
+        "alphas_",
+        "coef_",
+        "intercept_",
+        "mse_path_",
+        "predict"
+      ]
+    },
+    {
+      "class": "LogisticRegressionCV",
+      "format": "csr_matrix",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 2.3141488725286763e-12,
+      "compared": [
+        "C_",
+        "Cs_",
+        "coef_",
+        "intercept_",
+        "predict",
+        "predict_proba",
+        "scores_"
+      ]
+    },
+    {
+      "class": "OrthogonalMatchingPursuit",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "Lars",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.7763568394002505e-15,
+      "compared": [
+        "coef_",
+        "coef_path_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "LassoLars",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.7763568394002505e-15,
+      "compared": [
+        "coef_",
+        "coef_path_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "LinearSVR",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 4.440892098500626e-16,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "RidgeClassifier",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 4.440892098500626e-16,
+      "compared": [
+        "coef_",
+        "decision_function",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "MultiTaskLasso",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 8.881784197001252e-16,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "MultiTaskElasticNet",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 8.881784197001252e-16,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "GaussianNB",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "class_prior_",
+        "predict",
+        "predict_log_proba",
+        "predict_proba",
+        "theta_",
+        "var_"
+      ]
+    },
+    {
+      "class": "MultinomialNB",
+      "format": "csr_matrix",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "class_count_",
+        "class_log_prior_",
+        "feature_log_prob_",
+        "predict",
+        "predict_log_proba",
+        "predict_proba"
+      ]
+    },
+    {
+      "class": "ComplementNB",
+      "format": "csr_matrix",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "class_count_",
+        "class_log_prior_",
+        "feature_log_prob_",
+        "predict",
+        "predict_log_proba",
+        "predict_proba"
+      ]
+    },
+    {
+      "class": "BernoulliNB",
+      "format": "csr_matrix",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "class_count_",
+        "class_log_prior_",
+        "feature_log_prob_",
+        "predict",
+        "predict_log_proba",
+        "predict_proba"
+      ]
+    },
+    {
+      "class": "CategoricalNB",
+      "format": "csr_matrix",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "category_log_prob_",
+        "class_count_",
+        "class_log_prior_",
+        "predict",
+        "predict_log_proba",
+        "predict_proba"
+      ]
+    },
+    {
+      "class": "LinearChainCRF",
+      "format": "csr_matrix",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "bias_",
+        "end_",
+        "predict",
+        "predict_scores",
+        "start_",
+        "transitions_",
+        "weights_"
+      ]
+    },
+    {
+      "class": "LinearChainCRF-adagrad",
+      "format": "csr_matrix",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "bias_",
+        "end_",
+        "predict",
+        "predict_scores",
+        "start_",
+        "transitions_",
+        "weights_"
+      ]
+    },
+    {
+      "class": "StructuredPerceptron",
+      "format": "csr_matrix",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "bias_",
+        "end_",
+        "predict",
+        "predict_scores",
+        "start_",
+        "transitions_",
+        "weights_"
+      ]
+    },
+    {
+      "class": "MEMM",
+      "format": "csr_matrix",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "bias_",
+        "end_",
+        "predict",
+        "predict_scores",
+        "start_",
+        "transitions_",
+        "weights_"
+      ]
+    },
+    {
+      "class": "HashedLinearTagger",
+      "format": "csr_matrix",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "bias_",
+        "predict",
+        "predict_scores",
+        "weights_"
+      ]
+    },
+    {
+      "class": "HashedLinearTagger-perceptron",
+      "format": "csr_matrix",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "bias_",
+        "predict",
+        "predict_scores",
+        "weights_"
+      ]
+    },
+    {
+      "class": "LinearRegression",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.7763568394002505e-15,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "Ridge",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 8.881784197001252e-16,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "Lasso",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "ElasticNet",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 8.881784197001252e-16,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "LogisticRegression",
+      "format": "csr_array",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 3.774758283725532e-15,
+      "compared": [
+        "coef_",
+        "decision_function",
+        "intercept_",
+        "predict",
+        "predict_proba"
+      ]
+    },
+    {
+      "class": "Perceptron",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.4210854715202004e-14,
+      "compared": [
+        "coef_",
+        "decision_function",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "SGDClassifier",
+      "format": "csr_array",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 4.440892098500626e-16,
+      "compared": [
+        "coef_",
+        "decision_function",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "SGDRegressor",
+      "format": "csr_array",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 1.7763568394002505e-15,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "HuberRegressor",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.7763568394002505e-15,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict",
+        "scale_"
+      ]
+    },
+    {
+      "class": "QuantileRegressor",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "TheilSenRegressor",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.7763568394002505e-15,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "RANSACRegressor",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "predict"
+      ]
+    },
+    {
+      "class": "BayesianRidge",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "alpha_",
+        "coef_",
+        "intercept_",
+        "lambda_",
+        "predict",
+        "sigma_"
+      ]
+    },
+    {
+      "class": "ARDRegression",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 8.881784197001252e-16,
+      "compared": [
+        "alpha_",
+        "coef_",
+        "intercept_",
+        "lambda_",
+        "predict",
+        "sigma_"
+      ]
+    },
+    {
+      "class": "PoissonRegressor",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 2.220446049250313e-16,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "GammaRegressor",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.1102230246251565e-16,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "TweedieRegressor",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.1102230246251565e-16,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "RidgeCV",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 8.881784197001252e-16,
+      "compared": [
+        "alpha_",
+        "alphas_",
+        "coef_",
+        "intercept_",
+        "mse_path_",
+        "predict"
+      ]
+    },
+    {
+      "class": "LassoCV",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.7763568394002505e-15,
+      "compared": [
+        "alpha_",
+        "alphas_",
+        "coef_",
+        "intercept_",
+        "mse_path_",
+        "predict"
+      ]
+    },
+    {
+      "class": "ElasticNetCV",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.7763568394002505e-15,
+      "compared": [
+        "alpha_",
+        "alphas_",
+        "coef_",
+        "intercept_",
+        "mse_path_",
+        "predict"
+      ]
+    },
+    {
+      "class": "LogisticRegressionCV",
+      "format": "csr_array",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 2.3141488725286763e-12,
+      "compared": [
+        "C_",
+        "Cs_",
+        "coef_",
+        "intercept_",
+        "predict",
+        "predict_proba",
+        "scores_"
+      ]
+    },
+    {
+      "class": "OrthogonalMatchingPursuit",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "Lars",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.7763568394002505e-15,
+      "compared": [
+        "coef_",
+        "coef_path_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "LassoLars",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 1.7763568394002505e-15,
+      "compared": [
+        "coef_",
+        "coef_path_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "LinearSVR",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 4.440892098500626e-16,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "RidgeClassifier",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 4.440892098500626e-16,
+      "compared": [
+        "coef_",
+        "decision_function",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "MultiTaskLasso",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 8.881784197001252e-16,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "MultiTaskElasticNet",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 8.881784197001252e-16,
+      "compared": [
+        "coef_",
+        "intercept_",
+        "predict"
+      ]
+    },
+    {
+      "class": "GaussianNB",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "class_prior_",
+        "predict",
+        "predict_log_proba",
+        "predict_proba",
+        "theta_",
+        "var_"
+      ]
+    },
+    {
+      "class": "MultinomialNB",
+      "format": "csr_array",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "class_count_",
+        "class_log_prior_",
+        "feature_log_prob_",
+        "predict",
+        "predict_log_proba",
+        "predict_proba"
+      ]
+    },
+    {
+      "class": "ComplementNB",
+      "format": "csr_array",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "class_count_",
+        "class_log_prior_",
+        "feature_log_prob_",
+        "predict",
+        "predict_log_proba",
+        "predict_proba"
+      ]
+    },
+    {
+      "class": "BernoulliNB",
+      "format": "csr_array",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "class_count_",
+        "class_log_prior_",
+        "feature_log_prob_",
+        "predict",
+        "predict_log_proba",
+        "predict_proba"
+      ]
+    },
+    {
+      "class": "CategoricalNB",
+      "format": "csr_array",
+      "fit_keeps_csr": false,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "category_log_prob_",
+        "class_count_",
+        "class_log_prior_",
+        "predict",
+        "predict_log_proba",
+        "predict_proba"
+      ]
+    },
+    {
+      "class": "LinearChainCRF",
+      "format": "csr_array",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "bias_",
+        "end_",
+        "predict",
+        "predict_scores",
+        "start_",
+        "transitions_",
+        "weights_"
+      ]
+    },
+    {
+      "class": "LinearChainCRF-adagrad",
+      "format": "csr_array",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "bias_",
+        "end_",
+        "predict",
+        "predict_scores",
+        "start_",
+        "transitions_",
+        "weights_"
+      ]
+    },
+    {
+      "class": "StructuredPerceptron",
+      "format": "csr_array",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "bias_",
+        "end_",
+        "predict",
+        "predict_scores",
+        "start_",
+        "transitions_",
+        "weights_"
+      ]
+    },
+    {
+      "class": "MEMM",
+      "format": "csr_array",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "bias_",
+        "end_",
+        "predict",
+        "predict_scores",
+        "start_",
+        "transitions_",
+        "weights_"
+      ]
+    },
+    {
+      "class": "HashedLinearTagger",
+      "format": "csr_array",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "bias_",
+        "predict",
+        "predict_scores",
+        "weights_"
+      ]
+    },
+    {
+      "class": "HashedLinearTagger-perceptron",
+      "format": "csr_array",
+      "fit_keeps_csr": true,
+      "max_abs_difference": 0.0,
+      "compared": [
+        "bias_",
+        "predict",
+        "predict_scores",
+        "weights_"
+      ]
+    }
+  ]
+}

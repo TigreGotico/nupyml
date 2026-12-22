@@ -88,4 +88,4 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.topic](topic.md) | 6 | 3 |
 | [nupyml.tree](tree.md) | 5 | 0 |
 | [nupyml.tsclass](tsclass.md) | 7 | 3 |
-| [nupyml.utils](utils.md) | 0 | 8 |
+| [nupyml.utils](utils.md) | 0 | 9 |
