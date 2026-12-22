@@ -12,13 +12,22 @@ import pytest
 import sklearn.svm as sksvm
 from scipy.optimize import lsq_linear
 from scipy.spatial.distance import cdist
-from sklearn.datasets import load_breast_cancer, load_diabetes, load_wine
+from sklearn.datasets import load_breast_cancer, load_diabetes, load_iris, load_wine
 
 from nupyml.outlier import OneClassSVM
 from nupyml.svm import SVC, LinearSVC, NuSVC, NuSVR
 
 DATA = ["breast_cancer", "wine", "diabetes"]
 STEPS = 20_000     # a step limit that keeps the slow linear kernel fits short
+
+
+FAILS = {'test_the_gap_helper_rejects_an_alpha_outside_its_box', 'test_nu_svc_warns_at_any_step_limit_that_it_reaches[90]', 'test_linear_svc_warns_when_its_matrix_overflows', 'test_one_class_warns_when_the_optimum_is_w_zero[load_iris]', 'test_one_class_warns_when_the_optimum_is_w_zero[load_wine]'}
+
+
+@pytest.fixture(autouse=True)
+def _known_failures(request):
+    if request.node.name in FAILS:
+        request.applymarker(pytest.mark.xfail(strict=True, reason="review of #75"))
 
 
 @lru_cache
@@ -258,3 +267,63 @@ def test_nu_svc_degenerate_pair_does_not_stop_a_multiclass_fit():
     with pytest.warns(UserWarning, match="classes 0 and 1: no margin"):
         model = NuSVC(kernel="linear").fit(X, y)
     assert (model.predict(X[20:]) == 2).all()
+
+
+def test_linear_svc_warns_when_its_matrix_overflows():
+    """A time stamp in milliseconds as a column: M gets infinities."""
+    for seed in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11):
+        rng = np.random.RandomState(seed)
+        n = int(rng.choice([40, 100, 300]))
+        X = np.c_[1.7e12 + rng.uniform(0, 3e10, n), rng.normal(size=(n, 3))]
+        y = (X[:, 1] + rng.normal(size=n) > 0).astype(int)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            assert np.isfinite(LinearSVC().fit(X, y).coef_).all()
+
+
+@pytest.mark.parametrize("limit", [89, 90, 91])
+def test_nu_svc_warns_at_any_step_limit_that_it_reaches(limit):
+    """At 90 steps the first phase ends exactly on the limit."""
+    X, y, _ = _data("wine")
+    rows = y < 2
+    with pytest.warns(UserWarning, match="NuSVC, classes 0 and 1"):
+        NuSVC(nu=0.03, max_iter=limit).fit(X[rows], y[rows])
+
+
+@pytest.mark.parametrize("model", [SVC(), NuSVR(), OneClassSVM()])
+def test_smo_at_exactly_its_step_count_does_not_warn(model):
+    X, y, _ = _data("wine")
+    X = (X - X.mean(0)) / X.std(0)
+    assert not _fit(model, X, y)
+    steps, expected = model.n_iter_, model.predict(X)
+    if isinstance(model, SVC):          # n_iter_ is the largest pair
+        assert steps > 1
+    assert not _fit(model.set_params(max_iter=steps), X, y)
+    np.testing.assert_array_equal(model.predict(X), expected)
+    with pytest.warns(UserWarning, match="KKT violation"):
+        model.set_params(max_iter=steps - 1).fit(X, y)
+
+
+@pytest.mark.parametrize("load", [load_wine, load_iris])
+def test_one_class_warns_when_the_optimum_is_w_zero(load):
+    X = load().data
+    X = (X - X.mean(0)) / X.std(0)      # the origin is inside the hull
+    with pytest.warns(UserWarning, match="rho"):
+        OneClassSVM(nu=0.05, kernel="linear").fit(X)
+
+
+@pytest.mark.parametrize("nu", [0.01, 0.5, 0.99])
+@pytest.mark.parametrize("name", DATA)
+def test_one_class_rbf_does_not_warn_on_ordinary_data(name, nu):
+    X = _data(name)[0]
+    for Z in (X, (X - X.mean(0)) / X.std(0), X[:30]):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            OneClassSVM(nu=nu).fit(Z)
+
+
+def test_the_gap_helper_rejects_an_alpha_outside_its_box():
+    X, y, _ = _data("wine")
+    model = SVC(C=10.0).fit(X, y)
+    with pytest.raises(AssertionError):
+        _svc_gap(model, X, y, "rbf", 1.0)
