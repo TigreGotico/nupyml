@@ -1,6 +1,8 @@
+import operator
 import weakref
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from nupyml.autograd import Tensor, no_grad, gradcheck
@@ -267,9 +269,58 @@ def test_equality_compares_elements(compare, numpy_compare):
         np.testing.assert_array_equal(mask.data, expected)
 
 
+_WORDS = ["0", "1", "0", "0"]
+_NOT_NUMBERS = {
+    "object": np.array([0, 1, 0, None], dtype=object),
+    "str": np.array(_WORDS),
+    "bytes": np.array(_WORDS, dtype="S1"),
+    "datetime": np.array(["2020-01-01"] * 4, dtype="datetime64[D]"),
+    "complex": np.array([0, 1j, 0, 0]),
+    "object scalar": np.array(1, dtype=object),
+    "datetime scalar": np.datetime64("2020-01-01"),
+    "complex scalar": np.complex128(1),
+    "list with None": [0, 1, 0, None],
+    "list of words": _WORDS,
+    "object column": pd.Series([0, 1, 0, 0], dtype=object),
+    "string column": pd.Series(_WORDS),
+    "categorical column": pd.Series(_WORDS, dtype="category"),
+    "integer column with NA": pd.Series([0, 1, 0, None], dtype="Int64"),
+}
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#71")
+@pytest.mark.parametrize("op", [operator.eq, operator.ne, operator.lt, operator.le,
+                                operator.gt, operator.ge])
+@pytest.mark.parametrize("values", _NOT_NUMBERS.values(), ids=_NOT_NUMBERS)
+def test_comparison_with_an_array_that_is_not_numeric_names_its_dtype(values, op):
+    mask = Tensor([-1.0, 2.0, 3.0, -4.0]) > 0
+    for left, right in ((mask, values), (values, mask)):
+        with pytest.raises(TypeError, match="array of dtype"):
+            op(left, right)
+
+
+_PANDAS = pytest.mark.xfail(strict=True, reason="TigreGotico/nupyml#71")
+
+
+@pytest.mark.parametrize("make", [
+    pytest.param(lambda v: pd.Series(v, dtype="Int64"), marks=_PANDAS),
+    pytest.param(lambda v: pd.Series(v, dtype=float), marks=_PANDAS),
+    pytest.param(lambda v: pd.array(v, dtype="Int64"), marks=_PANDAS),
+    pd.Index,
+], ids=["Int64 column", "float column", "Int64 array", "index"])
+def test_comparison_with_numeric_pandas_values_is_a_mask_on_both_sides(make):
+    mask = Tensor([-1.0, 2.0, 3.0, -4.0]) > 0
+    values = make([0, 1, 0, 0])
+    for out, expected in (
+            (mask == values, [1, 1, 0, 1]), (values == mask, [1, 1, 0, 1]),
+            (values != mask, [0, 0, 1, 0]), (values < mask, [0, 0, 1, 0])):
+        assert isinstance(out, Tensor)
+        np.testing.assert_array_equal(out.data, expected)
+
+
 def test_equality_with_a_value_that_is_not_numeric_is_the_python_answer():
     a = Tensor([1.0, 2.0])
-    for other in (None, "a", object()):
+    for other in (None, "a", np.str_("a"), b"a", object(), {}):
         assert (a == other) is False and (a != other) is True
         assert (other == a) is False and (other != a) is True
     assert hash(a) == object.__hash__(a) and a in {a}
