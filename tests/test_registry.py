@@ -11,10 +11,10 @@ from registry_cases import ARGUMENTS, NO_BASE
 
 XFAIL = json.loads((Path(__file__).parent / "conformance_xfail.json").read_text())
 
-N_CLASSES = 808
+N_CLASSES = 816
 N_ESTIMATORS = 519
-N_MODULES = 165
-N_OTHER = 124
+N_MODULES = 169
+N_OTHER = 128
 
 
 def test_every_public_class_is_in_one_group():

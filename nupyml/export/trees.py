@@ -5,7 +5,7 @@ import numpy as np
 
 
 @dataclass
-class TreeTables:
+class _TreeTables:
     """The nodes of all trees, numbered from 0 across the trees.
 
     A leaf is its own ``left`` and ``right``, so one more step keeps the walk
@@ -23,7 +23,7 @@ class TreeTables:
 
 
 def tree_tables(trees):
-    """The ``TreeTables`` of fitted ``tree_`` roots."""
+    """The ``_TreeTables`` of fitted ``tree_`` roots."""
     rows, roots, depth = [], [], 0
     for root in trees:
         first = len(rows)
@@ -40,7 +40,7 @@ def tree_tables(trees):
     number = {id(node): i for i, node in enumerate(rows)}
     leaf = np.array([node.is_leaf for node in rows])
     own = np.arange(len(rows))
-    return TreeTables(
+    return _TreeTables(
         roots=np.array(roots, dtype=np.int64),
         feature=np.array([0 if node.is_leaf else node.feature for node in rows], dtype=np.int64),
         threshold=np.array([node.threshold for node in rows], dtype=np.float64),
