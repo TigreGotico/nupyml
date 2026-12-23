@@ -104,12 +104,13 @@ def test_saved_several_target_model_predicts_the_same(name, tmp_path):
         np.testing.assert_allclose(copy.predict(X), expected, atol=1e-8)
 
 
+@pytest.mark.parametrize("bad", [[0, 1], [1]], ids=["both targets", "second target"])
 @pytest.mark.parametrize("estimator", [None, lm.Ridge(alpha=1e-8)])
-def test_ransac_finds_the_coefficients_of_each_target(estimator):
+def test_ransac_finds_the_coefficients_of_each_target(estimator, bad):
     X, _ = problem()
     W = np.array([[3.0, -2.0, 0.0, 1.0, 0.0], [0.0, 1.0, 4.0, 0.0, -1.0]])
     Y = X @ W.T + [1.0, -1.0]
-    Y[::7] += 50.0
+    Y[np.ix_(np.arange(0, len(X), 7), bad)] += 50.0
     model = lm.RANSACRegressor(estimator=estimator, residual_threshold=0.5,
                                random_state=0).fit(X, Y)
     np.testing.assert_allclose(model.coef_, W, atol=1e-6)
@@ -136,3 +137,20 @@ def test_onnx_export_of_several_targets(name, fit_intercept):
     out, = onnx_models.run(to_onnx(model, dtype=np.float64), [X])
     expected = PAIRS[name][1](fit_intercept=fit_intercept).fit(X, Y).predict(X)
     np.testing.assert_allclose(out, expected, atol=1e-8)
+
+
+@pytest.mark.parametrize("cls,attribute", [(lm.Lars, "coef_path_"), (lm.Lasso, "n_iter_")])
+def test_a_solver_record_has_one_entry_for_each_target(cls, attribute):
+    X, Y = problem()
+    records = getattr(cls().fit(X, Y), attribute)
+    assert isinstance(records, list) and len(records) == 3
+    for column, record in enumerate(records):
+        np.testing.assert_allclose(record, getattr(cls().fit(X, Y[:, column]), attribute))
+
+
+def test_ridge_cv_builds_its_alphas_from_each_target_mean():
+    X, Y = problem()
+    Y = Y + [100.0, -100.0, 0.0]
+    alphas = lm.RidgeCV(alphas=None).fit(X, Y).alphas_
+    largest = np.abs(X.T @ (Y - Y.mean(axis=0))).max() / len(X)
+    np.testing.assert_allclose(alphas, np.geomspace(largest, largest * 1e-3, len(alphas)))

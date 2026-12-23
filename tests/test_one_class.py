@@ -1,7 +1,8 @@
-"""A classifier that is fitted on one class refuses it or gives that class.
+"""A classifier that is fitted on one class gives that class or refuses it.
 
-The rule follows scikit-learn: a model that finds a boundary by optimisation
-raises ``ValueError``; the other models give the one class for each row.
+A cross-validation part can hold one class, so a call that gave that class keeps
+doing so. ``LogisticRegression`` and ``LogisticRegressionCV`` fit it. The models
+that could not predict it raise ``ValueError`` in ``fit``.
 """
 import warnings
 
@@ -9,23 +10,26 @@ import numpy as np
 import pytest
 import scipy.sparse as sp
 from registry_cases import ARGUMENTS
+from sklearn import datasets
 from sklearn import linear_model as sk
 from sklearn import multiclass
 
 import nupyml.linear_model as lm
-from nupyml import registry
+import nupyml.model_selection as ms
+from nupyml import ensemble, registry
+from nupyml.calibration import BetaCalibration
+from nupyml.causal import DoublyRobust, InversePropensityWeighting, XLearner, propensity_score
 from nupyml.explain import ExplainableBoostingClassifier
 from nupyml.inference import ExpectationPropagationClassifier
 from nupyml.multiclass import OneVsRestClassifier
 from nupyml.ordinal import OrdinalLogistic
-from nupyml.semi_supervised import TriTraining
+from nupyml.semi_supervised import PUClassifier, TriTraining
 from nupyml.tsclass import RocketClassifier
 
 X = np.abs(np.random.default_rng(0).standard_normal((20, 3)))
 Y = np.full(20, 7)
 
-NEEDS_TWO = [lm.LogisticRegression, lm.LogisticRegressionCV, lm.Perceptron, lm.SGDClassifier,
-             ExpectationPropagationClassifier, ExplainableBoostingClassifier, OrdinalLogistic]
+NEEDS_TWO = [lm.Perceptron, lm.SGDClassifier, ExpectationPropagationClassifier, ExplainableBoostingClassifier, OrdinalLogistic]
 
 
 @pytest.mark.parametrize("cls", NEEDS_TWO, ids=lambda c: f"{c.__module__}.{c.__name__}")
@@ -98,11 +102,12 @@ OTHER_DATA = {
     "fairness.ThresholdOptimizer", "multiclass.ClassifierChain",
     "multiclass.MultiOutputClassifier", "tsclass.BOSS", "tsclass.ShapeletTransformClassifier",
 }
-# Open defects in folders that this change does not touch.
-NOT_YET = {"ensemble.ExplainableBoostingClassifier", "svm.LinearSVC"}
+# Open defects, in a folder that another change rewrites.
+NOT_YET = {"svm.LinearSVC"}
 CLASSIFIERS = [
     pytest.param(cls, ARGUMENTS.get(name, {}), id=name,
-                 marks=pytest.mark.xfail(reason="#44") if name in NOT_YET else ())
+                 marks=pytest.mark.xfail(reason="#44", raises=IndexError, strict=True)
+                 if name in NOT_YET else ())
     for name, cls in registry.all_estimators()
     if getattr(cls, "_estimator_type", None) == "classifier" and name not in OTHER_DATA
 ]
@@ -119,3 +124,110 @@ def test_each_classifier_raises_or_gives_the_one_class(cls, arguments):
             assert "class" in str(error) or "binary" in str(error)
             return
         np.testing.assert_array_equal(model.predict(X + 0.5), y)
+
+
+# -- LogisticRegression keeps one class --------------------------------------
+
+@pytest.mark.parametrize("to_input", [np.asarray, sp.csr_matrix])
+@pytest.mark.parametrize("label", [7, "yes"])
+@pytest.mark.parametrize("cls", [lm.LogisticRegression, lm.LogisticRegressionCV])
+def test_logistic_regression_gives_the_one_class(cls, label, to_input):
+    y = np.full(20, label)
+    model = cls().fit(to_input(X), y)
+    np.testing.assert_array_equal(model.predict(to_input(X + 5)), y)
+    np.testing.assert_array_equal(model.predict_proba(to_input(X)), np.ones((20, 1)))
+
+
+def test_onnx_export_of_a_one_class_logistic_regression():
+    onnx_models = pytest.importorskip("onnx_models")
+    from nupyml.export import to_onnx
+    model = lm.LogisticRegression().fit(X, Y)
+    labels, proba = onnx_models.run(to_onnx(model, dtype=np.float64), [X])
+    np.testing.assert_array_equal(labels, Y)
+    np.testing.assert_array_equal(proba, np.ones((20, 1)))
+
+
+A = np.random.default_rng(1).standard_normal((40, 4))
+RARE = (np.arange(40) == 5).astype(int)             # one row of class 1
+ORDERED = np.sort((A[:, 0] > 0).astype(int))        # the first rows are all class 0
+SPLITS = {"KFold": (RARE, ms.KFold(4)), "LeaveOneOut": (RARE, ms.LeaveOneOut()),
+          "TimeSeriesSplit": (ORDERED, ms.TimeSeriesSplit(4))}
+# the score of each row of a test fold, when the model saw only the class c
+WRONG_ROW = -np.log(1e-15)                          # log_loss clips a probability of 0
+SCORES = {"accuracy": lambda wrong: 1 - wrong, "neg_brier_score": lambda wrong: -wrong,
+          "neg_log_loss": lambda wrong: -wrong * WRONG_ROW}
+
+
+def one_class_folds(y, cv):
+    """The number and the share of wrong test rows of each fold with a one-class training part."""
+    found = {k: np.mean(y[test] != y[train][0])
+             for k, (train, test) in enumerate(cv.split(A, y)) if len(set(y[train])) == 1}
+    assert found
+    return found
+
+
+@pytest.mark.parametrize("scoring", SCORES)
+@pytest.mark.parametrize("split", SPLITS)
+def test_cross_val_score_takes_a_one_class_training_part(split, scoring):
+    y, cv = SPLITS[split]
+    scores = ms.cross_val_score(lm.LogisticRegression(), A, y, cv=cv, scoring=scoring)
+    assert np.isfinite(scores).all()
+    for fold, wrong in one_class_folds(y, cv).items():
+        np.testing.assert_allclose(scores[fold], SCORES[scoring](wrong), atol=1e-9)
+
+
+@pytest.mark.parametrize("split", SPLITS)
+def test_cross_val_predict_takes_a_one_class_training_part(split):
+    y, cv = SPLITS[split]
+    if split == "TimeSeriesSplit":          # its test parts are not a partition
+        pytest.skip("cross_val_predict needs each row once")
+    predicted = ms.cross_val_predict(lm.LogisticRegression(), A, y, cv=cv)
+    assert set(predicted) <= {0, 1}
+
+
+def test_learning_curve_takes_a_one_class_training_part():
+    iris = datasets.load_iris()
+    _, _, scores = ms.learning_curve(lm.LogisticRegression(), iris.data, iris.target)
+    # the smallest part holds only the first class, which no test fold of 3 has
+    assert scores.shape[0] == 5 and np.isfinite(scores).all()
+    _, test = next(ms.StratifiedKFold(5).split(iris.data, iris.target))
+    assert scores[0, 0] == np.mean(iris.target[test] == 0)
+
+
+@pytest.mark.parametrize("call", [
+    lambda model: ms.validation_curve(model, A, RARE, param_name="C", param_range=[0.1, 1], cv=3),
+    lambda model: ms.GridSearchCV(model, {"C": [0.1, 1]}, cv=3).fit(A, RARE).predict_proba(A),
+    lambda model: ms.RandomizedSearchCV(model, {"C": [0.1, 1]}, n_iter=2, cv=3).fit(A, RARE),
+    lambda model: ms.HalvingGridSearchCV(model, {"C": [0.1, 1]}, cv=3).fit(A, RARE),
+    lambda model: ms.permutation_importance(model.fit(A, 0 * RARE), A, 0 * RARE),
+    lambda model: lm.LogisticRegressionCV(cv=3).fit(A, RARE).predict(A),
+], ids=["validation_curve", "grid", "randomized", "halving", "permutation", "logistic-cv"])
+def test_each_model_selection_helper_takes_a_one_class_part(call):
+    call(lm.LogisticRegression())
+
+
+@pytest.mark.parametrize("label,proba", [(1, 1.0), (0, np.nan)])
+def test_pu_classifier_on_one_class(label, proba):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")     # no positive to hold out when label is 0
+        model = PUClassifier().fit(X, np.full(20, label))
+        np.testing.assert_array_equal(model.predict(X), np.full(20, label))
+        np.testing.assert_array_equal(model.predict_proba(X)[:, 1], np.full(20, proba))
+
+
+@pytest.mark.parametrize("label", [0, 1])
+def test_readers_of_the_second_column_take_one_class(label):
+    y = np.full(20, label)
+    outcome = X[:, 0]
+    np.testing.assert_array_equal(BetaCalibration().fit(X[:, 0] % 1, y).transform([0.2, 0.8]),
+                                  [label, label])
+    assert np.isnan(XLearner().fit(X, y, outcome).predict_effect(X)).all()
+    for cls in (InversePropensityWeighting, DoublyRobust):
+        cls().fit(X, y, outcome)
+    np.testing.assert_array_equal(propensity_score(X, y), np.full(20, 0.999 if label else 0.001))
+
+
+def test_ensemble_boosting_classifier_gives_the_one_class():
+    model = ensemble.ExplainableBoostingClassifier(n_rounds=20).fit(X, Y)
+    np.testing.assert_array_equal(model.predict(X + 5), Y)
+    np.testing.assert_array_equal(model.predict_proba(X), np.ones((20, 1)))

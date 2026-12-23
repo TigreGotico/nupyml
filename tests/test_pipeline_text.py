@@ -172,3 +172,23 @@ def test_onnx_export_of_a_pipeline_with_a_passthrough_step(skip):
     theirs.fit(X, y)
     np.testing.assert_array_equal(labels, theirs.predict(X))
     np.testing.assert_allclose(proba, theirs.predict_proba(X), atol=1e-5)
+
+
+def _unfinished(end):
+    inner = Pipeline([("scale", StandardScaler()), ("end", end)])
+    return {"last": inner,
+            "nested": Pipeline([("inner", inner), ("end", end)]),
+            "nothing left": Pipeline([("a", end), ("b", end)])}
+
+
+@pytest.mark.parametrize("name", ["last", "nested", "nothing left"])
+@pytest.mark.parametrize("end", SKIPPED)
+def test_onnx_export_of_a_pipeline_that_ends_with_a_passthrough_step(end, name):
+    onnx_models = pytest.importorskip("onnx_models")
+    from sklearn import preprocessing
+    from nupyml.export import to_onnx
+    X = np.random.default_rng(0).standard_normal((20, 3))
+    model = _unfinished(end)[name].fit(X)
+    out, = onnx_models.run(to_onnx(model, dtype=np.float64), [X])
+    expected = X if name == "nothing left" else preprocessing.StandardScaler().fit_transform(X)
+    np.testing.assert_allclose(out, expected, atol=1e-12)
