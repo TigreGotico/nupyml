@@ -1,6 +1,7 @@
 """Weight each pair by HOW FAR it still has to move (Sun et al., 2020)."""
 import numpy as np
 from ..autograd import Tensor
+from ..autograd.functional import _softplus
 from .module import Module
 
 
@@ -36,7 +37,7 @@ class CircleLoss(Module):
         logit_n = self.gamma * an * (sn - dn)
         # softplus(logsumexp(neg) + logsumexp(pos)) -- the circle-loss objective
         z = _logsumexp(logit_p) + _logsumexp(logit_n)
-        return (1.0 + z.exp()).log().sum()
+        return _softplus(z).sum()
 
 
 __all__ = ["CircleLoss"]

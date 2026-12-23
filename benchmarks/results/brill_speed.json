@@ -1,0 +1,12 @@
+{
+ "sentences": 2077,
+ "tokens": 25094,
+ "rules": 300,
+ "repeats": 5,
+ "tokens_per_second": {
+  "nupyml_one_sentence_a_call": 14279,
+  "nltk_one_sentence_a_call": 51254,
+  "nupyml_one_batch": 839230,
+  "nupyml_encode_words": 2968531
+ }
+}

@@ -1757,6 +1757,37 @@
    "year": 2020
   }
  ],
+ "a simple rule based part of speech tagger|brill|1992": [
+  {
+   "acl": "A92-1021",
+   "authors": [
+    "Eric Brill"
+   ],
+   "doi": "10.3115/974499.974526",
+   "pages": "152-155",
+   "publisher": "Association for Computational Linguistics",
+   "title": "A Simple Rule-Based Part of Speech Tagger",
+   "type": "proceedings-article",
+   "venue": "Third Conference on Applied Natural Language Processing",
+   "via": "acl",
+   "year": 1992
+  },
+  {
+   "authors": [
+    "Eric Brill"
+   ],
+   "doi": "10.3115/974499.974526",
+   "issue": "",
+   "pages": "152",
+   "publisher": "Association for Computational Linguistics",
+   "title": "A simple rule-based part of speech tagger",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the third conference on Applied natural language processing -",
+   "via": "crossref",
+   "volume": "",
+   "year": 1992
+  }
+ ],
  "a simple test for heteroscedasticity and random coefficient variation|breusch|1979": [
   {
    "authors": [
@@ -20164,6 +20195,22 @@
    "via": "crossref",
    "volume": "14",
    "year": 2002
+  }
+ ],
+ "transformation based error driven learning and natural language processing a case study in|brill|1995": [
+  {
+   "acl": "J95-4004",
+   "authors": [
+    "Eric Brill"
+   ],
+   "doi": "",
+   "pages": "543-565",
+   "publisher": "MIT Press",
+   "title": "Transformation-Based Error-Driven Learning and Natural Language Processing: A Case Study in Part-of-Speech Tagging",
+   "type": "proceedings-article",
+   "venue": "Computational Linguistics",
+   "via": "acl",
+   "year": 1995
   }
  ],
  "transformer xl attentive language models beyond a fixed length context|dai|2019": [

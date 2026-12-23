@@ -1,6 +1,6 @@
 """Learn an ORDER from pairwise preferences (Burges et al., 2005)."""
-import numpy as np
 from ..autograd import Tensor
+from ..autograd.functional import _softplus
 from .module import Module
 
 
@@ -24,9 +24,9 @@ class RankNetLoss(Module):
         si = Tensor._wrap(scores_i).reshape(-1)
         sj = Tensor._wrap(scores_j).reshape(-1)
         diff = si - sj
-        y = Tensor(np.asarray(labels, float).ravel())
+        y = Tensor._wrap(labels, diff.dtype).reshape(-1)
         # BCE-with-logits on sigmoid(diff): softplus(diff) - y*diff
-        return ((1.0 + diff.exp()).log() - diff * y).mean()
+        return (_softplus(diff) - diff * y).mean()
 
 
 __all__ = ["RankNetLoss"]
