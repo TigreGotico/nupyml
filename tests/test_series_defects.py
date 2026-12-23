@@ -23,7 +23,6 @@ def _cross_map(x, y, L, E=3, theiler=0):
     return np.corrcoef(pred, target)[0, 1]
 
 
-@pytest.mark.xfail(strict=True, reason="a point is its own neighbour in convergent_cross_mapping")
 def test_cross_mapping_of_independent_noise_has_no_skill():
     rng = np.random.RandomState(0)
     x, y = rng.randn(300), rng.randn(300)
@@ -32,7 +31,6 @@ def test_cross_mapping_of_independent_noise_has_no_skill():
     assert np.abs(skill).max() < 0.25
 
 
-@pytest.mark.xfail(strict=True, reason="a point is its own neighbour in convergent_cross_mapping")
 def test_cross_mapping_theiler_window():
     rng = np.random.RandomState(1)
     x, y = rng.randn(80).cumsum(), rng.randn(80).cumsum()
@@ -43,7 +41,6 @@ def test_cross_mapping_theiler_window():
         convergent_cross_mapping(x, y, lib_sizes=[10], theiler=5)
 
 
-@pytest.mark.xfail(strict=True, reason="a point is its own neighbour in convergent_cross_mapping")
 def test_cross_mapping_keeps_the_direction_of_a_coupled_logistic_map():
     n = 400
     x, y = np.full(n, 0.4), np.full(n, 0.2)
