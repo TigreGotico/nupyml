@@ -327,6 +327,7 @@ def test_stop_rule_ends_the_fit_after_four_cuts_of_the_step():
     for patience in (1, 4):
         model = lm.SGDClassifier(tol=1e9, n_iter_no_change=patience, random_state=0).fit(X, y)
         assert model.n_iter_ == 1 + 5 * patience    # the first epoch always sets a best loss
+    assert lm.SGDClassifier(tol=1e9, random_state=0).fit(X, y).n_iter_ == 16      # patience 3
     assert lm.SGDClassifier(tol=None, max_iter=37, random_state=0).fit(X, y).n_iter_ == 37
 
 
@@ -542,6 +543,24 @@ def test_regressor_raises_when_the_fit_is_worse_than_a_prediction_of_zero(eta0, 
             model.fit(X, y)                     # the factor is -1.1, so the loss grows
     else:
         np.testing.assert_allclose(model.fit(X, y).predict(X), y, atol=0.1)
+
+
+@pytest.mark.parametrize("ratio, raises", [(1.9, False), (2.1, True)])
+def test_regressor_limit_is_twice_the_loss_of_zero(monkeypatch, ratio, raises):
+    X, y = np.eye(4), np.array([1.0, 2, 3, 4])
+    monkeypatch.setattr(lm.SGDRegressor, "_pass", lambda *a, **k: ratio * np.sum(y ** 2))
+    if raises:
+        with pytest.raises(ValueError, match="diverged"):
+            lm.SGDRegressor().fit(X, y)
+    else:
+        lm.SGDRegressor().fit(X, y)
+
+
+def test_the_intercept_of_very_sparse_rows_moves_a_hundredth_of_a_step(no_stream_limit):
+    X = sp.csr_array(([1.0], ([0], [3])), shape=(1, 1000))
+    model = lm.SGDClassifier(learning_rate="constant", eta0=0.5, penalty=None)
+    model.partial_fit(X, [1], classes=[0, 1])
+    np.testing.assert_allclose([model.coef_[0, 3], model.intercept_[0]], [0.5, 0.005])
 
 
 def test_regressor_accepts_a_fit_that_is_a_little_worse_than_zero():

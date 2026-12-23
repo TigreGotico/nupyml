@@ -107,7 +107,7 @@ The models that fit on sparse products iterate. A sparse product adds the terms 
 - On standardised features with a weak penalty (`LogisticRegression(C=1e4)`), the loss is flat near its minimum. With `max_iter=20000` on breast_cancer, the coefficients differ by 0.45 and the probabilities by 0.0006. At the default `max_iter` the solver stops early, and the difference is larger.
 - On raw features, there is no useful limit. On wine, the coefficients of the default `LogisticRegression` differ by 0.2 and 3 of 178 labels change. A change of the memory order of a dense array has an effect of the same kind.
 
-`SGDRegressor` raises a `ValueError` when its weights grow without limit, as with the default step on raw wine and breast_cancer. With a schedule for `learning_rate`, a step has a safe upper limit.
+`fit` of `SGDRegressor` raises a `ValueError` when the weights grow without limit, as with the default step on raw wine and breast_cancer. `partial_fit` raises it only when a weight is not finite, so look at the size of `coef_` after a stream of raw features. With a schedule for `learning_rate`, a step has a safe upper limit.
 
 Standardise the features before you fit an iterative model. `LogisticRegression` gives a `UserWarning` when its solver stops before convergence. `benchmarks/sparse_input_report.py` writes the measured differences to `benchmarks/results/sparse_input.json`.
 
@@ -145,6 +145,16 @@ print(model.predict(words.transform(["is the light on", "what time is it"])))
 With `"optimal"`, `"invscaling"` or `"constant"`, `fit` divides the step by 5 when `n_iter_no_change` epochs in sequence did not lower the best loss by `tol * max(1, best loss)`. After four divisions, the next time ends the fit. With a number, the step stays the same, and the fit stops at the first epoch that changes the loss by less than `tol * max(1, loss)`.
 
 `partial_fit` sees each chunk once and cannot compare losses. It limits an `"optimal"` step to a size that does not jump over the minimum of the batch. The step sizes continue from the rows that the model has seen, which are in `t_`. After `fit`, `partial_fit` continues with the last, small step, so new chunks change the model only a little. For a stream, use `partial_fit` from the start.
+
+No step is the best one for all data. The default fits the training rows closely, as scikit-learn does. `learning_rate=0.01` stops earlier, and on dense data it often predicts better. For many classes, or many columns with few informative ones, a `fit` with the default loses 0.03 to 0.09 of accuracy against it. The number 0.01 is too small for text and for a small data set such as iris. Compare the two on your data.
+
+One pass of `partial_fit` also has cases where `learning_rate=0.01` is better:
+
+- noisy labels, one row at a time: the default loses 0.02 to 0.06 of accuracy
+- 20 classes in chunks of 100 rows: it loses 0.08 to 0.09
+- rows sorted by class, one row at a time: it loses 0.17 to 0.24
+
+The default is better for text, and for scaled digits in chunks of 100 rows. `python benchmarks/sgd_default_step.py` compares the two steps and scikit-learn on 8 random splits.
 
 `penalty` is `"l2"`, `"l1"`, `"elasticnet"` or `None`. `LogisticRegression` has `l1_ratio` instead: 0 is L2, 1 is L1, and a value between them mixes the two. Its L1 fit stops when no weight violates its optimality condition by more than `tol`.
 
