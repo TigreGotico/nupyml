@@ -1,0 +1,60 @@
+{
+  "batch": 32,
+  "input_size": 96,
+  "runs": 25,
+  "blas_threads": 1,
+  "environment": {
+    "python": "3.12.13",
+    "numpy": "2.6.0rc1"
+  },
+  "cases": [
+    {
+      "steps": 10,
+      "hidden_size": 64,
+      "tape_ops_cpu_ms": 7.92,
+      "fused_cpu_ms": 6.29,
+      "speedup": 1.26,
+      "max_gradient_difference": 1.9539925233402755e-14
+    },
+    {
+      "steps": 40,
+      "hidden_size": 64,
+      "tape_ops_cpu_ms": 30.86,
+      "fused_cpu_ms": 23.64,
+      "speedup": 1.31,
+      "max_gradient_difference": 5.1514348342607263e-14
+    },
+    {
+      "steps": 160,
+      "hidden_size": 64,
+      "tape_ops_cpu_ms": 181.25,
+      "fused_cpu_ms": 98.72,
+      "speedup": 1.84,
+      "max_gradient_difference": 3.197442310920451e-13
+    },
+    {
+      "steps": 10,
+      "hidden_size": 128,
+      "tape_ops_cpu_ms": 19.75,
+      "fused_cpu_ms": 17.55,
+      "speedup": 1.13,
+      "max_gradient_difference": 2.1316282072803006e-14
+    },
+    {
+      "steps": 40,
+      "hidden_size": 128,
+      "tape_ops_cpu_ms": 65.2,
+      "fused_cpu_ms": 55.07,
+      "speedup": 1.18,
+      "max_gradient_difference": 5.861977570020827e-14
+    },
+    {
+      "steps": 160,
+      "hidden_size": 128,
+      "tape_ops_cpu_ms": 378.87,
+      "fused_cpu_ms": 237.72,
+      "speedup": 1.59,
+      "max_gradient_difference": 2.8421709430404007e-13
+    }
+  ]
+}

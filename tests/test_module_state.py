@@ -42,6 +42,8 @@ TABLE = {
     "AffineCoupling": lambda s: AffineCoupling(4, [1, 0, 1, 0], hidden=(5,), rng=rs(s)),
     "RealNVP": lambda s: RealNVP(4, n_layers=2, hidden=(5,), rng=rs(s)),
     "DINOLoss": lambda s: DINOLoss(4),
+    "CRF": lambda s: nn.CRF(3),
+    "SequenceTagger": lambda s: nn.SequenceTagger(7, 3, embed_dim=4, hidden_size=3, num_layers=2, num_chars=5, char_dim=3, char_filters=4, rng=rs(s)),
     "Bidirectional": lambda s: Bidirectional(3, 4, rng=rs(s)),
     "BarlowTwins": lambda s: BarlowTwins(5, hidden=(6,), embed_dim=4, rng=rs(s)),
     "BYOL": lambda s: BYOL(5, hidden=(6,), embed_dim=4, proj_dim=3, rng=rs(s)),
@@ -81,7 +83,7 @@ TABLE = {
     "WaveNet": lambda s: WaveNet(2, residual_ch=4, skip_ch=4, n_layers=2, rng=rs(s)),
 }
 # Classes whose seed does not change any array.
-SEED_FREE = {"BatchNorm1d", "BatchNorm2d", "DINOLoss"}
+SEED_FREE = {"CRF", "BatchNorm1d", "BatchNorm2d", "DINOLoss"}
 # BYOL trains only its online path, so parameters() is a subset of what is reachable.
 SUBSET = {"BYOL"}
 SKIP_TYPES = (type, types.FunctionType, types.ModuleType, types.BuiltinFunctionType,

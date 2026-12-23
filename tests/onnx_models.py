@@ -127,6 +127,11 @@ ROWS = [
     Row("RNN", lambda: nn.RNN(5, 7, rng=0), floats(4, 5), BATCH),
     Row("GRU", lambda: nn.GRU(4, 5, rng=0), floats(3, 4), BATCH),
     Row("LSTM", lambda: nn.LSTM(4, 5, rng=0), floats(3, 4), BATCH),
+    Row("Bidirectional", lambda: nn.Bidirectional(3, 4, rng=0), floats(5, 3), BATCH),
+    Row("SequenceTagger", lambda: nn.SequenceTagger(
+        11, 3, embed_dim=4, hidden_size=5, num_chars=9, char_dim=4, char_filters=6, rng=0),
+        lambda rng, n: (rng.integers(0, 11, size=(n, 5)), rng.integers(0, 9, size=(n, 5, 6))),
+        {"input_0": {0: "batch"}, "input_1": {0: "batch"}}),
     Row("GELUNet", lambda: nn.Sequential(nn.Linear(6, 7, rng=0), nn.GELU(), nn.Linear(7, 3, rng=1)),
         floats(6), BATCH),
     Row("KAN", lambda: nn.KAN(4, 3, n_basis=6, rng=0), floats(4), BATCH),
@@ -199,7 +204,6 @@ ROWS = [
 UNSUPPORTED = [
     Row("SetTransformer", lambda: nn.SetTransformer(3, rng=0), floats(5, 3), BATCH),
     Row("StateSpaceModel", lambda: nn.StateSpaceModel(3, rng=0), floats(5, 3), BATCH),
-    Row("Bidirectional", lambda: nn.Bidirectional(3, 4, rng=0), floats(5, 3), BATCH),
     Row("CausalLanguageModel", lambda: nn.CausalLanguageModel(20, 8, 2, 1, 16, rng=0),
         ids(20, 5), BATCH),
     Row("RelativePositionAttention", lambda: nn.RelativePositionAttention(8, rng=0),
