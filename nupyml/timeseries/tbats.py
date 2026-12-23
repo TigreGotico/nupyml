@@ -1,4 +1,6 @@
 """Complex and MULTIPLE seasonality in one state space model (De Livera, 2011)."""
+import itertools
+
 import numpy as np
 from scipy.optimize import minimize
 from ..base import BaseEstimator
@@ -27,12 +29,13 @@ class TBATS(BaseEstimator):
 
     So the level, the slope and the shape of each season ADAPT, at speeds that the
     data choose: ``alpha``, ``beta``, ``gamma`` and the other parameters maximise the
-    likelihood, by a local search. The model is linear in the states before the first
+    likelihood, by a local search from one start, or from two with ARMA errors. The model is linear in the states before the first
     value, so for each trial of the parameters a least-squares fit gives these states.
 
     ``box_cox_lambda=None`` estimates the transform, between 0 (log) and 1 (none). A
     series with a value of 0 or less is not transformed. ``aic_`` compares models of
-    one series, for example with other values of ``n_harmonics`` or ``arma_order``.
+    one series, for example with other values of ``n_harmonics`` or ``arma_order``. The
+    class fits the parts that you name; the paper chooses them by AIC.
 
     ``method="regression"`` is the static form: least squares on one straight line and
     fixed waves. It is fast, and right when nothing adapts. ``box_cox_lambda=None`` is
@@ -183,15 +186,28 @@ class TBATS(BaseEstimator):
             e, _, _ = self._errors(z, w, F, g)
             return len(z) * np.log(max(e @ e, 1e-20 * (z @ z), 1e-300)) - 2 * (lam - 1) * log_y
 
+        def search(points):
+            """Nelder-Mead from the best of ``points``."""
+            value, x = min((loss(point), point) for point in points)
+            before, x = np.inf, np.array(x)
+            while before - value > 0.1:                  # one run can stop too early
+                before = value
+                best = minimize(loss, x, method="Nelder-Mead", options=dict(
+                    initial_simplex=np.vstack([x, x + np.diag(steps)]), adaptive=True,
+                    maxiter=200 * len(x), xatol=1e-4, fatol=1e-3))
+                x, value = best.x, best.fun
+            return value, x
+
         # start with a slow or a fast level, whichever the data like more
-        value, x = min((loss([alpha, *start[1:]]), [alpha, *start[1:]]) for alpha in (0.1, 0.5, 0.9))
-        before, x = np.inf, np.array(x)
-        while before - value > 0.1:                      # one run can stop too early
-            before = value
-            best = minimize(loss, x, method="Nelder-Mead", options=dict(
-                initial_simplex=np.vstack([x, x + np.diag(steps)]), adaptive=True,
-                maxiter=200 * len(x), xatol=1e-4, fatol=1e-3))
-            x, value = best.x, best.fun
+        points = [[alpha, *start[1:]] for alpha in (0.1, 0.5, 0.9)]
+        value, x = search(points)
+        first_terms = [i for i, name in enumerate(names) if name in ("ar_0", "ma_0")]
+        if first_terms:                                  # ARMA errors have several optima
+            signs = itertools.product((-0.5, 0, 0.5), repeat=len(first_terms))
+            far = [dict(zip(first_terms, values)) for values in signs if any(values)]
+            points = [[change.get(i, v) for i, v in enumerate(point)]
+                      for point in points for change in far]
+            value, x = min(search(points), (value, x), key=lambda found: found[0])
         self.params_ = dict(zip(names, map(float, x)))
         z, self.lambda_ = transformed(self.params_)
         self.resid_, first, self.state_ = self._errors(z, *self._system(self.params_))
@@ -214,7 +230,12 @@ def _boxcox(y, lam):
 
 
 def _inv_boxcox(z, lam):
-    return np.exp(z) if lam == 0 else np.maximum(lam * z + 1, 0) ** (1 / lam)
+    if lam == 0:
+        return np.exp(z)
+    x = lam * z + 1
+    if lam < 0:
+        return np.maximum(x, 0) ** (1 / lam)             # no y gives a negative x
+    return np.sign(x) * np.abs(x) ** (1 / lam)
 
 
 __all__ = ["TBATS"]
