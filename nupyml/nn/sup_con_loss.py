@@ -36,8 +36,7 @@ class SupConLoss(Module):
     def forward(self, embeddings, labels):
         labels = _as_int(labels)
         # L2-normalise so dot products are cosines (differentiable)
-        norm = (embeddings * embeddings).sum(axis=1).sqrt().reshape(-1, 1)
-        z = embeddings / (norm + 1e-12)
+        z = F.normalize(embeddings)
         sim = (z @ z.T) * (1.0 / self.temperature)
         n = sim.shape[0]
         # mask out self-similarity with a large negative constant on the diagonal

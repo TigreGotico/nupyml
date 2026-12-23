@@ -46,7 +46,7 @@ def test_active_contour_contracts_onto_object():
     t = np.linspace(0, 2 * np.pi, 40)
     init = np.column_stack([40 + 30 * np.sin(t), 40 + 30 * np.cos(t)])
     snake = active_contour(im, init, alpha=0.01, beta=0.05, gamma=0.3,
-                           w_edge=200.0, balloon=0.2, n_iter=500)
+                           w_edge=200.0, balloon=-0.2, n_iter=500)
     r = np.mean(np.sqrt((snake[:, 0] - 40) ** 2 + (snake[:, 1] - 40) ** 2))
     assert 6 < r < 18                                     # contracted from 30 onto the square
 

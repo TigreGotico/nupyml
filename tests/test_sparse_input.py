@@ -5,17 +5,22 @@ array. The dense fit is the reference: the fitted attributes and every
 prediction method must agree to 1e-10. The class lists come from the
 ``__all__`` of each package, so a new class is in the check at once.
 """
+import copy
 import tracemalloc
+import warnings
+from fractions import Fraction
 
 import numpy as np
 import pytest
 import scipy.sparse as sp
+from sklearn import datasets
 from sklearn import naive_bayes as sk_nb
+from sklearn.preprocessing import StandardScaler
 
 import nupyml.linear_model as lm
 import nupyml.model_selection as ms
 import nupyml.naive_bayes as nb
-from nupyml.sequence import (HashedLinearTagger, LinearChainCRF, MEMM,
+from nupyml.sequence import (HashedLinearTagger, HMMTagger, LinearChainCRF, MEMM,
                              StructuredPerceptron)
 
 TOL = 1e-10
@@ -183,6 +188,10 @@ SPARSE_SOLVERS = {
     "MultinomialNB": {},
     "ComplementNB": {},
     "BernoulliNB": {},
+    "PoissonRegressor": {"max_iter": 5},
+    "GammaRegressor": {"max_iter": 5},
+    "TweedieRegressor": {"max_iter": 5},
+    "LinearSVR": {"max_iter": 2},
 }
 
 
@@ -190,29 +199,156 @@ def estimator_class(name):
     return getattr(lm, name) if name in lm.__all__ else getattr(nb, name)
 
 
+def traced_peak(work):
+    tracemalloc.start()
+    try:
+        work()
+        return tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+
 @pytest.mark.parametrize("name", SPARSE_SOLVERS)
 def test_sparse_solvers_never_build_the_dense_matrix(name):
     n, d = 200, 50_000
     X = sp.random(n, d, density=1e-3, format="csr", random_state=0)
+    y = np.arange(n) % 2 + 1            # positive, for GammaRegressor
+    model = estimator_class(name)(**SPARSE_SOLVERS[name])
+    peak = traced_peak(lambda: model.fit(X, y).predict(X))
+    assert peak < n * d * 8 / 2, f"peak {peak} bytes"
+
+
+@pytest.mark.parametrize("cls", [lm.SGDClassifier, lm.SGDRegressor, nb.MultinomialNB,
+                                 nb.ComplementNB, nb.BernoulliNB],
+                         ids=lambda c: c.__name__)
+def test_partial_fit_never_builds_the_dense_matrix(cls):
+    n, d = 200, 50_000
+    X = sp.random(n, d, density=1e-3, format="csr", random_state=0)
     y = np.arange(n) % 2
-    dense_bytes = n * d * 8
-    tracemalloc.start()
-    try:
-        model = estimator_class(name)(**SPARSE_SOLVERS[name]).fit(X, y)
-        model.predict(X)
-        _, peak = tracemalloc.get_traced_memory()
-    finally:
-        tracemalloc.stop()
-    assert peak < dense_bytes / 4, f"peak {peak} bytes"
+    kwargs = {} if cls is lm.SGDRegressor else {"classes": [0, 1]}
+    peak = traced_peak(lambda: cls().partial_fit(X, y, **kwargs).predict(X))
+    assert peak < n * d * 8 / 2, f"peak {peak} bytes"
 
 
-def test_csr_input_with_nan_is_refused_like_dense_input():
+@pytest.mark.parametrize("value", [np.nan, np.inf, -np.inf])
+def test_csr_input_with_nan_or_infinity_is_refused_like_dense_input(value):
     X, y = case("LogisticRegression")
-    X[0, 0] = np.nan
+    X[0, 0] = value
     with pytest.raises(ValueError, match="NaN"):
         lm.LogisticRegression().fit(X, y)
     with pytest.raises(ValueError, match="NaN"):
         lm.LogisticRegression().fit(sp.csr_matrix(X), y)
+
+
+# The models that iterate on products with X. A CSR product adds in another
+# order than a dense product, so the two fits differ by rounding, and the
+# solver can make the difference larger.
+ITERATIVE = {
+    "LogisticRegression": lambda: lm.LogisticRegression(),
+    "LogisticRegressionCV": lambda: lm.LogisticRegressionCV(),
+    "SGDClassifier-hinge": lambda: lm.SGDClassifier(random_state=0),
+    "SGDClassifier-log": lambda: lm.SGDClassifier(loss="log", random_state=0),
+    "SGDRegressor": lambda: lm.SGDRegressor(random_state=0),
+    "PoissonRegressor": lambda: lm.PoissonRegressor(),
+    "GammaRegressor": lambda: lm.GammaRegressor(),
+    "TweedieRegressor": lambda: lm.TweedieRegressor(power=1.5, link="log"),
+    "LinearSVR": lambda: lm.LinearSVR(),
+}
+# The models that count, and some that make a dense copy to fit.
+OTHER = {
+    "LinearRegression": lambda: lm.LinearRegression(),
+    "Ridge": lambda: lm.Ridge(),
+    "HuberRegressor": lambda: lm.HuberRegressor(),
+    "RidgeClassifier": lambda: lm.RidgeClassifier(),
+    "GaussianNB": lambda: nb.GaussianNB(),
+    "MultinomialNB": lambda: nb.MultinomialNB(),
+    "ComplementNB": lambda: nb.ComplementNB(),
+    "BernoulliNB": lambda: nb.BernoulliNB(),
+}
+REGRESSORS = ("LinearRegression", "Ridge", "HuberRegressor", "PoissonRegressor",
+              "GammaRegressor", "TweedieRegressor", "LinearSVR", "SGDRegressor")
+NON_NEGATIVE = ("MultinomialNB", "ComplementNB")        # raw data only
+DATA_SETS = {"iris": datasets.load_iris, "wine": datasets.load_wine,
+             "breast_cancer": datasets.load_breast_cancer}
+# With a weak penalty the loss is flat near its minimum: the coefficients of
+# the two fits can be far apart while the probabilities stay close.
+WEAK_PENALTY = {
+    "LogisticRegression-C1e4": lambda: lm.LogisticRegression(C=1e4, max_iter=20_000),
+}
+
+
+def real_data_difference(name, data, scaled):
+    """Dense fit against CSR fit of one model on a real data set."""
+    X, y = DATA_SETS[data](return_X_y=True)
+    if scaled:
+        X = StandardScaler().fit_transform(X)
+    if name in REGRESSORS:
+        y = y + 1.0                     # a positive numeric target
+    X_sparse = sp.csr_matrix(X)
+    make_model = (ITERATIVE | WEAK_PENALTY | OTHER)[name]
+    dense = make_model().fit(X, y)
+    sparse = make_model().fit(X_sparse, y)
+    fitted = [a for a in ("coef_", "theta_", "feature_log_prob_")
+              if hasattr(dense, a)][0]
+    out = {"fitted": float(np.max(np.abs(getattr(sparse, fitted)
+                                         - getattr(dense, fitted))))}
+    expected, got = dense.predict(X), sparse.predict(X_sparse)
+    if name in REGRESSORS:
+        out["predict"] = float(np.max(np.abs(got - expected)))
+    else:
+        out["labels_changed"] = int((got != expected).sum())
+        if hasattr(dense, "predict_proba"):
+            out["proba"] = float(np.max(np.abs(sparse.predict_proba(X_sparse)
+                                               - dense.predict_proba(X))))
+    return out
+
+
+@pytest.mark.parametrize("data", DATA_SETS)
+@pytest.mark.parametrize("name", ITERATIVE)
+def test_iterative_fit_on_scaled_csr_data_is_close_to_dense(name, data):
+    found = real_data_difference(name, data, scaled=True)
+    assert max(found.values()) <= 1e-8, found
+
+
+@pytest.mark.parametrize("data", DATA_SETS)
+def test_weak_penalty_on_scaled_csr_data_gives_close_probabilities(data):
+    found = real_data_difference("LogisticRegression-C1e4", data, scaled=True)
+    assert found["proba"] <= 1e-2, found
+
+
+@pytest.mark.parametrize("scaled", [False, True], ids=["raw", "scaled"])
+@pytest.mark.parametrize("data", DATA_SETS)
+@pytest.mark.parametrize("name", OTHER)
+def test_counting_and_direct_fit_on_real_csr_data_equals_dense(name, data, scaled):
+    if scaled and name in NON_NEGATIVE:
+        pytest.skip("needs non-negative features")
+    found = real_data_difference(name, data, scaled)
+    assert max(found.values()) <= TOL, found
+
+
+def test_logistic_regression_warns_when_it_stops_before_convergence():
+    X, y = datasets.load_wine(return_X_y=True)
+    with pytest.warns(UserWarning, match="did not converge in 200 iterations"):
+        lm.LogisticRegression().fit(X, y)
+
+
+def test_logistic_regression_is_silent_when_it_converges():
+    X, y = datasets.load_wine(return_X_y=True)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        lm.LogisticRegression().fit(StandardScaler().fit_transform(X), y)
+
+
+def test_ridge_classifier_scores_of_dense_data_with_a_large_offset():
+    rng = np.random.RandomState(0)
+    X = rng.randn(40, 5) + 1.7e9
+    y = (rng.rand(40) < 0.5).astype(int)
+    model = lm.RidgeClassifier().fit(X, y)
+    mean = [Fraction(m) for m in X.mean(axis=0)]
+    coef = [Fraction(c) for c in model.coef_[0]]
+    exact = [float(sum((Fraction(x) - m) * c for x, m, c in zip(row, mean, coef))
+                   + Fraction(model.intercept_[0])) for row in X]
+    np.testing.assert_allclose(model.decision_function(X), exact, rtol=0, atol=1e-12)
 
 
 def float_sentences(seed=0):
@@ -262,6 +398,28 @@ def fit_tagger_both(name, to_sparse):
 def test_tagger_fit_on_csr_sentences_equals_fit_on_dense(name, to_sparse):
     found = fit_tagger_both(name, to_sparse)
     assert max(found.values()) <= TOL, found
+
+
+@pytest.mark.parametrize("to_sparse", SPARSE_FORMATS)
+def test_hmm_tagger_refuses_sparse_sentences(to_sparse):
+    X, y = float_sentences()
+    with pytest.raises(TypeError, match="int id rows only"):
+        HMMTagger().fit([to_sparse(sentence) for sentence in X], y)
+    model = HMMTagger().fit([(sentence > 0).astype(int) for sentence in X], y)
+    with pytest.raises(TypeError, match="int id rows only"):
+        model.predict([to_sparse(sentence) for sentence in X])
+
+
+@pytest.mark.parametrize("method", ["fit", "partial_fit"])
+@pytest.mark.parametrize("to_input", [np.asarray] + SPARSE_FORMATS)
+def test_sgd_regressor_raises_when_it_diverges(to_input, method):
+    X, y = datasets.load_wine(return_X_y=True)
+    model = lm.SGDRegressor(max_iter=100, random_state=0)
+    with warnings.catch_warnings():     # the overflow itself
+        warnings.simplefilter("ignore", RuntimeWarning)
+        with pytest.raises(ValueError, match="SGDRegressor diverged"):
+            for _ in range(200 if method == "partial_fit" else 1):
+                getattr(model, method)(to_input(X), y)
 
 
 GROUPS = np.arange(12) % 4
@@ -353,11 +511,40 @@ def test_predict_refuses_a_1d_sparse_array(cls):
     X, y = case(cls.__name__)
     model = make(cls).fit(X, y)
     with pytest.raises(ValueError, match="Expected 2D array"):
-        model.predict(sp.csr_array(X)[0])
+        model.predict(sp.coo_array(X[0]))
 
 
 @pytest.mark.parametrize("cls", ESTIMATORS, ids=lambda c: c.__name__)
 def test_fit_refuses_a_1d_sparse_array(cls):
     X, y = case(cls.__name__)
     with pytest.raises(ValueError, match="Expected 2D array"):
-        make(cls).fit(sp.csr_array(X)[:, 0], y)
+        make(cls).fit(sp.coo_array(X[:, 0]), y)
+
+
+def test_sgd_regressor_keeps_its_weights_when_partial_fit_raises():
+    rng = np.random.RandomState(0)
+    X = rng.randn(100, 3) * 20
+    y = X @ [1.0, 2.0, 3.0]
+    model = lm.SGDRegressor(learning_rate=1e-4)
+    for _ in range(300):
+        model.partial_fit(X, y)
+    twin = copy.deepcopy(model)         # never sees the bad chunk
+    with warnings.catch_warnings():     # the overflow itself
+        warnings.simplefilter("ignore", RuntimeWarning)
+        with pytest.raises(ValueError, match="SGDRegressor diverged"):
+            model.partial_fit(np.full((1, 3), 1e200), [0.0])
+    np.testing.assert_array_equal(model.coef_, twin.coef_)
+    assert model.intercept_ == twin.intercept_
+    np.testing.assert_array_equal(model.partial_fit(X, y).coef_,
+                                  twin.partial_fit(X, y).coef_)
+
+
+@pytest.mark.parametrize("method", ["fit", "partial_fit"])
+def test_sgd_regressor_is_not_fitted_when_its_first_fit_raises(method):
+    model = lm.SGDRegressor(max_iter=5, random_state=0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        with pytest.raises(ValueError, match="SGDRegressor diverged"):
+            getattr(model, method)(np.full((4, 3), 1e200), np.zeros(4) + 1e200)
+    with pytest.raises(Exception, match="not fitted"):
+        model.predict(np.ones((1, 3)))

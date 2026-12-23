@@ -107,10 +107,11 @@ class GraphSAGELayer(Module):
 
     def __init__(self, in_features, out_features, n_sample=10, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         self.n_sample = n_sample
         # 2*in_features: the concatenation of self and aggregated-neighbours
         self.linear = Linear(2 * in_features, out_features, rng=rng)
-        self._rng = check_random_state(rng)
+        self._rng = rng
 
     def forward(self, X, A):
         X = Tensor._wrap(X)
@@ -175,6 +176,7 @@ class GATLayer(Module):
 
     def __init__(self, in_features, out_features, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         self.W = Linear(in_features, out_features, bias=False, rng=rng)
         # the attention mechanism: a small vector scoring each (source, target) pair
         self.a_src = Linear(out_features, 1, bias=False, rng=rng)

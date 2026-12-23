@@ -21,6 +21,7 @@ actually use. Each is a targeted repair of the last one's flaw.
 """
 from ..autograd import Tensor
 from ..autograd.functional import softmax
+from ..utils import check_random_state
 from .module import Module, Parameter
 
 
@@ -170,6 +171,7 @@ class SwiGLU(Module):
 
     def __init__(self, dim, hidden_dim=None, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         from .layers import Linear
         hidden_dim = hidden_dim or int(dim * 8 / 3)   # the LLaMA sizing rule
         self.w1 = Linear(dim, hidden_dim, bias=False, rng=rng)   # value

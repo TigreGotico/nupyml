@@ -121,10 +121,7 @@ class MatchingNetwork(BaseEstimator):
         self.episodes = episodes; self.lr = lr; self.random_state = random_state
 
     def _attention_logits(self, qe, se, sy_onehot):
-        qn = qe / ((qe * qe).sum(axis=1, keepdims=True) ** 0.5 + 1e-8)
-        sn = se / ((se * se).sum(axis=1, keepdims=True) ** 0.5 + 1e-8)
-        sims = qn @ sn.transpose()                       # cosine similarities
-        attn = F.softmax(sims, axis=1)
+        attn = F.softmax(F.pairwise_cosine(qe, se), axis=1)
         probs = attn @ Tensor(sy_onehot)                 # weighted label vote
         return (probs + 1e-9).log()
 

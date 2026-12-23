@@ -13,7 +13,10 @@ record thousands of tiny graph nodes. Reshaping it into one matmul records
 one, and hands the arithmetic to BLAS.
 """
 import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view
+from scipy.sparse import csr_array
 
+from ..utils import check_random_state
 from .tensor import Tensor
 
 
@@ -91,6 +94,37 @@ def log_softmax(x, axis=-1):
     return Tensor._make(out_data, (x,), backward, "log_softmax", {"axis": axis})
 
 
+def _root(square):
+    """The root of a sum of squares, but 1 where the sum is 0.
+
+    A length is a divisor. The slope of the root at 0 is infinite, and the zero in the
+    numerator turns it into NaN in the backward pass. The 1 changes no result: a vector
+    of zeros divided by any length is 0.
+    """
+    square = Tensor._wrap(square)
+    return Tensor.where(square > 0, square, 1.0) ** 0.5
+
+
+def normalize(x, axis=-1, eps=1e-12):
+    """``x / (length + eps)``: each vector along ``axis`` gets the length 1.
+
+    A vector of zeros has no direction. It stays 0, and its gradient is the incoming
+    gradient divided by ``1 + eps``, as if its length were 1. The slope of the formula at
+    0 is ``1 / eps``: finite, but one step along it would throw the parameters away.
+    """
+    x = Tensor._wrap(x)
+    return x / (_root((x * x).sum(axis=axis, keepdims=True)) + eps)
+
+
+def pairwise_cosine(a, b, eps=1e-8):
+    """The cosine of each row of ``a`` (..., n, d) with each row of ``b`` (..., m, d).
+
+    A row of zeros has the cosine 0 with every row, and the gradient of ``normalize``.
+    """
+    b = normalize(b, eps=eps)
+    return normalize(a, eps=eps) @ b.transpose(*range(b.ndim - 2), b.ndim - 1, b.ndim - 2)
+
+
 def leaky_relu(x, negative_slope=0.01):
     x = Tensor._wrap(x)
     mask = x.data > 0
@@ -126,52 +160,16 @@ def gelu(x):
 
 
 # ---------------------------------------------------------------------------
-# im2col-based convolution
+# convolution and pooling over sliding windows
 # ---------------------------------------------------------------------------
 
-def _im2col_indices(x_shape, kh, kw, stride, padding):
-    """Precompute where each patch element lives in the padded image.
+def _windows(x, kh, kw, stride):
+    """Every ``kh x kw`` window of the images, as a view (n, c, out_h, out_w, kh, kw).
 
-    Builds three broadcast index arrays -- channel, row, column -- such that
-    ``x_padded[:, k, i, j]`` gathers every patch at once. Fancy indexing does
-    the copying in C; the alternative is a Python loop per output pixel.
+    The view re-describes the buffer of ``x`` with other strides and copies nothing.
+    One pixel is an element of many windows, so numpy makes the view read-only.
     """
-    n, c, h, w = x_shape
-    out_h = (h + 2 * padding - kh) // stride + 1
-    out_w = (w + 2 * padding - kw) // stride + 1
-    i0 = np.repeat(np.arange(kh), kw)
-    i0 = np.tile(i0, c)
-    i1 = stride * np.repeat(np.arange(out_h), out_w)
-    j0 = np.tile(np.arange(kw), kh * c)
-    j1 = stride * np.tile(np.arange(out_w), out_h)
-    i = i0.reshape(-1, 1) + i1.reshape(1, -1)   # (c*kh*kw, out_h*out_w)
-    j = j0.reshape(-1, 1) + j1.reshape(1, -1)
-    k = np.repeat(np.arange(c), kh * kw).reshape(-1, 1)
-    return k, i, j, out_h, out_w
-
-
-def _im2col(x, kh, kw, stride, padding):
-    p = padding
-    x_pad = np.pad(x, ((0, 0), (0, 0), (p, p), (p, p))) if p > 0 else x
-    k, i, j, out_h, out_w = _im2col_indices(x.shape, kh, kw, stride, padding)
-    cols = x_pad[:, k, i, j]                     # (n, c*kh*kw, out_h*out_w)
-    return cols, out_h, out_w
-
-
-def _col2im(cols, x_shape, kh, kw, stride, padding):
-    """Scatter patch gradients back onto the image (the adjoint of im2col).
-
-    ``np.add.at`` rather than plain indexed assignment is essential here:
-    patches overlap, so the same pixel appears at several places in the index
-    arrays. Assignment would keep only the last write; ``add.at`` accumulates
-    every contribution, which is what the chain rule requires.
-    """
-    n, c, h, w = x_shape
-    p = padding
-    x_pad = np.zeros((n, c, h + 2 * p, w + 2 * p))
-    k, i, j, _, _ = _im2col_indices(x_shape, kh, kw, stride, padding)
-    np.add.at(x_pad, (slice(None), k, i, j), cols)
-    return x_pad[:, :, p:p + h, p:p + w] if p > 0 else x_pad
+    return sliding_window_view(x, (kh, kw), axis=(2, 3))[:, :, ::stride, ::stride]
 
 
 def conv2d(x, weight, bias=None, stride=1, padding=0):
@@ -186,18 +184,20 @@ def conv2d(x, weight, bias=None, stride=1, padding=0):
     ``im2col`` makes the matmul explicit. Copy every patch out into a column of
     a big matrix::
 
-        cols:  (N, C*KH*KW, L)      L = number of output positions
+        cols:  (C*KH*KW, N*L)       L = number of output positions
         w_row: (F, C*KH*KW)         each filter flattened to a row
 
     Then the entire convolution -- every filter against every position -- is one
-    product, dispatched to BLAS.
+    product, dispatched to BLAS. ``np.tensordot`` does both steps from a view of
+    the windows.
 
     THE COST
     --------
     ``cols`` duplicates data: with a 3x3 kernel, each input pixel is copied into
-    up to 9 patches, so memory grows ~9x. This is a deliberate trade of memory
-    for speed, and it is what essentially every framework did before hand-tuned
-    kernels. Being able to see the trade is the point of writing it this way.
+    up to 9 patches. This is a deliberate trade of memory for speed. The copy
+    lives only during the product: the tape keeps the view, and the backward pass
+    makes the copy again. Without padding it is a view of ``x`` itself, so do not
+    change ``x`` in place before the backward pass.
 
     THE GRADIENT
     ------------
@@ -209,6 +209,8 @@ def conv2d(x, weight, bias=None, stride=1, padding=0):
     The only new piece is ``col2im``: scattering ``dL/dcols`` back to pixels.
     Each input pixel appeared in several patches, so it accumulates a
     contribution from each -- the same "reuse means sum" rule as broadcasting.
+    Element (i, j) of all patches together covers each pixel at most once, so one
+    sliced ``+=`` for each element of the kernel adds them without a lost write.
 
     Parameters
     ----------
@@ -219,9 +221,15 @@ def conv2d(x, weight, bias=None, stride=1, padding=0):
     x, weight = Tensor._wrap(x), Tensor._wrap(weight)
     n, c, h, w = x.data.shape
     f, _, kh, kw = weight.data.shape
-    cols, out_h, out_w = _im2col(x.data, kh, kw, stride, padding)  # (n, c*kh*kw, L)
-    w_row = weight.data.reshape(f, -1)                             # (f, c*kh*kw)
-    out_data = np.einsum("fk,nkl->nfl", w_row, cols).reshape(n, f, out_h, out_w)
+    p = padding
+    padded = np.pad(x.data, ((0, 0), (0, 0), (p, p), (p, p))) if p > 0 else x.data
+    windows = _windows(padded, kh, kw, stride)
+    out_h, out_w = windows.shape[2:4]
+    # The speed depends on the order of the axes: tensordot copies its operands to
+    # contiguous matrices for BLAS, and the copy is fast when the image rows (the
+    # contiguous axis of the views) stay innermost. So n and the positions come last
+    # in each product, and swapaxes puts n first again.
+    out_data = np.tensordot(weight.data, windows, ((1, 2, 3), (1, 4, 5))).swapaxes(0, 1)
     parents = [x, weight]
     if bias is not None:
         bias = Tensor._wrap(bias)
@@ -229,16 +237,19 @@ def conv2d(x, weight, bias=None, stride=1, padding=0):
         parents.append(bias)
 
     def backward(g):
-        g2 = g.reshape(n, f, -1)                                   # (n, f, L)
         if weight.requires_grad:
-            gw = np.einsum("nfl,nkl->fk", g2, cols).reshape(weight.data.shape)
-            weight._accumulate(gw)
+            gw = np.tensordot(windows, g, ((0, 2, 3), (0, 2, 3)))      # (c, kh, kw, f)
+            weight._accumulate(np.moveaxis(gw, 3, 0))
         if bias is not None and bias.requires_grad:
-            bias._accumulate(g2.sum(axis=(0, 2)))
+            bias._accumulate(g.sum(axis=(0, 2, 3)))
         if x.requires_grad:
-            gcols = np.einsum("fk,nfl->nkl", w_row, g2)
-            gx = _col2im(gcols, x.data.shape, kh, kw, stride, padding)
-            x._accumulate(gx)
+            patches = np.tensordot(weight.data, g, (0, 1))   # (c, kh, kw, n, out_h, out_w)
+            gx = np.zeros(padded.shape, patches.dtype)
+            for i in range(kh):
+                for j in range(kw):
+                    gx[:, :, i:i + out_h * stride:stride, j:j + out_w * stride:stride] += (
+                        patches[:, i, j].swapaxes(0, 1))
+            x._accumulate(gx[:, :, p:p + h, p:p + w])
 
     return Tensor._make(out_data, parents, backward, "conv2d", {"stride": stride, "padding": padding})
 
@@ -246,32 +257,19 @@ def conv2d(x, weight, bias=None, stride=1, padding=0):
 def max_pool2d(x, kernel_size=2, stride=None):
     """Downsample by keeping the strongest activation in each window.
 
-    The forward pass uses a strided view -- ``as_strided`` re-describes the
-    existing buffer with new shape and strides, materialising the sliding
-    windows with zero copying. It is the sharpest tool in numpy: the strides
-    are taken on trust, and wrong ones read out of bounds silently. Here they
-    are derived directly from the array's own strides, so the windows are
-    guaranteed to lie inside it.
+    The forward pass uses a strided view, which re-describes the existing buffer
+    with new shape and strides: the sliding windows appear with zero copying.
 
     Backward is a scatter. Pooling selects, so the gradient goes entirely to
     the argmax of each window and zero everywhere else -- which is why the
-    argmax is saved on the forward pass rather than recomputed.
+    argmax is saved on the forward pass rather than recomputed. When the windows
+    overlap, one pixel can be the maximum of several, and the contributions add.
     """
     x = Tensor._wrap(x)
     k = kernel_size
     s = stride or k
-    n, c, h, w = x.data.shape
-    out_h = (h - k) // s + 1
-    out_w = (w - k) // s + 1
-    # strided view of pooling windows
-    strides = x.data.strides
-    windows = np.lib.stride_tricks.as_strided(
-        x.data,
-        shape=(n, c, out_h, out_w, k, k),
-        strides=(strides[0], strides[1], strides[2] * s, strides[3] * s,
-                 strides[2], strides[3]),
-    )
-    flat = windows.reshape(n, c, out_h, out_w, k * k)
+    windows = _windows(x.data, k, k, s)
+    flat = windows.reshape(*windows.shape[:4], k * k)
     argmax = flat.argmax(axis=-1)
     out_data = np.take_along_axis(flat, argmax[..., None], axis=-1)[..., 0]
 
@@ -281,8 +279,12 @@ def max_pool2d(x, kernel_size=2, stride=None):
         gx = np.zeros_like(x.data)
         # scatter grads back to argmax positions
         ii, jj = np.unravel_index(argmax, (k, k))
-        ni, ci, oi, oj = np.indices((n, c, out_h, out_w))
-        np.add.at(gx, (ni, ci, oi * s + ii, oj * s + jj), g)
+        ni, ci, oi, oj = np.ogrid[tuple(map(slice, argmax.shape))]
+        index = (ni, ci, oi * s + ii, oj * s + jj)
+        if s >= k:                                   # no pixel is in two windows
+            gx[index] = g
+        else:
+            np.add.at(gx, index, g)
         x._accumulate(gx)
 
     return Tensor._make(out_data, (x,), backward, "max_pool2d", {"kernel": k, "stride": s})
@@ -292,16 +294,8 @@ def avg_pool2d(x, kernel_size=2, stride=None):
     x = Tensor._wrap(x)
     k = kernel_size
     s = stride or k
-    n, c, h, w = x.data.shape
-    out_h = (h - k) // s + 1
-    out_w = (w - k) // s + 1
-    strides = x.data.strides
-    windows = np.lib.stride_tricks.as_strided(
-        x.data,
-        shape=(n, c, out_h, out_w, k, k),
-        strides=(strides[0], strides[1], strides[2] * s, strides[3] * s,
-                 strides[2], strides[3]),
-    )
+    windows = _windows(x.data, k, k, s)
+    out_h, out_w = windows.shape[2:4]
     out_data = windows.mean(axis=(-1, -2))
 
     def backward(g):
@@ -326,19 +320,23 @@ def embedding(indices, weight):
     row lookup instead.
 
     Backward is where the equivalence shows: the gradient is scattered back to
-    the rows that were used, and ``np.add.at`` is required because a token
-    appearing multiple times in a batch must accumulate a contribution per
-    occurrence. Rows never looked up receive nothing and stay unchanged -- which
-    is why embedding gradients are naturally sparse.
+    the rows that were used, and a token appearing multiple times in a batch must
+    accumulate a contribution per occurrence. That is the product with the
+    transposed one-hot matrix, which ``scipy.sparse`` holds as one entry for each
+    token. Rows never looked up receive nothing and stay unchanged -- which is why
+    embedding gradients are naturally sparse.
     """
     weight = Tensor._wrap(weight)
-    idx = np.asarray(indices, dtype=np.int64)
+    idx = np.asarray(indices, dtype=np.int64)    # the export finds its input by this array
+    out_data = weight.data[idx]
+    rows = len(weight.data)
+    tokens = idx.ravel() % rows       # -1 is the last row; a copy, so the caller may reuse idx
     def backward(g):
         if weight.requires_grad:
-            gw = np.zeros_like(weight.data)
-            np.add.at(gw, idx.ravel(), g.reshape(-1, weight.data.shape[1]))
-            weight._accumulate(gw)
-    return Tensor._make(weight.data[idx], (weight,), backward, "embedding", {"indices": idx})
+            one_hot = csr_array((np.ones(tokens.size, g.dtype), tokens,
+                                 np.arange(tokens.size + 1)), (tokens.size, rows))
+            weight._accumulate(one_hot.T @ g.reshape(-1, weight.data.shape[1]))
+    return Tensor._make(out_data, (weight,), backward, "embedding", {"indices": idx})
 
 
 def dropout(x, p=0.5, training=True, rng=None):
@@ -364,7 +362,7 @@ def dropout(x, p=0.5, training=True, rng=None):
     x = Tensor._wrap(x)
     if not training or p == 0.0:
         return x
-    rng = rng or np.random
+    rng = check_random_state(rng)
     mask = (rng.uniform(size=x.data.shape) >= p) / (1.0 - p)
     def backward(g):
         if x.requires_grad:
@@ -372,5 +370,5 @@ def dropout(x, p=0.5, training=True, rng=None):
     return Tensor._make(x.data * mask, (x,), backward, "dropout", {"p": p})
 
 
-__all__ = ["softmax", "log_softmax", "leaky_relu", "gelu", "conv2d",
-           "max_pool2d", "avg_pool2d", "embedding", "dropout"]
+__all__ = ["softmax", "log_softmax", "normalize", "pairwise_cosine", "leaky_relu", "gelu",
+           "conv2d", "max_pool2d", "avg_pool2d", "embedding", "dropout"]
