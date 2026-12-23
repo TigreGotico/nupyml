@@ -301,6 +301,19 @@ class _HistTree:
         return out
 
 
+def _weights(sample_weight):
+    if sample_weight is None:
+        return None
+    w = np.asarray(sample_weight, dtype=np.float64)
+    if not np.isfinite(w).all():
+        raise ValueError("sample_weight holds NaN or infinity")
+    if (w < 0).any():
+        raise ValueError("sample_weight holds a negative value")
+    if not (w > 0).any():
+        raise ValueError("sample_weight is 0 for each row")
+    return w
+
+
 class _BaseHistGB(BaseEstimator):
     def __init__(self, max_iter=100, learning_rate=0.1, max_depth=None,
                  max_leaf_nodes=31, min_samples_leaf=20, l2_regularization=1.0,
@@ -322,13 +335,24 @@ class _BaseHistGB(BaseEstimator):
         self.random_state = random_state
 
     def _maybe_split(self, X, y, w):
-        """Hold out a validation slice when early_stopping is enabled."""
+        """Hold out a validation slice when early_stopping is enabled.
+
+        If one part has weight 0 in each row, the rows of positive weight are
+        split instead. With one such row, there is no validation slice.
+        """
         if not self.early_stopping:
             return X, y, w, None, None, None
         rng = check_random_state(self.random_state)
         n_val = max(1, int(self.validation_fraction * len(X)))
         perm = rng.permutation(len(X))
         val, tr = perm[:n_val], perm[n_val:]
+        if not (w[val] > 0).any() or not (w[tr] > 0).any():
+            positive = np.flatnonzero(w > 0)
+            if len(positive) < 2:
+                return X, y, w, None, None, None
+            perm = rng.permutation(positive)
+            n_val = max(1, int(self.validation_fraction * len(positive)))
+            val, tr = perm[:n_val], perm[n_val:]
         return X[tr], y[tr], w[tr], X[val], y[val], w[val]
 
     def _new_tree(self):
@@ -342,8 +366,7 @@ class _BaseHistGB(BaseEstimator):
 class HistGradientBoostingRegressor(_BaseHistGB, RegressorMixin):
     def fit(self, X, y, sample_weight=None):
         X, y = check_X_y(X, y, y_numeric=True, force_all_finite="allow-nan")
-        w = np.ones(len(y)) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=np.float64)
+        w = np.ones(len(y)) if sample_weight is None else _weights(sample_weight)
         X, y, w, X_val, y_val, w_val = self._maybe_split(X, y, w)
         self._mapper = _BinMapper(
             self.max_bins, getattr(self, "categorical_features", None)).fit(X)
@@ -388,8 +411,7 @@ class HistGradientBoostingClassifier(_BaseHistGB, ClassifierMixin):
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
-        w = np.ones(len(y)) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=np.float64)
+        w = np.ones(len(y)) if sample_weight is None else _weights(sample_weight)
         k = len(self.classes_)
         self._mapper = _BinMapper(
             self.max_bins, getattr(self, "categorical_features", None)).fit(X)
@@ -400,7 +422,8 @@ class HistGradientBoostingClassifier(_BaseHistGB, ClassifierMixin):
             self.init_ = np.array([np.log(p0 / (1 - p0))])
             F = np.full((n, 1), self.init_[0])
         else:
-            prior = np.clip(np.bincount(y_idx, minlength=k) / n, 1e-12, None)
+            count = np.bincount(y_idx, weights=w, minlength=k)
+            prior = np.clip(count / w.sum(), 1e-12, None)
             self.init_ = np.log(prior)
             F = np.tile(self.init_, (n, 1))
         self.trees_ = []

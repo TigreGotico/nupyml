@@ -119,9 +119,9 @@ These linear regressors accept `y` of shape `(n_samples, n_targets)`: `LinearReg
 
 ## A target with one class
 
-A training part of cross-validation can hold one class. `LogisticRegression`, `LogisticRegressionCV`, `RidgeClassifier`, the naive Bayes models and the tree and neighbour classifiers give that class for each row. So does `nupyml.ensemble.ExplainableBoostingClassifier`. `predict_proba` of `LogisticRegression` then has one column, of ones. `neg_log_loss` and `neg_brier_score` give each label that the model did not see a probability of 0. `OneVsRestClassifier` and the multilabel classifiers also give the constant class. So does `PUClassifier`: without a labelled positive its probabilities are NaN, and with positives only they are 1.
+A training part of cross-validation can hold one class. `LogisticRegression`, `LogisticRegressionCV`, `RidgeClassifier`, the naive Bayes models and the tree and neighbour classifiers give that class for each row. So does `nupyml.ensemble.ExplainableBoostingClassifier`. `predict_proba` of `LogisticRegression` then has one column, of ones. `neg_log_loss` and `neg_brier_score` give each label that the model did not see a probability of 0. `OneVsRestClassifier` and the multilabel classifiers also give the constant class, and so does `ThresholdOptimizer` when its estimator fits one class. So does `PUClassifier`: without a labelled positive its probabilities are NaN, and with positives only they are 1.
 
-`SGDClassifier`, `Perceptron`, `ExpectationPropagationClassifier`, `OrdinalLogistic` and `nupyml.explain.ExplainableBoostingClassifier` need two classes and raise a `ValueError` in `fit`. A meta-estimator or a cross-validation helper that fits one of them on one class raises this error too.
+`SGDClassifier`, `Perceptron`, `LinearSVC`, `ExpectationPropagationClassifier`, `OrdinalLogistic` and `nupyml.explain.ExplainableBoostingClassifier` need two classes and raise a `ValueError` in `fit`. A meta-estimator or a cross-validation helper that fits one of them on one class raises this error too.
 
 ## Check your own estimator
 
@@ -206,7 +206,7 @@ print(model.predict(["lights on", "songs"]))
 
 `StackingClassifier` and `StackingRegressor` with `passthrough=True` join the columns of `X` to the predictions, so they refuse text. `nupyml.multiclass.ClassifierChain` also joins columns to `X`. Both accept CSR input and then make a `csr_array`. `nupyml.multilabel.ClassifierChain` is another class, and it takes only a dense table.
 
-A `Pipeline` has `classes_`, `decision_function` and `transform` only when its last step has them. A last step with the value `"passthrough"` or `None` gives the output of the step before it in `transform`.
+A `Pipeline` has `classes_`, `predict`, `predict_proba`, `decision_function` and `score` only when its last step has them, and `transform` only when each step transforms. A search has `classes_` and the methods of its estimator. A last step with the value `"passthrough"` or `None` gives the output of the step before it in `transform`.
 
 `fit` of the bagging classes and of `CalibratedClassifierCV` takes `sample_weight`, and gives each inner estimator the weights of its rows. `CalibratedClassifierCV` also uses them for the calibration map. An inner estimator whose `fit` has no such argument, such as a `Pipeline`, raises `ValueError`.
 
