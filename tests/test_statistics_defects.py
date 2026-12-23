@@ -170,7 +170,6 @@ def test_gamma_glm_log_link():
         GLM(family="gamma").fit(x[:, None], np.r_[0.0, y[1:]])
 
 
-@dev
 def test_box_cox_matches_scikit_learn():
     sk = pytest.importorskip("sklearn.preprocessing")
     X = np.random.RandomState(0).lognormal(size=(200, 2)) ** [1.0, 0.5]

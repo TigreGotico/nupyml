@@ -21,17 +21,20 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
     that best symmetrises each feature.
 
     * Yeo-Johnson (the default) handles NEGATIVE values; Box-Cox needs strictly
-      positive input. That is the only practical difference, and why Yeo-Johnson
-      is the safer default.
+      positive input and raises ``ValueError`` for other values. That is why
+      Yeo-Johnson is the safer default.
 
     The exponent ``lambda`` is chosen per feature by MAXIMUM LIKELIHOOD -- the
-    value that makes the transformed data most Gaussian. So it is not a fixed
+    value from -2 to 3 that makes the transformed data most Gaussian. So it is not a fixed
     "take the log"; it is a log, a square root, a reciprocal, or anything between,
     picked to fit the actual skew. This is a principled generalisation of the
     ad-hoc "just log-transform it" that people reach for.
 
     Yeo & Johnson (2000); Box & Cox (1964).
     """
+
+    # the transform that fit used; a model saved without it used Yeo-Johnson
+    _method = "yeo-johnson"
 
     def __init__(self, method="yeo-johnson", standardize=True):
         self.method = method
@@ -52,17 +55,33 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
             out[~pos] = -(((-x[~pos] + 1) ** (2 - lam) - 1) / (2 - lam))
         return out
 
+    def _box_cox(self, x, lam):
+        if np.any(x <= 0):
+            raise ValueError("Box-Cox needs positive values")
+        return np.log(x) if abs(lam) < 1e-6 else np.expm1(lam * np.log(x)) / lam
+
+    def _power(self, x, lam):
+        if self._method == "box-cox":
+            return self._box_cox(x, lam)
+        return self._yeo_johnson(x, lam)
+
     def _neg_loglik(self, lam, x):
-        t = self._yeo_johnson(x, lam)
+        t = self._power(x, lam)
         var = np.var(t) + 1e-12
         # the profile log-likelihood of a Gaussian after the transform, plus the
         # Jacobian term that rewards spreading the data out
-        jac = np.sum(np.sign(x) * np.log1p(np.abs(x)))
+        if self._method == "box-cox":
+            jac = np.sum(np.log(x))
+        else:
+            jac = np.sum(np.sign(x) * np.log1p(np.abs(x)))
         return 0.5 * len(x) * np.log(var) - (lam - 1) * jac
 
     def fit(self, X, y=None):
         from scipy.optimize import minimize_scalar
         X = check_array(X)
+        if self.method not in ("yeo-johnson", "box-cox"):
+            raise ValueError(f"unknown method {self.method!r}")
+        self._method = self.method
         self.lambdas_ = np.empty(X.shape[1])
         for j in range(X.shape[1]):
             # find the lambda that maximises Gaussian likelihood for this feature
@@ -76,7 +95,7 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
         return self
 
     def _transform_raw(self, X):
-        return np.column_stack([self._yeo_johnson(X[:, j], self.lambdas_[j])
+        return np.column_stack([self._power(X[:, j], self.lambdas_[j])
                                 for j in range(X.shape[1])])
 
     def transform(self, X):
