@@ -2,6 +2,8 @@
 
 The expected values come from a count over the rows in plain Python.
 """
+from decimal import Decimal
+
 import numpy as np
 import pytest
 
@@ -242,3 +244,65 @@ def test_no_row_and_a_string_pos_label():
 @pytest.mark.parametrize("metric", TABLE)
 def test_column_vectors_give_the_table(metric, shape):
     assert _call(metric, shape(Y_TRUE), shape(Y_PRED), GROUP) == TABLE[metric]
+
+
+@pytest.mark.parametrize("metric", WITH_TRUTH)
+def test_the_two_arrays_count_together_for_an_absent_pos_label(metric):
+    # y_true holds the positive label and the model never gives it:
+    # the true-positive rate and the precision are 0 in each group
+    y_true = ["hi", "hi", "lo", "mid", "hi", "lo", "mid", "mid"]
+    y_pred = ["mid", "mid", "mid", "mid", "lo", "lo", "lo", "mid"]
+    assert metric(y_true, y_pred, GROUP, pos_label="hi") == 0.0
+    # one label in each array, two in all, and no row holds pos_label
+    with pytest.raises(ValueError, match="pos_label"):
+        metric(["no"] * 8, ["nope"] * 8, GROUP, pos_label="yes")
+
+
+@pytest.mark.parametrize("nan", [np.nan, float("nan")], ids=["np.nan", "float-nan"])
+def test_several_nan_are_one_label(nan):
+    # data of one label that is not the positive one: each row is negative
+    only_nan = [nan] * 4 + [float("nan")] * 4
+    assert selection_rate(only_nan, GROUP, pos_label=1) == {"a": 0.0, "b": 0.0}
+    assert demographic_parity_difference(only_nan, GROUP, pos_label=1) == 0.0
+    assert disparate_impact_ratio(only_nan, GROUP, pos_label=1) == 1.0
+    for metric in WITH_TRUTH:
+        assert metric(only_nan, only_nan, GROUP, pos_label=1) == 0.0
+
+
+@pytest.mark.parametrize("metric", TABLE)
+def test_only_nan_needs_pos_label(metric):
+    with pytest.raises(ValueError, match="pass pos_label"):
+        _call(metric, [np.nan] * 8, [np.nan] * 8, GROUP)
+
+
+@pytest.mark.parametrize("metric", TABLE)
+def test_nan_as_pos_label_is_not_found_beside_another_label(metric):
+    labels = [1.0, np.nan] * 4
+    with pytest.raises(ValueError, match="pos_label"):
+        _call(metric, labels, labels, GROUP, pos_label=np.nan)
+
+
+@pytest.mark.parametrize("metric", TABLE)
+@pytest.mark.parametrize("pos_label", [[1], np.array([1]), np.array(1)],
+                         ids=["list", "array", "0d-array"])
+@pytest.mark.parametrize("labels", [Y_PRED, [0] * 8], ids=["two", "one"])
+def test_pos_label_is_one_value(metric, pos_label, labels):
+    with pytest.raises(ValueError, match="pos_label is one value"):
+        _call(metric, labels, labels, GROUP, pos_label=pos_label)
+
+
+@pytest.mark.parametrize("metric", TABLE)
+@pytest.mark.parametrize("nan", [float("nan"), np.float32("nan"), Decimal("NaN")],
+                         ids=["float", "float32", "Decimal"])
+@pytest.mark.parametrize("other", [np.nan, 0.0], ids=["one-label", "two-labels"])
+def test_pos_label_must_not_be_nan(metric, nan, other):
+    labels = [np.nan, other] * 4
+    with pytest.raises(ValueError, match="pos_label must not be NaN"):
+        _call(metric, labels, labels, GROUP, pos_label=nan)
+
+
+@pytest.mark.parametrize("make", [np.float32, Decimal], ids=["float32", "Decimal"])
+def test_each_kind_of_nan_in_an_object_array_is_one_label(make):
+    # a new object in each row
+    only_nan = np.array([make("nan") for _ in range(8)], dtype=object)
+    assert selection_rate(only_nan, GROUP, pos_label=1) == {"a": 0.0, "b": 0.0}

@@ -267,6 +267,23 @@ def test_a_saved_wrapper_reads_the_probabilities_of_a_pipeline_of_a_search(
 
 
 @pytest.mark.parametrize("wrap", WRAPPERS, ids=WRAPPER_NAMES)
+def test_a_saved_wrapper_reads_the_decision_of_a_pipeline_without_a_search(wrap, tmp_path):
+    """A saved model has no ``_decision_first``. A logistic regression had
+    ``decision_function`` when it was fitted, so the wrapper still reads it."""
+    calibrated = "Calibrated" in repr(wrap(None))
+    y = (Y > 0).astype(int) if calibrated else Y
+    model = wrap(make_pipeline(StandardScaler(), lm.LogisticRegression())).fit(X, y)
+    methods = [m for m in METHODS[:3] if hasattr(model, m)]
+    before = {m: getattr(model, m)(X) for m in methods}
+    del model._decision_first
+    save(model, tmp_path / "model.nupy")
+    loaded = load(tmp_path / "model.nupy")
+    assert "_decision_first" not in vars(loaded)
+    for m in methods:
+        np.testing.assert_array_equal(getattr(loaded, m)(X), before[m])
+
+
+@pytest.mark.parametrize("wrap", WRAPPERS, ids=WRAPPER_NAMES)
 @pytest.mark.parametrize("make", [lm.LogisticRegression, lambda: svm.SVC(probability=True),
                                   ensemble.GradientBoostingClassifier])
 def test_a_wrapper_around_a_search_equals_one_around_its_estimator(wrap, make):
