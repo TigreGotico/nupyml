@@ -31,7 +31,7 @@ from nupyml.outlier import OneClassSVM
 from nupyml.pipeline import Pipeline
 from nupyml.preprocessing import StandardScaler
 from nupyml.registry import all_estimators
-from nupyml.sequence import (HashedLinearTagger, HMMTagger, LinearChainCRF, MEMM,
+from nupyml.sequence import (BrillTagger, HashedLinearTagger, HMMTagger, LinearChainCRF, MEMM,
                              StructuredPerceptron)
 from nupyml.svm import SVC, SVR
 from nupyml.utils.estimator_checks import _make_data
@@ -665,6 +665,8 @@ TAGGERS = {
     "HashedLinearTagger_perceptron": lambda: HashedLinearTagger(loss="perceptron", max_iter=2,
                                                                random_state=0),
     "HMMTagger": lambda: HMMTagger(),
+    "BrillTagger": lambda: BrillTagger(min_gain=1),
+    "BrillTagger_on_a_base": lambda: BrillTagger(base=HMMTagger(), min_gain=1),
 }
 METHODS = ("predict", "predict_proba", "predict_scores", "transform", "decision_function",
            "score_samples", "emissions")
@@ -703,12 +705,15 @@ def test_fitted_estimator_gives_equal_results(path, name):
 
 @pytest.mark.parametrize("name", TAGGERS)
 def test_fitted_tagger_gives_equal_results(path, name):
-    X, y = ids(30, 8, 3, seed=1, holes=name != "HMMTagger")
+    X, y = ids(30, 8, 3, seed=1, holes=name not in ("HMMTagger", "BrillTagger_on_a_base"))
     model = TAGGERS[name]().fit(X, y)
     loaded = roundtrip(model, path)
     check_same_results(model, loaded, X)
-    assert same(dict(loaded.get_params()), dict(model.get_params()))
-    X2, y2 = ids(20, 8, 3, seed=2, holes=name != "HMMTagger")
+    # a base estimator compares by identity; its parameters are in base__*
+    plain = [{k: v for k, v in m.get_params().items() if not isinstance(v, BaseEstimator)}
+             for m in (loaded, model)]
+    assert same(*plain)
+    X2, y2 = ids(20, 8, 3, seed=2, holes=name not in ("HMMTagger", "BrillTagger_on_a_base"))
     model.fit(X2, y2)
     loaded.fit(X2, y2)
     check_same_results(model, loaded, X)
