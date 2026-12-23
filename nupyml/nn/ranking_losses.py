@@ -92,8 +92,9 @@ class WARPLoss(Module):
     or a 0/1 matrix like ``scores``. The result is random; it is the mean over
     the correct labels.
 
-    Weston, J., Bengio, S. and Usunier, N. (2011), "WSABIE: scaling up to large
-    vocabulary image annotation".
+    Weston, J., Bengio, S. and Usunier, N. (2010), "Large scale image
+    annotation: learning to rank with joint word-image embeddings"; (2011),
+    "WSABIE: scaling up to large vocabulary image annotation".
     """
 
     def __init__(self, margin=1.0, rng=None):
@@ -140,7 +141,10 @@ class PermutationInvariantLoss(Module):
 
     Yu, D., Kolbaek, M., Tan, Z.-H. and Jensen, J. (2017), "Permutation
     invariant training of deep models for speaker-independent multi-talker
-    speech separation".
+    speech separation". The loss over whole signals, as here, is from
+    Kolbaek, M., Yu, D., Tan, Z.-H. and Jensen, J. (2017), "Multi-talker speech
+    separation with utterance-level permutation invariant training of deep
+    recurrent neural networks".
     """
 
     def __init__(self, pair_loss=None):

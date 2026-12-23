@@ -85,6 +85,11 @@ def test_models_that_hold_direction_learn_the_rules(cls):
     assert np.all(model.score_triples(T[:7]) > model.score_triples(reverse))
 
 
+def test_distmult_entities_stay_at_unit_norm():
+    model = DistMult(n_components=8, n_epochs=5, batch_size=8, random_state=0).fit(graph())
+    np.testing.assert_allclose(np.linalg.norm(model.entity_embeddings_, axis=1), 1)
+
+
 def test_distmult_cannot_hold_direction():
     T = graph()
     model = DistMult(n_components=8, n_epochs=50, batch_size=8, random_state=0).fit(T)
@@ -132,8 +137,18 @@ def test_negative_samples_change_one_end(monkeypatch):
     assert set(head.ravel()) == set(tail.ravel()) == {0, 1, 2, 3}
 
 
-def test_seed_save_and_bad_input(tmp_path):
+@pytest.mark.parametrize("cls", MODELS)
+def test_save_and_load(cls, tmp_path):
     import nupyml
+    model = fitted(cls)
+    nupyml.save(model, tmp_path / "model.npz")
+    loaded = nupyml.load(tmp_path / "model.npz")
+    triples = [[0, 0, 1], [3, 1, 0]]
+    np.testing.assert_array_equal(loaded.score_triples(triples), model.score_triples(triples))
+    assert loaded.ranks(triples).tolist() == model.ranks(triples).tolist()
+
+
+def test_seed_and_bad_input():
     T = graph()
     a, b = (ComplEx(n_components=3, n_epochs=2, random_state=5).fit(T) for _ in range(2))
     np.testing.assert_array_equal(a.entity_embeddings_, b.entity_embeddings_)

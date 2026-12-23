@@ -103,9 +103,9 @@ class FiLM(Module):
 
     ``y = (1 + g(c)) * x + b(c)`` with linear maps ``g`` and ``b`` of the
     condition ``c``. ``x`` is ``(batch, features, ...)``. Use it to let a
-    question, a speaker or a time step steer a network. The paper writes the
-    scale as ``gamma``; here ``gamma = 1 + g(c)``, so small weights start near
-    the identity.
+    question, a speaker or a time step steer a network. As in the paper, the
+    net gives the change of the scale, ``gamma = 1 + g(c)``, so small weights
+    start near the identity.
 
     Perez, E., Strub, F., de Vries, H., Dumoulin, V. and Courville, A. (2018),
     "FiLM: visual reasoning with a general conditioning layer".
@@ -210,7 +210,7 @@ class SpectralNorm(Module):
 
     It bounds the Lipschitz constant of a linear layer by 1, which keeps the
     critic of a GAN stable. The value is estimated by power iteration on the
-    buffers ``u`` and ``v``: 15 steps at the start, then
+    buffers ``u`` and ``v``: 15 steps at the start (as PyTorch does), then
     ``n_power_iterations`` in each training call and none in evaluation. The
     weight is read as a matrix with the output axis first; for a convolution
     this is not the norm of the convolution operator, as in the paper.

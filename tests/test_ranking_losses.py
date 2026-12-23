@@ -154,6 +154,15 @@ def test_wsabie_learns_and_keeps_the_norm_bound():
     np.testing.assert_array_equal(again.fit(X, y).projection_, model.projection_)
 
 
+def test_wsabie_save_and_load(tmp_path):
+    import nupyml
+    X, y = ring()
+    model = nn.WSABIEClassifier(n_components=4, max_iter=2, random_state=0).fit(X, y)
+    nupyml.save(model, tmp_path / "model.npz")
+    loaded = nupyml.load(tmp_path / "model.npz")
+    np.testing.assert_array_equal(loaded.decision_function(X), model.decision_function(X))
+
+
 def test_wsabie_estimator_contract():
     check_estimator(nn.WSABIEClassifier(random_state=0, max_iter=10))
     X, y = ring(k=2)

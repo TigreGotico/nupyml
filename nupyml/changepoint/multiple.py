@@ -91,9 +91,11 @@ def wild_binary_segmentation(signal, threshold=None, n_intervals=5000, random_st
     change only, takes the largest CUSUM contrast among those inside the current
     segment (and the segment itself), and recurses while it is above
     ``threshold``. The model is a piecewise constant mean with equal noise. The
-    default threshold is ``1.3 * sigma * sqrt(2 log n)`` with ``sigma`` from the
-    median absolute difference of neighbours. The paper also gives a stop rule by
-    an information criterion, which this function does not have.
+    default threshold is ``1.3 * sigma * sqrt(2 log n)``, with ``sigma`` from the
+    median absolute difference of neighbours. The paper recommends the constant
+    1 and also reports 1.3; the larger one is the default here, because 1 finds
+    more false changes in noise. The paper also gives a stop rule by an
+    information criterion, which this function does not have.
 
     Fryzlewicz, P. (2014), "Wild binary segmentation for multiple change-point
     detection".
@@ -168,6 +170,10 @@ def e_divisive(signal, alpha=1.0, min_size=30, sig_level=0.05, n_permutations=19
     segment with the largest energy statistic of the distances
     ``|x - y|**alpha``, and keeps it if a permutation test inside the segments
     gives ``p <= sig_level``. Time and memory grow with the square of the length.
+    The p-value counts the observed order too, ``(above + 1) / (R + 1)``, where
+    the paper has ``above / (R + 1)``. The defaults ``n_permutations=199`` and
+    ``min_size=30`` are those of the R package ``ecp``; the paper uses 499
+    permutations.
 
     Matteson, D. S. and James, N. A. (2014), "A nonparametric approach for
     multiple change point analysis of multivariate data".
@@ -241,8 +247,9 @@ def bic_speaker_change(features, penalty_weight=1.0, window=100, step=50,
     split. A window of ``window`` frames grows by ``step`` until it holds a
     change, then a new window starts at the change. ``features`` has one row per
     frame, for example cepstra. ``min_size`` (default ``2 * n_features``) is the
-    shortest side of a split; ``reg`` is added to each variance. The paper uses
-    ``penalty_weight = 1``; larger values give fewer changes.
+    shortest side of a split; ``reg`` is added to each variance.
+    ``penalty_weight = 1`` is the criterion itself; larger values give fewer
+    changes.
 
     Chen, S. S. and Gopalakrishnan, P. S. (1998), "Speaker, environment and
     channel change detection and clustering via the Bayesian information

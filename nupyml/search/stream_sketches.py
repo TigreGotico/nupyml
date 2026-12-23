@@ -189,9 +189,11 @@ class GKQuantiles:
 
     Use it when the error bound must hold for every input order. The summary
     holds tuples ``(value, g, delta)``: ``g`` is the gap in least rank to the
-    tuple before, ``delta`` the uncertainty of the rank. It compresses without
-    the bands of the paper, so the error bound holds but the worst-case space
-    bound of the paper is not proved for it.
+    tuple before, ``delta`` the uncertainty of the rank. A new tuple gets the
+    ``g + delta - 1`` of the tuple after it, which is at most the
+    ``floor(2 eps n)`` of the paper. It compresses without the bands of the
+    paper, so the error bound holds but the worst-case space bound of the paper
+    is not proved for it.
 
     Greenwald, M. and Khanna, S. (2001), "Space-efficient online computation of
     quantile summaries".
@@ -363,7 +365,8 @@ class CuckooFilter:
     is always found. An absent item is reported present with probability at
     most ``2 * bucket_size / (2**fingerprint_bits - 1)``. :meth:`add` returns
     ``False``, and changes nothing, when it finds no free place in
-    ``max_kicks`` moves. Remove only an item that was added: the removal of an
+    ``max_kicks`` moves (the paper calls the filter full then; this class also
+    undoes the moves, so no stored item is lost). Remove only an item that was added: the removal of an
     absent item can delete the fingerprint of another.
 
     Fan, B., Andersen, D., Kaminsky, M. and Mitzenmacher, M. (2014), "Cuckoo

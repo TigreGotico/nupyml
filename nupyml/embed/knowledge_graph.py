@@ -199,9 +199,13 @@ class DistMult(_KnowledgeGraphEmbedding):
     direction of a relation.
 
     Yang, B., Yih, W., He, X., Gao, J. and Deng, L. (2015), "Embedding entities
-    and relations for learning and inference in knowledge bases". The paper
-    bounds the entity norms; here ``weight_decay`` regularises.
+    and relations for learning and inference in knowledge bases". Entities stay
+    at unit norm, as in the paper; the paper trains with AdaGrad and puts the L2
+    penalty on relations only, where ``weight_decay`` here acts on both.
     """
+
+    def _constrain(self, entities):
+        entities /= np.maximum(np.linalg.norm(entities, axis=1, keepdims=True), 1e-12)
 
     def _score(self, h, r, t):
         return (h * r * t).sum(axis=-1)
@@ -215,7 +219,8 @@ class ComplEx(_KnowledgeGraphEmbedding):
     ``n_components`` real parts, then the imaginary parts.
 
     Trouillon, T., Welbl, J., Riedel, S., Gaussier, E. and Bouchard, G. (2016),
-    "Complex embeddings for simple link prediction".
+    "Complex embeddings for simple link prediction". The paper trains with
+    AdaGrad; this class uses Adam.
     """
 
     def __init__(self, n_components=50, n_epochs=100, learning_rate=0.05, n_negative=5,
