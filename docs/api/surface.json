@@ -1530,13 +1530,14 @@
  },
  "signal": {
   "classes": 0,
-  "functions": 12,
+  "functions": 13,
   "class_names": [],
   "function_names": [
    "dwt",
    "emd",
    "envelope",
    "find_peaks",
+   "hyperbolic_location",
    "idwt",
    "istft",
    "mel_spectrogram",

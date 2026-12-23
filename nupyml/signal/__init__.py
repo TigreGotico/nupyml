@@ -7,13 +7,17 @@
   Fourier features underlying essentially all audio recognition.
 * ``decompose`` -- Empirical Mode Decomposition (a data-adaptive basis), plus
   peak finding, the Hilbert amplitude envelope, and the zero-crossing rate.
+* ``location`` -- the position of a source from its time differences of
+  arrival at several sensors.
 
 Only numpy and scipy are used.
 """
 from .wavelet import dwt, idwt, wavelet_denoise
 from .spectral import stft, istft, spectrogram, mel_spectrogram, mfcc
 from .decompose import emd, find_peaks, envelope, zero_crossing_rate
+from .location import hyperbolic_location
 
 __all__ = ["dwt", "idwt", "wavelet_denoise",
            "stft", "istft", "spectrogram", "mel_spectrogram", "mfcc",
-           "emd", "find_peaks", "envelope", "zero_crossing_rate"]
+           "emd", "find_peaks", "envelope", "zero_crossing_rate",
+           "hyperbolic_location"]

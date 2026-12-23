@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-0 classes and 12 functions. Read the docstring of each name for its parameters.
+0 classes and 13 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
@@ -15,6 +15,7 @@ see: index.md
 | `emd` | function | `(x, max_imfs=8, max_sift=50, tol=0.05)` | Empirical Mode Decomposition into Intrinsic Mode Functions (Huang, 1998). |
 | `envelope` | function | `(x)` | Amplitude envelope via the analytic signal (\|Hilbert transform\|). |
 | `find_peaks` | function | `(x, height=None, distance=1)` | Indices of local maxima, optionally above ``height`` and ``distance`` apart. |
+| `hyperbolic_location` | function | `(sensors, delays, speed=343.0, covariance=None)` | Position of a source from its delays between sensors. |
 | `idwt` | function | `(coeffs, wavelet='db2')` | Invert :func:`dwt`. |
 | `istft` | function | `(S, frame_length=256, hop=None, window='hann')` | Invert :func:`stft` by weighted overlap-add (Griffin and Lim, 1984). |
 | `mel_spectrogram` | function | `(x, sr=16000, frame_length=256, hop=None, n_filters=26)` | Spectrogram warped onto the mel scale -- frequency as the ear hears it. |

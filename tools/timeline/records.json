@@ -1685,6 +1685,24 @@
    "year": 2012
   }
  ],
+ "a simple and efficient estimator for hyperbolic location|chan|1994": [
+  {
+   "authors": [
+    "Y.T. Chan",
+    "K.C. Ho"
+   ],
+   "doi": "10.1109/78.301830",
+   "issue": "8",
+   "pages": "1905-1915",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "A simple and efficient estimator for hyperbolic location",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Signal Processing",
+   "via": "crossref",
+   "volume": "42",
+   "year": 1994
+  }
+ ],
  "a simple approach to bayesian network computations|zhang|1994": [
   {
    "authors": [
