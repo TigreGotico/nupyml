@@ -1663,7 +1663,7 @@
  },
  "timeseries": {
   "classes": 32,
-  "functions": 7,
+  "functions": 8,
   "class_names": [
    "ARIMA",
    "ARMA",
@@ -1705,7 +1705,8 @@
    "fourier_features",
    "reconcile_forecasts",
    "sax",
-   "seasonal_decompose"
+   "seasonal_decompose",
+   "select_tbats"
   ]
  },
  "topic": {
