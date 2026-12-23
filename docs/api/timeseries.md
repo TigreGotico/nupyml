@@ -50,6 +50,7 @@ Read the docstring of each name for its parameters.
 | `reconcile_forecasts` | function | `(base_forecasts, S, method='mint')` | Make hierarchical forecasts COHERENT -- the parts sum to the whole |
 | `sax` | function | `(y, n_segments=8, alphabet_size=4)` | Symbolic Aggregate approXimation: turn a series into a short STRING |
 | `seasonal_decompose` | function | `(x, season_length=12, model='additive')` | Classical decomposition into trend, seasonal and remainder. |
+| `select_tbats` | function | `(y, periods=(12,), arma=True)` | Fit TBATS models with other parts, and return the one with the lowest AIC. |
 
 ---
 [← nupyml.text](text.md) · [Home](../index.md) · [nupyml.topic →](topic.md)

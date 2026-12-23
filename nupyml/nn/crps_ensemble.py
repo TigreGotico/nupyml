@@ -1,6 +1,6 @@
 """A PROPER score for probabilistic forecasts (Gneiting & Raftery, 2007)."""
-import numpy as np
 from ..autograd import Tensor
+from ..autograd.tensor import _array
 
 
 def _abs(t):
@@ -21,7 +21,7 @@ def crps_ensemble(forecast_samples, y):
     is ``(batch, n_samples)``; ``y`` is ``(batch,)``.
     """
     x = Tensor._wrap(forecast_samples)
-    y = Tensor(np.asarray(y, float).reshape(-1, 1))
+    y = Tensor(_array(y).reshape(-1, 1))
     n = x.shape[1]
     term1 = _abs(x - y).mean(axis=1)                      # E|X - y|
     xi = x.reshape(x.shape[0], n, 1)

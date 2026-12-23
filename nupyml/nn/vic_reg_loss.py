@@ -33,7 +33,7 @@ class VICRegLoss(Module):
         var_loss = (1.0 - std).relu().mean()           # hinge: keep std >= 1
         cov = (zc.T @ zc) * (1.0 / (n - 1))
         eye = np.eye(d)
-        cov_loss = ((cov * Tensor(1.0 - eye)) ** 2).sum() * (1.0 / d)
+        cov_loss = ((cov * Tensor(1.0 - eye, dtype=cov.dtype)) ** 2).sum() * (1.0 / d)
         return var_loss, cov_loss
 
     def forward(self, za, zb):

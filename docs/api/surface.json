@@ -1564,7 +1564,8 @@
    "fourier_features",
    "reconcile_forecasts",
    "sax",
-   "seasonal_decompose"
+   "seasonal_decompose",
+   "select_tbats"
   ]
  },
  "topic": {

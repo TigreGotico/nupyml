@@ -4,11 +4,6 @@ from ..autograd import Tensor
 from .module import Module
 
 
-def _as_float(target):
-    return np.asarray(target.data if isinstance(target, Tensor) else target,
-                      dtype=np.float64)
-
-
 class GHMLoss(Module):
     """Gradient Harmonizing Mechanism for classification (Li et al., 2019).
 
@@ -33,7 +28,7 @@ class GHMLoss(Module):
         self.bins = bins
 
     def forward(self, logits, target):
-        y = _as_float(target)
+        y = Tensor._wrap(target, logits.dtype).data
         p = logits.sigmoid()
         g = np.abs(p.data - y)                        # gradient norm per example
         n = len(g)
@@ -44,7 +39,7 @@ class GHMLoss(Module):
             count = mask.sum()
             if count > 0:
                 weights[mask] = n / (count * self.bins)   # inverse bin density
-        w = Tensor(weights)
+        w = Tensor(weights, dtype=p.dtype)
         # weighted binary cross-entropy
         eps = 1e-7
         bce = -(Tensor(y) * (p + eps).log()

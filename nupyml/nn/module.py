@@ -130,7 +130,16 @@ class Module:
         return {name: v.data.copy() if isinstance(v, Parameter) else v.copy()
                 for name, v in self.named_parameters() + self.named_buffers()}
 
+    def _older_state(self, state, prefix):
+        """``state`` with the names of an older version of this module changed to its own names.
+
+        ``prefix`` is the place of this module in the model that ``state`` belongs to.
+        """
+        return state
+
     def load_state_dict(self, state):
+        for prefix, module in self._walk("", set()):
+            state = module._older_state(state, prefix)
         own = dict(self.named_parameters() + self.named_buffers())
         missing = set(own) - set(state)
         unexpected = set(state) - set(own)

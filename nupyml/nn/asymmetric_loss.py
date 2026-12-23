@@ -1,11 +1,7 @@
 """Asymmetric loss for long-tailed MULTI-LABEL classification (Ben-Baruch, 2020)."""
-import numpy as np
 from ..autograd import Tensor
+from ..autograd import functional as F
 from .module import Module
-
-
-def _float(t):
-    return np.asarray(t.data if isinstance(t, Tensor) else t, dtype=np.float64)
 
 
 class AsymmetricLoss(Module):
@@ -27,12 +23,12 @@ class AsymmetricLoss(Module):
         self.clip = clip
 
     def forward(self, logits, target):
-        y = Tensor(_float(target))
+        y = Tensor._wrap(target, logits.dtype)
         p = logits.sigmoid()
         pm = p if self.clip <= 0 else (p - self.clip)   # shift down easy negatives
         pm = pm.relu() * (1 - y) + p * y                # only shift the negatives
-        loss_pos = y * ((1 - p) ** self.gamma_pos) * (p + 1e-8).log()
-        loss_neg = (1 - y) * (pm ** self.gamma_neg) * ((1 - p) + 1e-8).log()
+        loss_pos = y * F._power(1 - p, self.gamma_pos) * (p + 1e-8).log()
+        loss_neg = (1 - y) * F._power(pm, self.gamma_neg) * ((1 - p) + 1e-8).log()
         return -(loss_pos + loss_neg).mean()
 
 

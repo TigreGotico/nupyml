@@ -1,6 +1,6 @@
 """Frequent subgraph mining by edge growth: recurring connected subgraphs of a graph set."""
-import math
 from itertools import permutations
+from ._support import min_count
 
 
 class _Pattern:
@@ -89,7 +89,7 @@ def frequent_subgraphs(graphs, min_support=0.5, max_edges=3):
     ``(pattern, support)`` pairs, where the support is a number of graphs.
     """
     n = len(graphs)
-    min_count = math.ceil(min_support * n)
+    min_rows = min_count(min_support, n)
     adj_graphs = [_to_adj(g) for g in graphs]
 
     def support(pattern):
@@ -102,7 +102,7 @@ def frequent_subgraphs(graphs, min_support=0.5, max_edges=3):
             a, b = sorted((node_labels[u], node_labels[v]))
             p = _Pattern([a, b], {(0, 1): lab})
             seeds[p.certificate()] = p
-    frequent = [p for p in seeds.values() if support(p) >= min_count]
+    frequent = [p for p in seeds.values() if support(p) >= min_rows]
     results = [(p, support(p)) for p in frequent]
 
     edges_k = 1
@@ -135,7 +135,7 @@ def frequent_subgraphs(graphs, min_support=0.5, max_edges=3):
             if cert in seen:
                 continue
             sc = support(p)
-            if sc >= min_count:
+            if sc >= min_rows:
                 frequent.append(p); results.append((p, sc)); seen.add(cert)
         edges_k += 1
     return sorted(results, key=lambda r: (-r[1], len(r[0].edges)))
