@@ -1495,7 +1495,7 @@
  },
  "semi_supervised": {
   "classes": 6,
-  "functions": 0,
+  "functions": 4,
   "class_names": [
    "CoTraining",
    "LabelPropagation",
@@ -1504,7 +1504,12 @@
    "SelfTrainingClassifier",
    "TriTraining"
   ],
-  "function_names": []
+  "function_names": [
+   "confident_joint",
+   "find_label_issues",
+   "label_noise_joint",
+   "label_quality_margin"
+  ]
  },
  "sequence": {
   "classes": 5,
