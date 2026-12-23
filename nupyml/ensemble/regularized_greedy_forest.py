@@ -2,7 +2,7 @@
 import numpy as np
 from scipy import sparse
 from ..base import BaseEstimator, RegressorMixin
-from ..utils import check_array, check_random_state
+from ..utils import check_array, check_random_state, check_X_y
 from ..tree import DecisionTreeRegressor
 
 
@@ -54,9 +54,9 @@ class RegularizedGreedyForest(BaseEstimator, RegressorMixin):
     * STRUCTURE. With the weights fixed, make the single change that lowers ``Q``
       most: split a leaf of the newest tree, or start a new tree. So a tree ends when
       a new one is worth more, and its size comes from the data.
-    * WEIGHTS. After each ``opt_interval`` new leaves, and at the end, fit the weights
-      of ALL leaves again. For the squared loss this is one ridge regression on the
-      leaf indicators. It replaces the small step size of boosting, and the penalty
+    * WEIGHTS. When the number of leaves passes a multiple of ``opt_interval``, and at
+      the end, fit the weights of ALL leaves again. For the squared loss this is one
+      ridge regression on the leaf indicators. It replaces the small step size of boosting, and the penalty
       prevents overfitting. The paper uses 100, for forests of thousands of leaves. The
       default here is 10, because the default forest has 100 leaves.
 
@@ -83,9 +83,13 @@ class RegularizedGreedyForest(BaseEstimator, RegressorMixin):
         self.method = method
 
     def fit(self, X, y):
-        X = check_array(X); y = np.asarray(y, float)
+        X, y = check_X_y(X, y, y_numeric=True)
         if self.method not in ("rgf", "boosting"):
             raise ValueError(f"method must be 'rgf' or 'boosting', not {self.method!r}")
+        if self.opt_interval < 1:
+            raise ValueError(f"opt_interval must be 1 or more, not {self.opt_interval}")
+        if not np.isfinite(y).all():
+            raise ValueError("y contains NaN or infinity")
         self.intercept_ = y.mean()
         self.trees_, self.weights_ = [], []
         if self.method == "rgf":
@@ -103,7 +107,7 @@ class RegularizedGreedyForest(BaseEstimator, RegressorMixin):
         while len(leaves) < self.max_leaves:
             changes = [leaf for leaf in leaves
                        if leaf[0] is self.trees_[-1] and leaf[0].depth[leaf[1]] < depth]
-            if len(leaves) + 2 <= self.max_leaves:       # a new tree has two leaves
+            if depth > 0 and len(leaves) + 2 <= self.max_leaves:    # a new tree has two leaves
                 changes.append((_Tree(), 0, np.arange(len(y))))
             splits = [self._best_split(X[rows], residual[rows], tree.value[node], penalty)
                       for tree, node, rows in changes]
@@ -123,7 +127,8 @@ class RegularizedGreedyForest(BaseEstimator, RegressorMixin):
             for child, part, step in zip(children, parts, steps):
                 leaves.append((tree, child, part))
                 residual[part] -= step
-            if len(leaves) - corrected >= self.opt_interval or len(leaves) == self.max_leaves:
+            if (len(leaves) // self.opt_interval > corrected // self.opt_interval
+                    or len(leaves) == self.max_leaves):
                 residual = self._correct(y, leaves, penalty)
                 corrected = len(leaves)
         if len(leaves) > corrected:
