@@ -463,7 +463,7 @@ def test_save_names_a_path_through_a_pipeline_and_an_object(path):
     pipe = Pipeline([("a", StandardScaler()), ("b", StandardScaler())])
     pipe.steps[1][1].tree_ = chain(3)
     pipe.steps[1][1].tree_.left.left.left = lambda: 0
-    with pytest.raises(TypeError, match=r"Pipeline\.steps\[1\]\[1\]\.tree_\.left\.left\.left: function"):
+    with pytest.raises(TypeError, match=r"Pipeline\.steps\[1\]\[1\]\.tree_\.left\.left\.left: \S+<lambda> is not a function"):
         nupyml.save(pipe, path)
 
 
