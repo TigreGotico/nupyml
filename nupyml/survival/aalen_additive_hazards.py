@@ -67,7 +67,8 @@ class AalenAdditiveHazards(BaseEstimator):
         if t is None:
             t = self.times_[-1]
         k = np.searchsorted(self.times_, t, side="right") - 1
-        k = max(0, k)
+        if k < 0:                       # no event yet
+            return np.zeros(len(X))
         return Xd @ self.cumulative_coef_[k]
 
 

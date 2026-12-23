@@ -1,6 +1,7 @@
 """Graph-cut segmentation: globally optimal binary labelling by minimum cut."""
 import numpy as np
 
+from ..utils._index32 import narrow_indices
 from .vision import _gray
 
 
@@ -15,7 +16,7 @@ def graph_cut_segmentation(image, fg_seeds, bg_seeds, sigma=0.1, lam=2.0):
     globally optimal segmentation under that energy, cleanly cutting along low-
     similarity (edge) boundaries. ``fg_seeds``/``bg_seeds`` are lists of (row, col).
     """
-    from scipy.sparse import csr_matrix
+    from scipy.sparse import csr_array
     from scipy.sparse.csgraph import maximum_flow
     img = _gray(image) if np.asarray(image).ndim == 3 else np.asarray(image, float)
     H, W = img.shape
@@ -45,7 +46,8 @@ def graph_cut_segmentation(image, fg_seeds, bg_seeds, sigma=0.1, lam=2.0):
         add(S, y * W + x, 1e6)
     for y, x in bg_seeds:
         add(y * W + x, T, 1e6)
-    graph = csr_matrix((data, (rows, cols)), shape=(n + 2, n + 2))
+    graph = narrow_indices(csr_array((data, (rows, cols)),
+                                     shape=(n + 2, n + 2)))
     res = maximum_flow(graph, S, T)
     flow = res.flow
     # foreground = nodes still reachable from the source in the residual graph
