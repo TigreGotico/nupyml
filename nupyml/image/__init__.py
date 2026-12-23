@@ -64,6 +64,9 @@ from .hashes import (average_hash, difference_hash, perceptual_hash,
 from .motion import (SingleGaussianBackground, GaussianMixtureBackground,
                      MotionHistory, block_matching)
 from .contrast import equalize_histogram, clahe, gamma_correction
+from .quality import (variance_of_laplacian, tenengrad, structural_similarity,
+                      multiscale_structural_similarity, universal_quality_index,
+                      gradient_magnitude_similarity)
 
 __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "graycomatrix", "haralick_features", "gabor_kernel", "gabor_features",
@@ -95,4 +98,7 @@ __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "block_mean_hash", "hamming_distance",
            "SingleGaussianBackground", "GaussianMixtureBackground",
            "MotionHistory", "block_matching",
-           "equalize_histogram", "clahe", "gamma_correction"]
+           "equalize_histogram", "clahe", "gamma_correction",
+           "variance_of_laplacian", "tenengrad", "structural_similarity",
+           "multiscale_structural_similarity", "universal_quality_index",
+           "gradient_magnitude_similarity"]
