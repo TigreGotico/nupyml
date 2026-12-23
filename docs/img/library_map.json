@@ -148,7 +148,7 @@
    ],
    "summary": "Splitters, searches, metrics, pipelines, explanations and fairness measures",
    "classes": 33,
-   "functions": 65
+   "functions": 66
   },
   {
    "area": "Anomaly and drift",
