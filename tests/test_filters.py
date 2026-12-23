@@ -1,4 +1,6 @@
 """Filters and rate change, compared with scipy.signal and closed forms."""
+import tracemalloc
+
 import numpy as np
 import pytest
 from scipy import signal
@@ -105,7 +107,7 @@ def test_filtfilt_has_no_delay_and_squares_the_gain():
 @pytest.mark.parametrize("cutoff, btype, pass_zero", [(1000, "lowpass", True),
                                                       (3000, "highpass", False),
                                                       ((500, 2000), "bandpass", False)])
-@pytest.mark.parametrize("attenuation", [15, 35, 60])
+@pytest.mark.parametrize("attenuation", [15, 35, 45, 50, 60])
 def test_kaiser_fir_equals_scipy(cutoff, btype, pass_zero, attenuation):
     fs, width = 16000, 300
     n, beta = signal.kaiserord(attenuation, width / (fs / 2)) if attenuation > 8 else (0, 0)
@@ -156,6 +158,16 @@ def test_resample_in_chunks(monkeypatch):
     want = resample_poly(x, 2, 3)
     monkeypatch.setattr("nupyml.signal.resample._CHUNK", 7)
     np.testing.assert_array_equal(resample_poly(x, 2, 3), want)
+
+
+def test_resample_memory_does_not_grow_with_the_filter(monkeypatch):
+    monkeypatch.setattr("nupyml.signal.resample._CHUNK", 50_000)
+    x = np.zeros(200_000)
+    tracemalloc.start()
+    resample_poly(x, 1, 1000)                           # a filter of 20001 taps
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert peak < 15e6                                  # 200 windows at once: 32 MB
 
 
 @pytest.mark.parametrize("up, down", [(1, 3), (160, 441), (3, 1), (3, 2), (1, 1)])

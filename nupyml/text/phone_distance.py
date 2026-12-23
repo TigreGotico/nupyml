@@ -213,25 +213,27 @@ def nearest_names(query, names, n=1, indel=0.5, normalize=True):
     distance is ``phonetic_distance``; ties keep the order of ``names``. The
     cost grows with the length of the list.
 
-    A name with a way to say it that ``ipa_segments`` cannot read is left out,
-    and one warning names all such names. An unreadable ``query`` raises
-    ``ValueError``.
+    A way to say a name that ``ipa_segments`` cannot read is left out, and so is a
+    name with no other way. One warning names all such names. An unreadable
+    ``query`` raises ``ValueError``.
     """
     ipa_segments(query)
     pairs = names.items() if hasattr(names, "items") else ((w, w) for w in names)
-    scored, skipped = [], []
+    scored, unread = [], []
     for name, ways in pairs:
-        ways = [ways] if isinstance(ways, str) else ways
-        try:
-            for way in ways:
-                ipa_segments(way)
-        except ValueError:
-            skipped.append(name)
-            continue
-        scored.append((name, min(phonetic_distance(query, way, indel, normalize)
-                                 for way in ways)))
-    if skipped:
-        warnings.warn(f"names left out, their IPA cannot be read: {skipped}",
+        ways = [ways] if isinstance(ways, str) else list(ways)
+        distances = []
+        for way in ways:
+            try:
+                distances.append(phonetic_distance(query, way, indel, normalize))
+            except ValueError:
+                pass
+        if len(distances) < max(len(ways), 1):
+            unread.append(name)
+        if distances:
+            scored.append((name, min(distances)))
+    if unread:
+        warnings.warn(f"missing or unreadable IPA is left out, for {unread}",
                       stacklevel=2)
     return sorted(scored, key=lambda item: item[1])[:n]
 

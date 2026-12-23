@@ -133,8 +133,9 @@ def test_nearest_names():
 
 
 def test_nearest_names_leaves_out_a_name_that_it_cannot_read():
-    names = {"Peter": "ˈpiːtə", "Odd": ["bɒb", "ɓɒb"], "Bob": "bɒb"}
-    with pytest.warns(UserWarning, match="Odd"):
-        assert [n for n, _ in nearest_names("bɒb", names, 3)] == ["Bob", "Peter"]
+    names = {"Peter": "ˈpiːtə", "Odd": "ɓɒb", "Bob": ["ɓɒb", "bɒb"], "No": []}
+    with pytest.warns(UserWarning, match=r"\['Odd', 'Bob', 'No'\]"):
+        found = nearest_names("bɒb", names, 3)
+    assert [n for n, _ in found] == ["Bob", "Peter"] and found[0][1] == 0
     with pytest.raises(ValueError, match="unknown IPA symbol"):
         nearest_names("ɓa", ["ba"])
