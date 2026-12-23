@@ -156,7 +156,7 @@ class ThresholdOptimizer(BaseEstimator, ClassifierMixin):
         out = np.zeros(len(scores), dtype=int)
         for g, t in self.thresholds_.items():
             out[s == g] = (scores[s == g] >= t).astype(int)
-        return self.classes_[out]
+        return self.classes_[np.where(out, -1, 0)]      # one class: the same for both
 
 
 class ExponentiatedGradientReduction(BaseEstimator, ClassifierMixin):

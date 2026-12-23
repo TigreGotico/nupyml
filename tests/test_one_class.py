@@ -29,12 +29,14 @@ from nupyml.ordinal import OrdinalLogistic
 from nupyml.pipeline import make_pipeline
 from nupyml.preprocessing import StandardScaler
 from nupyml.semi_supervised import PUClassifier, TriTraining
+from nupyml.svm import LinearSVC
 from nupyml.tsclass import RocketClassifier
 
 X = np.abs(np.random.default_rng(0).standard_normal((20, 3)))
 Y = np.full(20, 7)
 
-NEEDS_TWO = [lm.Perceptron, lm.SGDClassifier, ExpectationPropagationClassifier, ExplainableBoostingClassifier, OrdinalLogistic]
+NEEDS_TWO = [lm.Perceptron, lm.SGDClassifier, ExpectationPropagationClassifier, ExplainableBoostingClassifier, OrdinalLogistic,
+             LinearSVC]
 
 
 @pytest.mark.parametrize("cls", NEEDS_TWO, ids=lambda c: f"{c.__module__}.{c.__name__}")
