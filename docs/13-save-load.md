@@ -98,19 +98,32 @@ An entry of `objects` is `{"__estimator__": name, "params": {...}, "state": {...
 
 - An estimator name must be in the registry.
 - An object class must be defined in a module of `nupyml`.
-- A function is a public function that a `nupyml` module defines, or a function of `numpy`, `numpy.fft`, `numpy.linalg` or `math`. A numpy scalar type such as `np.float32` and an estimator class of the registry are also accepted. The one accepted private function is `_protected_div` of `nupyml.evolutionary.cartesian_gp`.
-- A function of `numpy` that reads or writes a file or changes a global setting, such as `np.load` or `np.seterr`, is refused.
+- A function must be in the set of "Functions that a file can name".
 - A name is one name of the module: `load` follows no dotted path and no attribute of another object.
 - An attribute that is a method of the class is refused.
 - An object class must not be an estimator or an `nn.Module`. An estimator is an `__estimator__` entry.
 - The factory of a `defaultdict` is `null` or a listed name, so `load` calls no function that the file names.
 - An attribute that is a property of the class is refused, because its setter runs code.
 - The state of a random generator is a plain `dict` of dicts, numbers, strings and arrays. The data of a sparse matrix and of a tree is arrays.
+- Each index and index pointer of a sparse matrix must be in the range of its shape.
 - A reference `n` must be an `int` from 0 to the number of `objects` minus 1.
 - An attribute name between double underscores, such as `__class__`, is refused.
 - An array entry is read with `allow_pickle=False`.
 - The `format` must be 1.
 - A file from another `major.minor` version of nupyml loads with a `UserWarning`, because the attributes of an estimator can change between versions. Save the object again with the installed version.
+
+## Functions that a file can name
+
+`load` calls no function of the file. `predict`, `transform` and `fit` of the loaded model do call the functions that the file names, with values that can also come from the file. A file from a source that you do not trust stays a risk: load a file only when you trust its source.
+
+A file can name only these functions:
+
+- Each public function of `nupyml.feature_selection`, `nupyml.metrics`, `nupyml.ranking.metrics` and `nupyml.sequence.distance`, submodules included, and of `nupyml.utils`.
+- `_protected_div` of `nupyml.evolutionary.cartesian_gp`.
+- Each numpy ufunc, such as `np.log1p`, and these numpy functions: the reductions, sorting, shape and linear-algebra functions that `NUMPY_FUNCTIONS` in `nupyml/persistence.py` lists, such as `np.mean`, `np.dot` and `np.reshape`.
+- Each public function of `numpy.linalg`, `numpy.fft` and `math`.
+
+A numpy scalar type such as `np.float32` and an estimator class of the registry are also accepted. No accepted function reads or writes a file. `save` refuses a function outside this set, so a `FunctionTransformer` on `np.random.default_rng` or `np.emath.sqrt` cannot be saved.
 
 ## Errors
 
@@ -125,6 +138,7 @@ An entry of `objects` is `{"__estimator__": name, "params": {...}, "state": {...
 | `ValueError: the file sets the attribute ...` | The name is a property or a method of the class, or has double underscores |
 | `ValueError: the file holds a generator state that is not a plain dict` | A random generator state holds another kind of node |
 | `ValueError: the file holds scipy data that is not an array` | A sparse matrix or a tree holds another kind of node |
+| `ValueError: indices must be < 1` and like messages | An index or index pointer of a sparse matrix is out of the range of its shape |
 | `ValueError: the file names the estimator ..., which is not in nupyml.registry` | The estimator name is not in the registry |
 | `ValueError: the file holds an unknown node ...` | A node has no known kind |
 
@@ -134,8 +148,8 @@ A failed `save` leaves no file. `save` writes a temporary file in the folder of 
 
 ## Limits
 
-- An estimator that holds a lambda, a closure, a bound method, a function outside `nupyml`, `numpy` and `math`, or an `nn.Module` is refused. Examples are the layers of `MLPClassifier` and a user-provided `prior_sampler` of `ABC`. Each remaining registry case and its issue are listed in `tests/persistence_xfail.json`.
-- A subclass of an estimator that you define yourself is refused, because the file names registry classes only.
+- An estimator that holds a lambda, a closure, a bound method, a function that a file cannot name, or an `nn.Module` is refused. Examples are the layers of `MLPClassifier` and a user-provided `prior_sampler` of `ABC`. Each remaining registry case and its issue are listed in `tests/persistence_xfail.json`.
+- A subclass of an estimator that you define yourself, or another class or function outside `nupyml`, is refused. There is no way to register one.
 - An array of dtype `object` is refused, because it needs pickle.
 - An array that is a view of another array comes back as a separate array. The two arrays do not share memory after `load`.
 - A Python `float` that is `nan` comes back as the standard `nan`, and its payload bits are lost. A numpy scalar or an array keeps the payload.
@@ -144,7 +158,7 @@ A failed `save` leaves no file. `save` writes a temporary file in the folder of 
 
 ## Why no pickle
 
-A pickle file runs code when it loads: it can call any function of any installed package. Opening a model file from another person then runs that person's code. The `.npz` file with a JSON header holds only data. `load` chooses each class and each function from a short list, and it calls none of them.
+A pickle file runs code when it loads: it can call any function of any installed package. Opening a model file from another person then runs that person's code. The `.npz` file with a JSON header holds only data. `load` takes each class and each function from a fixed set, and it calls no function of the file. The loaded model calls them, see "Functions that a file can name".
 
 ---
 [← Export estimators](12-export-estimators.md) · [Home](index.md)

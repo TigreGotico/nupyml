@@ -1,8 +1,11 @@
 """``nupyml.save`` and ``nupyml.load``: each node kind, each refusal, fitted values, and the registry."""
 import collections
+import inspect
 import json
 import math
 import os
+import re
+import subprocess
 import sys
 import warnings
 from pathlib import Path
@@ -13,6 +16,7 @@ from scipy import sparse
 from scipy.spatial import cKDTree
 
 import nupyml
+from nupyml import persistence
 from nupyml.base import BaseEstimator
 from nupyml.datasets import make_blobs, make_regression
 from nupyml.decomposition import PCA
@@ -513,7 +517,12 @@ def test_load_refuses_a_function_outside_the_trusted_set(path, module, name):
     ("numpy.f2py.__main__", "main"), ("numpy.f2py.f2py2e", "main"), ("numpy.os", "system"),
     ("numpy", "os.system"), ("nupyml.persistence", "sys.exit"), ("nupyml.persistence.sys", "exit"),
     ("numpy", "linalg.norm"), ("numpy.testing", "assert_equal"), ("numpy.ma", "masked_all"),
-    ("numpy", "ndarray"), ("nupyml.__main__", "main"), ("nupyml._private", "helper"),
+    ("numpy", "ndarray"), ("numpy", "load"), ("numpy", "savetxt"), ("numpy", "fromfile"),
+    ("numpy", "apply_along_axis"), ("nupyml.datasets", "_load_bundled"),
+    ("nupyml.metrics", "_prf_counts"), ("nupyml.persistence", "save"),
+    ("nupyml.persistence", "load"), ("nupyml.export.linear_table", "write_linear_table"),
+    ("nupyml.datasets", "load_iris"), ("nupyml.autograd.functional", "max_pool2d"),
+    ("nupyml.__main__", "main"), ("nupyml._private", "helper"),
     ("nupyml.tree", "_Node.__init__"), (["numpy"], "add"), ("numpy", 1)])
 @pytest.mark.parametrize("node", ["__function__", "__object__"])
 def test_load_refuses_a_reference_and_imports_nothing(path, monkeypatch, module, name, node):
@@ -556,7 +565,7 @@ def test_load_refuses_a_method_name_as_an_attribute(path, name):
 
 def test_load_refuses_a_class_of_another_package_as_object(path):
     write_header(path, crafted([{"__object__": "collections.OrderedDict", "state": {}}]))
-    with pytest.raises(ValueError, match="outside nupyml, numpy, math"):
+    with pytest.raises(ValueError, match="outside nupyml, numpy, numpy.fft, numpy.linalg, math"):
         nupyml.load(path)
     write_header(path, crafted([{"__object__": "numpy.ndarray", "state": {}}]))
     with pytest.raises(ValueError, match="not a class of nupyml"):
@@ -796,3 +805,105 @@ def test_load_refuses_a_module_or_estimator_as_object(path, name):
     write_header(path, crafted([{"__object__": name, "state": {}}]))
     with pytest.raises(ValueError, match="not a class of nupyml"):
         nupyml.load(path)
+
+
+def saving_program(victim, module, name):
+    """A file whose ``predict`` calls ``module.name(DummyRegressor(), victim)``."""
+    def function(module, name):
+        return {"__function__": name, "module": module}
+
+    def primitive(value, arity):
+        return {"__tuple__": [value, arity]}
+
+    funcs = {"save": primitive(function(module, name), 2),
+             "est": primitive(function("nupyml.dummy", "DummyRegressor"), 0),
+             "take": primitive(function("numpy", "take"), 2),
+             "name": primitive({"__ref__": 1}, 2),
+             "i": primitive(function("numpy", "argmax"), 1)}
+    gene = ["save", "est", "take", "name", "i", "x0", "x0", "x0"]
+    return crafted([
+        {"__estimator__": "evolutionary.GeneExpressionProgramming", "params": {"n_inputs": 1},
+         "state": {"funcs": {"__dict__": funcs}, "best_gene_": gene}},
+        {"__object__": "nupyml.gaussian_process.kernels.ConstantKernel",
+         "state": {"constant_value": victim}}])
+
+
+@pytest.mark.parametrize("module, name", [
+    ("nupyml.persistence", "save"), ("nupyml.export.linear_table", "write_linear_table")])
+def test_a_loaded_model_cannot_write_a_file(path, tmp_path, module, name):
+    victim = tmp_path / "victim.txt"
+    victim.write_text("precious")
+    write_header(path, saving_program(str(victim), module, name))
+    with pytest.raises(ValueError, match=f"the file names {module}.{name}"):
+        nupyml.load(path).predict(np.ones((3, 1)))
+    assert victim.read_text() == "precious"
+
+
+def accepted_functions():
+    """Each ``(module, name, function)`` that ``load`` accepts from a file."""
+    all_estimators()                                    # loads the modules of the package
+    found = []
+    modules = [m for m in list(sys.modules)
+               if m.split(".")[0] == "nupyml" or m in persistence.REFERENCE_MODULES]
+    for module in sorted(modules):
+        for name in sorted(vars(sys.modules[module])):
+            try:
+                value = persistence._function(module, name)
+            except ValueError:
+                continue
+            if not isinstance(value, type):
+                found.append((module, name, value))
+    return found
+
+
+def test_the_nupyml_functions_that_load_accepts_are_the_listed_ones():
+    listed = json.loads((Path(__file__).parent / "loadable_functions.json").read_text())
+    got = [f"{m}.{n}" for m, n, _ in accepted_functions() if m.startswith("nupyml")]
+    assert got == listed
+
+
+def test_no_function_that_load_accepts_reads_or_writes_a_file():
+    file_call = re.compile(r"\bopen\(|\.tofile\(|\.write\(|\bsave\w*\(|\bload\w*\(|"
+                           r"write_(text|bytes)|read_(text|bytes)|fromfile|\bmemmap\(|mkstemp|"
+                           r"os\.(remove|unlink|rename|replace)|as_strided")
+    accepted = accepted_functions()
+    assert len(accepted) > 300
+    bad = []
+    for module, name, value in accepted:
+        try:
+            source = inspect.getsource(inspect.unwrap(value))
+        except (TypeError, OSError):                    # compiled code
+            continue
+        if file_call.search(source):
+            bad.append(f"{module}.{name}")
+    assert bad == []
+
+
+CRASH = """
+import json, sys
+import numpy as np, nupyml
+a = lambda key: {"__array__": key}
+node = {"__sparse__": sys.argv[2], "family": "array", "shape": [1, 1], "data": a("a0"),
+        "indices": a("a1"), "indptr": a("a2")}
+head = {"format": 1, "nupyml": nupyml.__version__, "root": {"__ref__": 0}, "objects": [
+    {"__estimator__": "preprocessing.StandardScaler", "params": {}, "state": {"v_": node}}]}
+np.savez(sys.argv[1], header=np.frombuffer(json.dumps(head).encode(), np.uint8),
+         a0=np.ones(1), a1=np.array([int(sys.argv[3])]), a2=np.array(json.loads(sys.argv[4])))
+try:
+    v = nupyml.load(sys.argv[1]).v_
+    v @ np.ones(1)
+    v.toarray()
+except ValueError:
+    print("ValueError")
+"""
+
+
+@pytest.mark.parametrize("kind, index, indptr", [
+    ("csr", 10**9, "[0, 1]"), ("csc", 10**9, "[0, 1]"), ("csc", -10**9, "[0, 1]"),
+    ("lil", 10**9, "[0, 1]"), ("bsr", 10**9, "[0, 1]"), ("dia", -10**9, "[0, 1]"),
+    ("csc", 0, "[0, 1000000000]"), ("csc", 0, "[1000000000, 1]")])
+def test_a_sparse_matrix_with_a_bad_index_is_refused(path, kind, index, indptr):
+    run = subprocess.run([sys.executable, "-c", CRASH, path, kind, str(index), indptr],
+                         capture_output=True, text=True, timeout=600,
+                         env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)})
+    assert (run.returncode, run.stdout.strip()) == (0, "ValueError"), run.stderr[-800:]

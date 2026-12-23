@@ -3,9 +3,11 @@
 The file has one entry ``header``, a strict JSON document stored as ``uint8``,
 and one entry per array (``a0``, ``a1``, ...). ``load`` reads it with
 ``allow_pickle=False`` and builds only registry estimators and classes of the
-``nupyml`` package. A function of the file is a public function of ``nupyml``,
-or a function of ``numpy``, ``numpy.fft``, ``numpy.linalg`` or ``math``.
-``load`` imports no module that the file names, and it runs no code of the file.
+``nupyml`` package. A function of the file is one of the set that
+``docs/13-save-load.md`` lists; none of them reads or writes a file.
+``load`` imports no module that the file names and calls no function of the
+file. ``predict``, ``transform`` and ``fit`` of the loaded model do call them,
+so a file from a source that you do not trust stays a risk.
 
 The header is ``{"format": 1, "nupyml": version, "objects": [...], "root": node}``.
 Each estimator and each helper object is one entry of ``objects`` and a node
@@ -36,10 +38,20 @@ __all__ = ["save", "load"]
 FORMAT = 1
 # modules outside nupyml whose functions a file may name
 REFERENCE_MODULES = ("numpy", "numpy.fft", "numpy.linalg", "math")
-# functions of those modules that read or write a file, or change global state
-UNSAFE_NUMPY = frozenset(("load", "save", "savez", "savez_compressed", "savetxt", "loadtxt",
-                          "genfromtxt", "fromfile", "fromregex", "seterr", "seterrcall",
-                          "set_printoptions", "setbufsize", "test"))
+# the top-level numpy functions that a file may name, in addition to each ufunc
+NUMPY_FUNCTIONS = frozenset("""
+    all amax amin angle any argmax argmin argsort around average clip column_stack
+    concatenate convolve corrcoef correlate count_nonzero cov cross cumprod cumsum diag diff
+    digitize dot einsum expand_dims flip hstack imag inner interp kron max mean median min
+    nan_to_num nanmax nanmean nanmedian nanmin nanstd nansum nanvar ones_like outer pad
+    percentile prod ptp quantile ravel real reshape roll round searchsorted sinc sort squeeze
+    stack std sum take tensordot trace transpose tril triu unique var vdot vstack where
+    zeros_like""".split())
+# nupyml modules whose functions a file may name: the ones that a parameter of an
+# estimator can hold. The packages include their submodules.
+FUNCTION_PACKAGES = ("nupyml.feature_selection", "nupyml.metrics", "nupyml.ranking.metrics",
+                     "nupyml.sequence.distance")
+FUNCTION_MODULES = ("nupyml.utils",)
 # private nupyml functions that a fitted estimator holds
 PRIVATE_FUNCTIONS = frozenset((("nupyml.evolutionary.cartesian_gp", "_protected_div"),))
 FUNCTION_TYPES = (types.FunctionType, types.BuiltinFunctionType, np.ufunc, type(np.dot))
@@ -70,7 +82,8 @@ def _named(module_name, name):
         raise ValueError("the file names a module or a name that is not a string")
     full = f"{module_name}.{name}"
     if module_name.split(".")[0] != "nupyml" and module_name not in REFERENCE_MODULES:
-        raise ValueError(f"the file names {full}, outside nupyml, numpy, math")
+        raise ValueError(f"the file names {full}, outside nupyml, "
+                         + ", ".join(REFERENCE_MODULES))
     module = sys.modules.get(module_name)
     found = None if module is None or name.startswith("__") else vars(module).get(name)
     if found is None:
@@ -87,16 +100,24 @@ def _function(module_name, name):
         allowed = issubclass(found, np.generic) if module_name == "numpy" else \
             in_nupyml and _is_registry_class(found)
     else:
-        allowed = type(found) in FUNCTION_TYPES
+        allowed = type(found) in FUNCTION_TYPES and _is_listed(module_name, name, found)
     private = any(part.startswith("_") for part in [*module_name.split("."), name])
     if private and (module_name, name) not in PRIVATE_FUNCTIONS:
-        allowed = False
-    if not in_nupyml and name in UNSAFE_NUMPY:
         allowed = False
     if not allowed or owner != module_name:
         raise ValueError(f"the file names {module_name}.{name}, "
                          "which is not a function or class of a trusted package")
     return found
+
+
+def _is_listed(module_name, name, function):
+    """Whether a file may name this function. A function that reads or writes files never is."""
+    if module_name == "numpy":
+        return isinstance(function, np.ufunc) or name in NUMPY_FUNCTIONS
+    if module_name in REFERENCE_MODULES or (module_name, name) in PRIVATE_FUNCTIONS:
+        return True
+    return module_name in FUNCTION_MODULES or any(
+        module_name == p or module_name.startswith(p + ".") for p in FUNCTION_PACKAGES)
 
 
 def _is_registry_class(cls):
@@ -425,6 +446,8 @@ class _Reader:
             build = sparse.csr_array if value["family"] == "array" else sparse.csr_matrix
             csr = build((self.data(value["data"]), self.data(value["indices"]),
                          self.data(value["indptr"])), shape=tuple(value["shape"]))
+            # scipy writes at these indices in compiled code, with no range check
+            csr.check_format(full_check=True)
             return csr.asformat(value["__sparse__"])
         if "__generator__" in value:
             state = self.state(value["__generator__"])
