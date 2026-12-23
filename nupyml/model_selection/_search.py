@@ -67,19 +67,31 @@ class _BaseSearchCV(BaseEstimator):
         is_clf = getattr(self.estimator, "_estimator_type", None) == "classifier"
         return _check_cv(self.cv, y, classifier=is_clf)
 
-    def _sample_rows(self, X, y, cv, idx):
-        """The data and splitter for a round that sees only the rows ``idx``.
+    def _sample_rows(self, X, y, cv, n_rows, rng, fold_seed):
+        """The data and splitter of a round on ``n_rows`` rows.
 
-        Index pairs point into all of ``X``, so each fold drops its other rows.
-        A splitter object splits the sampled rows again.
+        A splitter splits a random sample of the rows, or all rows. Fixed folds point into all
+        of ``X``, so each train and test part keeps the same share of its own rows,
+        drawn as in scikit-learn's successive halving.
         """
-        from . import _Pairs
-        if not isinstance(cv, _Pairs):
+        from . import PredefinedSplit, _Pairs
+        n = num_samples(X)
+        if not isinstance(cv, (_Pairs, PredefinedSplit)):
+            idx = rng.choice(n, size=n_rows, replace=False)
+            if n_rows == n:     # all rows, in their order: the folds of cv itself
+                return X, y, cv
             return _index(X, idx), None if y is None else np.asarray(y)[idx], cv
-        folds = [(train[np.isin(train, idx)], test[np.isin(test, idx)])
-                 for train, test in cv.split()]
-        return X, y, _Pairs([(train, test) for train, test in folds
-                             if len(train) and len(test)])
+
+        def sample(part):
+            size = int(n_rows / n * len(part))
+            if size == 0:
+                raise ValueError(
+                    f"a round on {n_rows} of {n} rows leaves no row in a part of "
+                    f"{len(part)} rows of a cv fold; use a larger minimum resource")
+            return part[check_random_state(fold_seed).permutation(len(part))[:size]]
+
+        folds = [(sample(train), sample(test)) for train, test in cv.split(X, y)]
+        return X, y, _Pairs(folds)
 
     def _evaluate(self, candidates, X, y, cv):
         from . import cross_val_score
@@ -183,8 +195,8 @@ class HalvingGridSearchCV(_BaseSearchCV):
         rounds = 0
         while True:
             n_r = min(n_resources * self.factor ** rounds, n)
-            idx = rng.choice(n, size=n_r, replace=False)
-            results, _, _ = self._evaluate(candidates, *self._sample_rows(X, y, cv, idx))
+            sample = self._sample_rows(X, y, cv, n_r, rng, self.random_state)
+            results, _, _ = self._evaluate(candidates, *sample)
             order = np.argsort(-np.asarray(results["mean_test_score"]))
             all_results["params"].extend(results["params"])
             all_results["mean_test_score"].extend(results["mean_test_score"])
@@ -202,6 +214,21 @@ class HalvingGridSearchCV(_BaseSearchCV):
         return self._finalize(all_results, best_score, best_params, X, y)
 
 
+def _train_sizes(train_sizes, n_max):
+    """Row counts for ``learning_curve``, by the rule of scikit-learn.
+
+    A float is a share of ``n_max``, rounded down. An integer is a count.
+    """
+    sizes = np.asarray(train_sizes)
+    is_share = sizes.dtype.kind == "f"
+    top = 1.0 if is_share else n_max
+    if sizes.min() <= 0 or sizes.max() > top:
+        raise ValueError(f"train_sizes must be in (0, {top}], got {train_sizes}")
+    if is_share:
+        sizes = np.clip((sizes * n_max).astype(int), 1, n_max)
+    return np.unique(sizes)
+
+
 def learning_curve(estimator, X, y, train_sizes=np.linspace(0.1, 1.0, 5),
                    cv=None, scoring=None, random_state=None, shuffle=False):
     """Scores on the first ``train_sizes`` rows of each training fold.
@@ -214,26 +241,21 @@ def learning_curve(estimator, X, y, train_sizes=np.linspace(0.1, 1.0, 5),
     cv = _check_cv(cv, y, classifier=is_clf)
     y_arr = np.asarray(y)
     rng = check_random_state(random_state)
-    sizes_abs = None
+    folds = list(cv.split(X, y))
+    sizes = _train_sizes(train_sizes, len(folds[0][0]))
     train_scores, test_scores = [], []
-    for train, test in cv.split(X, y):
+    for train, test in folds:
         if shuffle:
             train = rng.permutation(train)
         row_tr, row_te = [], []
-        this_sizes = []
-        for frac in train_sizes:
-            k = int(np.ceil(frac * len(train))) if isinstance(frac, float) \
-                else int(frac)
-            k = max(2, min(k, len(train)))
-            this_sizes.append(k)
+        for k in sizes:
             sub = train[:k]
             est = clone(estimator).fit(_index(X, sub), y_arr[sub])
             row_tr.append(scorer(est, _index(X, sub), y_arr[sub]))
             row_te.append(scorer(est, _index(X, test), y_arr[test]))
-        sizes_abs = this_sizes
         train_scores.append(row_tr)
         test_scores.append(row_te)
-    return (np.array(sizes_abs), np.array(train_scores).T, np.array(test_scores).T)
+    return sizes, np.array(train_scores).T, np.array(test_scores).T
 
 
 def validation_curve(estimator, X, y, param_name, param_range, cv=None,

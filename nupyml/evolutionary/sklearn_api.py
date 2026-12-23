@@ -19,7 +19,7 @@ convention change happens here, at the boundary, and nowhere else.
 import numpy as np
 
 from ..base import BaseEstimator, TransformerMixin, clone, check_is_fitted
-from ..model_selection import cross_val_score, KFold
+from ..model_selection import cross_val_score, KFold, _check_cv
 from ..model_selection._scoring import check_scoring
 from ..model_selection._search import _BaseSearchCV
 from ..utils import check_array, check_random_state
@@ -72,13 +72,15 @@ class GAFeatureSelector(BaseEstimator, TransformerMixin):
         y = np.asarray(y)
         self.n_features_in_ = X.shape[1]
         rng = check_random_state(self.random_state)
+        is_clf = getattr(self.estimator, "_estimator_type", None) == "classifier"
+        cv = _check_cv(self.cv, y, classifier=is_clf)      # a generator is read once
 
         def objective(mask):
             mask = np.asarray(mask, dtype=bool)
             if not mask.any():
                 return 1e10        # the empty subset is not a candidate
             score = cross_val_score(clone(self.estimator), X[:, mask], y,
-                                    cv=self.cv, scoring=self.scoring).mean()
+                                    cv=cv, scoring=self.scoring).mean()
             # negated: the GA minimises, sklearn scores maximise
             return -score + self.size_penalty * mask.sum()
 
@@ -156,24 +158,30 @@ class GASearchCV(_BaseSearchCV):
         self.n_generations = n_generations
         self.random_state = random_state
 
+    @staticmethod
+    def _is_range(space):
+        return isinstance(space, tuple) and len(space) == 2 and \
+            all(isinstance(v, (int, float)) for v in space)
+
+    @staticmethod
+    def _position(value, choices):
+        return int(np.clip(round(value), 0, len(choices) - 1))
+
     def _decode(self, vector):
         """Turn a real-valued individual into a parameter dict."""
         params = {}
         for value, (name, space) in zip(vector, self.param_space.items()):
-            if isinstance(space, tuple) and len(space) == 2 and \
-                    all(isinstance(v, (int, float)) for v in space):
+            if self._is_range(space):
                 params[name] = float(value)
             else:
                 # a discrete axis: clamp to a valid index -- see the class docstring
-                idx = int(np.clip(round(value), 0, len(space) - 1))
-                params[name] = space[idx]
+                params[name] = space[self._position(value, space)]
         return params
 
     def _bounds(self):
         bounds = []
         for space in self.param_space.values():
-            if isinstance(space, tuple) and len(space) == 2 and \
-                    all(isinstance(v, (int, float)) for v in space):
+            if self._is_range(space):
                 bounds.append(space)
             else:
                 bounds.append((0, len(space) - 1))
@@ -193,7 +201,10 @@ class GASearchCV(_BaseSearchCV):
         def objective(vector):
             nonlocal last_error
             params = self._decode(vector)
-            key = tuple(sorted(params.items()))
+            # a choice is its position: 1, 1.0 and True compare equal, and a
+            # list has no hash
+            key = tuple(float(v) if self._is_range(space) else self._position(v, space)
+                        for v, space in zip(vector, self.param_space.values()))
             # a GA revisits: elites persist and children resemble parents, so
             # without a cache the same fit is paid for repeatedly, and a fit is
             # the expensive thing here

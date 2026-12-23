@@ -12,6 +12,22 @@ from ..utils import check_random_state, num_samples
 from ._search import _BaseSearchCV, ParameterSampler
 
 
+def _best_full_budget(results, max_r):
+    """The best score and parameters among the rounds on ``max_r`` rows.
+
+    Li et al. (2018), Algorithm 1, returns the best loss of any round. There the
+    resource is often training time. Here it is rows, and a score on a few rows
+    is not comparable with a score on all of them, so the best comes from the
+    full-budget rounds, as scikit-learn's halving takes it from the last round.
+    """
+    full = np.flatnonzero(np.asarray(results["n_resources"]) == max_r)
+    scores = np.asarray(results["mean_test_score"])[full]
+    if np.isnan(scores).all():
+        return np.nan, None
+    best = full[np.nanargmax(scores)]
+    return results["mean_test_score"][best], results["params"][best]
+
+
 class HyperbandSearchCV(_BaseSearchCV):
     """Hyperband: hedge across DIFFERENT successive-halving aggressions.
 
@@ -47,13 +63,12 @@ class HyperbandSearchCV(_BaseSearchCV):
         rng = check_random_state(self.random_state)
         cv = self._cv(y)
         n = num_samples(X)
-        max_r = max(2, int(self.max_resource * n))
+        max_r = max(2, min(n, int(self.max_resource * n)))
         # every subsample must be large enough for the CV split to see each class
         floor = min(max_r, self.min_resource)
         s_max = int(np.log(max(2, max_r // floor)) / np.log(self.eta))
         results = {"params": [], "mean_test_score": [], "bracket": [],
                    "n_resources": []}
-        best_score, best_params = -np.inf, None
 
         for s in range(s_max, -1, -1):
             # bracket s: n_configs configs, each starting at resource r0
@@ -62,21 +77,19 @@ class HyperbandSearchCV(_BaseSearchCV):
             configs = list(ParameterSampler(self.param_distributions, n_configs,
                                             random_state=rng.randint(2 ** 31 - 1)))
             for i in range(s + 1):              # the halving rounds of this bracket
-                r_i = min(int(r0 * self.eta ** i), n)
-                idx = rng.choice(n, size=r_i, replace=False)
-                res, _, _ = self._evaluate(configs, *self._sample_rows(X, y, cv, idx))
+                r_i = max_r if i == s else int(r0 * self.eta ** i)
+                sample = self._sample_rows(X, y, cv, r_i, rng, rng)
+                res, _, _ = self._evaluate(configs, *sample)
                 scores = np.asarray(res["mean_test_score"])
                 for p, sc in zip(res["params"], scores):
                     results["params"].append(p)
                     results["mean_test_score"].append(float(sc))
                     results["bracket"].append(s)
                     results["n_resources"].append(r_i)
-                    if sc > best_score:
-                        best_score, best_params = float(sc), p
                 keep = max(1, int(len(configs) / self.eta))
                 order = np.argsort(-scores)[:keep]
                 configs = [res["params"][j] for j in order]
-        return self._finalize(results, best_score, best_params, X, y)
+        return self._finalize(results, *_best_full_budget(results, max_r), X, y)
 
 
 class TPESearchCV(_BaseSearchCV):
@@ -252,32 +265,30 @@ class BOHBSearchCV(_BaseSearchCV):
         rng = check_random_state(self.random_state)
         cv = self._cv(y)
         n = num_samples(X)
-        max_r = max(2, int(self.max_resource * n))
+        max_r = max(2, min(n, int(self.max_resource * n)))
         floor = min(max_r, self.min_resource)
         s_max = int(np.log(max(2, max_r // floor)) / np.log(self.eta))
         history, scores = [], []
-        results = {"params": [], "mean_test_score": []}
-        best_score, best_params = -np.inf, None
+        results = {"params": [], "mean_test_score": [], "n_resources": []}
 
         for s in range(s_max, -1, -1):
             n_configs = int(np.ceil((s_max + 1) / (s + 1) * self.eta ** s))
             configs = [self._sample(rng, history, scores) for _ in range(n_configs)]
             r0 = max(floor, int(max_r * self.eta ** (-s)))
             for i in range(s + 1):
-                r_i = min(int(r0 * self.eta ** i), n)
-                idx = rng.choice(n, size=r_i, replace=False)
-                res, _, _ = self._evaluate(configs, *self._sample_rows(X, y, cv, idx))
+                r_i = max_r if i == s else int(r0 * self.eta ** i)
+                sample = self._sample_rows(X, y, cv, r_i, rng, rng)
+                res, _, _ = self._evaluate(configs, *sample)
                 sc = np.asarray(res["mean_test_score"])
                 for p, v in zip(res["params"], sc):
                     history.append(p); scores.append(float(v))
                     results["params"].append(p)
                     results["mean_test_score"].append(float(v))
-                    if v > best_score:
-                        best_score, best_params = float(v), p
+                    results["n_resources"].append(r_i)
                 keep = max(1, int(len(configs) / self.eta))
                 configs = [res["params"][j] for j in np.argsort(-sc)[:keep]]
         results["std_test_score"] = [0.0] * len(results["params"])
-        return self._finalize(results, best_score, best_params, X, y)
+        return self._finalize(results, *_best_full_budget(results, max_r), X, y)
 
 
 __all__ = ["HyperbandSearchCV", "TPESearchCV", "BOHBSearchCV"]
