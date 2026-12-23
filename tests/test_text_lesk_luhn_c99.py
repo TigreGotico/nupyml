@@ -1,4 +1,6 @@
 """Simplified Lesk, the Luhn summariser and C99 segmentation."""
+import importlib
+
 import numpy as np
 import pytest
 
@@ -179,3 +181,9 @@ def test_luhn_min_count():
     sentences = ["alfa beta alfa beta", "alfa"]
     assert luhn_scores(sentences) == [4.0, 1.0]
     assert luhn_scores(sentences, min_count=3) == [2 ** 2 / 3, 1.0]
+
+
+def test_c99_smooths_the_gains_before_it_counts_the_boundaries():
+    densities = np.cumsum([0, 9, 8, 7, 0, 0, 0, 0, 0, 0, 5, 0, 0])
+    module = importlib.import_module("nupyml.text.c99")
+    assert module._n_boundaries(densities, 1.2) == 2            # 3 without smoothing

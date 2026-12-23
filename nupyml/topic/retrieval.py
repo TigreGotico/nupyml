@@ -178,6 +178,8 @@ class BM25F(_Ranker):
     is the one of ``BM25``, which is never negative.
     """
 
+    _estimator_tags = {"input": "fields"}
+
     def __init__(self, weights=None, k1=1.2, b=0.75):
         self.weights = weights
         self.k1 = k1

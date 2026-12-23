@@ -10,6 +10,10 @@ from ..base import clone, get_tags
 def _make_data(estimator):
     from ..datasets import make_blobs, make_regression
     tags = get_tags(estimator)
+    if tags.get("input") == "fields":
+        documents = [{"title": ["cat"], "body": ["a", "cat", "sat"]},
+                     {"title": ["dog"], "body": ["the", "dog", "ran"]}] * 20
+        return documents, None
     kind = getattr(estimator, "_estimator_type", None)
     if kind == "regressor":
         X, y = make_regression(n_samples=80, n_features=4, noise=1.0,

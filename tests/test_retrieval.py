@@ -230,3 +230,13 @@ def test_rankers_fit_an_empty_collection_without_warnings(ranker):
     with warnings.catch_warnings():
         warnings.simplefilter("error", RuntimeWarning)
         assert len(ranker().fit([]).score(["a"])) == 0
+
+
+def test_rm3_drops_documents_without_a_query_term_before_it_takes_n_docs():
+    docs = [["b"], ["a"] * 20, ["a"] + ["c"] * 100]
+    assert "c" in rm3(QueryLikelihood(mu=10).fit(docs), ["a"], n_docs=2)
+
+
+def test_rm3_does_not_match_a_query_term_of_weight_zero():
+    model = QueryLikelihood(mu=1).fit([["a", "x"], ["b", "y"]])
+    assert "y" not in rm3(model, {"a": 1, "b": 0})

@@ -95,9 +95,9 @@ def c99(sentences, n_segments=None, window=11, c=1.2, stop_words=(), stemmer=Non
     first is made.
 
     The threshold is relative to the gains of the document, so it cannot say that
-    there is one topic only: such a document can get cuts. When no two sentences
-    share a word, each sentence is a segment of its own. Give ``n_segments`` when
-    you know the number.
+    there is one topic only: such a document usually gets cuts. From four sentences
+    on, when no two sentences share a word, each sentence is a segment of its own.
+    Give ``n_segments`` when you know the number.
 
     Returns the ascending indices of the first sentence of each segment after the
     first.
