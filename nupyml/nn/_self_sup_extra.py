@@ -62,8 +62,8 @@ class BarlowTwins(Module):
         C = (za.T @ zb) * (1.0 / n)                   # cross-correlation matrix
         eye = np.eye(self.embed_dim)
         # diagonal entries pushed to 1 (invariance), off-diagonal to 0 (decorrelation)
-        on_diag = (((C * Tensor(eye)).sum(axis=1) - 1.0) ** 2).sum()
-        off_diag = ((C * Tensor(1.0 - eye)) ** 2).sum()
+        on_diag = (((C * Tensor(eye, dtype=C.dtype)).sum(axis=1) - 1.0) ** 2).sum()
+        off_diag = ((C * Tensor(1.0 - eye, dtype=C.dtype)) ** 2).sum()
         return on_diag + self.lambda_ * off_diag
 
 

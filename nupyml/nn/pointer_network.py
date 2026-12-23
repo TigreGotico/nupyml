@@ -1,6 +1,7 @@
 """An output distribution over the INPUT positions (Vinyals et al., 2015)."""
 import numpy as np
 from ..autograd import Tensor
+from ..autograd.tensor import _array
 from ..utils import check_random_state
 from .module import Module, Parameter
 from .layers import Linear
@@ -36,17 +37,17 @@ class PointerNetwork(Module):
     def forward(self, seq, targets=None):
         """Per-step pointer logits. With ``targets`` (teacher forcing) the true
         previous element is fed to the decoder; otherwise it decodes greedily."""
-        x = Tensor(np.asarray(seq, float).reshape(-1, 1))
+        x = Tensor(_array(seq).reshape(-1, 1))
         enc = self.enc(x).tanh()                        # (n, hidden)
         n = enc.shape[0]
-        prev = Tensor(np.zeros((1, self.hidden)))       # start token
+        prev = Tensor(np.zeros((1, self.hidden)), dtype=enc.dtype)       # start token
         used = np.zeros(n, dtype=bool)
         logits = []
         for t in range(n):
             dec_state = self.dec(prev).tanh()
             lg = self._pointer_logits(enc, dec_state)
             mask = np.where(used, -1e9, 0.0).reshape(1, -1)   # forbid repeats
-            lg = lg + Tensor(mask)
+            lg = lg + Tensor(mask, dtype=lg.dtype)
             logits.append(lg)
             if targets is not None:
                 chosen = int(targets[t])
