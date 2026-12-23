@@ -297,11 +297,8 @@ def test_a_sampled_round_takes_a_third_of_each_part(cv):
     ms.HalvingGridSearchCV(Recorder(), {"a": [1, 2, 3]}, cv=cv, min_resources=20,
                            random_state=0).fit(ROWS, ROWS[:, 0])
     train, test = Recorder.seen[0]
-    if isinstance(cv, list):
-        assert (len(train), len(test)) == (13, 6)
-        assert max(train) < 40 <= min(test)
-    else:       # the rows with -1 are not in a predefined training part
-        assert len(test) == 6 and min(test) >= 40
+    assert (len(train), len(test)) == (13, 6)
+    assert max(train) < 40 <= min(test)
 
 
 def test_a_splitter_still_samples_rows_and_splits_them():
@@ -329,11 +326,18 @@ def test_the_best_score_is_a_score_on_the_full_budget(cls):
         model = cls(Ridge(), GRID, min_resource=20, cv=ms.KFold(3), random_state=seed).fit(X_big, y)
         results = model.cv_results_
         full = np.asarray(results["n_resources"]) == 200
-        # one full round ends each bracket
-        assert full.sum() >= 3
+        # eta=3 gives brackets of 9, 5 and 3 candidates, and each ends on all 200 rows
+        assert list(results["n_resources"]) == [22] * 9 + [66] * 3 + [200] + [66] * 5 + [200] * 4
         assert model.best_score_ == results["mean_test_score"][full].max()
         theirs = sk.cross_val_score(sk_linear.Ridge(**model.best_params_), X_big, y, cv=3)
         assert model.best_score_ == pytest.approx(theirs.mean())
+
+
+@pytest.mark.xfail(strict=True, raises=ValueError, reason="#81 R2-1: a round asks for 42 of 40 rows")
+@pytest.mark.parametrize("cls", [ms.HyperbandSearchCV, ms.BOHBSearchCV])
+def test_a_small_eta_stays_inside_the_budget(cls):
+    model = cls(Ridge(), GRID, eta=1.4, min_resource=30, cv=3, random_state=0).fit(X[:40], Y[:40])
+    assert set(model.cv_results_["n_resources"]) == {30, 40}
 
 
 # -- folds, stratification and sizes ---------------------------------------------
