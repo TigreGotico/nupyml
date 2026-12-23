@@ -41,6 +41,9 @@ from .lesk import simplified_lesk
 from .luhn import luhn_scores, luhn_summary
 from .c99 import c99
 from .byte_ngram_langid import LangID
+from .snowball import snowball_stem
+from .heli import HeLI
+from .number_words import number_to_words, words_to_number
 
 __all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "UnigramTokenizer", "beam_search", "word_movers_distance",
@@ -53,4 +56,6 @@ __all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "cologne_phonetics", "nysiis", "double_metaphone",
            "log_likelihood_ratio", "log_odds_dirichlet", "c_value",
            "suffix_array", "find_ngram",
-           "simplified_lesk", "luhn_scores", "luhn_summary", "c99", "LangID"]
+           "simplified_lesk", "luhn_scores", "luhn_summary", "c99", "LangID",
+           "snowball_stem", "HeLI",
+           "number_to_words", "words_to_number"]
