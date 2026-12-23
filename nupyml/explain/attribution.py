@@ -2,6 +2,7 @@
 from itertools import combinations
 
 import numpy as np
+import scipy.sparse as sp
 
 from ..base import clone
 from ..utils import check_array, check_random_state
@@ -36,6 +37,9 @@ def permutation_importance(estimator, X, y, scoring=None, n_repeats=5,
     is the point.
     """
     from ..metrics import accuracy_score, r2_score
+    if sp.issparse(X):
+        raise TypeError("permutation_importance needs a dense array, not a scipy.sparse "
+                        "matrix or array. Convert it with X.toarray().")
     X = check_array(X)
     y = np.asarray(y)
     rng = check_random_state(random_state)

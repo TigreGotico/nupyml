@@ -55,6 +55,7 @@ untouched until the end, is the only honest final number.
 import itertools
 
 import numpy as np
+import scipy.sparse as sp
 
 from ..base import clone
 from ..utils import check_random_state, column_or_1d, num_samples
@@ -90,7 +91,7 @@ def train_test_split(*arrays, test_size=0.25, train_size=None, random_state=None
         train_idx = idx[n_test:n_test + n_train]
     out = []
     for a in arrays:
-        a = np.asarray(a) if not hasattr(a, "toarray") else a
+        a = a.tocsr() if sp.issparse(a) else np.asarray(a)    # CSR can take rows
         out.append(a[train_idx])
         out.append(a[test_idx])
     return out
@@ -166,8 +167,8 @@ def _check_cv(cv, y=None, classifier=False):
 
 
 def _index(X, idx):
-    if hasattr(X, "toarray"):  # sparse
-        return X[idx]
+    if sp.issparse(X):
+        return X.tocsr()[idx]
     return np.asarray(X)[idx]
 
 

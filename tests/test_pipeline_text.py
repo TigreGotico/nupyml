@@ -113,3 +113,82 @@ def test_column_transformer():
     assert np.allclose(Xt[:, 0].mean(), 0, atol=1e-10)
     assert Xt[:, 2].min() == 0 and Xt[:, 2].max() == 1
     assert np.allclose(Xt[:, 3:], X[:, 3:])
+
+
+SKIPPED = ["passthrough", None]
+
+
+def _pipelines(skip):
+    """Our pipeline and the scikit-learn one, with a skipped step before and after."""
+    from sklearn import linear_model, pipeline, preprocessing
+    ours = Pipeline([("a", skip), ("scale", StandardScaler()), ("b", skip),
+                     ("clf", LogisticRegression(max_iter=1000, tol=1e-10))])
+    theirs = pipeline.Pipeline([("a", skip), ("scale", preprocessing.StandardScaler()),
+                                ("b", skip),
+                                ("clf", linear_model.LogisticRegression(tol=1e-10,
+                                                                        max_iter=1000))])
+    return ours, theirs
+
+
+@pytest.mark.parametrize("skip", SKIPPED)
+def test_pipeline_skips_a_passthrough_step(skip, tmp_path):
+    from nupyml.persistence import load, save
+    X, y = make_classification(n_samples=60, n_features=4, random_state=0)
+    ours, theirs = _pipelines(skip)
+    ours.fit(X, y)
+    theirs.fit(X, y)
+    save(ours, tmp_path / "model.nupy")
+    for model in (ours, load(tmp_path / "model.nupy"), clone(ours).fit(X, y)):
+        np.testing.assert_array_equal(model.predict(X), theirs.predict(X))
+        np.testing.assert_allclose(model.predict_proba(X), theirs.predict_proba(X), atol=1e-5)
+        np.testing.assert_allclose(model.decision_function(X), theirs.decision_function(X),
+                                   atol=1e-4)
+        assert model.score(X, y) == theirs.score(X, y)
+        assert model.named_steps["a"] == skip
+
+
+@pytest.mark.parametrize("skip", SKIPPED)
+def test_pipeline_with_a_final_passthrough_transforms(skip):
+    from sklearn import pipeline, preprocessing
+    X = np.random.default_rng(0).standard_normal((20, 3))
+    ours = Pipeline([("scale", StandardScaler()), ("end", skip)])
+    theirs = pipeline.Pipeline([("scale", preprocessing.StandardScaler()), ("end", skip)])
+    np.testing.assert_allclose(ours.fit_transform(X), theirs.fit_transform(X), atol=1e-12)
+    np.testing.assert_allclose(ours.transform(X), theirs.transform(X), atol=1e-12)
+    assert not hasattr(ours, "_estimator_type") or ours._estimator_type is None
+    with pytest.raises(AttributeError):
+        ours.predict(X)
+    np.testing.assert_array_equal(Pipeline([("only", skip)]).fit_transform(X), X)
+
+
+@pytest.mark.parametrize("skip", SKIPPED)
+def test_onnx_export_of_a_pipeline_with_a_passthrough_step(skip):
+    onnx_models = pytest.importorskip("onnx_models")
+    from nupyml.export import to_onnx
+    X, y = make_classification(n_samples=60, n_features=4, random_state=0)
+    ours, theirs = _pipelines(skip)
+    ours.fit(X, y)
+    labels, proba = onnx_models.run(to_onnx(ours, dtype=np.float64), [X])
+    theirs.fit(X, y)
+    np.testing.assert_array_equal(labels, theirs.predict(X))
+    np.testing.assert_allclose(proba, theirs.predict_proba(X), atol=1e-5)
+
+
+def _unfinished(end):
+    inner = Pipeline([("scale", StandardScaler()), ("end", end)])
+    return {"last": inner,
+            "nested": Pipeline([("inner", inner), ("end", end)]),
+            "nothing left": Pipeline([("a", end), ("b", end)])}
+
+
+@pytest.mark.parametrize("name", ["last", "nested", "nothing left"])
+@pytest.mark.parametrize("end", SKIPPED)
+def test_onnx_export_of_a_pipeline_that_ends_with_a_passthrough_step(end, name):
+    onnx_models = pytest.importorskip("onnx_models")
+    from sklearn import preprocessing
+    from nupyml.export import to_onnx
+    X = np.random.default_rng(0).standard_normal((20, 3))
+    model = _unfinished(end)[name].fit(X)
+    out, = onnx_models.run(to_onnx(model, dtype=np.float64), [X])
+    expected = X if name == "nothing left" else preprocessing.StandardScaler().fit_transform(X)
+    np.testing.assert_allclose(out, expected, atol=1e-12)

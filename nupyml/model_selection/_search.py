@@ -1,5 +1,6 @@
 """Randomized and successive-halving search, curves, permutation importance."""
 import numpy as np
+import scipy.sparse as sp
 
 from ..base import BaseEstimator, check_is_fitted, clone
 from ..utils import check_random_state, num_samples
@@ -230,6 +231,9 @@ def permutation_importance(estimator, X, y, n_repeats=5, scoring=None,
                            random_state=None):
     rng = check_random_state(random_state)
     scorer = _scorer_or_default(scoring)
+    if sp.issparse(X):
+        raise TypeError("permutation_importance needs a dense array, not a scipy.sparse "
+                        "matrix or array. Convert it with X.toarray().")
     X = np.array(X, dtype=np.float64)
     y = np.asarray(y)
     baseline = scorer(estimator, X, y)

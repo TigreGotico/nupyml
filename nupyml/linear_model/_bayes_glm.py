@@ -285,18 +285,21 @@ class TweedieRegressor(_GLM):
 # ---------------------------------------------------------------------------
 
 class _PathCV(BaseEstimator, RegressorMixin):
+    _multi_output = False      # True where a target of several columns is valid
+
     def _alphas(self, X, y):
         if self.alphas is not None:
             return np.asarray(self.alphas, dtype=np.float64)
         # geometric grid down from the smallest alpha that zeroes every coef
-        alpha_max = np.abs(X.T @ (y - y.mean())).max() / len(X)
+        alpha_max = np.abs(X.T @ (y - y.mean(axis=0))).max() / len(X)
         alpha_max = max(alpha_max, 1e-3)
         return np.logspace(np.log10(alpha_max), np.log10(alpha_max * 1e-3),
                            self.n_alphas)
 
     def fit(self, X, y):
         from ..model_selection import _check_cv
-        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense",
+                         multi_output=self._multi_output)
         alphas = self._alphas(X, y)
         cv = _check_cv(self.cv, y, classifier=False)
         scores = np.zeros((len(alphas), cv.get_n_splits(X, y)))
@@ -319,6 +322,8 @@ class _PathCV(BaseEstimator, RegressorMixin):
 
 
 class RidgeCV(_PathCV):
+    _multi_output = True
+
     def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True, cv=5):
         self.alphas = alphas
         self.fit_intercept = fit_intercept
@@ -416,10 +421,11 @@ class OrthogonalMatchingPursuit(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense",
+                         multi_output=True)
         n, d = X.shape
         if self.fit_intercept:
-            X_mean, y_mean = X.mean(axis=0), y.mean()
+            X_mean, y_mean = X.mean(axis=0), y.mean(axis=0)
             Xc, yc = X - X_mean, y - y_mean
         else:
             Xc, yc = X, y
@@ -427,6 +433,18 @@ class OrthogonalMatchingPursuit(BaseEstimator, RegressorMixin):
         norms = np.linalg.norm(Xc, axis=0)
         norms[norms == 0] = 1.0
         Xn = Xc / norms
+        # each target column has its own support
+        fits = [self._pursue(Xc, Xn, column, k) for column in np.atleast_2d(yc.T)]
+        if y.ndim == 1:
+            self.coef_, self.n_nonzero_coefs_ = fits[0]
+        else:
+            self.coef_ = np.array([coef for coef, _ in fits])
+            self.n_nonzero_coefs_ = [count for _, count in fits]
+        self.intercept_ = y_mean - self.coef_ @ X_mean if self.fit_intercept else 0.0
+        return self
+
+    def _pursue(self, Xc, Xn, yc, k):
+        d = Xc.shape[1]
         residual = yc.copy()
         selected = []
         coef = np.zeros(d)
@@ -440,15 +458,11 @@ class OrthogonalMatchingPursuit(BaseEstimator, RegressorMixin):
             if self.tol is not None and np.sum(residual ** 2) < self.tol:
                 break
         coef[selected] = sub
-        self.coef_ = coef
-        self.n_nonzero_coefs_ = len(selected)
-        self.intercept_ = float(y_mean - X_mean @ coef) if self.fit_intercept \
-            else 0.0
-        return self
+        return coef, len(selected)
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_.T + self.intercept_
 
 
 __all__ = ["BayesianRidge", "ARDRegression", "PoissonRegressor",
