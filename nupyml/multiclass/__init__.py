@@ -243,8 +243,21 @@ class MultiOutputRegressor(BaseEstimator, RegressorMixin):
                               for j in range(Y.shape[1])]))
 
 
+def _chain_feature(values, classes):
+    """The number that the later links of a chain see for ``values``.
+
+    It is the value for a column of 0 and 1, and else the position in ``classes``.
+    """
+    if np.isin(classes, [0, 1]).all():
+        return values.astype(np.float64)
+    return np.searchsorted(classes, values)
+
+
 class ClassifierChain(BaseEstimator, ClassifierMixin):
-    """Chain of binary classifiers; each sees earlier predictions as features."""
+    """Chain of binary classifiers; each sees earlier predictions as features.
+
+    The labels of ``Y`` are of any kind, and ``predict`` gives them back.
+    """
 
     def __init__(self, estimator, order=None, random_state=None):
         self.estimator = estimator
@@ -262,23 +275,29 @@ class ClassifierChain(BaseEstimator, ClassifierMixin):
             self.order_ = check_random_state(self.random_state).permutation(n_outputs)
         else:
             self.order_ = np.asarray(self.order)
+        self.classes_ = [np.unique(column) for column in Y.T]
         self.estimators_ = []
         augmented = X
         for j in self.order_:
             est = clone(self.estimator).fit(augmented, Y[:, j])
             self.estimators_.append(est)
-            augmented = _hstack([augmented, Y[:, [j]]])
+            feature = _chain_feature(Y[:, j], self.classes_[j])
+            augmented = _hstack([augmented, feature[:, None]])
         return self
 
     def predict(self, X):
         check_is_fitted(self, "estimators_")
         X = check_array(X, accept_sparse=True)
-        out = np.zeros((X.shape[0], len(self.order_)))
+        # a model saved without ``classes_`` feeds the labels forward as they are
+        classes = vars(self).get("classes_")
+        out = np.empty((X.shape[0], len(self.order_)),
+                       dtype=np.float64 if classes is None else classes[0].dtype)
         augmented = X
         for est, j in zip(self.estimators_, self.order_):
             pred = est.predict(augmented)
             out[:, j] = pred
-            augmented = _hstack([augmented, pred[:, None]])
+            feature = pred if classes is None else _chain_feature(pred, classes[j])
+            augmented = _hstack([augmented, feature[:, None]])
         return out
 
     def score(self, X, Y):

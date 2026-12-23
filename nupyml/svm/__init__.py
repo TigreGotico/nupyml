@@ -630,6 +630,8 @@ class LinearSVC(BaseEstimator, ClassifierMixin):
         X, y = check_X_y(X, y)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
+        if len(self.classes_) < 2:
+            raise ValueError("LinearSVC needs at least two classes in y, got 1")
         y_idx = self._le.transform(y)
         Xb = np.hstack([X, np.ones((len(X), 1))])
         # two classes need one problem, more need one against the rest each
