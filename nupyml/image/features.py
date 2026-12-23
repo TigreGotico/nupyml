@@ -78,15 +78,16 @@ def local_binary_pattern(image, n_points=8, radius=1):
     THE IDEA
     --------
     For every pixel, look at ``n_points`` neighbours on a circle of the given
-    radius. Each neighbour brighter-than-or-equal-to the centre contributes a 1,
+    radius (Ojala et al., 2002). A point that falls between pixels is interpolated
+    from the four around it. Each neighbour brighter-than-or-equal-to the centre contributes a 1,
     darker a 0; reading those bits around the circle gives an integer CODE per
     pixel. The image's texture is then the HISTOGRAM of those codes.
 
     WHY IT WORKS
     ------------
-    The comparison is to the CENTRE pixel, so the code is invariant to any
-    monotonic change in illumination (brighten the whole patch and every
-    comparison is unchanged). What it captures is the local micro-pattern -- edge,
+    The comparison is to the CENTRE pixel, so the code does not change when the
+    illumination changes by a gain and an offset. (For points that fall on a pixel
+    this is true for any monotonic change.) What it captures is the local micro-pattern -- edge,
     spot, flat, corner -- which is exactly what "texture" means. Cheap, powerful,
     and the basis of many face-recognition and texture-classification pipelines.
 
@@ -95,27 +96,37 @@ def local_binary_pattern(image, n_points=8, radius=1):
     image = _as_gray(image)
     rows, cols = image.shape
     codes = np.zeros_like(image)
+    if min(rows, cols) <= 2 * radius:
+        return codes
     # sample points evenly around the circle
     angles = 2 * np.pi * np.arange(n_points) / n_points
-    dy = -radius * np.sin(angles)
-    dx = radius * np.cos(angles)
-    for i in range(radius, rows - radius):
-        for j in range(radius, cols - radius):
-            centre = image[i, j]
-            code = 0
-            for k in range(n_points):
-                # nearest-neighbour sample of the circular point
-                ni = int(round(i + dy[k]))
-                nj = int(round(j + dx[k]))
-                code |= (image[ni, nj] >= centre) << k
-            codes[i, j] = code
+    # rounded, so that a point on a pixel reads that pixel only
+    dy = np.round(-radius * np.sin(angles), 12)
+    dx = np.round(radius * np.cos(angles), 12)
+
+    def shifted(i, j):
+        """The interior pixels moved by (i, j)."""
+        return image[radius + i:rows - radius + i, radius + j:cols - radius + j]
+
+    centre = shifted(0, 0)
+    code = np.zeros(centre.shape, dtype=int)
+    for k in range(n_points):
+        top, bottom = int(np.floor(dy[k])), int(np.ceil(dy[k]))
+        left, right = int(np.floor(dx[k])), int(np.ceil(dx[k]))
+        wy, wx = dy[k] - top, dx[k] - left
+        # bilinear, as differences: equal pixels give exactly their own value
+        upper = shifted(top, left) + wx * (shifted(top, right) - shifted(top, left))
+        lower = shifted(bottom, left) + wx * (shifted(bottom, right)
+                                              - shifted(bottom, left))
+        code |= (upper + wy * (lower - upper) >= centre).astype(int) << k
+    codes[radius:rows - radius, radius:cols - radius] = code
     return codes
 
 
 def graycomatrix(image, distance=1, angle=0.0, levels=8):
     """Gray-Level Co-occurrence Matrix: how often gray-level PAIRS co-occur.
 
-    Quantise the image to ``levels`` gray levels, then count how often a pixel of
+    Quantise the image to ``levels`` gray levels of equal width, then count how often a pixel of
     level ``i`` sits at the given (distance, angle) offset from a pixel of level
     ``j``. The resulting ``levels x levels`` matrix is the joint distribution of
     neighbouring intensities -- the raw material Haralick features summarise. A
@@ -125,8 +136,8 @@ def graycomatrix(image, distance=1, angle=0.0, levels=8):
     image = _as_gray(image)
     # quantise to a small number of levels so the matrix is dense enough to count
     lo, hi = image.min(), image.max()
-    q = np.floor((image - lo) / (hi - lo + 1e-12) * (levels - 1)).astype(int)
-    q = np.clip(q, 0, levels - 1)
+    q = np.floor((image - lo) / (hi - lo + 1e-12) * levels).astype(int)
+    q = np.clip(q, 0, levels - 1)                    # the maximum joins the top level
     di = int(round(-distance * np.sin(angle)))
     dj = int(round(distance * np.cos(angle)))
     glcm = np.zeros((levels, levels))

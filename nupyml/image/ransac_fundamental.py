@@ -4,8 +4,15 @@ from ..utils import check_random_state
 from .fundamental_matrix import fundamental_matrix
 
 
-def ransac_fundamental(pts1, pts2, threshold=0.02, n_iter=500, random_state=None):
-    """Fit the fundamental matrix robustly to outlier correspondences."""
+def ransac_fundamental(pts1, pts2, threshold=1.0, n_iter=500, random_state=None):
+    """Fit the fundamental matrix robustly to outlier correspondences.
+
+    RANSAC (Fischler & Bolles, 1981) over samples of 8 matches, then a refit on the
+    inliers. A match is an inlier when its Sampson distance is below ``threshold``.
+    This is the distance, to first order, that the two points must move to satisfy
+    ``x2ᵀ F x1 = 0``, so ``threshold`` is in the units of the points (pixels), and
+    does not depend on the scale of ``F``. Returns ``(F, inlier_mask)``.
+    """
     pts1 = np.asarray(pts1, float); pts2 = np.asarray(pts2, float)
     rng = check_random_state(random_state)
     n = len(pts1)
@@ -18,7 +25,10 @@ def ransac_fundamental(pts1, pts2, threshold=0.02, n_iter=500, random_state=None
             F = fundamental_matrix(pts1[idx], pts2[idx])
         except np.linalg.LinAlgError:
             continue
-        err = np.abs(np.sum(h2 * (h1 @ F.T), axis=1))    # |x2^T F x1|
+        line2, line1 = h1 @ F.T, h2 @ F                  # epipolar lines F x1, F^T x2
+        gradient = np.sqrt((line2[:, :2] ** 2).sum(axis=1)
+                           + (line1[:, :2] ** 2).sum(axis=1))
+        err = np.abs(np.sum(h2 * line2, axis=1)) / (gradient + 1e-300)
         inliers = err < threshold
         if inliers.sum() > best_inliers.sum():
             best_inliers, best_F = inliers, F
