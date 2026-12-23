@@ -31,11 +31,11 @@ NO_FRACTIONS = {"streaming.FTRLProximal", "streaming.HoeffdingTree",
 NO_FIT = {name for name, row in
           json.loads((Path(__file__).parent / "conformance_xfail.json").read_text()).items()
           if row["check"] == "check_fit_returns_self"}
-# Their rows are series, too short in ``data``: see OTHER_DATA.
-SERIES = {"tsclass.BOSS", "tsclass.ShapeletTransformClassifier"}
+# Their rows are series, too short in ``data``, or bags: see OTHER_DATA.
+OWN_INPUT = {"nn.AttentionMILClassifier", "tsclass.BOSS", "tsclass.ShapeletTransformClassifier"}
 CLASSIFIERS = [(name, cls) for name, cls in all_estimators()
                if getattr(cls, "_estimator_type", None) == "classifier"
-               and name not in NO_FIT | SERIES]
+               and name not in NO_FIT | OWN_INPUT]
 
 
 def make(name, cls):
@@ -151,9 +151,15 @@ def records(k):
     return [{f"f{j}": str(v) for j, v in enumerate(row)} for row in np.round(X / 4)], y
 
 
+def bags(k):
+    X, y = table(k)
+    return [np.tile(row, (1 + i % 3, 1)) for i, row in enumerate(X)], y
+
+
 SENSITIVE = np.arange(90) % 2
 OTHER_DATA = [  # name, data, arguments of fit and predict, takes three classes
     ("naive_bayes.CategoricalNB", counts, (), (), True),
+    ("nn.AttentionMILClassifier", bags, (), (), False),
     ("nonparametric.GAMClassifier", table, (), (), False),
     ("tsclass.BOSS", lambda k: table(k, 30), (), (), True),
     ("tsclass.ShapeletTransformClassifier", lambda k: table(k, 30), (), (), True),

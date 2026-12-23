@@ -108,7 +108,8 @@ def test_rocket_classifier_gives_the_one_class():
 OTHER_DATA = {
     "embed.LabelGuidedEmbeddings", "fairness.ExponentiatedGradientReduction",
     "fairness.ThresholdOptimizer", "multiclass.ClassifierChain",
-    "multiclass.MultiOutputClassifier", "tsclass.BOSS", "tsclass.ShapeletTransformClassifier",
+    "multiclass.MultiOutputClassifier", "nn.AttentionMILClassifier", "tsclass.BOSS",
+    "tsclass.ShapeletTransformClassifier",
 }
 CLASSIFIERS = [
     pytest.param(cls, ARGUMENTS.get(name, {}), id=name)
@@ -133,6 +134,7 @@ def test_each_classifier_raises_or_gives_the_one_class(cls, arguments):
 S = np.arange(20) % 2                               # the sensitive group of each row
 SERIES = np.random.default_rng(1).standard_normal((20, 40))
 RECORDS = [{"a": str(i % 3), "b": str(i % 2)} for i in range(20)]
+BAGS = [row[None] for row in X]
 # name: data, more arguments of fit, more arguments of predict, targets for each row
 OTHER_CALLS = {
     "embed.LabelGuidedEmbeddings": (RECORDS, (), (), 1),
@@ -140,6 +142,7 @@ OTHER_CALLS = {
     "fairness.ThresholdOptimizer": (X, (S,), (S,), 1),
     "multiclass.ClassifierChain": (X, (), (), 2),
     "multiclass.MultiOutputClassifier": (X, (), (), 2),
+    "nn.AttentionMILClassifier": (BAGS, (), (), 1),
     "tsclass.BOSS": (SERIES, (), (), 1),
     "tsclass.ShapeletTransformClassifier": (SERIES, (), (), 1),
 }
