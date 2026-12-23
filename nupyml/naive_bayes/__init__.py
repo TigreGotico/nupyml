@@ -390,5 +390,7 @@ class CategoricalNB(_BaseNB):
         return jll
 
 
+from ._dependence import TreeAugmentedNB, AODE  # noqa: E402
+
 __all__ = ["GaussianNB", "MultinomialNB", "ComplementNB", "BernoulliNB",
-           "CategoricalNB"]
+           "CategoricalNB", "TreeAugmentedNB", "AODE"]
