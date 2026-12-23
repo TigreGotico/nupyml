@@ -5,7 +5,7 @@ from collections import Counter
 import pytest
 
 import nupyml
-from nupyml.text import (LanguageDetector, SpellCorrector, langid, spell_corrector,
+from nupyml.text import (LanguageDetector, SpellCorrector, langid, spell_corrector, yake,
                          yake_keywords)
 
 ENGLISH = (
@@ -30,6 +30,8 @@ PORTUGUESE = (
         "studies software": 0.05084057, "alan turing": 0.05985699, "arthur samuel": 0.0707564,
         "machine learning": 0.07679865, "learning": 0.11708117, "machine": 0.13327897,
         "samuel": 0.13903088, "ibm": 0.16543589}),
+    ("NASA of ESA. NASA, ESA, NASA, ESA", "of", dict(dedup=1), {
+        "nasa": 0.05216073, "esa": 0.05216073, "nasa of esa": 0.13482797}),
     (PORTUGUESE, "a de na do o em e para", dict(ngram=4, dedup=1), {
         "rio tejo": 0.0323043, "cidade de lisboa fica": 0.03519763,
         "foz do rio tejo": 0.04371839, "tejo nasce em espanha": 0.04953809,
@@ -60,6 +62,45 @@ def test_yake_drops_a_phrase_with_two_loose_stopwords():
     text = "NASA of the USA met. NASA, the ESA of peace. USA, the sea"
     scores = dict(yake_keywords(text, top_k=99, ngram=4, dedup=1))
     assert "nasa of the usa" not in scores and min(scores.values()) > 0
+
+
+def test_yake_scores_stay_positive_with_a_wide_window():
+    """With ``window=3``, "and" occurs near "men" more often than "men" itself occurs."""
+    text = "Bread and men and women and children"
+    scores = dict(yake_keywords(text, top_k=99, window=3, dedup=1))
+    assert "men and women" in scores and min(scores.values()) > 0
+
+
+@pytest.mark.parametrize("typographic, ascii_text, phrase", [
+    ("The city’s mayor isn’t here", "The city's mayor isn't here", "city's mayor"),
+    ("Le droit à l’éducation", "Le droit à l'éducation", "droit à l'éducation"),
+    ("The well‐known mayor", "The well-known mayor", "well-known mayor"),
+])
+def test_yake_reads_typographic_marks_as_ascii(typographic, ascii_text, phrase):
+    got = yake_keywords(typographic, top_k=99, dedup=1)
+    assert got == yake_keywords(ascii_text, top_k=99, dedup=1)
+    assert phrase in dict(got)
+
+
+def test_yake_takes_marks_around_a_word_for_quotation_marks():
+    phrases = {p for p, _ in yake_keywords("the ’deposit’ pre- dogs' rock''n''roll", dedup=1)}
+    assert phrases == {"deposit", "pre", "dogs", "rock''n''roll"}
+    assert "l'eau" not in {p for p, _ in yake_keywords("l’eau", stopwords=["l’eau"])}
+
+
+@pytest.mark.parametrize("text, same", [
+    ("红车。蓝车！红车？黑车", "红车. 蓝车! 红车? 黑车"),
+    ("The red car\n\nThe blue car", "The red car. The blue car"),
+    ("Red car 3.5 blue car", "Red car 355 blue car")])
+def test_yake_sentence_ends_and_decimal_numbers(text, same):
+    scores = yake_keywords(text, min_length=2)
+    assert scores == yake_keywords(same, min_length=2) and len(scores) > 2
+
+
+def test_yake_keeps_a_phrase_that_is_exactly_as_similar_as_the_limit():
+    assert not yake._similar("abcdefghij", "abcdefgxyz", 0.7)
+    assert yake._similar("abcdefghij", "abcdefghyz", 0.7)
+    assert not yake._similar("abcdefg", "abcdefghij", 0.7)
 
 
 ACRESS = {
@@ -108,6 +149,33 @@ def test_learned_errors_change_the_choice():
     assert pickle.loads(pickle.dumps(learned)).correct("cit") == "cut"
 
 
+def test_the_learned_choice_uses_the_frequency():
+    model = SpellCorrector().fit(["car " * 9 + "cat " + "tot " * 4],
+                                 [("cas", "cat"), ("cas", "cat"), ("cas", "car")])
+    assert model.correct("cas") == "car"
+
+
+@pytest.mark.parametrize("pair, errors", [
+    (("acress", "acres"), {("insert", "e", "s"): .5, ("insert", "s", "s"): .5}),
+    (("plzmet", "planet"), {("replace", "a", "z"): 1, ("replace", "n", "m"): 1}),
+    (("same", "same"), {}), (("abcxyz", "abc"), {})])
+def test_what_a_pair_teaches(pair, errors):
+    assert SpellCorrector().fit(["a"], [pair]).errors_ == errors
+
+
+def test_each_fit_starts_anew():
+    pairs = [("bit", "but")] * 5
+    model = SpellCorrector().fit(["cat"] * 10 + ["cut"] * 8, pairs)
+    assert model.correct("cit") == "cut"
+    fresh = SpellCorrector().fit(["ab ab b"], pairs)
+    model.fit(["ab ab b"], pairs)
+    assert model.freq_ == fresh.freq_ and model.errors_ == fresh.errors_
+    error = "delete", "ab", ""
+    assert model._rates()(error) == fresh._rates()(error)
+    model.fit(["cat"] * 10 + ["cut"] * 8)
+    assert model.errors_ is None and model.correct("cit") == "cat"
+
+
 def test_the_rate_of_an_error():
     """The corpus "ab ab b" has 8 letters (3 starts) in an alphabet of 2, and 5 pairs."""
     rate = SpellCorrector().fit(["ab ab b"], [("b", "ab")])._rates()
@@ -137,6 +205,7 @@ def test_the_ngrams_of_the_paper():
     ranks = LanguageDetector(4, "rank")._ranks(["Text"])
     assert {g.replace(" ", "_") for g in ranks} == grams
     assert ranks["t"] == 0                                    # it occurs twice
+    assert LanguageDetector(1, "rank")._ranks(["ba"]) == {"a": 0, "b": 1}
 
 
 def test_rank_profiles_identify_a_language(tmp_path):
