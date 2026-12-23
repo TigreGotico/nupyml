@@ -66,6 +66,12 @@ class DifferentiableNeuralComputer(Module):
             # read and write strength; free, allocation and write gate; 3 read modes
             self.control = Linear(controller_dim, 8, rng=r)
 
+    def load_state_dict(self, state):
+        if self.addressing == "dynamic" and "control.weight" not in state:
+            raise KeyError("these weights have no gates and no write key, so they belong to "
+                           "addressing='ring': create the module with addressing='ring'")
+        super().load_state_dict(state)
+
     def forward(self, sequence):
         """Run over a list of inputs (B, input_dim). Returns the list of outputs."""
         sequence = [Tensor._wrap(x) for x in sequence]

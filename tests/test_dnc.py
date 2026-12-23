@@ -215,6 +215,17 @@ def test_ring_writes_the_slots_in_turn():
     assert all((a.data == b.data).all() for a, b in zip(old([Tensor(x) for x in xs]), outputs))
 
 
+def test_ring_weights_need_a_ring_network(tmp_path):
+    ring = DifferentiableNeuralComputer(4, 3, 3, 6, rng=0, addressing="ring")
+    ring.save(tmp_path / "ring.npz")
+    with pytest.raises(KeyError, match="create the module with addressing='ring'"):
+        DifferentiableNeuralComputer(4, 3, 3, 6).load(tmp_path / "ring.npz")
+    other = DifferentiableNeuralComputer(4, 3, 3, 6, rng=1, addressing="ring")
+    other.load(tmp_path / "ring.npz")
+    xs = [Tensor(x) for x in inputs()]
+    assert all((a.data == b.data).all() for a, b in zip(ring(xs), other(xs)))
+
+
 def test_an_unknown_addressing_raises():
     with pytest.raises(ValueError, match="ring"):
         DifferentiableNeuralComputer(addressing="stack")
