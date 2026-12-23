@@ -6,6 +6,8 @@ covariance matrix -- and everything a ``.summary()`` prints is derived from it.
 """
 import numpy as np
 from scipy import stats
+from scipy.optimize import brentq
+from scipy.special import digamma
 
 from ..base import BaseEstimator, RegressorMixin, check_is_fitted
 from ..utils import check_X_y, check_array
@@ -224,7 +226,10 @@ class GLM(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
     The final iteration's weighted ``(X'WX)^-1`` is the coefficient covariance,
     giving the standard errors for free.
 
-    ``family`` in {"gaussian", "binomial", "poisson", "gamma"}.
+    ``family`` in {"gaussian", "binomial", "poisson", "gamma"}. The gamma family
+    has the log link and needs positive ``y``. Its standard errors use the Pearson
+    estimate of the dispersion, and its log-likelihood uses the maximum-likelihood
+    shape. ``aic_`` counts the coefficients only.
     """
 
     def __init__(self, family="gaussian", fit_intercept=True, max_iter=100,
@@ -256,7 +261,7 @@ class GLM(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
             return mu ** 2
 
     def _deriv(self, mu):
-        """d(eta)/d(mu) for the canonical link -- links the working response."""
+        """d(eta)/d(mu) for the link -- links the working response."""
         if self.family == "gaussian":
             return np.ones_like(mu)
         if self.family == "binomial":
@@ -264,7 +269,7 @@ class GLM(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
         if self.family == "poisson":
             return 1 / np.clip(mu, 1e-10, None)
         if self.family == "gamma":
-            return -1 / mu ** 2
+            return 1 / mu                # log link, the inverse of _mean
 
     def fit(self, X, y):
         X, y = check_X_y(X, y, y_numeric=True)
@@ -272,6 +277,10 @@ class GLM(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
         Xd = _add_intercept(X) if self.fit_intercept else X
         beta = np.zeros(Xd.shape[1])
         eta = Xd @ beta
+        if self.family == "gamma":
+            if np.any(y <= 0):
+                raise ValueError("the gamma family needs positive y")
+            eta = np.log(y)              # a start near the data for the log link
 
         for _ in range(self.max_iter):
             mu = self._mean(eta)
@@ -299,6 +308,8 @@ class GLM(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
         # inverse observed information at the MLE
         w = 1 / (self._variance(mu) * self._deriv(mu) ** 2)
         cov_beta = np.linalg.pinv(Xd.T @ (Xd * w[:, None]))
+        if self.family == "gamma":       # the dispersion is not 1
+            cov_beta *= np.sum((y / mu - 1) ** 2) / (len(y) - Xd.shape[1])
         self._glm_finalize(y, mu, cov_beta, Xd.shape[1])
         return self
 
@@ -329,7 +340,10 @@ class GLM(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
             mu = np.clip(mu, 1e-10, None)
             return float(np.sum(y * np.log(mu) - mu - gammaln(y + 1)))
         if self.family == "gamma":
-            return float(-np.sum((y - mu) ** 2))    # a crude proxy
+            # the shape k solves log(k) - digamma(k) = half the mean deviance
+            half = np.mean(y / mu - np.log(y / mu)) - 1
+            k = brentq(lambda k: np.log(k) - digamma(k) - half, 1e-8, 1e12)
+            return float(np.sum(stats.gamma.logpdf(y, k, scale=mu / k)))
 
     def conf_int(self, alpha=0.05):
         check_is_fitted(self, "params_")
