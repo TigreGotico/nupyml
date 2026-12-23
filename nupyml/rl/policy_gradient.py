@@ -50,6 +50,25 @@ from ..nn import Adam, Linear, Module, Sequential, ReLU
 from ..utils import check_random_state
 
 
+def _returns(rewards, dones, gamma):
+    """Discounted return FOLLOWING each step -- the credit-assignment core.
+
+    Walking backward accumulates ``G_t = r_t + gamma * G_{t+1}`` in one pass, so each
+    action is credited with everything that came after it and nothing before. A step
+    with ``done`` ends an episode: the rewards of the next one do not reach it.
+    """
+    G = np.zeros(len(rewards))
+    if dones is None:
+        dones = G
+    if len(dones) != len(rewards):
+        raise ValueError(f"{len(dones)} dones for {len(rewards)} rewards")
+    running = 0.0
+    for t in reversed(range(len(rewards))):
+        running = rewards[t] + gamma * running * (1 - dones[t])
+        G[t] = running
+    return G
+
+
 class _PolicyNet(Module):
     """A small network mapping a state to action logits."""
 
@@ -114,25 +133,15 @@ class REINFORCE(BaseEstimator):
         probs /= probs.sum()
         return int(self._rng.choice(self.n_actions, p=probs))
 
-    def _returns(self, rewards):
-        """Discounted return FOLLOWING each step -- the credit-assignment core.
+    def update(self, states, actions, rewards, dones=None):
+        """One policy-gradient step from one or more complete episodes.
 
-        Walking backward accumulates ``G_t = r_t + gamma * G_{t+1}`` in one pass,
-        so each action is credited with everything that came after it and nothing
-        before. Crediting the future, not the past, is the whole idea of a return.
+        For more than one episode, ``dones`` marks the last step of each. Without
+        it the batch is one episode.
         """
-        G = np.zeros(len(rewards))
-        running = 0.0
-        for t in reversed(range(len(rewards))):
-            running = rewards[t] + self.gamma * running
-            G[t] = running
-        return G
-
-    def update(self, states, actions, rewards):
-        """One policy-gradient step from a batch of complete episodes' data."""
         if not hasattr(self, "policy_"):
             self._build()
-        returns = self._returns(rewards)
+        returns = _returns(rewards, dones, self.gamma)
         if self.normalize_returns and len(returns) > 1:
             # the baseline-and-scale: centre and normalise the returns, which
             # both subtracts a baseline and keeps the step size sane
@@ -163,18 +172,18 @@ class ActorCritic(BaseEstimator):
     Actor-critic learns a VALUE FUNCTION ``V(s)`` and uses it as a per-state
     baseline, so the advantage becomes::
 
-        advantage = reward + gamma * V(s') - V(s)
+        advantage = return - V(s)
 
-    -- the TD error again, now measuring "was this action better than my critic
-    expected FROM THIS STATE". A state-specific baseline cancels far more variance
-    than a global constant, because most of a return's variance is about WHICH
-    STATE you were in, not which action you took.
+    -- "was this action better than my critic expected FROM THIS STATE". A
+    state-specific baseline cancels far more variance than a global constant,
+    because most of a return's variance is about WHICH STATE you were in, not which
+    action you took.
 
     THE TWO HALVES
     --------------
     * the ACTOR (the policy) is pushed by the advantage, exactly as in REINFORCE;
     * the CRITIC (the value function) is trained to predict the return, by
-      regression against the TD target.
+      regression against the observed returns.
 
     They co-adapt: a better critic gives the actor a cleaner signal, and a better
     actor gives the critic a more stationary target. This actor-critic template
@@ -209,20 +218,13 @@ class ActorCritic(BaseEstimator):
         probs /= probs.sum()
         return int(self._rng.choice(self.n_actions, p=probs))
 
-    def _returns(self, rewards):
-        G = np.zeros(len(rewards))
-        running = 0.0
-        for t in reversed(range(len(rewards))):
-            running = rewards[t] + self.gamma * running
-            G[t] = running
-        return G
-
-    def update(self, states, actions, rewards):
+    def update(self, states, actions, rewards, dones=None):
+        """One step for both heads; ``dones`` marks the last step of each episode."""
         if not hasattr(self, "actor_"):
             self._build()
         states = np.asarray(states, float)
         actions = np.asarray(actions)
-        returns = Tensor(self._returns(rewards))
+        returns = Tensor(_returns(rewards, dones, self.gamma))
 
         values = self.critic_(states).reshape(-1)
         # advantage = return - critic's estimate; detached so the actor's update
