@@ -7,7 +7,8 @@ from scipy.special import i0e
 
 from nupyml.persistence import load, save
 from nupyml.signal import (MCRANoiseTracker, OMLSAEnhancer,
-                           UnbiasedMMSENoiseTracker, log_mmse_gain, stft)
+                           StatisticalVAD, UnbiasedMMSENoiseTracker, log_mmse_gain,
+                           spectrogram, stft)
 from nupyml.utils.estimator_checks import check_estimator
 
 TRACKERS = [UnbiasedMMSENoiseTracker, MCRANoiseTracker]
@@ -223,3 +224,20 @@ def test_trackers_refuse_a_negative_power():
     for tracker in TRACKERS:
         with pytest.raises(ValueError):
             tracker().process(-np.ones((2, 3)))
+
+
+@pytest.mark.parametrize("step_db", [10, 15])
+def test_tracker_ends_the_false_speech_of_the_vad_after_a_noise_step(step_db):
+    rate, hop, jump = 16000, 128, 4.0                 # frames 8 ms apart
+    x = 0.01 * np.random.default_rng(0).standard_normal(rate * 14)
+    x[int(rate * jump):] *= 10 ** (step_db / 20)
+    power = spectrogram(x, frame_length=256, hop=hop)
+    step = int(rate * jump) // hop
+    vad = StatisticalVAD(threshold=1.0).fit(power[:40])
+
+    alone = vad.predict(power)
+    tracked = vad.predict(power, noise_power=MCRANoiseTracker().process(power))
+
+    assert alone[step:].mean() > 0.9                  # 10 s later, still "speech"
+    assert tracked[:step - 2].mean() < 0.01
+    assert not tracked[step + int(2.5 * rate / hop):].any()     # over in 2.5 s

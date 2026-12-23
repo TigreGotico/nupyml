@@ -118,6 +118,23 @@ print(nearest_names("ˈbiːtə", {"Peter": "ˈpiːtə", "Bob": "bɒb"})[0][0])
 # Peter
 ```
 
+`StatisticalVAD` learns the noise slowly, and only from frames that look like noise. After a sudden rise of the noise it can report speech for a long time. `MCRANoiseTracker` returns the noise power of each frame and bin for the same power spectrogram, and the detector takes it as `noise_power`. The tracker adds its own error, so the threshold must be higher than the default: 1.0 in the example. On white noise with a step of 10 dB and 15 dB, the detector then reported false speech for 1.5 s and 2.0 s. At the default threshold of 0.2 it reported 18 % of steady noise as speech.
+
+```python
+import numpy as np
+from nupyml.signal import MCRANoiseTracker, StatisticalVAD, spectrogram
+
+x = 0.01 * np.random.default_rng(0).standard_normal(16000 * 14)
+x[16000 * 4:] *= 10 ** (15 / 20)                  # the noise rises 15 dB at 4 s
+power = spectrogram(x, frame_length=256, hop=128)   # frames 8 ms apart
+vad = StatisticalVAD(threshold=1.0).fit(power[:40])
+noise = MCRANoiseTracker().process(power)
+for said in (vad.predict(power), vad.predict(power, noise_power=noise)):
+    print(round(float(said.sum()) * 128 / 16000), "s reported as speech")
+# 10 s reported as speech
+# 2 s reported as speech
+```
+
 ## Speed
 
 Pure numpy and scipy means CPU only and no Cython. nupyml starts no threads and no processes. The BLAS library of numpy can use more than one thread for matrix products. scikit-learn runs compiled code, and nupyml does not aim at its speed. The algorithms are complete implementations, and the code explains each optimisation where it lives. The [benchmarks page](05-benchmarks.md) shows the task suite.

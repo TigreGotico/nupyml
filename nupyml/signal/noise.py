@@ -38,7 +38,9 @@ class UnbiasedMMSENoiseTracker(BaseEstimator):
     that a jump in the noise cannot stop the updates.
 
     On stationary noise alone it reads about 1 dB low: a large value of the
-    noise looks like speech and is kept out of the average.
+    noise looks like speech and is kept out of the average. So do not use it as
+    the ``noise_power`` of ``StatisticalVAD``, which then takes about half of
+    steady noise for speech at its default threshold.
 
     Choice of this class: the first estimate is the running mean of the first
     ``init_frames`` frames, which should hold noise only.
@@ -123,7 +125,9 @@ class MCRANoiseTracker(BaseEstimator):
     the smoothing of the noise where speech is absent.
 
     ``process(power)`` takes the next frames of a power spectrogram and returns
-    for each the estimate after that frame (``lambda(l + 1)`` of the paper).
+    for each the estimate after that frame (``lambda(l + 1)`` of the paper), in
+    the shape of the input. That is what ``StatisticalVAD`` takes as
+    ``noise_power``; raise its ``threshold`` to about 1 then.
     ``fit`` learns nothing; it starts a new signal.
     """
 
