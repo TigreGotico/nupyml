@@ -181,6 +181,9 @@ from .expected_calibration_error import expected_calibration_error
 from .temperature_scaling import TemperatureScaling
 from .histogram_binning import HistogramBinning
 from .beta_calibration import BetaCalibration
+from .risk_control import (risk_upper_bound, risk_p_value, rcps_threshold,
+                           learn_then_test)
 
 __all__ = ["CalibratedClassifierCV", "expected_calibration_error",
-           "TemperatureScaling", "HistogramBinning", "BetaCalibration"]
+           "TemperatureScaling", "HistogramBinning", "BetaCalibration", "risk_upper_bound",
+           "risk_p_value", "rcps_threshold", "learn_then_test"]
