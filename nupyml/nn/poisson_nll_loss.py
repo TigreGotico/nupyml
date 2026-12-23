@@ -1,12 +1,6 @@
 """Negative log-likelihood for COUNT targets under a Poisson model."""
-import numpy as np
 from ..autograd import Tensor
 from .module import Module
-
-
-def _as_float(target):
-    return np.asarray(target.data if isinstance(target, Tensor) else target,
-                      dtype=np.float64)
 
 
 class PoissonNLLLoss(Module):
@@ -30,7 +24,7 @@ class PoissonNLLLoss(Module):
         self.eps = eps
 
     def forward(self, pred, target):
-        y = Tensor(_as_float(target))
+        y = Tensor._wrap(target)
         if self.log_input:
             return (pred.exp() - y * pred).mean()
         return (pred - y * (pred + self.eps).log()).mean()

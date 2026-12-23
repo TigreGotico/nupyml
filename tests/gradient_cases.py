@@ -171,7 +171,7 @@ CASES = {
     "nn.AutoEncoder": case(X),
     "nn.DenoisingAutoEncoder": case(X),
     "nn.SparseAutoEncoder": case(P, Fixed(nn.MSELoss()), call=method("loss"), by_design={
-        "input 0": "the input is also the target, and a target is constant"}),
+        "input 0": "the input is also the target, and the method keeps it constant"}),
     "nn.VAE": case(X),
     "nn.ConditionalVAE": case(X, LABELS),
     "nn.VectorQuantizer": case(X, call=lambda m, x: m(x)[:2], by_design={
@@ -239,17 +239,17 @@ CASES = {
     "nn.CTCLoss": case(X[:, None], Fixed([[1, 2]]), call=lambda m, x, y: m(F.log_softmax(x), y),
                        model=nn.CTCLoss),
     # regression losses
-    **{f"nn.{cls.__name__}": _loss(cls, X, Fixed(Y)) for cls in (
+    **{f"nn.{cls.__name__}": _loss(cls, X, Y) for cls in (
         nn.MSELoss, nn.MAELoss, nn.HuberLoss, nn.SmoothL1Loss, nn.LogCoshLoss, nn.QuantileLoss,
         nn.CharbonnierLoss, nn.WingLoss)},
     "nn.TukeyBiweightLoss": _loss(nn.TukeyBiweightLoss, X, Y),
     "nn.BarronLoss": _loss(nn.BarronLoss, X, Y),
     "nn.BarronLoss/Cauchy": _loss(nn.BarronLoss, X, Y, alpha=0.0),
-    "nn.TweedieLoss": _loss(nn.TweedieLoss, X, Fixed(P)),
-    "nn.PoissonNLLLoss": _loss(nn.PoissonNLLLoss, X, Fixed(P)),
-    "nn.PoissonNLLLoss/rate": _loss(nn.PoissonNLLLoss, P, Fixed(Q), log_input=False),
-    "nn.MSLELoss": _loss(nn.MSLELoss, P, Fixed(Q)),
-    "nn.SMAPELoss": _loss(nn.SMAPELoss, X, Fixed(Y)),
+    "nn.TweedieLoss": _loss(nn.TweedieLoss, X, P),
+    "nn.PoissonNLLLoss": _loss(nn.PoissonNLLLoss, X, P),
+    "nn.PoissonNLLLoss/rate": _loss(nn.PoissonNLLLoss, P, Q, log_input=False),
+    "nn.MSLELoss": _loss(nn.MSLELoss, P, Q),
+    "nn.SMAPELoss": _loss(nn.SMAPELoss, X, Y),
     # losses for images and boxes
     "nn.DiceLoss": _loss(nn.DiceLoss, P, BITS),
     "nn.TverskyLoss": _loss(nn.TverskyLoss, P, BITS),

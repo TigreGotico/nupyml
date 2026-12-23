@@ -31,14 +31,12 @@ from .module import Module
 
 class MSELoss(Module):
     def forward(self, pred, target):
-        target = Tensor._wrap(target)
-        return ((pred - target.detach()) ** 2).mean()
+        return ((pred - Tensor._wrap(target)) ** 2).mean()
 
 
 class MAELoss(Module):
     def forward(self, pred, target):
-        target = Tensor._wrap(target)
-        return (pred - target.detach()).abs().mean()
+        return (pred - Tensor._wrap(target)).abs().mean()
 
 
 class HuberLoss(Module):
@@ -59,8 +57,7 @@ class HuberLoss(Module):
         self.delta = delta
 
     def forward(self, pred, target):
-        target = Tensor._wrap(target).detach()
-        diff = pred - target
+        diff = pred - Tensor._wrap(target)
         absdiff = diff.abs()
         quad = diff * diff * 0.5
         lin = absdiff * self.delta - 0.5 * self.delta ** 2
@@ -442,7 +439,7 @@ class LogCoshLoss(Module):
     """
 
     def forward(self, pred, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target)
         d = pred - t
         a = d.abs()
         return (a + ((a * -2.0).exp() + 1.0).log() - np.log(2.0)).mean()
@@ -462,7 +459,7 @@ class SmoothL1Loss(Module):
         self.beta = beta
 
     def forward(self, pred, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target)
         d = (pred - t).abs()
         quad = d * d * (0.5 / self.beta)
         lin = d - 0.5 * self.beta
@@ -485,7 +482,7 @@ class QuantileLoss(Module):
         self.quantile = quantile
 
     def forward(self, pred, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target)
         d = t - pred
         q = self.quantile
         return Tensor.where((d.data >= 0), d * q, d * (q - 1.0)).mean()
@@ -508,7 +505,7 @@ class TweedieLoss(Module):
         self.power = power
 
     def forward(self, log_pred, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target)
         p = self.power
         mu = log_pred.exp()
         a = t * (mu ** (1.0 - p)) * (1.0 / (1.0 - p))
