@@ -18,14 +18,14 @@ see: index.md
 | `brier_score_loss` | function | `(y_true, y_proba, pos_label=None)` | Mean squared error of predicted probabilities. LOWER is better. |
 | `calibration_curve` | function | `(y_true, y_proba, n_bins=5, strategy='uniform')` | Are the predicted probabilities honest? |
 | `calinski_harabasz_score` | function | `(X, labels)` |  |
-| `classification_report` | function | `(y_true, y_pred, labels=None, digits=2)` |  |
+| `classification_report` | function | `(y_true, y_pred, labels=None, digits=2, zero_division=0.0)` | Precision, recall, F1 and support of each class, as text. |
 | `cohen_kappa_score` | function | `(y1, y2)` |  |
 | `completeness_score` | function | `(labels_true, labels_pred)` |  |
 | `confusion_matrix` | function | `(y_true, y_pred, labels=None, sample_weight=None)` |  |
 | `davies_bouldin_score` | function | `(X, labels)` |  |
 | `dcg_score` | function | `(y_true, y_score, k=None)` |  |
 | `explained_variance_score` | function | `(y_true, y_pred)` |  |
-| `f1_score` | function | `(y_true, y_pred, average='binary', labels=None, sample_weight=None)` |  |
+| `f1_score` | function | `(y_true, y_pred, average='binary', labels=None, sample_weight=None, zero_division=0.0)` | The harmonic mean of precision and recall. |
 | `fowlkes_mallows_score` | function | `(labels_true, labels_pred)` |  |
 | `hinge_loss` | function | `(y_true, pred_decision)` |  |
 | `homogeneity_score` | function | `(labels_true, labels_pred)` |  |
@@ -43,9 +43,9 @@ see: index.md
 | `ndcg_score` | function | `(y_true, y_score, k=None)` |  |
 | `normalized_mutual_info_score` | function | `(labels_true, labels_pred)` | Shared information between two labellings, scaled to [0, 1]. |
 | `precision_recall_curve` | function | `(y_true, y_score)` |  |
-| `precision_score` | function | `(y_true, y_pred, average='binary', labels=None, sample_weight=None)` |  |
+| `precision_score` | function | `(y_true, y_pred, average='binary', labels=None, sample_weight=None, zero_division=0.0)` | The fraction of the predictions of a class that are right. |
 | `r2_score` | function | `(y_true, y_pred, sample_weight=None)` | Coefficient of determination: 1 - (residual SS) / (total SS). |
-| `recall_score` | function | `(y_true, y_pred, average='binary', labels=None, sample_weight=None)` |  |
+| `recall_score` | function | `(y_true, y_pred, average='binary', labels=None, sample_weight=None, zero_division=0.0)` | The fraction of the samples of a class that are found. |
 | `roc_auc_score` | function | `(y_true, y_score)` |  |
 | `roc_curve` | function | `(y_true, y_score)` | True-positive rate against false-positive rate, at every threshold. |
 | `root_mean_squared_error` | function | `(y_true, y_pred)` |  |

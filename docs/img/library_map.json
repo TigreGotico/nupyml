@@ -1,6 +1,6 @@
 {
  "subpackages": 78,
- "classes": 819,
+ "classes": 821,
  "areas": [
   {
    "area": "Neural networks",
@@ -123,8 +123,8 @@
     "signal"
    ],
    "summary": "Forecasting, series classification, sequence taggers, sequence distances and signal transforms",
-   "classes": 44,
-   "functions": 31
+   "classes": 45,
+   "functions": 33
   },
   {
    "area": "Text and embeddings",
@@ -207,6 +207,15 @@
    "functions": 29
   },
   {
+   "area": "Export",
+   "subpackages": [
+    "export"
+   ],
+   "summary": "ONNX files for modules, taggers and estimators, the int16 weight table of a tagger and the NLTK converter",
+   "classes": 4,
+   "functions": 12
+  },
+  {
    "area": "Vision",
    "subpackages": [
     "image"
@@ -214,15 +223,6 @@
    "summary": "Descriptors, filters, segmentation and geometry",
    "classes": 4,
    "functions": 46
-  },
-  {
-   "area": "Export",
-   "subpackages": [
-    "export"
-   ],
-   "summary": "ONNX files for modules, taggers and estimators, and the int16 weight table of a tagger",
-   "classes": 3,
-   "functions": 10
   }
  ]
 }

@@ -118,8 +118,8 @@ class RandomTreesEmbedding(BaseEstimator, TransformerMixin):
             blocks.append(block)
         dense = np.hstack(blocks)
         if self.sparse_output:
-            from scipy.sparse import csr_matrix
-            return csr_matrix(dense)
+            from scipy.sparse import csr_array
+            return csr_array(dense)
         return dense
 
 

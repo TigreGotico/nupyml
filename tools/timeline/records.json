@@ -1739,6 +1739,37 @@
    "year": 2020
   }
  ],
+ "a simple rule based part of speech tagger|brill|1992": [
+  {
+   "acl": "A92-1021",
+   "authors": [
+    "Eric Brill"
+   ],
+   "doi": "10.3115/974499.974526",
+   "pages": "152-155",
+   "publisher": "Association for Computational Linguistics",
+   "title": "A Simple Rule-Based Part of Speech Tagger",
+   "type": "proceedings-article",
+   "venue": "Third Conference on Applied Natural Language Processing",
+   "via": "acl",
+   "year": 1992
+  },
+  {
+   "authors": [
+    "Eric Brill"
+   ],
+   "doi": "10.3115/974499.974526",
+   "issue": "",
+   "pages": "152",
+   "publisher": "Association for Computational Linguistics",
+   "title": "A simple rule-based part of speech tagger",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the third conference on Applied natural language processing -",
+   "via": "crossref",
+   "volume": "",
+   "year": 1992
+  }
+ ],
  "a simple test for heteroscedasticity and random coefficient variation|breusch|1979": [
   {
    "authors": [
@@ -2962,6 +2993,25 @@
    "year": 1982
   }
  ],
+ "an apriori based algorithm for mining frequent substructures from graph data|inokuchi|2000": [
+  {
+   "authors": [
+    "Akihiro Inokuchi",
+    "Takashi Washio",
+    "Hiroshi Motoda"
+   ],
+   "doi": "10.1007/3-540-45372-5_2",
+   "issue": "",
+   "pages": "13-23",
+   "publisher": "Springer Berlin Heidelberg",
+   "title": "An Apriori-Based Algorithm for Mining Frequent Substructures from Graph Data",
+   "type": "book-chapter",
+   "venue": "Lecture Notes in Computer Science",
+   "via": "crossref",
+   "volume": "",
+   "year": 2000
+  }
+ ],
  "an efficient method for finding the minimum of a function of several variables without cal|powell|1964": [
   {
    "authors": [
@@ -4011,6 +4061,24 @@
    "via": "page",
    "volume": "19",
    "year": 2006
+  }
+ ],
+ "bayesian forecasting|harrison|1976": [
+  {
+   "authors": [
+    "P. J. Harrison",
+    "C. F. Stevens"
+   ],
+   "doi": "10.1111/j.2517-6161.1976.tb01586.x",
+   "issue": "3",
+   "pages": "205-228",
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Bayesian Forecasting",
+   "type": "journal-article",
+   "venue": "Journal of the Royal Statistical Society Series B: Statistical Methodology",
+   "via": "crossref",
+   "volume": "38",
+   "year": 1976
   }
  ],
  "bayesian interpolation|mackay|1992": [
@@ -8572,6 +8640,24 @@
    "year": 2018
   }
  ],
+ "forecasting economic time series with structural and box jenkins models a case study|harvey|1983": [
+  {
+   "authors": [
+    "A. C. Harvey",
+    "P. H. J. Todd"
+   ],
+   "doi": "10.1080/07350015.1983.10509355",
+   "issue": "4",
+   "pages": "299-307",
+   "publisher": "Informa UK Limited",
+   "title": "Forecasting Economic Time Series With Structural and Box-Jenkins Models: A Case Study",
+   "type": "journal-article",
+   "venue": "Journal of Business & Economic Statistics",
+   "via": "crossref",
+   "volume": "1",
+   "year": 1983
+  }
+ ],
  "forecasting sales by exponentially weighted moving averages|winters|1960": [
   {
    "authors": [
@@ -8747,6 +8833,24 @@
    "via": "crossref",
    "volume": "4",
    "year": 1986
+  }
+ ],
+ "frequent subgraph discovery|kuramochi|2001": [
+  {
+   "authors": [
+    "M. Kuramochi",
+    "G. Karypis"
+   ],
+   "doi": "10.1109/icdm.2001.989534",
+   "issue": "",
+   "pages": "313-320",
+   "publisher": "IEEE Comput. Soc",
+   "title": "Frequent subgraph discovery",
+   "type": "proceedings-article",
+   "venue": "Proceedings 2001 IEEE International Conference on Data Mining",
+   "via": "crossref",
+   "volume": "",
+   "year": 2001
   }
  ],
  "friends and neighbors on the web|adamic|2003": [
@@ -9743,24 +9847,6 @@
    "via": "crossref",
    "volume": "",
    "year": 1994
-  }
- ],
- "gspan graph based substructure pattern mining|yan|2002": [
-  {
-   "authors": [
-    "Xifeng Yan",
-    "Jiawei Han"
-   ],
-   "doi": "10.1109/icdm.2002.1184038",
-   "issue": "",
-   "pages": "721-724",
-   "publisher": "IEEE Comput. Soc",
-   "title": "gSpan: graph-based substructure pattern mining",
-   "type": "proceedings-article",
-   "venue": "2002 IEEE International Conference on Data Mining, 2002. Proceedings.",
-   "via": "crossref",
-   "volume": "",
-   "year": 2002
   }
  ],
  "hanging on the metaphone|philips|1990": [
@@ -20146,6 +20232,22 @@
    "via": "crossref",
    "volume": "14",
    "year": 2002
+  }
+ ],
+ "transformation based error driven learning and natural language processing a case study in|brill|1995": [
+  {
+   "acl": "J95-4004",
+   "authors": [
+    "Eric Brill"
+   ],
+   "doi": "",
+   "pages": "543-565",
+   "publisher": "MIT Press",
+   "title": "Transformation-Based Error-Driven Learning and Natural Language Processing: A Case Study in Part-of-Speech Tagging",
+   "type": "proceedings-article",
+   "venue": "Computational Linguistics",
+   "via": "acl",
+   "year": 1995
   }
  ],
  "transformer xl attentive language models beyond a fixed length context|dai|2019": [
