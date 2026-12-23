@@ -43,7 +43,7 @@ print(bm25.score(["apple"]).round(3))
 | `text_tiling` | Topic segmentation |
 | `rake_keywords`, `pmi_collocations`, `yake_keywords` | Keyphrase extraction |
 | `beam_search` | Beam-search decoding |
-| `SpellCorrector` | The Norvig corrector. Its alphabet is that of the training text |
+| `SpellCorrector` | A noisy channel. The most frequent word wins, or the errors come from `(typo, word)` pairs |
 | `word_movers_distance` | Optimal transport over word embeddings |
 | `bleu`, `rouge_n`, `rouge_l`, `chrf`, `meteor` | Generation metrics. `meteor` matches exact words and takes the alignment with the fewest chunks |
 | `PLSA`, `AhoCorasick`, `soundex`, `metaphone`, `LanguageDetector`, `good_turing_smoothing` | Topics by EM, multi-pattern matching, phonetic codes, language identification and smoothing |
@@ -98,6 +98,10 @@ print(max(heard, key=lambda s: lm.log_prob(s.split())))  # turn the light on
 A small text does not give all the discounts. `fallback_orders_` names the orders that use `fallback_discounts`.
 
 The taggers are in `sequence`. See [Sequence labelling](../09-sequence-labelling.md).
+
+`rake_keywords` and `yake_keywords` have a short English list of stopwords, so give `stopwords` for each other language.
+
+`LanguageDetector` compares the probability of character n-grams. With `method="rank"` it compares lists of the most frequent n-grams, as in the paper of Cavnar and Trenkle.
 
 ---
 [← Anomaly detection and drift](anomaly-and-drift.md) · [Home](../index.md) · [Multi-label and active learning →](multilabel-and-active.md)

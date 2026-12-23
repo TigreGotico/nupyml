@@ -30,7 +30,7 @@ see: index.md
 | `GaussianProcessRegressor` | class | `(length_scale=1.0, signal_variance=1.0, noise=1e-06)` | A GP with an RBF kernel: predictions WITH calibrated uncertainty. |
 | `GibbsSampler` | class | `(conditional_samplers, random_state=None)` | Update one coordinate at a time from its exact conditional distribution. |
 | `HamiltonianMC` | class | `(log_prob, grad_log_prob, step_size=0.1, n_leapfrog=20, random_state=None)` | Use the gradient to propose distant, high-acceptance moves. |
-| `JackknifePlus` | class | `(estimator, alpha=0.1, cv=5, random_state=None)` | Cross-conformal (CV+) regression intervals with a coverage proof |
+| `JackknifePlus` | class | `(estimator, alpha=0.1, cv=5, random_state=None)` | Jackknife+ and CV+ regression intervals with a coverage proof |
 | `MarkovSwitchingModel` | class | `(n_regimes=2, max_iter=100, tol=0.0001, random_state=None)` | A series that JUMPS between regimes (Hamilton, 1989). |
 | `MeanFieldVI` | class | `(log_prob, dim, n_samples=20, lr=0.05, n_iter=500, random_state=None)` | Variational inference (ADVI) -- turn posterior SAMPLING into OPTIMISATION. |
 | `MetropolisHastings` | class | `(log_prob, step_size=0.5, random_state=None)` | Random-walk Metropolis: propose, then accept on the density ratio. |
