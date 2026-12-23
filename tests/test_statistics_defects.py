@@ -217,7 +217,6 @@ def test_double_ml_weights_the_effect_by_the_treatment_variance():
         np.sum(weight * effect) / weight.sum(), abs=0.02)
 
 
-@dev
 @pytest.mark.parametrize("tau", [0.8, 0.3, -0.5])
 def test_frank_copula_keeps_kendall_tau(tau):
     rng = np.random.RandomState(0)

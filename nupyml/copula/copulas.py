@@ -7,6 +7,8 @@ the whole point of a copula.
 """
 import numpy as np
 from scipy import stats
+from scipy.integrate import quad
+from scipy.optimize import brentq
 
 from ..base import BaseEstimator
 from ..utils import check_array, check_random_state
@@ -161,11 +163,21 @@ class FrankCopula(_ArchimedeanCopula):
     directions -- so it models data that is dependent in the middle but whose
     extremes are independent. ``theta`` can be any nonzero real; its sign gives
     positive or negative dependence, and theta -> 0 is independence.
+
+    ``theta`` solves Kendall's ``tau = 1 - 4 / theta * (1 - D1(theta))``, where
+    ``D1`` is the first Debye function. ``|tau|`` is limited to 0.99.
     """
 
     def _theta_from_tau(self, tau):
-        # Frank's tau-theta link has no closed form; a simple monotone proxy
-        return np.clip(tau * 10, -35, 35) if abs(tau) > 1e-3 else 0.1
+        size = min(abs(tau), 0.99)
+        if size < 1e-3:                      # tau is theta / 9 near zero
+            return 9 * tau or 1e-9
+
+        def excess(theta):
+            debye = quad(lambda t: t / np.expm1(t), 0, theta)[0] / theta
+            return 1 - 4 / theta * (1 - debye) - size
+
+        return float(np.sign(tau) * brentq(excess, 1e-3, 1e3, xtol=1e-12))
 
     def sample(self, n, random_state=None):
         rng = check_random_state(random_state)
@@ -173,9 +185,10 @@ class FrankCopula(_ArchimedeanCopula):
         u = rng.uniform(size=n)
         w = rng.uniform(size=n)
         # inverse conditional Frank CDF
-        v = -1 / theta * np.log(
-            1 + w * (1 - np.exp(-theta)) /
-            (w * (np.exp(-theta * u) - 1) - np.exp(-theta * u)))
+        # in logs, so that a large theta keeps its precision
+        low = np.log1p(-w) - theta * u
+        v = (np.logaddexp(low, np.log(w))
+             - np.logaddexp(low, np.log(w) - theta)) / theta
         return np.column_stack([u, np.clip(v, 1e-6, 1 - 1e-6)])
 
 
