@@ -1,13 +1,16 @@
 """Motion and presence from a fixed camera: background models, motion history
 and block matching.
 
-A frame is 2-D gray or (height, width, channels). Integer frames are divided by
-the largest value of their type and float frames are taken as in [0, 1], so the
-variance and threshold parameters are in [0, 1] units.
+A frame is 2-D gray or (height, width, channels). ``uint8`` and ``uint16``
+frames are divided by the largest value of their type and float frames are
+taken as in [0, 1], so the variance and threshold parameters are in [0, 1]
+units. The streaming classes do not check the range of floats;
+``block_matching`` does.
 
 The streaming classes take one frame a call: ``apply(frame)`` returns the result
 for that frame and ``partial_fit(frame)`` only updates the state. ``fit(frames)``
-starts again and runs over a sequence; a single 2-D array is one gray frame.
+starts again and runs over a sequence; a single 2-D array is one gray frame. Pass
+one colour frame as ``frames[None]``, or its rows are read as gray frames.
 """
 import numpy as np
 
@@ -15,8 +18,8 @@ from ..base import BaseEstimator
 from .color import _unit
 
 
-def _frame(frame):
-    x = _unit(frame)
+def _frame(frame, bounded=False):
+    x = _unit(frame, bounded)
     if x.ndim == 2:
         x = x[..., None]
     if x.ndim != 3 or x.size == 0:
@@ -58,7 +61,8 @@ class SingleGaussianBackground(_Stream):
 
     Wren, Azarbayejani, Darrell and Pentland (1996, 1997), "Pfinder: real-time
     tracking of the human body". A pixel is foreground when its Mahalanobis
-    distance from the background is above ``threshold``; only background pixels
+    distance from the background, divided by the root of the number of
+    channels, is above ``threshold``, so one value serves gray and colour; only background pixels
     update the mean and variance, at ``learning_rate``. This is the scene model
     of Pfinder only. Deviations: one variance for each channel, not a full
     covariance; a threshold on the distance, where the paper compares with its
@@ -85,7 +89,7 @@ class SingleGaussianBackground(_Stream):
         self.mask_ = np.zeros(x.shape[:2], bool)
 
     def _update(self, x):
-        distance = ((x - self.mean_) ** 2 / self.variance_).sum(axis=-1)
+        distance = ((x - self.mean_) ** 2 / self.variance_).mean(axis=-1)
         self.mask_ = distance > self.threshold ** 2
         rate = np.where(self.mask_, 0.0, self.learning_rate)[..., None]
         self.mean_ += rate * (x - self.mean_)
@@ -107,8 +111,11 @@ class GaussianMixtureBackground(_Stream):
     that come first in that order, up to a weight of ``background_ratio``, are
     background. Use it where leaves, screens or lamps flicker, or light changes.
 
-    Each component has one variance for all channels. It is the mean of the
-    squared differences over channels, where the paper writes their sum.
+    Each component has one variance for all channels. Both this variance and the
+    distance of a match take the mean of the squared differences over channels,
+    where the paper writes their sum, so ``match_sigmas`` means the same for
+    gray and colour. Use ``n_components`` of at least 2: with 1, a new object
+    is background after one frame.
     Deviation from the paper: the mean and variance move at
     ``learning_rate / weight`` (at most 1), as in Zivkovic (2004), not at
     ``learning_rate`` times the density, which depends on the units of the
@@ -120,7 +127,8 @@ class GaussianMixtureBackground(_Stream):
     dropped, so each pixel keeps only as many components as it needs. 0.05 is
     the value of the author's code in OpenCV. Only this update is taken: matching,
     order and new components stay as above, and a component is dropped when its
-    weight reaches zero (OpenCV drops it one step earlier).
+    weight reaches zero (OpenCV drops it one step earlier). The prior must be
+    below 1.
 
     ``apply`` returns the boolean foreground mask, also kept in ``mask_``. The
     first frame is taken as background. ``weights_`` is (height, width,
@@ -141,6 +149,9 @@ class GaussianMixtureBackground(_Stream):
     def _start(self, x):
         if self.n_components < 1:
             raise ValueError("n_components must be at least 1")
+        if not 0 <= self.complexity_prior < 1:
+            raise ValueError("complexity_prior must be at least 0 and below 1; "
+                             f"got {self.complexity_prior}")
         shape = x.shape[:2] + (self.n_components,)
         self.weights_ = np.zeros(shape)
         self.weights_[..., 0] = 1
@@ -152,7 +163,7 @@ class GaussianMixtureBackground(_Stream):
         rate = self.learning_rate
         weights, means, variances = self.weights_, self.means_, self.variances_
         x = x[:, :, None]
-        near = (((x - means) ** 2).sum(axis=-1)
+        near = (((x - means) ** 2).mean(axis=-1)
                 < self.match_sigmas ** 2 * variances) & (weights > 0)
         found = near.any(axis=-1)
         match = near & (np.arange(self.n_components) == near.argmax(axis=-1)[..., None])
@@ -237,7 +248,7 @@ def block_matching(frame1, frame2, block_size=16, search_radius=7):
     ``lucas_kanade`` does. Blocks do not overlap; a rest at the right or bottom
     is left out. Of equal costs the shortest shift wins.
     """
-    a, b = _frame(frame1), _frame(frame2)
+    a, b = _frame(frame1, bounded=True), _frame(frame2, bounded=True)
     if a.shape != b.shape:
         raise ValueError("the two frames must have the same shape")
     rows, cols = a.shape[0] // block_size, a.shape[1] // block_size

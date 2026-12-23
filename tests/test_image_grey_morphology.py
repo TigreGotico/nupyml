@@ -131,3 +131,36 @@ def test_edges():
         grey_erosion(np.full((2, 2), np.nan))
     with pytest.raises(ValueError, match="footprint"):
         grey_erosion(one, np.zeros((3, 3)))
+
+
+def test_hit_or_miss_with_large_patterns_against_scipy():
+    rng = np.random.default_rng(5)
+    for shape in ((5, 5), (7, 3), (9, 9)):
+        for _ in range(20):
+            binary = rng.random((8, 10)) < 0.7
+            kind = rng.choice(3, shape, p=[0.04, 0.04, 0.92])
+            np.testing.assert_array_equal(
+                hit_or_miss(binary, kind == 0, kind == 1),
+                ndimage.binary_hit_or_miss(binary, kind == 0, kind == 1)
+                if (kind == 1).any() else ndimage.binary_erosion(binary, kind == 0))
+
+
+def test_hit_or_miss_refuses_a_kernel_with_other_values():
+    with pytest.raises(ValueError, match="0 and 1"):
+        hit_or_miss(np.eye(3, dtype=bool), np.array([[-1, 1, -1]]))
+
+
+@pytest.mark.parametrize("dtype", [np.int16, np.int64, np.float32])
+def test_reconstruction_of_two_types(dtype):
+    mask = _image(6)
+    marker = mask.astype(dtype) - 20
+    result = reconstruction(marker, mask)
+    assert result.dtype == np.result_type(dtype, np.uint8)
+    np.testing.assert_array_equal(
+        result, reconstruction(marker.astype(float), mask.astype(float)))
+
+
+@pytest.mark.parametrize("size", [0, -1, 2.5, (3, 3)])
+def test_bad_footprint(size):
+    with pytest.raises(ValueError, match="footprint"):
+        grey_erosion(np.zeros((4, 4)), size)

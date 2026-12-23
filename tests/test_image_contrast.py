@@ -111,3 +111,19 @@ def test_edges():
         clahe(flat, 0.5)
     with pytest.raises(ValueError, match="2-D"):
         clahe(flat[0])
+
+
+def test_clahe_mirrors_the_image_to_whole_tiles():
+    # four tiles of 2 columns need 8 columns: the last tile is columns 5 and 4 again,
+    # so the last pixel, the lower of its tile, maps to half of the range
+    image = np.array([[0, 0, 0, 0, 200, 100]], np.uint8)
+    assert clahe(image, 1000, (1, 4))[0, 5] == 128
+    assert clahe(image.T, 1000, (4, 1))[5, 0] == 128
+
+
+def test_refused_input():
+    for function in (equalize_histogram, clahe):
+        with pytest.raises(ValueError, match="floats in"):
+            function(np.zeros((4, 4), np.uint32))
+    with pytest.raises(ValueError, match="tiles"):
+        clahe(np.zeros((4, 4), np.uint8), tiles=(0, 1))

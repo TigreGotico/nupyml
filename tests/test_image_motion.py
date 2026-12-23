@@ -177,3 +177,66 @@ def test_block_matching_finds_a_known_shift():
     np.testing.assert_array_equal(block_matching(np.ones((8, 8)), np.ones((8, 8)), 4), 0)
     with pytest.raises(ValueError, match="smaller"):
         block_matching(np.ones((8, 8)), np.ones((8, 8)))
+
+
+def test_block_matching_refuses_values_outside_the_range():
+    with pytest.raises(ValueError, match="uint8 or uint16"):
+        block_matching(np.ones((8, 8), np.int64), np.ones((8, 8), np.int64), 4)
+    with pytest.raises(ValueError, match=r"\[0, 1\]"):
+        block_matching(np.full((8, 8), 9.0), np.full((8, 8), 9.0), 4)
+
+
+@pytest.mark.parametrize("make", MODELS)
+def test_still_colour_scene_is_background(make):
+    rng = np.random.default_rng(0)
+    frames = 0.5 + rng.normal(0, 0.05, (300, 24, 24, 3))
+    model = make()
+    masks = np.array([model.apply(f) for f in frames])
+    assert masks[-100:].mean() < 0.02
+
+
+def test_single_gaussian_colour_distance_by_hand():
+    model = SingleGaussianBackground(learning_rate=0.5, threshold=3,
+                                     initial_variance=0.01, min_variance=1e-6)
+    model.partial_fit(np.full((1, 1, 3), 0.2))
+    # squared differences (0.16, 0.04, 0.04), their mean 0.08 is 8 variances of 9
+    pixel = np.array([[[0.6, 0.4, 0.4]]])
+    assert not model.apply(pixel)[0, 0]
+    np.testing.assert_allclose(model.mean_[0, 0], [0.4, 0.3, 0.3])
+    np.testing.assert_allclose(model.variance_[0, 0], [0.025, 0.01, 0.01])
+    # one channel off by 0.9: 0.81 / 0.025 / 3 = 10.8, above 9
+    assert model.apply(np.array([[[1.3, 0.3, 0.3]]]))[0, 0]
+
+
+def test_mixture_colour_distance_and_variance_by_hand():
+    model = _pixel().partial_fit(np.full((1, 1, 3), 0.2))
+    # squared differences (0.09, 0.03, 0.03), mean 0.05 < 2.5**2 * 0.01: a match,
+    # and the mean moves a quarter of the way, so 0.75 of the difference remains;
+    # the variance moves a quarter of the way to the mean square of the rest
+    assert not model.apply(np.array([[[0.5, 0.2 + 0.03 ** 0.5, 0.2 + 0.03 ** 0.5]]]))[0, 0]
+    np.testing.assert_allclose(model.variances_[0, 0],
+                               [0.01 + 0.25 * (0.05 * 0.75 ** 2 - 0.01), 0.01])
+    np.testing.assert_allclose(model.means_[0, 0, 0, 0], 0.275)
+
+
+def test_variance_floor():
+    still = np.full((60, 2, 2), 0.5)
+    for model in (SingleGaussianBackground(learning_rate=0.2, min_variance=0.001),
+                  GaussianMixtureBackground(learning_rate=0.2, min_variance=0.001)):
+        model.fit(still)
+        variance = model.variance_ if hasattr(model, "variance_") else model.variances_[..., 0]
+        np.testing.assert_allclose(variance, 0.001)
+
+
+def test_no_match_is_foreground_and_colour_motion_in_any_channel():
+    model = GaussianMixtureBackground(learning_rate=0.5, background_ratio=1.0)
+    model.partial_fit(np.zeros((1, 1)))
+    assert model.apply(np.ones((1, 1)))[0, 0]       # even if all weight is background
+    history = MotionHistory(duration=4).partial_fit(np.zeros((1, 1, 3)))
+    assert history.apply(np.array([[[0.0, 0.9, 0.0]]]))[0, 0] == 4
+
+
+@pytest.mark.parametrize("prior", [-0.1, 1.0, 100])
+def test_complexity_prior_out_of_range(prior):
+    with pytest.raises(ValueError, match="complexity_prior"):
+        GaussianMixtureBackground(complexity_prior=prior).fit(np.zeros((2, 2, 2)))

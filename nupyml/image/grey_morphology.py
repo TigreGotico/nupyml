@@ -57,6 +57,8 @@ def _van_herk(x, window, ufunc):
 def _filter(image, footprint, ufunc, reflect):
     image = _image(image)
     if np.isscalar(footprint):
+        if not isinstance(footprint, (int, np.integer)) or footprint < 1:
+            raise ValueError(f"an integer footprint must be at least 1; got {footprint}")
         for axis in (0, 1):
             x = np.moveaxis(image, axis, -1)
             # the reflected window of an even size starts one sample later
@@ -68,7 +70,7 @@ def _filter(image, footprint, ufunc, reflect):
         return image
     footprint = np.asarray(footprint, bool)
     if footprint.ndim != 2 or not footprint.any():
-        raise ValueError("footprint must be a 2-D array with at least one True")
+        raise ValueError("footprint must be an integer side or a 2-D array with a True")
     offsets = np.argwhere(footprint) - np.array(footprint.shape) // 2
     if reflect:
         offsets = -offsets
@@ -84,6 +86,9 @@ def _filter(image, footprint, ufunc, reflect):
 
 def grey_erosion(image, footprint=3):
     """The minimum of the neighbours: bright details shrink.
+
+    Pixels outside the image are ignored; ``erosion`` of masks counts them as
+    background.
 
     Nakagawa and Rosenfeld (1978), "A note on the use of local min and max
     operations in digital picture processing"; Sternberg (1986), "Grayscale
@@ -145,12 +150,16 @@ def hit_or_miss(binary, hit, miss=None):
 
     Serra (1982), "Image analysis and mathematical morphology". Use it to find
     an exact local pattern, such as an isolated pixel or a corner. ``miss``
-    defaults to the complement of ``hit``. Pixels outside the image are
-    background.
+    defaults to the complement of ``hit``. Both hold only 0 and 1 (or booleans),
+    not the -1 of an OpenCV kernel: a pixel in neither array is not checked.
+    Pixels outside the image are background.
     """
     binary = _image(binary).astype(bool)
-    hit = np.asarray(hit, bool)
-    miss = ~hit if miss is None else np.asarray(miss, bool)
+    hit = np.asarray(hit)
+    miss = hit == 0 if miss is None else np.asarray(miss)
+    if not (np.isin(hit, (0, 1)).all() and np.isin(miss, (0, 1)).all()):
+        raise ValueError("hit and miss hold only 0 and 1")
+    hit, miss = hit.astype(bool), miss.astype(bool)
     if (hit.shape == miss.shape) and (hit & miss).any():
         raise ValueError("hit and miss must not share a pixel")
     pad = max(*hit.shape, *miss.shape)
@@ -178,11 +187,14 @@ def reconstruction(marker, mask, method="dilation", connectivity=8):
     By dilation, ``marker <= mask`` and each step is a dilation cut off at the
     mask; it keeps the parts of the mask that the marker reaches. By erosion,
     ``marker >= mask``. Only the pixels that changed are processed again, a
-    wave at a time, instead of the queue of single pixels of the paper.
+    wave at a time, instead of the queue of single pixels of the paper. The
+    result has the common type of ``marker`` and ``mask``.
     """
     marker, mask = _image(marker), _image(mask)
     if marker.shape != mask.shape:
         raise ValueError("marker and mask must have the same shape")
+    dtype = np.result_type(marker, mask)
+    marker, mask = marker.astype(dtype), mask.astype(dtype)
     if method == "dilation":
         ufunc, limit = np.maximum, np.minimum
     elif method == "erosion":

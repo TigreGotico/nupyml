@@ -5,8 +5,8 @@ class is ``image > t``. A global method returns one number (``multi_otsu``
 returns several). A local method returns one threshold for each pixel.
 
 Integer images keep their integer levels as histogram bins when they span fewer
-than ``n_bins`` levels. Other images use ``n_bins`` equal bins, and ``t`` is a
-bin centre. A constant image gives its own value from each global method.
+than ``n_bins`` levels. Other images use ``n_bins`` equal bins, and ``t`` is the
+top of a bin, so each pixel lies on the side on which its bin was counted. A constant image gives its own value from each global method.
 """
 import numpy as np
 from scipy.ndimage import maximum_filter, minimum_filter, uniform_filter
@@ -34,7 +34,7 @@ def _histogram(image, n_bins):
         return counts, np.arange(int(lo), int(hi) + 1, dtype=float)
     counts, edges = np.histogram(image.astype(float), n_bins,
                                  range=(float(lo), float(hi)))
-    return counts, (edges[:-1] + edges[1:]) / 2
+    return counts, np.nextafter(edges[1:], -np.inf)      # the top of each bin
 
 
 def otsu_threshold(image, n_bins=256):
@@ -190,8 +190,15 @@ def yen_threshold(image, n_bins=256):
 
 
 def _full_range(image):
-    """The span of the image type: the type maximum for integers, else 1."""
-    return float(np.iinfo(image.dtype).max) if image.dtype.kind in "iu" else 1.0
+    """The largest level: the type maximum of uint8 and uint16, else 1."""
+    if image.dtype in (np.uint8, np.uint16):
+        return float(np.iinfo(image.dtype).max)
+    if image.dtype.kind in "iu":
+        raise ValueError(f"integer images must be uint8 or uint16, got {image.dtype}; "
+                         "convert with astype(np.uint8)")
+    if image.min() < 0 or image.max() > 1:
+        raise ValueError("a float image must lie in [0, 1] for the default range")
+    return 1.0
 
 
 def _local(image, window):
@@ -215,8 +222,10 @@ def niblack_threshold(image, window=15, k=-0.2):
     """``mean + k * deviation`` in a window around each pixel.
 
     Niblack (1986), "An introduction to digital image processing". Use a
-    negative ``k`` for dark marks on a bright page. It also marks noise where
-    the window holds only paper; ``sauvola_threshold`` corrects that.
+    negative ``k`` for dark marks on a bright page. Where the window holds only
+    paper it marks the noise, and on flat paper (deviation 0, such as saturated
+    white) the threshold is the level itself, so ``image > t`` calls the paper
+    dark; ``sauvola_threshold`` corrects both.
     """
     image = _local(image, window)
     mean, std = _mean_std(image.astype(float), window)
@@ -234,7 +243,8 @@ def sauvola_threshold(image, window=15, k=0.5, r=None):
     """
     image = _local(image, window)
     if r is None:
-        r = np.ceil(_full_range(image) / 2) if image.dtype.kind in "iu" else 0.5
+        full = _full_range(image)
+        r = np.ceil(full / 2) if full > 1 else 0.5
     mean, std = _mean_std(image.astype(float), window)
     return mean * (1 + k * (std / r - 1))
 

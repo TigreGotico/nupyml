@@ -1,7 +1,8 @@
 """Scores of image quality: sharpness of one image, and likeness to a reference.
 
-The images are 2-D gray; use ``rgb_to_gray`` first. Integer images are divided
-by the largest value of their type and float images are taken as in [0, 1].
+The images are 2-D gray; use ``rgb_to_gray`` first. ``uint8`` and ``uint16``
+images are divided by the largest value of their type; float images must lie in
+[0, 1]. Other input raises ``ValueError``.
 """
 import numpy as np
 from scipy.ndimage import correlate1d, gaussian_filter, laplace, sobel, uniform_filter
@@ -10,7 +11,7 @@ from .color import _unit
 
 
 def _gray_image(image, smallest=1):
-    x = _unit(image)
+    x = _unit(image, bounded=True)
     if x.ndim != 2 or min(x.shape) < smallest:
         raise ValueError(f"a 2-D image of at least {smallest} x {smallest} is needed; "
                          f"got shape {x.shape}")
@@ -67,8 +68,8 @@ def structural_similarity(reference, image):
     Wang, Bovik, Sheikh and Simoncelli (2004), "Image quality assessment: from
     error visibility to structural similarity". 1 means equal. The windows are
     11 x 11 Gaussian with deviation 1.5 and lie inside the image, so both sides
-    must be at least 11. ``nn.SSIMLoss`` is the loss for training; this is the
-    score.
+    must be at least 11. The loss ``nn.SSIMLoss`` takes its statistics in
+    another way, so ``1 - loss`` need not equal this score.
     """
     luminance, structure = _ssim_parts(*_pair(reference, image, 11), 1.5)
     return (luminance * structure).mean()

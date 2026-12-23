@@ -1,7 +1,7 @@
 """Contrast: histogram equalisation, CLAHE and gamma correction.
 
-Each function takes an integer image, of any 8 or 16 bit unsigned type, or a
-float image in [0, 1], and returns the same type.
+Each function takes a ``uint8`` or ``uint16`` image, or a float image in [0, 1],
+and returns the same type.
 """
 import numpy as np
 
@@ -11,12 +11,12 @@ def _levels(image, n_bins):
     image = np.asarray(image)
     if image.size == 0:
         raise ValueError("the image is empty")
-    if image.dtype.kind == "u":
+    if image.dtype in (np.uint8, np.uint16):
         top = int(np.iinfo(image.dtype).max)
         n_bins = n_bins or top + 1
         return (image.astype(np.int64) * n_bins) // (top + 1), n_bins, top
     if image.dtype.kind != "f" or not ((image >= 0) & (image <= 1)).all():
-        raise ValueError("the image must be unsigned integers or floats in [0, 1]")
+        raise ValueError("the image must be uint8, uint16 or floats in [0, 1]")
     n_bins = n_bins or 256
     return np.minimum((image * n_bins).astype(np.int64), n_bins - 1), n_bins, 1.0
 
@@ -92,6 +92,8 @@ def clahe(image, clip_limit=2.0, tiles=(8, 8), n_bins=None):
         raise ValueError(f"clip_limit must be at least 1; got {clip_limit}")
     index, n_bins, top = _levels(image, n_bins or 256)
     rows, cols = tiles
+    if rows < 1 or cols < 1:
+        raise ValueError(f"tiles must be at least (1, 1); got {tiles}")
     height, width = -(-image.shape[0] // rows), -(-image.shape[1] // cols)
     padded = np.pad(index, ((0, rows * height - image.shape[0]),
                             (0, cols * width - image.shape[1])), mode="symmetric")

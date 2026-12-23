@@ -88,8 +88,13 @@ def block_mean_hash(image, hash_size=16, size=256):
 
 
 def hamming_distance(hash1, hash2):
-    """The number of bits that differ."""
-    hash1, hash2 = np.asarray(hash1, bool), np.asarray(hash2, bool)
+    """The number of bits that differ; each element is one bit, not a packed byte.
+
+    ``sequence.hamming`` does the same for two strings.
+    """
+    hash1, hash2 = np.asarray(hash1), np.asarray(hash2)
+    if not (np.isin(hash1, (0, 1)).all() and np.isin(hash2, (0, 1)).all()):
+        raise ValueError("a hash holds one bit for each element; unpack bytes first")
     if hash1.shape != hash2.shape:
         raise ValueError("the hashes have different sizes")
-    return int(np.count_nonzero(hash1 ^ hash2))
+    return int(np.count_nonzero(hash1 != hash2))

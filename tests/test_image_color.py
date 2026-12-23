@@ -65,3 +65,10 @@ def test_types_shapes_and_gray():
     for function in (rgb_to_gray, rgb_to_hsv, rgb_to_lab, lab_to_rgb, ycbcr_to_rgb):
         with pytest.raises(ValueError, match="3 channels"):
             function(np.zeros((4, 4)))
+
+
+@pytest.mark.parametrize("dtype", [np.int16, np.int64, np.uint32])
+def test_other_integer_types_are_refused(dtype):
+    for function in (rgb_to_gray, rgb_to_hsv, rgb_to_lab):
+        with pytest.raises(ValueError, match="uint8 or uint16"):
+            function(np.full((2, 3), 200, dtype))

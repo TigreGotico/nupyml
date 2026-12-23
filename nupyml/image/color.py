@@ -1,9 +1,11 @@
 """Colour spaces.
 
 Each function takes an array whose last axis holds the three channels, so one
-colour, a row or an image all work. Integer and boolean input is divided by the
-largest value of its type; float input is taken as already in [0, 1]. The
-result is float. RGB means sRGB.
+colour, a row or an image all work. ``uint8`` and ``uint16`` input is divided by
+the largest value of its type and boolean input is 0 or 1; other integer types
+are refused. Float input is taken as already in [0, 1] and is not checked,
+because a colour outside the gamut is valid here. The result is float. RGB
+means sRGB.
 """
 import numpy as np
 
@@ -15,11 +17,19 @@ _XYZ = np.array([[0.412453, 0.357580, 0.180423],
 _WHITE = np.array([0.95047, 1.0, 1.08883])
 
 
-def _unit(image):
+def _unit(image, bounded=False):
+    """``image`` as float in [0, 1]; ``bounded`` refuses floats outside it."""
     image = np.asarray(image)
     if image.dtype.kind in "iu":
+        if image.dtype not in (np.uint8, np.uint16):
+            raise ValueError(f"integer images must be uint8 or uint16, got {image.dtype}; "
+                             "convert with astype(np.uint8), or divide by the "
+                             "largest level to get floats in [0, 1]")
         return image / np.iinfo(image.dtype).max
-    return image.astype(float)
+    image = image.astype(float)
+    if bounded and image.size and (image.min() < 0 or image.max() > 1):
+        raise ValueError("a float image must lie in [0, 1]")
+    return image
 
 
 def _channels(image):
@@ -95,7 +105,9 @@ def rgb_to_lab(image):
     """CIELAB with the D65 white: L in [0, 100], a and b about -128 to 127.
 
     The CIE 1976 recommendation; Robertson (1977), "The CIE 1976
-    color-difference formulae". Use it when a distance between
+    color-difference formulae". The white point is the one of scikit-image,
+    (0.95047, 1, 1.08883), so a neutral gray has a and b up to 0.005 and not 0
+    (OpenCV gives 0). Use it when a distance between
     colours must follow what a person sees.
     """
     rgb = _channels(image)

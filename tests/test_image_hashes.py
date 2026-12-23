@@ -67,3 +67,12 @@ def test_edges():
         average_hash(np.empty((0, 0)))
     with pytest.raises(ValueError, match="NaN"):
         average_hash(np.array([[np.nan]]))
+
+
+def test_hamming_distance_refuses_packed_bytes():
+    bits = average_hash(_image(8, 8))
+    with pytest.raises(ValueError, match="unpack"):
+        hamming_distance(np.packbits(bits), np.packbits(~bits))
+    assert hamming_distance(bits.astype(int), ~bits) == 64
+    with pytest.raises(ValueError, match="uint8 or uint16"):
+        average_hash(_image(8, 8).astype(np.int64))

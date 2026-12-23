@@ -40,7 +40,10 @@ def test_stored_multi_otsu_and_float_triangle():
     cuts = [multi_otsu_thresholds(image).tolist() for image in _images()]
     assert cuts == [[100, 170], [74, 160], [89, 173]]
     # a float image has 256 bins over its own range, not one bin for each level
-    assert triangle_threshold(_images()[0] / 255.0) * 255 == 65.52734375
+    # scikit-image gives the centre 65.52734375 of that bin; this is its top
+    x = _images()[0] / 255.0
+    half_bin = (x.max() - x.min()) / 512
+    assert triangle_threshold(x) == pytest.approx(65.52734375 / 255 + half_bin, abs=1e-12)
 
 
 def _best_split(image, score):
@@ -179,3 +182,44 @@ def test_local_edges(function):
         function(np.zeros((5, 5)), 4)
     with pytest.raises(ValueError, match="2-D"):
         function(np.zeros((5, 5, 3)), 3)
+
+
+@pytest.mark.parametrize("function", [otsu_threshold, yen_threshold,
+                                      max_entropy_threshold, triangle_threshold,
+                                      minimum_error_threshold,
+                                      lambda x: multi_otsu_thresholds(x, 2)[0]])
+def test_a_bin_is_never_split_by_its_own_threshold(function):
+    # 256 bins for a wide integer image and for floats
+    image = np.concatenate([[0], np.repeat(np.arange(200, 229), 30),
+                            np.repeat(np.arange(59000, 60000, 10), 5)])
+    for x in (image.astype(np.uint16), image / 60000):
+        counts, edges = np.histogram(x, 256, range=(float(x.min()), float(x.max())))
+        dark = (x <= function(x)).sum()
+        assert dark in np.cumsum(counts)
+
+
+def test_otsu_keeps_a_narrow_mode_on_one_side():
+    image = np.concatenate([[0], np.repeat(np.arange(200, 229), 30),
+                            np.repeat(np.arange(59000, 60000, 10), 5)]).astype(np.uint16)
+    assert (image > otsu_threshold(image)).sum() == 500
+
+
+def test_default_range_of_sauvola_and_bernsen():
+    image = _images()[0][:12, 12:30]
+    for x, r in ((image.astype(np.uint16) * 257, 32768), (image / 255, 0.5)):
+        w = _windows(x, 5)
+        np.testing.assert_allclose(sauvola_threshold(x, 5),
+                                   w.mean((2, 3)) * (1 + 0.5 * (w.std((2, 3)) / r - 1)))
+    for step, flat in ((14, True), (16, False)):
+        for x in (np.array([[100, 100 + step]] * 2, np.uint8),
+                  np.array([[100, 100 + step]] * 2) / 255):
+            assert np.isinf(bernsen_threshold(x, 3)).all() == flat
+
+
+def test_the_type_range_must_be_known():
+    for function in (sauvola_threshold, bernsen_threshold):
+        with pytest.raises(ValueError, match="uint8 or uint16"):
+            function(np.zeros((4, 4), np.int64), 3)
+        with pytest.raises(ValueError, match=r"\[0, 1\]"):
+            function(np.full((4, 4), 200.0), 3)
+    assert sauvola_threshold(np.full((4, 4), 200.0), 3, r=128).shape == (4, 4)

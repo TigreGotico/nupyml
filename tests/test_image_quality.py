@@ -120,3 +120,19 @@ def test_integer_images_and_errors():
         variance_of_laplacian(np.zeros((4, 4, 3)))
     with pytest.raises(ValueError, match="pooling"):
         gradient_magnitude_similarity(a, b, "max")
+
+
+ONE_IMAGE = [variance_of_laplacian, tenengrad]
+TWO_IMAGES = [structural_similarity, universal_quality_index,
+              gradient_magnitude_similarity, multiscale_structural_similarity]
+
+
+@pytest.mark.parametrize("score", ONE_IMAGE + TWO_IMAGES)
+def test_values_outside_the_range_are_refused(score):
+    image = np.random.default_rng(0).integers(0, 256, (180, 180))
+    images = (image,) * (1 if score in ONE_IMAGE else 2)
+    with pytest.raises(ValueError, match="uint8 or uint16"):
+        score(*images)
+    for bad in (images[0] / 1.0, images[0] / -255.0):
+        with pytest.raises(ValueError, match=r"\[0, 1\]"):
+            score(*(bad,) * len(images))
