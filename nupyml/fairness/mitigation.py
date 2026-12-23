@@ -111,7 +111,8 @@ class ThresholdOptimizer(BaseEstimator, ClassifierMixin):
 
     def _scores(self, X):
         if hasattr(self.estimator_, "predict_proba"):
-            return self.estimator_.predict_proba(X)[:, 1]
+            from ..utils import _positive_proba
+            return _positive_proba(self.estimator_, X)
         return self.estimator_.decision_function(X)
 
     def fit(self, X, y, sensitive):
