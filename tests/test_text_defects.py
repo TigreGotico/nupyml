@@ -241,6 +241,8 @@ def test_wordpiece_round_trip_after_fit(text):
 @pytest.mark.parametrize("text, words", [
     ("The 'deposit' isn't ‘safe’: rock'n'roll, the dogs' 'tis",
      ["the", "deposit", "isn't", "safe", "rock'n'roll", "the", "dogs", "tis"]),
+    ("'tis the 'deposit', don't touch the dogs' ''",            # ASCII only
+     ["tis", "the", "deposit", "don't", "touch", "the", "dogs"]),
     ("Il a dit 'l'eau' et l’eau, aujourd’hui ’oui’",
      ["il", "a", "dit", "l'eau", "et", "l'eau", "aujourd'hui", "oui"]),
     ("L'uomo disse 'ciao' e un po’ d’acqua “dell'arte”",
