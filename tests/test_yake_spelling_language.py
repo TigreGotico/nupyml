@@ -75,6 +75,7 @@ def test_yake_scores_stay_positive_with_a_wide_window():
     ("The city’s mayor isn’t here", "The city's mayor isn't here", "city's mayor"),
     ("Le droit à l’éducation", "Le droit à l'éducation", "droit à l'éducation"),
     ("The well‐known mayor", "The well-known mayor", "well-known mayor"),
+    ("The well\u2011known mayor", "The well-known mayor", "well-known mayor"),
 ])
 def test_yake_reads_typographic_marks_as_ascii(typographic, ascii_text, phrase):
     got = yake_keywords(typographic, top_k=99, dedup=1)
@@ -160,6 +161,7 @@ def test_the_learned_choice_uses_the_frequency():
 @pytest.mark.parametrize("pair, errors", [
     (("acress", "acres"), {("insert", "e", "s"): .5, ("insert", "s", "s"): .5}),
     (("plzmet", "planet"), {("replace", "a", "z"): 1, ("replace", "n", "m"): 1}),
+    (("axyb", "ab"), {("insert", "a", "x"): 1, ("insert", "a", "y"): 1}),
     (("same", "same"), {}), (("abcxyz", "abc"), {})])
 def test_what_a_pair_teaches(pair, errors):
     assert SpellCorrector().fit(["a"], [pair]).errors_ == errors
