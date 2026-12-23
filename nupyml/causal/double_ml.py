@@ -1,4 +1,6 @@
 """Double / debiased machine learning for the average treatment effect"""
+import numbers
+
 import numpy as np
 from ..base import BaseEstimator, clone
 from ..utils import check_array
@@ -17,7 +19,9 @@ class DoubleML(BaseEstimator):
     RESIDUALS of ``T``. Partialling both sides out (Frisch-Waugh-Lovell) makes the
     estimate ORTHOGONAL to small nuisance errors, so ML-grade confounder models are
     safe to use. CROSS-FITTING (predict each fold from the others) removes the
-    remaining overfitting bias. ``effect_`` is the estimated ATE.
+    remaining overfitting bias. ``effect_`` is the estimated ATE. ``cv`` is a
+    number of folds, a splitter or (train, test) index pairs whose test parts are
+    a partition of the rows.
     """
 
     def __init__(self, outcome_model=None, treatment_model=None, cv=2,
@@ -29,7 +33,7 @@ class DoubleML(BaseEstimator):
 
     def fit(self, X, T, y):
         from ..ensemble import RandomForestRegressor
-        from ..model_selection import KFold
+        from ..model_selection import KFold, _check_cv, _partition_folds
         X = check_array(X)
         T = np.asarray(T, float)
         y = np.asarray(y, float)
@@ -39,8 +43,11 @@ class DoubleML(BaseEstimator):
                                                           random_state=0)
         y_res = np.zeros_like(y)
         t_res = np.zeros_like(T)
-        kf = KFold(n_splits=self.cv, shuffle=True, random_state=self.random_state)
-        for train, test in kf.split(X):
+        if isinstance(self.cv, numbers.Integral):
+            cv = KFold(n_splits=self.cv, shuffle=True, random_state=self.random_state)
+        else:
+            cv = _check_cv(self.cv)
+        for train, test in _partition_folds(cv, X, y):
             # cross-fitting: nuisance predictions from the OTHER fold
             y_res[test] = y[test] - clone(om).fit(X[train], y[train]).predict(X[test])
             t_res[test] = T[test] - clone(tm).fit(X[train], T[train]).predict(X[test])
