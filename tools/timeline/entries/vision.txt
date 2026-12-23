@@ -44,3 +44,5 @@ image.slic | SLIC superpixels | 2010 | Achanta; Shaji; Smith; Lucchi; Fua; Süss
 + 2012 | Achanta; Shaji; Smith; Lucchi; Fua; Süsstrunk | SLIC Superpixels Compared to State-of-the-Art Superpixel Methods | 
 image.watershed | Watershed | 1994 | Meyer | Topographic distance and watershed lines | Watershed (image processing) |  | Floods the image like a landscape until the waters meet at the borders. |
 + 1979 | Beucher, Serge; Lantuéjoul, Christian | Use of Watersheds in Contour Detection | 
+image.PCANet | PCANet | 2014 | Chan; Jia; Gao; Lu; Zeng; Ma | PCANet: A Simple Deep Learning Baseline for Image Classification? | | arxiv:1404.3606 | Learns small image filters by principal component analysis, without labels, and counts the patterns of their answers. |
++ 2015 | Chan; Jia; Gao; Lu; Zeng; Ma | PCANet: A Simple Deep Learning Baseline for Image Classification? | doi:10.1109/TIP.2015.2475625

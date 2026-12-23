@@ -33,6 +33,31 @@ print(ii[-1, -1], img.sum())
 | `label`, `erosion`, `dilation`, `opening`, `closing` | Connected components and binary morphology |
 | `hough_line`, `hough_circles` | Voting in parameter space |
 | `hu_moments` | Invariant moments |
+| `PCANet` | Filters learned from the images by PCA, then histograms of binary codes |
+
+## Learned features with PCANet
+
+`PCANet` learns its filters from the training images, with no labels and no gradient. Use it when you have a small set of grey images of one size that are roughly aligned, and give its output to a linear classifier.
+
+```python
+import numpy as np
+from nupyml.datasets import load_digits
+from nupyml.image import PCANet
+from nupyml.pipeline import make_pipeline
+from nupyml.svm import LinearSVC
+
+digits = load_digits()
+order = np.random.RandomState(0).permutation(len(digits.target))
+train, test = order[:300], order[300:900]
+X, y = digits.images / 16.0, digits.target
+
+net = make_pipeline(PCANet(n_filters=(8, 8), patch_size=3, block_size=4), LinearSVC())
+net.fit(X[train], y[train])
+print(net.score(X[test], y[test]) > LinearSVC().fit(digits.data[train] / 16.0, y[train]).score(digits.data[test] / 16.0, y[test]))
+# True
+```
+
+The output has `prod(n_filters[:-1]) * n_blocks * 2 ** n_filters[-1]` counts for each image, so each filter that you add to the last stage doubles its size.
 
 ## Features and geometry
 

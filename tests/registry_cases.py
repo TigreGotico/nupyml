@@ -156,6 +156,8 @@ ARGUMENTS = {
                                            "param_distributions": {"C": [0.1, 1.0, 10.0]}},
     "model_selection.TPESearchCV": {"estimator": LogisticRegression(),
                                     "param_distributions": {"C": [0.1, 1.0, 10.0]}},
+    # the check data has rows of 4 values, which are images of 2 x 2 pixels
+    "image.PCANet": {"n_filters": (2, 2), "patch_size": 3, "block_size": 2},
     "multiclass.ClassifierChain": {"estimator": LogisticRegression()},
     "multiclass.MultiOutputClassifier": {"estimator": LogisticRegression()},
     "multiclass.MultiOutputRegressor": {"estimator": Ridge()},
