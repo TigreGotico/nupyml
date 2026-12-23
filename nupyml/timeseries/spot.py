@@ -7,13 +7,18 @@ from ..base import BaseEstimator
 class SPOT(BaseEstimator):
     """Flag anomalies by fitting the TAIL, not the whole distribution (Siffer, 2017).
 
-    Setting an anomaly threshold by hand fails when the data's scale drifts or is
-    unknown. SPOT (Streaming Peaks-Over-Threshold) uses EXTREME VALUE THEORY: it fits a
-    Generalised Pareto Distribution to the PEAKS above an initial high quantile, then
-    sets the alarm threshold at the value whose exceedance probability is a chosen risk
-    ``q``. So the threshold is derived from the tail's own shape and a target false-
-    alarm RATE, adapting automatically to the data's scale -- principled anomaly
-    detection with a statistical guarantee. ``q`` is the desired anomaly probability.
+    Setting an anomaly threshold by hand fails when the scale of the data is
+    unknown. SPOT (Streaming Peaks-Over-Threshold) uses EXTREME VALUE THEORY: it
+    fits a Generalised Pareto Distribution to the PEAKS above an initial high
+    quantile, then sets the alarm threshold at the value whose probability of
+    exceedance is the chosen risk ``q``. The false-alarm rate is near ``q`` only
+    when the tail fits that distribution and the data do not drift.
+
+    ``fit`` calibrates on a first batch. ``update`` takes the stream that follows:
+    a value above the threshold is an anomaly and teaches nothing, a new peak
+    refits the tail and moves the threshold (Algorithm 2 of Siffer et al., KDD
+    2017). ``predict`` only compares with the threshold. The tail is fitted by the
+    method of moments, not by the maximum likelihood of the paper.
     """
 
     def __init__(self, q=1e-3, init_quantile=0.95):
@@ -23,16 +28,36 @@ class SPOT(BaseEstimator):
     def fit(self, y):
         y = np.asarray(y, float).ravel()
         self.t_ = np.quantile(y, self.init_quantile)      # peak-selection threshold
-        peaks = y[y > self.t_] - self.t_
-        gamma, sigma = self._fit_gpd(peaks)
-        n, Nt = len(y), len(peaks)
+        self.peaks_ = y[y > self.t_] - self.t_
+        self.n_seen_ = len(y)
+        self._set_threshold()
+        return self
+
+    def _set_threshold(self):
+        gamma, sigma = self._fit_gpd(self.peaks_)
+        n, Nt = self.n_seen_, len(self.peaks_)
         # threshold z_q whose exceedance probability equals q (GPD quantile)
         if abs(gamma) > 1e-6:
             self.threshold_ = self.t_ + (sigma / gamma) * ((self.q * n / Nt) ** (-gamma) - 1)
         else:
             self.threshold_ = self.t_ - sigma * np.log(self.q * n / Nt)
         self.gamma_, self.sigma_ = gamma, sigma
-        return self
+
+    def update(self, y):
+        """Flag each new value of the stream, then learn from it."""
+        if not hasattr(self, "peaks_"):
+            raise ValueError("this model holds no peaks; fit again to use update")
+        y = np.asarray(y, float).ravel()
+        flags = np.zeros(len(y), int)
+        for i, value in enumerate(y):
+            if value > self.threshold_:
+                flags[i] = 1
+                continue
+            self.n_seen_ += 1
+            if value > self.t_:
+                self.peaks_ = np.append(self.peaks_, value - self.t_)
+                self._set_threshold()
+        return flags
 
     @staticmethod
     def _fit_gpd(peaks):

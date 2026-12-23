@@ -84,7 +84,6 @@ def _spot_threshold(peaks, n, q, t):
     return t + genpareto.isf(q * n / len(peaks), gamma, scale=sigma)
 
 
-@pytest.mark.xfail(strict=True, reason="SPOT has no streaming update")
 def test_spot_update_follows_algorithm_2():
     rng = np.random.RandomState(0)
     first, stream = rng.exponential(1.0, 1000), 2 * rng.exponential(1.0, 2000)
@@ -106,7 +105,6 @@ def test_spot_update_follows_algorithm_2():
     assert spot.threshold_ == pytest.approx(z, rel=1e-9)
 
 
-@pytest.mark.xfail(strict=True, reason="SPOT has no streaming update")
 def test_spot_update_needs_the_peaks():
     spot = SPOT().fit(np.random.RandomState(0).randn(500))
     del spot.peaks_, spot.n_seen_                    # as a model saved before
