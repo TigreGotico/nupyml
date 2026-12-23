@@ -59,6 +59,8 @@ from .grey_morphology import (running_minimum, grey_erosion, grey_dilation,
                               area_opening)
 from .color import (rgb_to_gray, gray_to_rgb, rgb_to_hsv, hsv_to_rgb,
                     rgb_to_ycbcr, ycbcr_to_rgb, rgb_to_lab, lab_to_rgb)
+from .hashes import (average_hash, difference_hash, perceptual_hash,
+                     block_mean_hash, hamming_distance)
 
 __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "graycomatrix", "haralick_features", "gabor_kernel", "gabor_features",
@@ -85,4 +87,6 @@ __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "grey_closing", "white_tophat", "black_tophat", "hit_or_miss",
            "reconstruction", "area_opening",
            "rgb_to_gray", "gray_to_rgb", "rgb_to_hsv", "hsv_to_rgb",
-           "rgb_to_ycbcr", "ycbcr_to_rgb", "rgb_to_lab", "lab_to_rgb"]
+           "rgb_to_ycbcr", "ycbcr_to_rgb", "rgb_to_lab", "lab_to_rgb",
+           "average_hash", "difference_hash", "perceptual_hash",
+           "block_mean_hash", "hamming_distance"]
