@@ -29,7 +29,7 @@ def tweedie(z, y, p):
 @pytest.mark.parametrize("p", [1.5, 1.25])
 @pytest.mark.parametrize("z, y", [
     (0.3, 0.0), (-1.2, 2.5), (4.0, 1.0), (-700.0, 0.0), (-746.0, 0.0), (-746.0, 1.0),
-    (-3000.0, 0.0), (720.0, 1.0), (900.0, 0.0)])
+    (-3000.0, 0.0), (-1410.0, 1.0), (720.0, 1.0), (900.0, 0.0)])
 def test_tweedie_against_decimal(z, y, p):
     value, slope = value_and_slopes(nn.TweedieLoss(p), [z], np.array([y]))
     expected = tweedie(z, y, p)
