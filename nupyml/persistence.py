@@ -245,7 +245,7 @@ class _Writer:
                 return node
             if type(value) in FUNCTION_TYPES:
                 name = getattr(value, "__qualname__", value.__name__)
-                module = getattr(value, "__module__", "numpy" if isinstance(value, np.ufunc) else None)
+                module = getattr(value, "__module__", None)
                 raise TypeError(f"cannot save {path}: {f'{module}.' if module else ''}{name} is not "
                                 "a function that a file can name, see docs/13-save-load.md")
         return self.object(value, path)

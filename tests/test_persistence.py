@@ -922,3 +922,14 @@ def test_save_names_a_refused_function(path):
     with pytest.raises(TypeError, match=r"cannot save StandardScaler\.f_: numpy\.gradient is not a "
                                         r"function that a file can name, see docs/13-save-load\.md"):
         holding(path, f_=np.gradient)
+
+
+def test_save_gives_no_module_to_a_ufunc_that_has_none(path):
+    def double(x):
+        return 2 * x
+
+    ufunc = np.frompyfunc(double, 1, 1)
+    assert not hasattr(ufunc, "__module__")
+    with pytest.raises(TypeError, match=r"StandardScaler\.f_: double \(vectorized\) is not a "
+                                        r"function that a file can name"):
+        holding(path, f_=ufunc)
