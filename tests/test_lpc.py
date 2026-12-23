@@ -96,3 +96,28 @@ def test_lsf_round_trip_and_order(order):
 def test_lsf_of_an_unstable_filter_is_an_error():
     with pytest.raises(ValueError, match="minimum phase"):
         lpc_to_lsf([1.0, -2.5, 1.0])
+
+
+@pytest.mark.parametrize("radius,angle", [(1.2, 1.0), (1.05, 0.4), (1.5, 2.0)])
+def test_lsf_refuses_complex_roots_outside_the_circle(radius, angle):
+    with pytest.raises(ValueError, match="minimum phase"):
+        lpc_to_lsf([1.0, -2 * radius * np.cos(angle), radius ** 2])
+
+
+def test_lsf_close_to_zero_frequency_is_kept():
+    w = np.array([5e-4, 1.0])
+    assert np.allclose(lpc_to_lsf(lsf_to_lpc(w)), w, rtol=1e-6)
+
+
+def test_prediction_error_is_never_negative():
+    # three cosines are predicted exactly by order 6
+    rng = np.random.RandomState(0)
+    for w in rng.uniform(0, np.pi, (200, 3)):
+        assert levinson_durbin(np.cos(np.outer(np.arange(31), w)).sum(axis=1))[2] >= 0
+
+
+def test_an_exact_model_stops_the_recursion():
+    # one cosine is predicted exactly by order 2; rounding must add nothing
+    a, k, _ = levinson_durbin(np.cos(0.3 * np.arange(11)))
+    assert np.allclose(a[:3], [1, -2 * np.cos(0.3), 1])
+    assert np.all(a[3:] == 0) and np.all(k[2:] == 0)

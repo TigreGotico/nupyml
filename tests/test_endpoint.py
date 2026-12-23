@@ -60,3 +60,42 @@ def test_no_speech(x):
 def test_short_signal_is_an_error():
     with pytest.raises(ValueError):
         detect_endpoints(np.zeros(500), SR)
+
+
+# 80 samples are 10 ms at SR; the floor is the energy of the hum alone
+def with_vowel(peak, hz=100):
+    x = np.zeros(12000)
+    tone(x, 0, 12000, 0.002, hz)
+    tone(x, 4000, 7200, peak * 0.002, 200)
+    return x
+
+
+def test_hiss_moves_both_limits_by_25_frames():
+    # 60 crossings in each frame: the cap of 25 makes each frame count
+    assert detect_endpoints(with_vowel(250, hz=3000), SR) == (4000 - 25 * 80, 7200 + 25 * 80)
+
+
+def test_lower_threshold_is_at_most_four_times_the_floor():
+    x = with_vowel(250)
+    tone(x, 3200, 4000, 0.002 * 6, 100)       # 4 < 6 < 0.03 * 249 + 1
+    assert detect_endpoints(x, SR) == (3200, 7200)
+
+
+def test_upper_threshold_is_five_times_the_lower_one():
+    x = with_vowel(250)
+    tone(x, 2000, 2800, 0.002 * 17, 100)      # 4 < 17 < 20
+    assert detect_endpoints(x, SR) == (4000, 7200)
+
+
+def test_weak_word_uses_three_percent_of_the_peak():
+    x = with_vowel(50)                        # 0.03 * 49 + 1 = 2.5 floors
+    tone(x, 3200, 4000, 0.002 * 3.2, 100)
+    assert detect_endpoints(x, SR) == (3200, 7200)
+
+
+def test_crossing_threshold_has_two_deviations():
+    x = with_vowel(250)
+    for start in range(0, 800, 160):          # crossings 2 and 14: 8 + 2 * 6 = 20
+        tone(x, start, start + 80, 0.002, 700)
+    tone(x, 3200, 4000, 0.002, 800)           # about 16
+    assert detect_endpoints(x, SR) == (4000, 7200)

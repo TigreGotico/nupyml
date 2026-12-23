@@ -13,7 +13,8 @@ def preemphasis(x, coef=0.97):
     (Markel and Gray, 1976, "Linear prediction of speech").
 
     It lifts the high frequencies by about 6 dB for each octave, against the
-    fall of voiced speech, before linear prediction or a filterbank.
+    fall of voiced speech, before linear prediction or a filterbank. ``x`` is
+    one signal ``(n_samples,)``; apply it before the signal is cut into frames.
     """
     x = np.asarray(x, float)
     y = x.copy()

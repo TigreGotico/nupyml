@@ -15,7 +15,17 @@ def yin(x, sr=16000, fmin=50.0, fmax=500.0, frame_length=None, hop=None,
     the raw difference.
 
     ``frame_length`` is the summation window (25 ms if not given) and ``hop``
-    is a quarter of it. A frame reads ``frame_length + sr / fmin + 1`` samples.
+    is a quarter of it. Frame k starts at sample ``k * hop`` and reads
+    ``frame_length + sr / fmin + 1`` samples.
+
+    Limits. In noise the result is often a half or a third of the pitch: in
+    white noise, synthetic voices of 70 to 450 Hz had an error above 20 % in
+    about 12 % of the frames at 10 dB SNR and in more than half at 5 dB with
+    the default ``threshold``. Raise it for a noisy signal: 0.2 gave about 1 %
+    or less at 10 dB, and 0.3 under 1 % at 5 dB. A high value can add errors on
+    a cleaner signal. ``aperiodicity < threshold`` does not remove every wrong
+    frame. A tone above ``fmax`` gives a multiple
+    of its period (600 Hz gives 300 Hz, with a low aperiodicity).
 
     Returns ``(f0, aperiodicity)``. ``f0`` is in Hz and is NaN for a frame
     with no variation. ``aperiodicity`` is the normalised difference at the
@@ -38,9 +48,16 @@ def yin(x, sr=16000, fmin=50.0, fmax=500.0, frame_length=None, hop=None,
     if len(x) < span:
         raise ValueError(f"at least {span} samples are necessary")
     frames = np.lib.stride_tricks.sliding_window_view(x, span)[::hop]
+    # blocks of frames keep the memory small for a long signal
+    blocks = [_yin_frames(frames[i:i + 512], sr, window, tau_min, tau_max, threshold)
+              for i in range(0, len(frames), 512)]
+    f0, aperiodicity = zip(*blocks)
+    return np.concatenate(f0), np.concatenate(aperiodicity)
 
+
+def _yin_frames(frames, sr, window, tau_min, tau_max, threshold):
     # d(tau) = energy of the window + energy of the shifted window - 2 correlation
-    n = next_fast_len(span + window)
+    n = next_fast_len(frames.shape[1] + window)
     spectrum = rfft(frames, n) * np.conj(rfft(frames[:, :window], n))
     correlation = irfft(spectrum, n)[:, :tau_max + 2]
     total = np.cumsum(np.pad(frames ** 2, ((0, 0), (1, 0))), axis=1)

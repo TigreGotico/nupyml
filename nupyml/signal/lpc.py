@@ -34,7 +34,7 @@ def levinson_durbin(r, order=None):
             break
         k[i - 1] = -np.dot(a[:i], r[i:0:-1]) / error
         a[1:i + 1] += k[i - 1] * a[i - 1::-1]
-        error *= 1.0 - k[i - 1] ** 2
+        error *= max(1.0 - k[i - 1] ** 2, 0.0)
     return a, k, error
 
 
@@ -99,6 +99,8 @@ def lpc_to_lsf(a):
     stable filter.
     """
     a = np.asarray(a, float)
+    if np.any(np.abs(np.roots(a)) >= 1):
+        raise ValueError("A(z) is not minimum phase")
     wide = np.append(a, 0.0)
     angles = []
     for poly in (wide + wide[::-1], wide - wide[::-1]):

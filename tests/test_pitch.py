@@ -1,4 +1,6 @@
 """YIN: tones of known pitch and the method written as loops."""
+import tracemalloc
+
 import numpy as np
 import pytest
 
@@ -80,3 +82,37 @@ def test_close_to_librosa():
     f0 = yin(x, SR)[0]
     assert np.allclose(f0, 187.657, rtol=3e-3)
     assert np.allclose(f0, 187.3, rtol=1e-4)
+
+
+def peak_memory(run):
+    tracemalloc.start()
+    run()
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    return peak
+
+
+def test_long_signal_needs_little_memory():
+    x = np.random.RandomState(0).randn(16000 * 20)
+    assert peak_memory(lambda: yin(x)) < 40e6
+
+
+def test_blocks_give_the_result_of_each_part():
+    x = np.random.RandomState(0).randn(16000 * 10)
+    whole = yin(x)[1]
+    hop = 100
+    assert len(whole) > 2 * 512
+    assert np.allclose(whole[600:700], yin(x[600 * hop:])[1][:100])
+
+
+def test_default_hop_is_a_quarter_window():
+    # window 400, longest lag 320: a frame reads 721 samples
+    assert len(yin(np.zeros(4000))[0]) == (4000 - 721) // 100 + 1
+
+
+@pytest.mark.parametrize("hz", [98.0, 95.0])
+def test_period_past_the_longest_lag(hz):
+    # fmin=100 at 8 kHz gives lag 80; the dip is at the last lag and the
+    # parabola may move it by one sample, no more
+    f0 = yin(tone(hz, sr=8000), 8000, fmin=100, threshold=0.5)[0]
+    assert np.allclose(f0, 8000 / 81)

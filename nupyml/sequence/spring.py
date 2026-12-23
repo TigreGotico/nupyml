@@ -26,9 +26,14 @@ class SPRING(BaseEstimator):
     frame. The distance is the sum of the local costs along the path and is not
     divided by its length.
 
-    ``threshold`` is the largest distance of a reported match. Matches do not
-    overlap: of a group of overlapping ones, only the best is reported, as soon
-    as no later frame can give a better one. ``metric`` is the local cost,
+    ``threshold`` is the largest distance of a reported match; set it. With the
+    default, infinite one, noise is reported as matches, and ``best_`` is the
+    useful result. Reported matches do not overlap. Of a group, only the best
+    is reported, as soon as no later frame can give a better one. A group is
+    all the matches that a chain of overlapping ones connects, so a good match
+    that does not touch the reported one can be left out. As in the paper, a
+    report cuts the paths that overlap it, so a later distance can be a little
+    above the true distance of its range. ``metric`` is the local cost,
     ``"sqeuclidean"`` (as in the paper) or ``"cityblock"``.
 
     A match is ``(distance, start, end)`` and covers ``stream[start:end]``.
@@ -69,10 +74,10 @@ class SPRING(BaseEstimator):
         if X.shape[1] != self.template_.shape[1]:
             raise ValueError(f"X has {X.shape[1]} features, "
                              f"not {self.template_.shape[1]}")
-        diff = np.abs(X[:, None, :] - self.template_)
-        costs = (diff ** 2 if self.metric == "sqeuclidean" else diff).sum(axis=2)
         found = []
-        for cost in costs:
+        for frame in X:
+            diff = np.abs(frame - self.template_)
+            cost = (diff ** 2 if self.metric == "sqeuclidean" else diff).sum(axis=1)
             self._step(cost, found)
         return found
 

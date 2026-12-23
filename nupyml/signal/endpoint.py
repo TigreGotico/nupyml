@@ -13,8 +13,13 @@ def detect_endpoints(x, sr=16000):
     higher one. It then moves out, by up to 250 ms, over weak sounds with many
     zero crossings, such as /f/ or /s/, if at least three frames have them.
 
+    Use it only on a quiet recording, 20 dB SNR or more. Wide-band hiss has
+    many zero crossings, so it moves each end out by the full 250 ms. A word at
+    5 dB is not found, and one at 10 dB often is not. A click, or one nonzero sample after digital silence,
+    starts the word.
+
     Returns ``(start, end)`` so that ``x[start:end]`` is the utterance, or
-    ``None`` if there is none. The paper band-passes the signal from 100 to
+    ``None`` if no frame passes both thresholds. The paper band-passes the signal from 100 to
     4000 Hz first and stops with a warning when the silence is too loud; this
     function does neither, so remove any offset before.
     """
