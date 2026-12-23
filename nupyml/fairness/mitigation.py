@@ -102,7 +102,7 @@ class ThresholdOptimizer(BaseEstimator, ClassifierMixin):
 
     Hardt, Price & Srebro (2016). ``constraint`` is
     'demographic_parity' or 'equal_opportunity'. The second label in ``classes_``
-    is the positive decision.
+    is the positive decision. ``fit`` refuses a ``y`` of more than two classes.
     """
 
     def __init__(self, estimator, constraint="demographic_parity", grid=101):
@@ -118,6 +118,8 @@ class ThresholdOptimizer(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y, sensitive):
         X, y = check_X_y(X, y)
+        if (k := len(np.unique(y))) > 2:
+            raise ValueError(f"{type(self).__name__} is defined for two classes, got {k}")
         s = np.asarray(sensitive)
         self.estimator_ = clone(self.estimator).fit(X, y)
         scores = self._scores(X)
@@ -175,7 +177,8 @@ class ExponentiatedGradientReduction(BaseEstimator, ClassifierMixin):
     The point is that you never write a fair learner -- you call an ordinary one
     repeatedly with shifting weights and let the game converge. This version
     targets demographic parity for binary classification: the second label in
-    ``classes_`` is the positive decision.
+    ``classes_`` is the positive decision. ``fit`` refuses a ``y`` of more than
+    two classes.
 
     Agarwal et al. (2018).
     """
@@ -189,6 +192,8 @@ class ExponentiatedGradientReduction(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y, sensitive):
         X, y = check_X_y(X, y)
+        if (k := len(np.unique(y))) > 2:
+            raise ValueError(f"{type(self).__name__} is defined for two classes, got {k}")
         s = np.asarray(sensitive)
         groups = np.unique(s)
         n = len(y)
