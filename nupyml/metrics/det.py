@@ -14,6 +14,8 @@ def det_curve(y_true, y_score):
     ``scipy.stats.norm.ppf`` of both rates, to get the DET plot of the paper.
     """
     from . import roc_curve
+    if np.isnan(np.asarray(y_score, dtype=float)).any():
+        raise ValueError("y_score contains NaN")
     fpr, tpr, thresholds = roc_curve(y_true, y_score)
     return fpr[::-1], 1 - tpr[::-1], thresholds[::-1]
 

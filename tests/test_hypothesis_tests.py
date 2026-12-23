@@ -3,6 +3,7 @@
 Stored values come from statsmodels 0.15.0 and scikit-posthocs 0.20.0. Exact
 p-values are compared with a full enumeration of all arrangements.
 """
+import math
 from itertools import combinations, permutations, product
 
 import numpy as np
@@ -152,6 +153,11 @@ def test_anderson_darling_matches_statsmodels():
         (np.arange(12.0), (0.15302352885304238, 0.9415472601115651)),
         (np.exp([2.1, 3.4, 1.9, 5.6, 4.4, 3.3, 2.8, 9.9, 3.0, 2.5, 4.1, 3.7]),
          (3.9254725653968165, 1.634525115692118e-10)),
+        # the middle two ranges of the p-value approximation
+        ([15.5, 13.6, 12.5, 21.0, 16.9, 27.9, 8.5, 10.1, 14.9, 13.5, 22.5, 20.3],
+         (0.246966027201017, 0.6903777105301248)),
+        ([23.4, 15.4, 12.6, 18.3, 13.3, 16.3, 22.6, 13.9, 14.7, 23.1, 19.2, 20.7],
+         (0.3778177220698211, 0.3484511949146636)),
     ]
     for x, ref in cases:
         assert ns.anderson_darling(x) == pytest.approx(ref)
@@ -200,3 +206,67 @@ def test_nemenyi_gives_the_critical_values_of_demsar(k, q_alpha):
     ranks, p = ns.nemenyi(table)
     assert ranks[1] - ranks[0] == pytest.approx(m / n)
     assert p[0, 1] == pytest.approx(0.05, abs=0.001)
+
+
+def test_levene_has_nothing_to_test_when_distances_are_equal():
+    # both values of a pair lie at the same distance from their middle
+    rng = np.random.default_rng(0)
+    for _ in range(50):
+        groups = rng.normal(size=(3, 2))
+        for center in ("mean", "median"):
+            assert np.isnan(ns.levene(*groups, center=center)).all()
+
+
+def test_bartlett_constant_groups():
+    # the variance of three times 0.1 rounds to a tiny positive number
+    assert np.isnan(ns.bartlett([0.1] * 3, [0.7] * 3)).all()
+    assert ns.bartlett([0.1] * 3, [1.0, 2.0, 4.0]) == (np.inf, 0.0)
+
+
+@pytest.mark.parametrize("call", [
+    lambda: ns.wilcoxon([1.0, 2.0], [1.0, 2.0], alternative="up"),
+    lambda: ns.wilcoxon([np.inf, 1.0], [np.inf, 2.0], method="asymptotic"),
+    lambda: ns.fisher_exact([[np.inf, 1], [1, 1]]),
+])
+def test_more_bad_input_raises(call):
+    with pytest.raises(ValueError):
+        call()
+
+
+def test_exact_mann_whitney_has_a_size_limit():
+    x = np.arange(300.0)
+    with pytest.raises(ValueError, match="GB"):
+        ns.mann_whitney_u(x, x + 0.5, method="exact")
+
+
+def test_auto_method_builds_no_huge_integer(monkeypatch):
+    def fail(*args):
+        raise AssertionError("factorial of a large number")
+
+    monkeypatch.setattr(math, "factorial", fail)
+    monkeypatch.setattr(math, "comb", fail)
+    table = np.random.default_rng(0).integers(0, 2, (500, 4))
+    assert 0 <= ns.kruskal_wallis(*table.T)[1] <= 1
+    assert 0 <= ns.friedman(table)[1] <= 1
+    assert 0 <= ns.cochran_q(table)[1] <= 1
+
+
+def test_friedman_corrects_for_ties():
+    table = np.array([[1.0, 1, 2], [3, 4, 4], [1, 2, 3], [5, 5, 6], [2, 1, 1]])
+    ref = stats.friedmanchisquare(*table.T)
+    assert ns.friedman(table, method="asymptotic") == \
+        pytest.approx((ref.statistic, ref.pvalue))
+
+
+def test_lilliefors_counts_the_observed_sample():
+    x = np.r_[np.zeros(30), 100.0]
+    assert ns.lilliefors(x, n_resamples=99, random_state=0)[1] == 0.01
+
+
+def test_fisher_infinite_odds_ratio():
+    assert ns.fisher_exact([[2, 0], [1, 3]])[0] == np.inf
+
+
+def test_fisher_counts_outcomes_of_equal_probability():
+    # two outcomes are equally probable on paper and differ by rounding
+    assert ns.fisher_exact([[1, 1], [6, 2]])[1] == pytest.approx(1.0)

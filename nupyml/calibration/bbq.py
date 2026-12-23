@@ -8,6 +8,11 @@ from ..base import BaseEstimator, check_is_fitted
 from ..utils import column_or_1d
 
 
+def _check_scores(scores):
+    if not ((scores >= 0) & (scores <= 1)).all():
+        raise ValueError("scores must be in [0, 1]")
+
+
 class BBQCalibration(BaseEstimator):
     """Average many histogram binnings, weighted by their Bayesian score.
 
@@ -32,11 +37,10 @@ class BBQCalibration(BaseEstimator):
         n = len(scores)
         if n == 0 or len(y) != n:
             raise ValueError("scores and y need the same length > 0")
-        if not ((scores >= 0) & (scores <= 1)).all():
-            raise ValueError("scores must be in [0, 1]")
+        _check_scores(scores)
         if not np.isin(y, (0, 1)).all():
             raise ValueError("y must be 0 or 1")
-        root = n ** (1 / 3)
+        root = np.cbrt(n)
         low = max(1, int(root / self.C))
         high = min(n, max(low, math.ceil(self.C * root)))
         self.n_bins_, self.edges_, self.bin_probs_, log_score = [], [], [], []
@@ -64,6 +68,7 @@ class BBQCalibration(BaseEstimator):
     def transform(self, scores):
         check_is_fitted(self, "weights_")
         scores = column_or_1d(scores).astype(float)
+        _check_scores(scores)
         out = np.zeros(len(scores))
         for weight, edges, probs in zip(self.weights_, self.edges_,
                                         self.bin_probs_):

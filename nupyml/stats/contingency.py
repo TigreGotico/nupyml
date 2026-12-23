@@ -2,7 +2,7 @@
 import numpy as np
 from scipy import stats
 
-from ._samples import two_sided
+from ._samples import check_alternative, two_sided
 
 
 def fisher_exact(table, alternative="two-sided"):
@@ -17,8 +17,10 @@ def fisher_exact(table, alternative="two-sided"):
     "greater" means an odds ratio above 1. An empty row or column gives
     (nan, 1).
     """
+    check_alternative(alternative)
     table = np.asarray(table)
-    if table.shape != (2, 2) or (table < 0).any() or (table != np.rint(table)).any():
+    if (table.shape != (2, 2) or not np.isfinite(table).all() or (table < 0).any()
+            or (table != np.rint(table)).any()):
         raise ValueError("table must be a 2x2 table of non-negative counts")
     (a, b), (c, d) = table.astype(int).tolist()
     row, column, n = a + b, a + c, a + b + c + d

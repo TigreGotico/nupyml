@@ -46,9 +46,10 @@ def _exact_columns(rows):
                         if sum(c * c for c in sums) >= observed))
 
 
-def _resolve(method, arrangements):
+def _resolve(method, log_arrangements):
     if method == "auto":
-        return "exact" if arrangements <= _EXACT_ARRANGEMENTS else "asymptotic"
+        return ("exact" if log_arrangements <= math.log(_EXACT_ARRANGEMENTS) + 1e-9
+                else "asymptotic")
     if method not in ("exact", "asymptotic"):
         raise ValueError(f"unknown method: {method!r}")
     return method
@@ -82,7 +83,7 @@ def friedman(data, method="auto"):
     total = ranks.sum(axis=0)
     q = float((12 / (n * k * (k + 1)) * (total ** 2).sum() - 3 * n * (k + 1))
               / ties)
-    if _resolve(method, math.factorial(k) ** n) == "exact":
+    if _resolve(method, n * math.lgamma(k + 1)) == "exact":
         return q, float(_exact_columns(np.rint(2 * ranks).astype(int)))
     return q, float(stats.chi2.sf(q, k - 1))
 
@@ -135,9 +136,9 @@ def cochran_q(data, method="auto"):
         return 0.0, 1.0
     q = float((k - 1) * (k * (columns ** 2).sum() - total ** 2) / spread)
     mixed = data[(rows > 0) & (rows < k)]
-    arrangements = 1
-    for s in mixed.sum(axis=1):
-        arrangements *= math.comb(k, int(s))
+    arrangements = sum(
+        math.lgamma(k + 1) - math.lgamma(s + 1) - math.lgamma(k - s + 1)
+        for s in mixed.sum(axis=1).tolist())
     if _resolve(method, arrangements) == "exact":
         return q, float(_exact_columns(mixed))
     return q, float(stats.chi2.sf(q, k - 1))

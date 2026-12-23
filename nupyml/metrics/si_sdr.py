@@ -13,7 +13,8 @@ def si_sdr(reference, estimate, zero_mean=True):
     ``zero_mean=True`` removes the means first.
 
     Arrays of shape (..., samples) give one value for each signal. A perfect
-    estimate gives inf. A silent reference has no score and raises.
+    estimate gives inf. A silent reference has no score and raises; a silent
+    estimate (0 / 0) gives nan.
     """
     reference = np.asarray(reference, dtype=float)
     estimate = np.asarray(estimate, dtype=float)

@@ -1,7 +1,8 @@
 """Dirichlet calibration, BBQ and conformal risk control."""
 import numpy as np
 import pytest
-from scipy.special import softmax
+from scipy.optimize import minimize
+from scipy.special import logsumexp, softmax
 from sklearn.linear_model import LogisticRegression
 
 from nupyml import calibration as nc
@@ -111,3 +112,55 @@ def test_conformal_risk_control_holds_on_new_items():
         risks.append(float(x[-1] > chosen))
     assert np.mean(risks) <= 0.2 + 0.02
     assert np.mean(risks) >= 0.12
+
+
+def test_dirichlet_minimises_the_penalised_log_loss():
+    probs, _, y = _data(200)
+    logs = np.log(np.clip(probs, 1e-12, None))
+    off = ~np.eye(3, dtype=bool)
+
+    def loss(theta):
+        w, c = theta[:9].reshape(3, 3), theta[9:]
+        z = logs @ w.T + c
+        nll = -(z[np.arange(len(y)), y] - logsumexp(z, axis=1)).mean()
+        return nll + 0.5 * (w[off] ** 2).sum() / 6 + 2.0 * (c ** 2).sum() / 3
+
+    ref = minimize(loss, np.r_[np.eye(3).ravel(), np.zeros(3)], method="BFGS",
+                   options={"gtol": 1e-8}).x
+    model = nc.DirichletCalibration(reg_lambda=0.5, reg_mu=2.0).fit(probs, y)
+    assert model.coef_.ravel() == pytest.approx(ref[:9], abs=1e-4)
+    assert model.intercept_ == pytest.approx(ref[9:], abs=1e-4)
+
+
+def test_dirichlet_takes_a_probability_of_zero():
+    probs = np.array([[1.0, 0.0], [0.0, 1.0], [0.6, 0.4], [0.3, 0.7]])
+    model = nc.DirichletCalibration().fit(probs, [0, 1, 1, 0])
+    assert np.isfinite(model.coef_).all()
+    assert np.isfinite(model.transform(probs)).all()
+
+
+@pytest.mark.parametrize("scores", [[np.nan], [5.0], [-0.1]])
+def test_bbq_transform_refuses_bad_scores(scores):
+    model = nc.BBQCalibration().fit([0.2, 0.8], [0, 1])
+    with pytest.raises(ValueError):
+        model.transform(scores)
+
+
+def test_bbq_bin_numbers_and_edges():
+    # the cube root of 1000 is exactly 10: from 10 / 5 = 2 bins
+    rng = np.random.default_rng(0)
+    scores = rng.random(1000)
+    assert nc.BBQCalibration(C=5).fit(scores, scores > 0.5).n_bins_[0] == 2
+    tied = np.repeat([0.2, 0.8], 30)
+    model = nc.BBQCalibration().fit(tied, np.tile([0, 1], 30))
+    assert all((np.diff(edges) > 0).all() for edges in model.edges_)
+
+
+def test_conformal_risk_control_scales_with_max_loss():
+    losses = 3 * np.array([[1, 1, 0], [1, 0, 0], [1, 0, 0], [0, 0, 0]], float)
+    lambdas = [0.1, 0.2, 0.3]
+    # bounds (sum + 3) / 5: 2.4, 1.2, 0.6
+    assert nc.conformal_risk_control(losses, lambdas, 1.2, max_loss=3) == 0.2
+    assert nc.conformal_risk_control(losses, lambdas, 1.1, max_loss=3) == 0.3
+    with pytest.raises(ValueError, match="max_loss"):
+        nc.conformal_risk_control(losses, lambdas, 1.2)

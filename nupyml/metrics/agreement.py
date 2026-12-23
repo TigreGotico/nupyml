@@ -15,6 +15,8 @@ def fleiss_kappa(table):
     table = np.asarray(table, dtype=float)
     if table.ndim != 2 or len(table) == 0:
         raise ValueError("table must have shape (items, categories)")
+    if not np.isfinite(table).all() or (table < 0).any():
+        raise ValueError("table must hold non-negative counts")
     raters = table.sum(axis=1)
     n = raters[0]
     if n < 2 or (raters != n).any():
@@ -38,6 +40,9 @@ def krippendorff_alpha(ratings, level="nominal"):
     ranks in the data), "interval" (squared difference) or "ratio" (squared
     relative difference, for non-negative values).
 
+    Memory grows with the number of ratings (for "ratio" the time grows with the
+    square of the number of different values).
+
     Alpha is 1 - observed / expected disagreement. It is nan if fewer than two
     different values occur among items with two or more ratings.
     """
@@ -47,26 +52,39 @@ def krippendorff_alpha(ratings, level="nominal"):
     if level not in ("nominal", "ordinal", "interval", "ratio"):
         raise ValueError(f"unknown level: {level!r}")
     ratings = ratings[:, (~np.isnan(ratings)).sum(axis=0) >= 2]
-    values = np.unique(ratings[~np.isnan(ratings)])
+    present = ~np.isnan(ratings.T)
+    value = ratings.T[present]
+    unit = np.nonzero(present)[0]
+    values, code, counts = np.unique(value, return_inverse=True, return_counts=True)
     if len(values) < 2:
         return float("nan")
-    counts = (ratings.T[:, :, None] == values).sum(axis=1).astype(float)
-    weight = counts / (counts.sum(axis=1, keepdims=True) - 1)
-    coincidence = weight.T @ counts - np.diag(weight.sum(axis=0))
-    totals = coincidence.sum(axis=1)
-    low, high = values[:, None], values[None, :]
+    size = present.sum(axis=1)
+    total = len(value)
+    # observed: ordered pairs inside a unit; expected: ordered pairs overall
     if level == "nominal":
-        distance = (low != high).astype(float)
-    elif level == "interval":
-        distance = (low - high) ** 2
+        pair, many = np.unique(np.stack([unit, code]), axis=1, return_counts=True)
+        equal = np.bincount(pair[0], weights=many.astype(float) ** 2)
+        observed = ((size ** 2 - equal) / (size - 1)).sum()
+        expected = total ** 2 - (counts.astype(float) ** 2).sum()
     elif level == "ratio":
         if values[0] < 0:
             raise ValueError("ratio data must be non-negative")
-        total = low + high
-        distance = ((low - high) / np.where(total == 0, 1, total)) ** 2
+
+        def distance(a, b):
+            denominator = a + b
+            return ((a - b) / np.where(denominator == 0, 1, denominator)) ** 2
+
+        within = sum(np.nansum(distance(row, ratings), axis=0) for row in ratings)
+        observed = (within / (size - 1)).sum()
+        expected = sum(
+            counts[i:i + 256] @ distance(values[i:i + 256, None], values) @ counts
+            for i in range(0, len(values), 256))
     else:
-        middle = np.cumsum(totals) - totals / 2
-        distance = (middle[:, None] - middle[None, :]) ** 2
-    observed = (coincidence * distance).sum()
-    expected = (np.outer(totals, totals) * distance).sum()
-    return float(1 - (totals.sum() - 1) * observed / expected)
+        if level == "ordinal":  # squared difference of the mid-ranks
+            value = (np.cumsum(counts) - counts / 2)[code]
+        value = value - value.mean()
+        first = np.bincount(unit, weights=value)
+        second = np.bincount(unit, weights=value ** 2)
+        observed = (2 * (size * second - first ** 2) / (size - 1)).sum()
+        expected = 2 * (total * (value ** 2).sum() - value.sum() ** 2)
+    return float(1 - (total - 1) * observed / expected)

@@ -9,9 +9,10 @@ import math
 import numpy as np
 from scipy import stats
 
-from ._samples import sample, two_sided
+from ._samples import check_alternative, sample, two_sided
 
 _EXACT_ARRANGEMENTS = 200_000
+_EXACT_CELLS = 50_000_000
 
 
 def _ties(x):
@@ -47,12 +48,16 @@ def wilcoxon(x, y=None, alternative="two-sided", method="auto",
     n (n + 1) (2n + 1) / 24 - sum(t^3 - t) / 48 over the groups of t tied
     values. ``correction=True`` moves the statistic 0.5 towards the mean.
     """
+    check_alternative(alternative)
     d = sample(x)
     if y is not None:
         other = sample(y, "y")
         if len(other) != len(d):
             raise ValueError("x and y must have the same length")
-        d = d - other
+        with np.errstate(invalid="ignore"):
+            d = d - other
+        if np.isnan(d).any():
+            raise ValueError("a difference is NaN (inf minus inf)")
     d = d[d != 0]
     n = len(d)
     if n == 0:
@@ -89,11 +94,15 @@ def mann_whitney_u(x, y, alternative="two-sided", method="auto",
     to be larger.
 
     ``method`` is "exact" (all ways to choose the ranks of ``x``), "asymptotic"
-    or "auto" (exact up to 100 values in total). The asymptotic law is normal
+    or "auto" (exact up to 100 values in total). The exact table has
+    (n1 + 1) (N (N + 1) + 1) numbers of 8 bytes for N values in total and grows
+    with the cube of the size; above 5e7 numbers (400 MB, about 200 against
+    200) "exact" raises. The asymptotic law is normal
     with mean n1 n2 / 2 and variance
     n1 n2 / 12 * (n + 1 - sum(t^3 - t) / (n (n - 1))) over the groups of t tied
     values; by default the statistic moves 0.5 towards the mean.
     """
+    check_alternative(alternative)
     x, y = sample(x), sample(y, "y")
     n1, n2 = len(x), len(y)
     n = n1 + n2
@@ -104,6 +113,11 @@ def mann_whitney_u(x, y, alternative="two-sided", method="auto",
         method = "exact" if n <= 100 else "asymptotic"
     if method == "exact":
         doubled = np.rint(2 * ranks).astype(int)
+        cells = (n1 + 1) * (int(doubled.sum()) + 1)
+        if cells > _EXACT_CELLS:
+            raise ValueError(
+                f"the exact law for {n1} and {n2} values needs {cells * 8 / 1e9:.1f}"
+                " GB; use method='asymptotic' or give the smaller sample first")
         # count[s, t]: number of subsets of size s with doubled rank sum t
         count = np.zeros((n1 + 1, doubled.sum() + 1))
         count[0, 0] = 1.0
@@ -166,10 +180,9 @@ def kruskal_wallis(*groups, method="auto"):
                   for part in np.split(ranks, np.cumsum(sizes)[:-1]))
     h = float((12 / (n * (n + 1)) * between - 3 * (n + 1)) / ties)
     if method == "auto":
-        splits = math.factorial(n)
-        for m in sizes:
-            splits //= math.factorial(m)
-        method = "exact" if splits <= _EXACT_ARRANGEMENTS else "asymptotic"
+        splits = math.lgamma(n + 1) - sum(math.lgamma(m + 1) for m in sizes)
+        method = ("exact" if splits <= math.log(_EXACT_ARRANGEMENTS) + 1e-9
+                  else "asymptotic")
     if method == "exact":
         p = _exact_kruskal(ranks, sizes, between)
     elif method == "asymptotic":

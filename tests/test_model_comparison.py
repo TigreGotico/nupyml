@@ -3,7 +3,7 @@ from itertools import product
 
 import numpy as np
 import pytest
-from scipy import stats
+from scipy import sparse, stats
 
 from nupyml import stats as ns
 from nupyml.base import BaseEstimator, ClassifierMixin
@@ -112,3 +112,95 @@ def test_delong_is_the_pairwise_definition():
 def test_unequal_lengths_raise():
     with pytest.raises(ValueError):
         ns.mcnemar([1, 0], [1], [0, 1])
+
+
+def _nan_metric(y, predicted):
+    return float("nan")
+
+
+@pytest.mark.parametrize("compare", [ns.approximate_randomisation_test,
+                                     ns.paired_bootstrap_interval])
+def test_metric_that_returns_nan_raises(compare):
+    y, a, b = _outcomes(3, 2, 1, 1)
+    with pytest.raises(ValueError, match="NaN"):
+        compare(y, a, b, _nan_metric)
+
+
+def test_five_by_two_nan_score_raises():
+    X, y = np.zeros((20, 1)), np.tile([0, 1], 10)
+    with pytest.raises(ValueError, match="NaN"):
+        ns.five_by_two_cv(_Constant(), _Constant(), X, y,
+                          scoring=lambda *_: float("nan"))
+
+
+@pytest.mark.parametrize("compare", [ns.approximate_randomisation_test,
+                                     ns.paired_bootstrap_interval])
+def test_items_of_unequal_length(compare):
+    def exact_match(gold, predicted):
+        return np.mean([list(g) == list(p) for g, p in zip(gold, predicted)])
+
+    gold = [["a"], ["b", "c"], ["d", "e", "f"]]
+    a = [["a"], ["b", "c"], ["d"]]
+    b = [["x"], ["b"], ["d", "e", "f"]]
+    assert compare(gold, a, b, exact_match, random_state=0)[0] == \
+        pytest.approx(1 / 3)
+
+
+class _Sparse(_Constant):
+    def predict(self, X):
+        assert sparse.issparse(X)
+        return np.full(X.shape[0], self.label)
+
+
+@pytest.mark.parametrize("kind", [sparse.csr_array, sparse.csc_array])
+def test_five_by_two_takes_sparse_data(kind):
+    X, y = kind(np.eye(20)), np.tile([0, 1], 10)
+    assert ns.five_by_two_cv(_Sparse(), _Sparse(), X, y,
+                             random_state=0) == (0.0, 1.0)
+
+
+def test_five_by_two_folds_are_stratified():
+    seen = []
+
+    class Record(_Constant):
+        def fit(self, X, y):
+            seen.append(np.bincount(y, minlength=2).tolist())
+            return self
+
+    X, y = np.zeros((20, 1)), np.repeat([0, 1], 10)
+    ns.five_by_two_cv(Record(), Record(), X, y, random_state=0)
+    assert seen == [[5, 5]] * 20
+
+
+def test_mcnemar_correction_does_not_cross_zero():
+    y, a, b = _outcomes(3, 1, 1, 0)
+    assert ns.mcnemar(y, a, b, method="corrected") == (0.0, 1.0)
+
+
+def test_paired_bootstrap_uses_the_same_rows_for_both():
+    y, a, _ = _outcomes(6, 3, 2, 1)
+    assert ns.paired_bootstrap_interval(y, a, a, accuracy_score,
+                                        random_state=0) == (0.0, 0.0, 0.0)
+
+
+def test_randomisation_counts_the_observed_split():
+    y, a, b = _outcomes(0, 100, 0, 0)
+    p = ns.approximate_randomisation_test(y, a, b, accuracy_score,
+                                          n_resamples=99, random_state=0)[1]
+    assert p == 0.01
+
+
+def test_delong_without_variance():
+    y = [0, 0, 1, 1]
+    perfect, constant = [1, 2, 3, 4], [5, 5, 5, 5]
+    assert np.isnan(ns.delong_test(y, perfect, constant)).all()
+    assert ns.delong_test(y, constant, constant) == (0.0, 1.0)
+
+
+def test_randomisation_counts_values_that_differ_by_rounding():
+    # 30 of the 32 splits are at least as large as the observed one on paper
+    a, b = [0.1, 0.1, 0.1, 0.2, 0.3], [0.3, 0.2, 0.3, 0.7, 0.1]
+    p = ns.approximate_randomisation_test(np.zeros(5), a, b,
+                                          lambda y, v: float(np.mean(v)),
+                                          alternative="greater")[1]
+    assert p == 30 / 32

@@ -3,6 +3,8 @@
 Stored values: seqeval 1.2.2, statsmodels 0.15.0, krippendorff 0.9.0 and
 sacrebleu 2.6.0.
 """
+import tracemalloc
+
 import numpy as np
 import pytest
 from scipy.optimize import brentq
@@ -160,3 +162,59 @@ def test_translation_edit_rate_edges():
     assert translation_edit_rate("", "") == 0.0
     assert translation_edit_rate("", "a") == 1.0
     assert translation_edit_rate(["a", "b"], ["a", "b"]) == 0.0
+
+
+def _alpha_by_pairs(ratings, distance):
+    """Krippendorff's alpha from every ordered pair of ratings."""
+    units = [u[~np.isnan(u)] for u in np.array(ratings, float).T]
+    units = [u for u in units if len(u) >= 2]
+    pooled = np.concatenate(units)
+    observed = sum(distance(u[:, None], u).sum() / (len(u) - 1) for u in units)
+    expected = distance(pooled[:, None], pooled).sum()
+    return 1 - (len(pooled) - 1) * observed / expected
+
+
+@pytest.mark.parametrize("level, distance", [
+    ("nominal", lambda a, b: (a != b).astype(float)),
+    ("interval", lambda a, b: (a - b) ** 2),
+    ("ratio", lambda a, b: ((a - b) / (a + b)) ** 2)])
+def test_krippendorff_is_the_pairwise_definition(level, distance):
+    rng = np.random.default_rng(0)
+    ratings = rng.integers(1, 9, (5, 700)) + rng.integers(0, 2, (5, 700)) / 2
+    ratings[rng.random(ratings.shape) < 0.3] = np.nan
+    assert nm.krippendorff_alpha(ratings, level) == \
+        pytest.approx(_alpha_by_pairs(ratings, distance))
+
+
+@pytest.mark.parametrize("level", ["interval", "ratio"])
+def test_krippendorff_needs_no_table_of_all_value_pairs(level):
+    # 4000 different values: one table of all their pairs is 128 MB
+    ratings = np.arange(1.0, 4001.0).reshape(2, -1)
+    tracemalloc.start()
+    nm.krippendorff_alpha(ratings, level)
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert peak < 40e6
+
+
+def test_translation_edit_rate_shift_rules():
+    # one move of "a b c"; single words need three moves
+    assert translation_edit_rate("d e f a b c g", "a b c d e f g",
+                                 max_shift_words=1) == pytest.approx(3 / 7)
+    with pytest.raises(ValueError, match="max_words"):
+        translation_edit_rate("a " * 101, "a")
+    assert translation_edit_rate("a " * 101, "a " * 101, max_words=200) == 0.0
+
+
+@pytest.mark.parametrize("call", [
+    lambda: nm.equal_error_rate([0, 1], [np.nan, 1.0]),
+    lambda: nm.fleiss_kappa([[4, -1], [1, 2]]),
+])
+def test_scores_refuse_bad_values(call):
+    with pytest.raises(ValueError):
+        call()
+
+
+def test_translation_edit_rate_moves_only_blocks_of_the_reference():
+    # moving a block that is not in the reference would give 3 / 5
+    assert translation_edit_rate("b c a b a", "a b x x c") == pytest.approx(4 / 5)

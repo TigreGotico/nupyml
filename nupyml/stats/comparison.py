@@ -6,14 +6,24 @@ the variation between items.
 from itertools import product
 
 import numpy as np
-from scipy import stats
+from scipy import sparse, stats
 
 from ..base import clone
 from ..utils import check_random_state
 
 
+def _array(items):
+    """An array of items; items of unequal length give an array of objects."""
+    try:
+        return np.asarray(items)
+    except ValueError:
+        out = np.empty(len(items), dtype=object)
+        out[:] = list(items)
+        return out
+
+
 def _paired(y_true, pred_a, pred_b):
-    y, a, b = np.asarray(y_true), np.asarray(pred_a), np.asarray(pred_b)
+    y, a, b = _array(y_true), _array(pred_a), _array(pred_b)
     if len(y) == 0 or not len(y) == len(a) == len(b):
         raise ValueError("y_true and both predictions need the same length > 0")
     return y, a, b
@@ -29,8 +39,8 @@ def mcnemar(y_true, pred_a, pred_b, method="exact"):
 
     ``method="exact"``: the binomial law with probability 1/2; the statistic is
     min(n10, n01). ``method="corrected"``: the continuity correction of Edwards, 1948,
-    (|n10 - n01| - 1)^2 / (n10 + n01), chi-square with 1 degree of freedom. If
-    no item separates the models the p-value is 1.
+    max(0, |n10 - n01| - 1)^2 / (n10 + n01), chi-square with 1 degree of
+    freedom. If no item separates the models the p-value is 1.
     """
     y, a, b = _paired(y_true, pred_a, pred_b)
     right_a, right_b = a == y, b == y
@@ -43,7 +53,7 @@ def mcnemar(y_true, pred_a, pred_b, method="exact"):
     if method == "exact":
         k = min(n10, n01)
         return float(k), float(min(1.0, 2 * stats.binom.cdf(k, n10 + n01, 0.5)))
-    statistic = (abs(n10 - n01) - 1) ** 2 / (n10 + n01)
+    statistic = max(0, abs(n10 - n01) - 1) ** 2 / (n10 + n01)
     return float(statistic), float(stats.chi2.sf(statistic, 1))
 
 
@@ -56,6 +66,9 @@ def approximate_randomisation_test(y_true, pred_a, pred_b, metric,
     systems do not differ, their outputs for one item can be swapped. The
     statistic is ``metric(y_true, pred_a) - metric(y_true, pred_b)``; it works
     for corpus metrics such as F1 or BLEU. Returns ``(statistic, p_value)``.
+    ``metric`` gets arrays of items (labels, or sentences of any lengths), so a
+    metric of one pair, such as ``nupyml.text.bleu``, needs a wrapper over the
+    corpus. A metric that returns NaN raises.
 
     If all 2^n swaps number at most ``n_resamples``, all are counted and the
     p-value is exact. Otherwise it is (1 + hits) / (1 + n_resamples).
@@ -80,6 +93,8 @@ def approximate_randomisation_test(y_true, pred_a, pred_b, metric,
         swap = swap.reshape(shape)
         null[i] = (metric(y, np.where(swap, b, a))
                    - metric(y, np.where(swap, a, b)))
+    if np.isnan(observed) or np.isnan(null).any():
+        raise ValueError("the metric returned NaN")
     slack = 1e-12 * max(1.0, abs(observed))
     if alternative == "two-sided":
         hits = (np.abs(null) >= abs(observed) - slack).sum()
@@ -100,7 +115,8 @@ def paired_bootstrap_interval(y_true, pred_a, pred_b, metric, confidence=0.95,
     bootstrap of Koehn, 2004, "Statistical significance tests for machine
     translation evaluation" (which reports how often one system wins, not an
     interval). Returns ``(difference, low, high)``. The percentile interval can
-    be too narrow for small test sets.
+    be too narrow for small test sets. ``metric`` gets arrays of items (labels,
+    or sentences of any lengths). A metric that returns NaN raises.
     """
     y, a, b = _paired(y_true, pred_a, pred_b)
     rng = check_random_state(random_state)
@@ -109,9 +125,12 @@ def paired_bootstrap_interval(y_true, pred_a, pred_b, metric, confidence=0.95,
     for i in range(n_resamples):
         rows = rng.randint(0, n, n)
         gaps[i] = metric(y[rows], a[rows]) - metric(y[rows], b[rows])
+    observed = metric(y, a) - metric(y, b)
+    if np.isnan(observed) or np.isnan(gaps).any():
+        raise ValueError("the metric returned NaN")
     tail = (1 - confidence) / 2
     low, high = np.quantile(gaps, [tail, 1 - tail])
-    return float(metric(y, a) - metric(y, b)), float(low), float(high)
+    return float(observed), float(low), float(high)
 
 
 def five_by_two_cv(estimator_a, estimator_b, X, y, scoring=None,
@@ -132,7 +151,8 @@ def five_by_two_cv(estimator_a, estimator_b, X, y, scoring=None,
     """
     from ..model_selection import KFold, StratifiedKFold, check_scoring
     scoring = check_scoring(scoring)
-    X, y = np.asarray(X), np.asarray(y)
+    X = X.tocsr() if sparse.issparse(X) else np.asarray(X)
+    y = np.asarray(y)
     rng = check_random_state(random_state)
     splitter = (StratifiedKFold
                 if getattr(estimator_a, "_estimator_type", None) == "classifier"
@@ -141,13 +161,15 @@ def five_by_two_cv(estimator_a, estimator_b, X, y, scoring=None,
     for i in range(5):
         cv = splitter(n_splits=2, shuffle=True,
                       random_state=rng.randint(2 ** 31 - 1))
-        for j, (train, test) in enumerate(cv.split(X, y)):
+        for j, (train, test) in enumerate(cv.split(y, y)):
             scores = []
             for estimator in (estimator_a, estimator_b):
                 model = clone(estimator).fit(X[train], y[train])
                 scores.append(model.score(X[test], y[test]) if scoring is None
                               else scoring(model, X[test], y[test]))
             differences[i, j] = scores[0] - scores[1]
+    if np.isnan(differences).any():
+        raise ValueError("a score is NaN")
     spread = ((differences - differences.mean(axis=1, keepdims=True)) ** 2).sum()
     first = differences[0, 0]
     if spread == 0:
@@ -163,7 +185,10 @@ def delong_test(y_true, score_a, score_b):
     DeLong, DeLong and Clarke-Pearson, 1988, "Comparing the areas under two or
     more correlated receiver operating characteristic curves". ``y_true`` has
     two classes; the larger label is the positive one. Returns ``(z, p_value)``
-    with z > 0 when the area of A is larger. The p-value is asymptotic. The
+    with z > 0 when the area of A is larger. The p-value is asymptotic and poor
+    for a handful of items. If the estimated variance is 0 while the areas
+    differ (a perfect score against a constant one) there is no valid p-value
+    and the result is (nan, nan); two equal areas then give (0, 1). The
     variance of one area is s10 / m + s01 / n, the sample variances of the
     placement values of the m positives and n negatives; the covariance of the
     two areas has the same form. The placement values are computed with mid-ranks (Sun and Xu, 2014, "Fast
@@ -192,7 +217,9 @@ def delong_test(y_true, score_a, score_b):
     variance = cov[0, 0] + cov[1, 1] - 2 * cov[0, 1]
     gap = areas[0] - areas[1]
     if variance <= 1e-15:
-        z = 0.0 if abs(gap) < 1e-12 else float(np.copysign(np.inf, gap))
+        if abs(gap) >= 1e-12:
+            return float("nan"), float("nan")
+        z = 0.0
     else:
         z = float(gap / np.sqrt(variance))
     return z, float(2 * stats.norm.sf(abs(z)))

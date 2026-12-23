@@ -12,12 +12,16 @@ def sample(x, name="x", minimum=1):
     return x
 
 
+def check_alternative(alternative):
+    if alternative not in ("two-sided", "less", "greater"):
+        raise ValueError(f"unknown alternative: {alternative!r}")
+
+
 def two_sided(lower, upper, alternative):
     """p-value from the two tail probabilities P(T <= t) and P(T >= t)."""
     if alternative == "less":
         return float(min(1.0, lower))
     if alternative == "greater":
         return float(min(1.0, upper))
-    if alternative == "two-sided":
-        return float(min(1.0, 2 * min(lower, upper)))
-    raise ValueError(f"unknown alternative: {alternative!r}")
+    check_alternative(alternative)
+    return float(min(1.0, 2 * min(lower, upper)))

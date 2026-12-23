@@ -1,4 +1,6 @@
 """Translation edit rate: word edits, with moves of word blocks, per word."""
+from itertools import islice
+
 import numpy as np
 
 
@@ -14,7 +16,20 @@ def _distances(candidates, reference):
     return row[:, -1]
 
 
-def translation_edit_rate(reference, hypothesis, max_shift_words=10):
+def _moves(current, phrases, longest):
+    """All ways to move a block that occurs in the reference."""
+    for length in range(min(longest, len(current)), 0, -1):
+        for start in range(len(current) - length + 1):
+            block = current[start:start + length]
+            if tuple(block) in phrases:
+                rest = current[:start] + current[start + length:]
+                for j in range(len(rest) + 1):
+                    if j != start:
+                        yield rest[:j] + block + rest[j:]
+
+
+def translation_edit_rate(reference, hypothesis, max_shift_words=10,
+                          max_words=100):
     """Translation edit rate (TER): lower is better, 0 is an exact match.
 
     Snover, Dorr, Schwartz, Micciulla and Makhoul, 2006, "A study of translation
@@ -32,9 +47,18 @@ def translation_edit_rate(reference, hypothesis, max_shift_words=10):
     Arguments are strings, split at spaces, or lists of words. Words are
     compared as given: lower-case and tokenise first if you want that. An empty
     reference gives 0 for an empty hypothesis and 1 otherwise.
+
+    The time grows about with the fifth power of the length (every block at
+    every place, for every shift): for random words in a shuffled order, on one
+    core, 0.3 s at 40 words, 10 s at 80 and 40 s at 100. So a text of more than
+    ``max_words`` words raises. Score sentences, not documents, or raise the
+    limit.
     """
     ref, hyp = (s.split() if isinstance(s, str) else list(s)
                 for s in (reference, hypothesis))
+    if max(len(ref), len(hyp)) > max_words:
+        raise ValueError(f"more than max_words={max_words} words; "
+                         "score sentence by sentence or raise the limit")
     if not ref:
         return float(bool(hyp))
     ids = {word: i for i, word in enumerate(dict.fromkeys(ref + hyp))}
@@ -46,20 +70,15 @@ def translation_edit_rate(reference, hypothesis, max_shift_words=10):
     distance = int(_distances(np.array([current], dtype=int), target)[0])
     shifts = 0
     while distance:
-        moved = []
-        longest = min(max_shift_words, len(current))
-        for length in range(longest, 0, -1):
-            for start in range(len(current) - length + 1):
-                block = current[start:start + length]
-                if tuple(block) in phrases:
-                    rest = current[:start] + current[start + length:]
-                    moved += [rest[:j] + block + rest[j:]
-                              for j in range(len(rest) + 1) if j != start]
-        if not moved:
+        best, lowest = None, distance
+        moves = _moves(current, phrases, max_shift_words)
+        # in blocks, so that the memory does not grow with the number of moves
+        while block := list(islice(moves, 4096)):
+            costs = _distances(np.array(block), target)
+            i = int(np.argmin(costs))
+            if costs[i] < lowest:
+                best, lowest = block[i], int(costs[i])
+        if best is None:
             break
-        costs = _distances(np.array(moved), target)
-        best = int(np.argmin(costs))
-        if costs[best] >= distance:
-            break
-        current, distance, shifts = moved[best], int(costs[best]), shifts + 1
+        current, distance, shifts = best, lowest, shifts + 1
     return (shifts + distance) / len(ref)

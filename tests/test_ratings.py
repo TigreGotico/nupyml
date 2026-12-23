@@ -124,3 +124,44 @@ def test_rasch_edges():
     assert (a == np.inf).all() and (b == -np.inf).all()
     with pytest.raises(ValueError):
         nr.rasch([[2, 0]])
+
+
+@pytest.mark.parametrize("fit", [
+    lambda **kw: nr.bradley_terry(
+        2 * np.eye(100, k=1) + np.eye(100, k=-1), **kw),
+    lambda **kw: nr.plackett_luce(
+        [r for i in range(99)
+         for r in ([i, i + 1], [i, i + 1], [i + 1, i])], **kw),
+], ids=["bradley_terry", "plackett_luce"])
+def test_strengths_of_a_long_chain(fit):
+    # each player beats the next one two games of three: p[i] = 2 p[i + 1]
+    expected = 0.5 ** np.arange(100)
+    assert fit() == pytest.approx(expected / expected.sum(), rel=1e-6, abs=0)
+    with pytest.warns(RuntimeWarning, match="converge"):
+        fit(max_iter=1)
+
+
+def test_bradley_terry_ignores_the_diagonal():
+    wins = np.array([[0, 7, 3], [2, 0, 5], [6, 1, 0]])
+    assert nr.bradley_terry(wins + 9 * np.eye(3)) == \
+        pytest.approx(nr.bradley_terry(wins))
+    with pytest.raises(ValueError):
+        nr.bradley_terry([[0, np.inf], [1, 0]])
+
+
+@pytest.mark.parametrize("responses", [
+    # persons 0 and 1 never fail items 0 and 1, which the others miss
+    [[1, 0, 1, 1], [0, 1, 1, 1], [0, 0, 1, 0], [0, 0, 0, 1]],
+    # two groups with no common item
+    [[1, 0, np.nan, np.nan], [0, 1, np.nan, np.nan],
+     [np.nan, np.nan, 1, 0], [np.nan, np.nan, 0, 1]],
+])
+def test_rasch_without_a_finite_estimate_raises(responses):
+    with pytest.raises(ValueError, match="no finite estimate"):
+        nr.rasch(responses)
+
+
+def test_trueskill_draw_between_far_players():
+    a, b = nr.trueskill_update([(1000, 25 / 3)], [(0, 25 / 3)], 0.5)
+    assert np.isfinite(a).all() and np.isfinite(b).all()
+    assert a[0][0] < 1000 and b[0][0] > 0
