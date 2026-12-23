@@ -1,12 +1,24 @@
 # Changelog
 
-## [3.10.0a1](https://github.com/TigreGotico/nupyml/tree/3.10.0a1) (2026-12-23)
+## [3.10.1a1](https://github.com/TigreGotico/nupyml/tree/3.10.1a1) (2026-12-23)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.9.0a1...3.10.0a1)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.0a1...3.10.1a1)
 
 **Merged pull requests:**
 
+- fix: make seeded estimators repeatable and fix the t-SNE optimiser [\#76](https://github.com/TigreGotico/nupyml/pull/76) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: fit the nu-SVM, one-class and linear SVMs fast and to the optimum [\#75](https://github.com/TigreGotico/nupyml/pull/75) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [3.10.0a1](https://github.com/TigreGotico/nupyml/tree/3.10.0a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.9.1a1...3.10.0a1)
+
+## [3.9.1a1](https://github.com/TigreGotico/nupyml/tree/3.9.1a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.9.0a1...3.9.1a1)
+
+**Merged pull requests:**
+
 - feat: neural sequence tagger, CRF layer and sequence lengths [\#72](https://github.com/TigreGotico/nupyml/pull/72) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.9.0a1](https://github.com/TigreGotico/nupyml/tree/3.9.0a1) (2026-12-23)
