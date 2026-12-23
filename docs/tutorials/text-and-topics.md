@@ -43,6 +43,7 @@ print(bm25.score(["apple"]).round(3))
 | `rake_keywords`, `pmi_collocations`, `yake_keywords` | Keyphrase extraction |
 | `beam_search` | Beam-search decoding |
 | `SpellCorrector` | The Norvig corrector. Its alphabet is that of the training text |
+| `YarowskyDecisionList` | Picks the form or sense of an ambiguous word from the words near it |
 | `word_movers_distance` | Optimal transport over word embeddings |
 | `bleu`, `rouge_n`, `rouge_l`, `chrf`, `meteor` | Generation metrics. `meteor` matches exact words and takes the alignment with the fewest chunks |
 | `PLSA`, `AhoCorasick`, `soundex`, `metaphone`, `LanguageDetector`, `good_turing_smoothing` | Topics by EM, multi-pattern matching, phonetic codes, language identification and smoothing |
@@ -77,6 +78,22 @@ print(round(p0, 3), round(p0 + sum(p.values()), 3))
 print(metaphone("knight"), metaphone("night"))
 # 0.286 1.0
 # NT NT
+```
+
+## Ambiguous words and lost accents
+
+`YarowskyDecisionList` picks one form of a word, such as `esta` or `está`, for text with no accents. Train it on correct text: it removes the accents from the clues itself. Each clue is a word or a word pair near the target. The strongest clue in the text decides alone, so `rules_` shows the reason for each answer. Give `target` for the word to decide. A text that holds it more than one time needs the pair `(text, k)`. Set `window` to 3 or 4 for a choice that depends on grammar, and to 20 or more for a choice that depends on the topic.
+
+```python
+from nupyml.text import YarowskyDecisionList
+
+texts = ["en esta casa", "en esta calle", "él está aquí", "ella está aquí"]
+forms = ["esta", "esta", "está", "está"]
+model = YarowskyDecisionList(target="esta").fit(texts, forms)
+print(*model.predict(["esta casa", "nadie esta aqui"]))
+print(model.rules_[0][:3])
+# esta está
+# ('-1', ('en',), 'esta')
 ```
 
 `beam_search` returns the most probable sequence that it finds, which favours short output. `length_penalty` sets the `alpha` of the length normalisation of Wu et al. (2016). They use 0.2 in their experiments.

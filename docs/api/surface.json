@@ -1634,7 +1634,7 @@
   ]
  },
  "text": {
-  "classes": 8,
+  "classes": 9,
   "functions": 14,
   "class_names": [
    "AhoCorasick",
@@ -1644,7 +1644,8 @@
    "PLSA",
    "SpellCorrector",
    "TextRank",
-   "UnigramTokenizer"
+   "UnigramTokenizer",
+   "YarowskyDecisionList"
   ],
   "function_names": [
    "beam_search",

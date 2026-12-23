@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-8 classes and 14 functions. Read the docstring of each name for its parameters.
+9 classes and 14 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
@@ -19,6 +19,7 @@ see: index.md
 | `SpellCorrector` | class | `()` | Fix typos with a noisy-channel edit model (Norvig, 2007). |
 | `TextRank` | class | `()` | Summarise by PageRank over a sentence-similarity graph (Mihalcea, 2004). |
 | `UnigramTokenizer` | class | `(vocab_size=100, max_piece_len=6, n_iter=8, seed_size=400)` | Learn a subword vocabulary by EM over a lattice (Kudo, 2018). |
+| `YarowskyDecisionList` | class | `(target=None, window=20, alpha=0.1, strip_accents=True)` | Decision list for an ambiguous word (Yarowsky, 1994). |
 | `beam_search` | function | `(score_fn, start, vocab, max_len, beam_width=3, eos=None, length_penalty=0.0)` | Decode a high-probability sequence without a full search (classic). |
 | `bleu` | function | `(reference, candidate, max_n=4, smoothing=None)` | Modified n-gram PRECISION with a brevity penalty (Papineni, 2002). |
 | `chrf` | function | `(reference, candidate, max_n=6, beta=2.0)` | Character n-gram F-score, which tolerates inflected forms (Popović, 2015). |
