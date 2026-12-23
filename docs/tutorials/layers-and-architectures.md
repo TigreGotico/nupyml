@@ -61,6 +61,8 @@ Attention is a soft dictionary lookup. Each position emits a query, a key and a 
 | Sequence models | `TemporalConvNet` (dilated causal), `WaveNet` (gated, dilated, causal), `StateSpaceModel` (linear recurrence with learned real decays), `PointerNetwork`, `EchoStateNetwork`, `CausalLanguageModel`, `Bidirectional` |
 | Building blocks | `ResidualBlock`, `HighwayNetwork`, `SqueezeExcitation`, `HyperNetwork`, `SpatialTransformer`, `CapsuleLayer` (dynamic routing), `KAN`, `NeuralODE`, `MixtureDensityNetwork`, `SiameseNetwork`, `DeepBeliefNetwork`, `BernoulliRBM`, `VisionTransformer`, `NeuralTuringMachine`, `DifferentiableNeuralComputer`, `ModernHopfieldNetwork`, `ConditionalNeuralProcess`, `EnergyBasedModel` |
 
+`DifferentiableNeuralComputer` learns when to write, which slots to free, and whether to read by content or in the order of the writes. `addressing="ring"` writes the slots in turn and reads by content only.
+
 ## Generative and self-supervised models
 
 | Group | Classes and functions |
