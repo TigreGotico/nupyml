@@ -236,9 +236,10 @@ class WordPieceTokenizer(BaseEstimator):
     def tokenize(self, word):
         """Split one word into the longest pieces of the vocabulary, left to right."""
         pieces, start = [], 0
+        longest = max(map(len, self.vocab_), default=0)
         while start < len(word):
             prefix = self.continuation if start else ""
-            for end in range(len(word), start, -1):
+            for end in range(min(len(word), start + longest), start, -1):
                 piece = prefix + word[start:end]
                 if piece in self.token_to_id_:
                     break

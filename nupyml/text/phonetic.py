@@ -61,11 +61,9 @@ def metaphone(word):
     w = _english_letters(word)
     if not w:
         return ""
-    w = re.sub(r"([^C])\1", r"\1", w.replace("GG", "K"))     # "gg" is a hard g
+    w = re.sub(r"([^C])\1+", r"\1", w.replace("GG", "K"))     # "gg" is a hard g
     if w[:2] in ("KN", "GN", "PN", "AE", "WR"):
         w = w[1:]
-    elif w[0] == "X":
-        w = "S" + w[1:]
     if w.endswith("MB"):
         w = w[:-1]
 
@@ -118,7 +116,7 @@ def metaphone(word):
         elif ch in "WY":
             code = ch if nxt in _VOWELS else ""
         elif ch == "X":
-            code = "KS"
+            code = "KS" if i else "S"
         else:
             code = {"Q": "K", "V": "F", "Z": "S"}.get(ch, ch)
         key += code

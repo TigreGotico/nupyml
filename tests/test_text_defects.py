@@ -58,6 +58,35 @@ def test_good_turing_degenerate_counts():
     assert good_turing_smoothing({"a": 3, "b": 3, "c": 0}) == (0.0, {"a": 0.5, "b": 0.5})
 
 
+@pytest.mark.parametrize("counts", [
+    {"gato": 5, "pato": 6}, {"кот": 1, "пёс": 2, "ёж": 2, "лось": 2},
+    {i: c for i, c in enumerate([1] + [2] * 5 + [3] * 30)}])
+def test_good_turing_keeps_the_order_of_the_counts(counts):
+    # n_r rises with r, so there is no falling line: the seen items share by count
+    p0, p = good_turing_smoothing(counts)
+    total = sum(counts.values())
+    assert p == pytest.approx({k: (1 - p0) * c / total for k, c in counts.items()})
+
+
+@pytest.mark.parametrize("nr, expected", [
+    # from an own version of the method of the paper: p2/p1, p3/p1
+    ({1: 10, 2: 1}, [3 * 1.5 ** -math.log2(10) / 0.2]),
+    ({1: 200, 2: 20, 3: 10}, [3.347993, 6.201341]),   # r = 1: 0.2 is 1.9 deviations off
+    ({1: 200, 2: 20, 3: 20}, [6.078177, 10.536005]),  # r = 1: 4.8 deviations
+    ({1: 100, 2: 60, 3: 20}, [0.833333, 2.236874]),   # r = 2: the line starts at 3
+    ({1: 400, 2: 200, 4: 1}, [0.424641, 1.704814]),   # no item has 3: the line starts at 2
+])
+def test_good_turing_changes_to_the_line(nr, expected):
+    counts = {(r, i): r for r, n in nr.items() for i in range(n)}
+    p = good_turing_smoothing(counts)[1]
+    ratios = [p[r, 0] / p[1, 0] for r in list(nr)[1:]]
+    assert ratios == pytest.approx(expected, rel=1e-5)
+
+
+def test_good_turing_drops_a_count_below_one():
+    assert good_turing_smoothing({"a": 3, "b": 0.5}) == (0.0, {"a": 1.0})
+
+
 def constant_model(sequence):
     return np.log([0.7, 0.3])
 
@@ -70,6 +99,15 @@ def test_beam_search_length_penalty():
     start = ["<s>"] * 20
     assert beam_search(constant_model, start, length_penalty=1.0, **args) \
         == start + ["a"] * 5
+
+
+def test_beam_search_has_no_length_penalty_by_default():
+    # 0.25 for the end at once, 0.75 ** 5 = 0.237 for five tokens
+    def model(sequence):
+        return np.log([0.75, 0.25])
+    args = dict(vocab=["a", "</s>"], max_len=5, eos="</s>")
+    assert beam_search(model, [], **args) == ["</s>"]
+    assert beam_search(model, [], length_penalty=0.2, **args) == ["a"] * 5
 
 
 @pytest.mark.parametrize("alpha", [0.0, 0.6, 2.0])
@@ -129,6 +167,11 @@ def test_bleu_smoothing_limits(method):
     assert bleu("sim", "sim", smoothing=method) == pytest.approx(1.0)
 
 
+def test_bleu_method_6_without_a_common_pair():
+    # p2 = 0 gives the prior 0 for the orders 3 and 4
+    assert bleu("um gato viu dois", "um cão viu três", smoothing=6) == 0.0
+
+
 def test_bleu_rejects_an_unknown_method():
     with pytest.raises(ValueError, match="1 to 7"):
         bleu("a b", "a b", smoothing=8)
@@ -162,6 +205,8 @@ def test_chrf_without_a_common_character():
     ("vision", "FXN"), ("nation", "NXN"), ("thing", "0NK"), ("match", "MX"),
     ("how", "H"), ("yes", "YS"), ("day", "T"), ("zero", "SR"), ("queen", "KN"),
     ("baba", "BB"), ("title", "TTL"),
+    ("edgar", "ETKR"), ("accent", "AKSNT"), ("nowhere", "NHR"),
+    ("xiao", "S"), ("xhosa", "SHS"), ("hmmm", "HM"),
 ])
 def test_metaphone_rules(word, key):
     assert metaphone(word) == key
@@ -190,7 +235,7 @@ def by_edit_operations(a, b):
 
 def test_unrestricted_damerau_is_the_edit_operation_distance():
     words = ["".join(w) for n in range(5) for w in itertools.product("abc", repeat=n)]
-    for a, b in itertools.product(words[::5], words[::4]):
+    for a, b in itertools.chain(itertools.product(words[::5], words[::4]), [("ccc", "c")]):
         assert damerau_levenshtein(a, b, restricted=False) == by_edit_operations(a, b)
 
 
@@ -223,6 +268,7 @@ def test_wordpiece_takes_the_longest_piece_first():
     bert = wordpiece("un", "##aff", "##able", "u", "##n", "##a")
     assert bert.tokenize("unaffable") == ["un", "##aff", "##able"]
     assert bert.decode(bert.encode("unaffable un")) == "unaffable un"
+    assert bert.decode([1, 2]) == "##affable"           # no word before the first piece
     # greedy, with no step back: "a" + "##bc" would split "abc" too
     greedy = wordpiece("ab", "a", "##bc")
     assert greedy.tokenize("abc") == ["[UNK]"]
