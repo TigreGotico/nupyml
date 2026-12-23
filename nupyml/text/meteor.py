@@ -1,13 +1,6 @@
 """Score with a RECALL bias and a fragmentation penalty (Banerjee & Lavie, 2005)."""
-import re
 from collections import Counter, defaultdict
-
-
-def _tokenize(text):
-    return _WORD.findall(text.lower())
-
-
-_WORD = re.compile(r"[A-Za-z']+")
+from ._words import tokenize
 
 
 def _fewest_chunks(ref, cand, beam=40):
@@ -55,7 +48,7 @@ def meteor(reference, candidate, alpha=0.9, gamma=0.5, beta=3.0):
     with the fewest crossings. The search is exact for short text; for a long text
     with many repeated words it can count too many chunks.
     """
-    ref, cand = _tokenize(reference), _tokenize(candidate)
+    ref, cand = tokenize(reference), tokenize(candidate)
     if not cand or not ref:
         return 0.0
     matched = (Counter(ref) & Counter(cand)).total()

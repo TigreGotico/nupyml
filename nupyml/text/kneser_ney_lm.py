@@ -1,16 +1,9 @@
 """The n-gram smoothing that counts CONTEXTS, not occurrences (Kneser & Ney)."""
-import re
 from collections import defaultdict, Counter
 from functools import cached_property
 import numpy as np
 from ..base import BaseEstimator
-
-
-def _tokenize(text):
-    return _WORD.findall(text.lower())
-
-
-_WORD = re.compile(r"[A-Za-z']+")
+from ._words import tokenize
 
 
 def kneser_ney_tables(counts, n):
@@ -71,7 +64,7 @@ class KneserNeyLM(BaseEstimator):
         self.bigrams_ = defaultdict(Counter)
         self.unigrams_ = Counter()
         for sent in sentences:
-            toks = sent if isinstance(sent, list) else _tokenize(sent)
+            toks = sent if isinstance(sent, list) else tokenize(sent)
             for w1, w2 in zip(toks, toks[1:]):
                 self.bigrams_[w1][w2] += 1
             self.unigrams_.update(toks)
@@ -89,7 +82,7 @@ class KneserNeyLM(BaseEstimator):
     def perplexity(self, sentences):
         logp, n = 0.0, 0
         for sent in sentences:
-            toks = sent if isinstance(sent, list) else _tokenize(sent)
+            toks = sent if isinstance(sent, list) else tokenize(sent)
             for w1, w2 in zip(toks, toks[1:]):
                 logp += np.log(max(self.prob(w1, w2), 1e-12)); n += 1
         return float(np.exp(-logp / max(n, 1)))

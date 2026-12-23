@@ -42,10 +42,14 @@ print(bm25.score(["apple"]).round(3))
 | `text_tiling` | Topic segmentation |
 | `rake_keywords`, `pmi_collocations`, `yake_keywords` | Keyphrase extraction |
 | `beam_search` | Beam-search decoding |
-| `SpellCorrector` | The Norvig noisy-channel corrector |
+| `SpellCorrector` | The Norvig corrector. Its alphabet is that of the training text |
 | `word_movers_distance` | Optimal transport over word embeddings |
 | `bleu`, `rouge_n`, `rouge_l`, `chrf`, `meteor` | Generation metrics. `meteor` matches exact words and takes the alignment with the fewest chunks |
 | `PLSA`, `AhoCorasick`, `soundex`, `metaphone`, `LanguageDetector`, `good_turing_smoothing` | Topics by EM, multi-pattern matching, phonetic codes, language identification and smoothing |
+
+The functions of `text` that take a string split it into words in the same way. A word is a run of letters of any script, in lower case, with its accents and its apostrophes. The two Unicode spellings of an accented letter give the same word. `yake_keywords` also keeps hyphens. Text without spaces between words, such as Chinese or Thai, gives one word for each run of letters, so split it first.
+
+`soundex` and `metaphone` are defined on the English alphabet only. They read an accented letter as its base letter and skip a letter that has none.
 
 The taggers are in `sequence`. See [Sequence labelling](../09-sequence-labelling.md).
 
