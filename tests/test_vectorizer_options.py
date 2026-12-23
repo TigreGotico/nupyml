@@ -8,8 +8,10 @@ import sklearn.feature_extraction.text as sktext
 from scipy import sparse
 
 import nupyml
-from nupyml.base import clone
+from nupyml.base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitted, clone
 from nupyml.feature_extraction import CountVectorizer, DictVectorizer, HashingVectorizer, TfidfVectorizer
+from nupyml.linear_model import LogisticRegression, Ridge
+from nupyml.utils.estimator_checks import _make_data, check_estimator
 
 ENGLISH = ["Turn on the kitchen light, please!", "play   some\tmusic  in the kitchen", "it's 7 o'clock"]
 PORTUGUESE = ["Liga a luz da cozinha, por favor!", "põe música na sala de estar", "que horas são? São três."]
@@ -113,6 +115,40 @@ def test_dict_vectorizer_gives_csr():
     np.testing.assert_array_equal(dense.transform(new), X.toarray())
     assert isinstance(dense.transform(new), np.ndarray)
     assert clone(dense).get_params() == {"sparse": False}
+
+
+class RecordsRegressor(BaseEstimator, RegressorMixin):
+    _estimator_tags = {"input": "records"}
+    final = Ridge
+
+    def fit(self, X, y):
+        self.vectorizer_ = DictVectorizer().fit(X)
+        self.model_ = self.final().fit(self.vectorizer_.transform(X), y)
+        return self
+
+    def predict(self, X):
+        check_is_fitted(self, "model_")
+        return self.model_.predict(self.vectorizer_.transform(X))
+
+
+class RecordsClassifier(ClassifierMixin, RecordsRegressor):
+    final = LogisticRegression
+
+    def fit(self, X, y):
+        self.classes_ = np.unique(y)
+        return super().fit(X, y)
+
+
+@pytest.mark.parametrize("cls", [RecordsRegressor, RecordsClassifier])
+def test_the_registry_check_has_records_for_a_predictor(cls):
+    check_estimator(cls())
+
+
+@pytest.mark.parametrize("cls", [DictVectorizer, RecordsRegressor, RecordsClassifier])
+def test_the_records_of_the_registry_check_hold_strings_and_numbers(cls):
+    X, y = _make_data(cls())
+    assert len(X) == len(y)
+    assert sorted(DictVectorizer().fit(X).vocabulary_) == ["group=a", "group=b", "group=c", "x", "y"]
 
 
 @pytest.mark.parametrize("cls", [CountVectorizer, TfidfVectorizer])

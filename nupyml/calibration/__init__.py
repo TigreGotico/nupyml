@@ -121,9 +121,11 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
             return _IsotonicCalibrator()
         raise ValueError(f"Unknown method: {self.method!r}")
 
-    def _fit_one(self, est, X, y_idx, w):
-        """Fit one calibrator per class from a fitted estimator's scores."""
+    def _fit_one(self, est, X, y_idx, w, rows):
+        """Fit one calibrator per class from a fitted estimator's scores. ``rows`` names the data in an error."""
         used = w > 0        # a row of weight 0 is no row
+        if not used.any():
+            raise ValueError(f"no sample_weight in {rows} is above 0, so there is no row to calibrate on")
         scores, y_idx, w = _confidence_scores(est, X)[used], y_idx[used], w[used]
         k = len(self.classes_)
         cals = []
@@ -147,15 +149,15 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
         self.calibrated_classifiers_ = []
         if self.cv == "prefit":
             est = self.estimator
-            self.calibrated_classifiers_.append((est, self._fit_one(est, X, y_idx, w)))
+            self.calibrated_classifiers_.append((est, self._fit_one(est, X, y_idx, w, "the data")))
             return self
 
         cv = _check_cv(self.cv, y, classifier=True)
-        for train, test in cv.split(X, y):
+        for fold, (train, test) in enumerate(cv.split(X, y)):
             est = _fit_weighted(clone(self.estimator), X[train], y[train],
                                 None if sample_weight is None else w[train])
             self.calibrated_classifiers_.append(
-                (est, self._fit_one(est, X[test], y_idx[test], w[test])))
+                (est, self._fit_one(est, X[test], y_idx[test], w[test], f"test fold {fold}")))
         return self
 
     def predict_proba(self, X):

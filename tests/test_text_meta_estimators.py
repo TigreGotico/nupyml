@@ -415,6 +415,17 @@ def test_weights_that_the_inner_model_cannot_use_raise(make, y):
         make(MultinomialNB()).fit(TABLE, y, sample_weight=np.ones(61))
 
 
+@pytest.mark.parametrize("method", ["sigmoid", "isotonic"])
+def test_a_calibration_with_no_weight_raises(method):
+    w = np.ones(60)
+    w[FOLDS[1][1]] = 0.0
+    with pytest.raises(ValueError, match="no sample_weight in test fold 1 is above 0, so there is no row to calibrate on"):
+        CalibratedClassifierCV(MultinomialNB(), method=method, cv=FOLDS).fit(TABLE, Y, sample_weight=w)
+    fitted = MultinomialNB().fit(TABLE, Y)
+    with pytest.raises(ValueError, match="no sample_weight in the data is above 0"):
+        CalibratedClassifierCV(fitted, method=method, cv="prefit").fit(TABLE, Y, sample_weight=np.zeros(60))
+
+
 class Rows(MultinomialNB):
     def fit(self, X, y, sample_weight=None):
         self.seen_ = X[:, 0], sample_weight
