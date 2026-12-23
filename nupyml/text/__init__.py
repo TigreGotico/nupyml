@@ -32,10 +32,12 @@ from .yake import yake_keywords
 from .langid import LanguageDetector
 from .good_turing import good_turing_smoothing
 
+from .compression import GzipClassifier, normalized_compression_distance
 __all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "UnigramTokenizer", "beam_search", "word_movers_distance",
            "bleu", "rouge_n", "rouge_l",
            "text_tiling", "pmi_collocations", "SpellCorrector", "chrf",
            "meteor",
            "PLSA", "AhoCorasick", "soundex", "metaphone", "yake_keywords",
-           "LanguageDetector", "good_turing_smoothing"]
+           "LanguageDetector", "good_turing_smoothing",
+           "GzipClassifier", "normalized_compression_distance"]
