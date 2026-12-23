@@ -22,7 +22,7 @@ from ..base import BaseEstimator, TransformerMixin, clone, check_is_fitted
 from ..model_selection import cross_val_score, KFold, _check_cv
 from ..model_selection._scoring import check_scoring
 from ..model_selection._search import _BaseSearchCV
-from ..utils import check_array, check_random_state
+from ..utils import _as_rows, check_array, check_random_state
 from .genetic import BinaryGeneticAlgorithm
 
 
@@ -189,7 +189,7 @@ class GASearchCV(_BaseSearchCV):
 
     def fit(self, X, y):
         from .genetic import GeneticAlgorithm
-        X = check_array(X)
+        X = _as_rows(X)
         y = np.asarray(y)
         rng = check_random_state(self.random_state)
         check_scoring(self.scoring)

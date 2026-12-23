@@ -95,12 +95,26 @@ Conformal prediction wraps any model and gives prediction intervals or label set
 | `ConformalizedQuantileRegression` | Intervals with adaptive width and exact finite-sample coverage, from a pair of quantile regressors |
 | `VennAbersCalibrator` | Probabilities as an interval `[p0, p1]`. The width signals the certainty of the calibration |
 | `AdaptiveConformalInference` | Online conformal inference that keeps the long-run miss rate on target when the stream drifts |
-| `APS`, `RAPS` | Adaptive prediction sets for classification |
+| `APS`, `RAPS` | Adaptive prediction sets for classification. See the forms below the table |
 | `JackknifePlus` | Jackknife+ and CV+ without a held-out split |
-| `EnbPI` | Intervals for time series |
+| `EnbPI` | Intervals for time series. `update(X, y)` replaces the oldest residuals by those of new rows |
 | `DeepEnsemble` | Epistemic uncertainty from an ensemble |
 
+`APS` and `RAPS` have three forms. Each covers the target or more:
+
+| Parameters | Coverage | Sets |
+| :--- | :--- | :--- |
+| default | A little above the target on easy data, with no upper bound | The most likely label is in each set |
+| `allow_empty=True` | At most `1 / (n + 1)` above the target for `n` calibration rows, when no two scores are equal | The smallest sets. Some are empty |
+| `randomized=False` | Often near 1 | The largest sets, never empty |
+
+The first two forms use random numbers, so a second `predict_set` call can give another set for the same row. A model with the same seed gives the same sequence of sets. When the classifier gives probability 0 to the true label in more than `alpha` of the rows, each `APS` set holds every class. `RAPS` adds these labels by rank, so its sets can be smaller.
+
 `ConformalRegressor(estimator, calibration_fraction=0.3)` holds out part of the data to calibrate. The call `predict_interval(X, coverage=0.9)` returns the lower and upper bounds. The guarantee is on the average over data sets. The coverage of one data set is close to the target but not equal to it.
+
+The coverage needs enough calibration rows: at least `coverage / (1 - coverage)`, which is 9 rows for 90%, 19 for 95% and 99 for 99%. With fewer rows no finite interval has the promised coverage. `ConformalRegressor` and `ConformalizedQuantileRegression` then return `(-inf, inf)`, and `ConformalClassifier` returns the set of all classes. `MondrianConformalRegressor` applies this rule in each group, so a small or unknown group gets an infinite interval.
+
+`JackknifePlus` calibrates on all rows. With `cv = n` it is the jackknife+, and with K folds it is CV+. For each training row, it takes the prediction of the model that did not see this row, and subtracts or adds the residual of the row. The bounds are the ranks `floor(alpha (n + 1))` and `ceil((1 - alpha)(n + 1))` of these values. The proven coverage is `1 - 2 alpha` for the jackknife+ and `1 - 2 alpha - sqrt(2 / n)` for CV+ with equal folds (Barber et al., 2021). In practice it is close to `1 - alpha`.
 
 ---
 [← Contributing](07-contributing.md) · [Home](index.md) · [Sequence labelling →](09-sequence-labelling.md)

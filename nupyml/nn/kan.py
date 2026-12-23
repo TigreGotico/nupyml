@@ -36,7 +36,7 @@ class KAN(Module):
         x = Tensor._wrap(x)
         # RBF basis of each input feature: (b, in, n_basis)
         xe = x.reshape(x.shape[0], self.in_dim, 1)
-        diff = xe - Tensor(self.centers.reshape(1, 1, -1))
+        diff = xe - Tensor(self.centers.reshape(1, 1, -1), dtype=x.dtype)
         rbf = (-(diff * diff) * (1.0 / (2 * self.width ** 2))).exp()
         # spline term: coef (out,in,basis) x rbf (b,in,basis), summed -> (b, out)
         spline = (self.coef.reshape(1, self.out_dim, self.in_dim, self.n_basis)
