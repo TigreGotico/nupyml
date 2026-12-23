@@ -81,11 +81,13 @@ print(MultinomialNB().fit(X, y).predict(X))
 
 | Fit | Sparse `X` |
 | :--- | :--- |
-| `LogisticRegression`, `LogisticRegressionCV`, `SGDClassifier`, `SGDRegressor`, `PoissonRegressor`, `GammaRegressor`, `TweedieRegressor`, `LinearSVR`, `MultinomialNB`, `ComplementNB`, `BernoulliNB` | Stays sparse. The fit uses only products with `X`. Use these models for wide text features. |
+| `LogisticRegression`, `LogisticRegressionCV`, `SGDClassifier`, `SGDRegressor`, `Perceptron`, `Ridge`, `RidgeClassifier`, `PoissonRegressor`, `GammaRegressor`, `TweedieRegressor`, `LinearSVR`, `MultinomialNB`, `ComplementNB`, `BernoulliNB` | Stays sparse. The fit uses only products with `X`. Use these models for wide text features. |
 | `HuberRegressor` | Becomes a dense copy. On data with features of different scales, a fit on sparse products does not agree with the dense fit. |
 | The other linear models, `GaussianNB`, `CategoricalNB` | Becomes a dense copy. The fit code is written for a dense array: it centres `X`, or reads its rows or columns. |
 
 A prediction of a linear model is a product with `X`, so `X` stays sparse. `BayesianRidge`, `RANSACRegressor`, `GaussianNB` and `CategoricalNB` make a dense copy to predict. `BernoulliNB` makes a dense copy when `binarize` is below 0, because each zero then becomes 1. A sparse `X` that contains NaN or infinity raises the same `ValueError` as a dense `X`. A 1-D sparse array given to one of these models raises the same `ValueError` as a 1-D dense array.
+
+`Ridge` and `RidgeClassifier` solve the smaller of the two ridge systems, one equation for each row or one for each column. A side of at most 1000 goes to a direct solver. A larger side goes to conjugate gradients, which stop at a relative residual of 1e-10. They give a `UserWarning` when they do not get there in 2000 iterations.
 
 The splitters of `nupyml.model_selection` accept CSR input. The folds are equal to the folds of the dense copy.
 
@@ -99,13 +101,48 @@ The models that fit on sparse products iterate. A sparse product adds the terms 
 
 - On standardised features, with the default parameters, the coefficients agree to 1e-8. `SGDClassifier` and `SGDRegressor` need a fixed `random_state`.
 - On standardised features with a weak penalty (`LogisticRegression(C=1e4)`), the loss is flat near its minimum. With `max_iter=20000` on breast_cancer, the coefficients differ by 0.45 and the probabilities by 0.0006. At the default `max_iter` the solver stops early, and the difference is larger.
-- On raw features, there is no useful limit. On wine, the coefficients of the default `LogisticRegression` differ by 0.2 and 3 of 178 labels change. On breast_cancer, the default `SGDClassifier(loss="log")` changes more than 100 of 569 labels. A change of the memory order of a dense array has an effect of the same kind.
+- On raw features, there is no useful limit. On wine, the coefficients of the default `LogisticRegression` differ by 0.2 and 3 of 178 labels change. A change of the memory order of a dense array has an effect of the same kind.
 
-`SGDRegressor` raises a `ValueError` when a weight is not finite, as on raw wine and breast_cancer.
+`SGDRegressor` raises a `ValueError` when its weights grow without limit, as with the default step on raw wine and breast_cancer. With a schedule for `learning_rate`, a step has a safe upper limit.
 
 Standardise the features before you fit an iterative model. `LogisticRegression` gives a `UserWarning` when its solver stops before convergence. `benchmarks/sparse_input_report.py` writes the measured differences to `benchmarks/results/sparse_input.json`.
 
 `LinearChainCRF`, `StructuredPerceptron`, `MEMM` and `HashedLinearTagger` accept sparse sentences too. `HMMTagger` takes int id rows only and raises a `TypeError` for sparse sentences. Refer to [Sequence labelling](09-sequence-labelling.md).
+
+## A linear classifier for text
+
+Text features are wide and sparse: thousands of words, about ten in each sentence. These classifiers fit such a matrix in CSR form. All of them accept two or more classes and labels of any type.
+
+| Class | Use it when |
+| :--- | :--- |
+| `RidgeClassifier` | You want a fast first model with no option to tune but `alpha` |
+| `SGDClassifier(loss="hinge")` | Only the label matters, or the data comes in chunks (`partial_fit`) |
+| `SGDClassifier(loss="log")` | The same, and you need `predict_proba` |
+| `SGDClassifier(loss="modified_huber")` | You need `predict_proba` and a model that can say 0. The probabilities are not calibrated |
+| `LogisticRegression` | You want the exact optimum and good probabilities |
+| `LogisticRegression(l1_ratio=1)`, `SGDClassifier(penalty="l1")` | You want a small model: most weights are exactly 0 |
+| `Perceptron` | You want the simplest baseline |
+
+```python
+from nupyml.feature_extraction import TfidfVectorizer
+from nupyml.linear_model import SGDClassifier
+
+sentences = ["turn on the light", "light off please", "play some music",
+             "stop the music", "what is the time", "tell me the time"]
+intents = ["light", "light", "music", "music", "time", "time"]
+words = TfidfVectorizer()
+model = SGDClassifier(loss="log", random_state=0).fit(words.fit_transform(sentences), intents)
+print(model.predict(words.transform(["is the light on", "what time is it"])))
+# ['light' 'time']
+```
+
+`learning_rate` of `SGDClassifier` is `"optimal"` by default. The step then starts large and becomes smaller, and `alpha` alone sets it. `"invscaling"` and `"constant"` use `eta0`. These three make one step for each row of a batch. A number makes one step on the mean gradient of the batch, which is smaller: use it for dense, scaled features. `SGDRegressor` accepts the same values, and its default is the number 0.01.
+
+A fit stops after `n_iter_no_change` epochs that did not lower the best loss by `tol * max(1, best loss)`. `partial_fit` continues the step sizes from the rows that the model has seen, which are in `t_`.
+
+`penalty` is `"l2"`, `"l1"`, `"elasticnet"` or `None`. `LogisticRegression` has `l1_ratio` instead: 0 is L2, 1 is L1, and a value between them mixes the two. Its L1 fit stops when no weight violates its optimality condition by more than `tol`.
+
+`python benchmarks/linear_text.py` compares these classifiers with scikit-learn on made-up text.
 
 ## Several target columns
 
