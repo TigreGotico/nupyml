@@ -340,16 +340,20 @@ def fourteen_of_twenty_five():
     return X, y
 
 
-@pytest.mark.parametrize("limit, weight, n_rules", [
-    ({"min_accuracy": 0.56}, 1.0, 1), ({"min_accuracy": 0.5601}, 1.0, 0),
-    ({"min_gain": 3}, 1.0, 1), ({"min_gain": 3.000001}, 1.0, 0),
-    ({"min_gain": 4}, 1.0, 0), ({"min_gain": 0.3}, 0.1, 1),
-    ({"min_gain": 0.9}, 0.3, 1), ({"min_gain": 0.3001}, 0.1, 0),
+@pytest.mark.parametrize("limit, weight, last_weight, n_rules", [
+    ({"min_accuracy": 0.56}, 1.0, 1.0, 1), ({"min_accuracy": 0.5601}, 1.0, 1.0, 0),
+    ({"min_gain": 3}, 1.0, 1.0, 1), ({"min_gain": 3.000001}, 1.0, 1.0, 0),
+    ({"min_gain": 4}, 1.0, 1.0, 0), ({"min_gain": 0.3}, 0.1, 0.1, 1),
+    ({"min_gain": 0.9}, 0.3, 0.3, 1), ({"min_gain": 0.3001}, 0.1, 0.1, 0),
+    # one heavy token that the rule does not touch
+    ({"min_gain": 0.3}, 0.1, 10.0, 1),
 ])
-def test_a_rule_at_exactly_the_limit_is_taken(limit, weight, n_rules):
+def test_a_rule_at_exactly_the_limit_is_taken(limit, weight, last_weight, n_rules):
     X, y = fourteen_of_twenty_five()
+    weights = [np.full(len(s), weight) for s in y]
+    weights[-1][0] = last_weight
     model = BrillTagger(templates=(((0, -1),),), **limit).fit(
-        X, y, sample_weight=[np.full(len(s), weight) for s in y])
+        X, y, sample_weight=weights)
     assert len(model.rules_) == n_rules
 
 

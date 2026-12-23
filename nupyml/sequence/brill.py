@@ -238,13 +238,15 @@ class _Padded:
 
         self.tags = pad(tags)
         self.columns = {slot: pad(ids[:, slot]) for slot in slots}
+        # The labels and ids that the tokens have: most rules need one that is absent.
         self.present = {slot: set(ids[:, slot].tolist()) for slot in slots}
+        self.present["tag"] = set(tags.tolist())
 
     def apply(self, source, target, conditions):
         """Apply one rule; returns the places that changed."""
-        for feature, _, value in conditions:
-            if feature != "tag" and value not in self.present[feature]:
-                return np.empty(0, np.intp)
+        if (source not in self.present["tag"]
+                or any(value not in self.present[f] for f, _, value in conditions)):
+            return np.empty(0, np.intp)
         sites = np.flatnonzero(self.tags == source)
         for feature, offsets, value in conditions:
             column = self.tags if feature == "tag" else self.columns[feature]
@@ -254,6 +256,8 @@ class _Padded:
                     hit |= column[sites + offset] == value
             sites = sites[hit]
         self.tags[sites] = target
+        if len(sites):
+            self.present["tag"].add(target)
         return sites
 
 
@@ -265,7 +269,7 @@ def _learn(ids, gold, weight, lengths, tags, templates, n_labels, max_rules,
            min_gain, min_accuracy):
     """Greedy rule list; ``tags`` (the initial labels) is changed in place."""
     # Integer counts on a power-of-two scale: sums are exact in any order.
-    scale = 2.0 ** (30 - int(np.frexp(weight.max())[1]))
+    scale = 2.0 ** (52 - int(np.frexp(weight.sum())[1]))
     weight = np.rint(weight * scale)
     start, end = _bounds(lengths)
 
@@ -397,8 +401,9 @@ class BrillTagger(BaseEstimator):
     condition values and the lowest new label. Learning stops after
     ``max_rules`` rules or when no rule has a gain of ``min_gain``. With
     ``min_accuracy``, a rule needs ``fixed / (fixed + broken)`` of that value.
-    A weight counts in steps of about one billionth of the largest weight, so
-    a gain within one part in 1e8 of ``min_gain`` counts as ``min_gain``.
+    The learner rounds each weight to a step of at most one part in 1e15 of the
+    sum of the weights. A gain within one part in 1e8 of ``min_gain`` counts as
+    ``min_gain``.
 
     ``rules_`` is a list of ``(from, to, conditions, gain)``; a condition is
     ``(feature, offsets, value)``. ``chain_`` and ``default_label_`` hold the
