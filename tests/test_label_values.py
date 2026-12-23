@@ -24,6 +24,9 @@ UNLABELED_IS_MINUS_ONE = {"semi_supervised.CoTraining", "semi_supervised.LabelPr
                           "semi_supervised.LabelSpreading",
                           "semi_supervised.SelfTrainingClassifier",
                           "semi_supervised.TriTraining"}
+# For these a fraction is a measurement, not a class: see test_stream_labels.py.
+NO_FRACTIONS = {"streaming.FTRLProximal", "streaming.HoeffdingTree",
+                "streaming.OnlineGradientDescent"}
 # The contract check cannot fit these: their fit takes other data.
 NO_FIT = {name for name, row in
           json.loads((Path(__file__).parent / "conformance_xfail.json").read_text()).items()
@@ -86,6 +89,10 @@ def check(name, cls, labels, how):
     labels, k = np.array(labels), len(labels)
     model = make(name, cls)
     X, y = data(model, k)
+    if name in NO_FRACTIONS and labels.dtype.kind == "f":
+        with pytest.raises(ValueError, match="got fractions"):
+            outputs(model, X, labels[y], how)
+        return
     reference, predicted, proba = outputs(model, X, y, how)
     if hasattr(reference, "classes_"):
         np.testing.assert_array_equal(reference.classes_, np.arange(k))
