@@ -174,7 +174,8 @@ class FrankCopula(_ArchimedeanCopula):
             return 9 * tau or 1e-9
 
         def excess(theta):
-            debye = quad(lambda t: t / np.expm1(t), 0, theta)[0] / theta
+            # the integrand is below 1e-19 past 50
+            debye = quad(lambda t: t / np.expm1(t), 0, min(theta, 50))[0] / theta
             return 1 - 4 / theta * (1 - debye) - size
 
         return float(np.sign(tau) * brentq(excess, 1e-3, 1e3, xtol=1e-12))
