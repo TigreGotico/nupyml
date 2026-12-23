@@ -25,6 +25,7 @@ draws from ``in_channels * kh * kw`` values.
 """
 import numpy as np
 
+from ..autograd import Tensor, no_grad
 from ..utils import check_random_state
 
 
@@ -82,7 +83,8 @@ def orthogonal(shape, gain=1.0, rng=None):
     rng = check_random_state(rng)
     rows, cols = shape[0], int(np.prod(shape[1:]))
     a = rng.normal(size=(rows, cols))
-    q, r = np.linalg.qr(a)
+    # QR gives orthonormal columns, so a wide matrix goes in transposed
+    q, r = np.linalg.qr(a if rows >= cols else a.T)
     # QR is sign-ambiguous; pin the signs via the diagonal of R so it is stable
     q *= np.sign(np.diag(r))
     if rows < cols:
@@ -123,17 +125,45 @@ def lsuv(layers_weights, forward_fn, X, tol=0.1, max_iter=10, rng=None):
     unit variance. It calibrates to the network and data you actually have rather
     than to an idealised model of them.
 
-    ``layers_weights`` is a list of Parameter objects; ``forward_fn(X)`` runs the
-    net and must expose each layer's output variance for the rescaling. This is
-    the data-driven alternative to picking an init formula and hoping it fits.
+    ``layers_weights`` is the list of weight Parameters in forward order.
+    ``forward_fn(X)`` runs the network on the batch ``X`` and returns a list with
+    the output of each of these layers, before the activation, in the same order::
 
-    Mishkin & Matas (2015).
+        def forward_fn(X):
+            outputs, h = [], Tensor(X)
+            for layer in linear_layers:
+                outputs.append(layer(h))
+                h = outputs[-1].relu()
+            return outputs
+
+    A layer is done when its output variance is within ``tol`` of 1, or after
+    ``max_iter`` forward passes. The first weights are drawn again from ``rng``,
+    so the old values are lost. The weights change in place. Biases do not change.
+
+    Mishkin & Matas (2015), Algorithm 1.
     """
-    # a compact, illustrative version: scale each weight so its own output std -> 1
+    rng = check_random_state(rng)
     for w in layers_weights:
-        std = float(np.std(w.data))
-        if std > 1e-8:
-            w.data /= std
+        w.data[...] = orthogonal(w.data.shape, rng=rng)
+    with no_grad():
+        for i, w in enumerate(layers_weights):
+            for _ in range(max_iter):
+                outputs = forward_fn(X)
+                if not isinstance(outputs, (list, tuple)):
+                    raise ValueError("forward_fn must return a list with the output of each "
+                                     f"layer, not {type(outputs).__name__}")
+                if len(outputs) != len(layers_weights):
+                    raise ValueError(f"forward_fn returned {len(outputs)} outputs for "
+                                     f"{len(layers_weights)} weights")
+                variance = np.var(Tensor._wrap(outputs[i]).data)
+                if not np.isfinite(variance):
+                    raise ValueError(f"the output of layer {i} is not finite on this batch")
+                if abs(variance - 1.0) < tol:
+                    break
+                if variance == 0:
+                    raise ValueError(f"the output of layer {i} is constant on this batch, "
+                                     "so no scale gives it unit variance")
+                w.data /= np.sqrt(variance)
     return layers_weights
 
 
