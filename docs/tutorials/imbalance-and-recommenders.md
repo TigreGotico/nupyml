@@ -41,6 +41,10 @@ Balanced ensembles fold the balancing into the model. The majority class is neve
 | Neighbourhood | `UserBasedCF`, `ItemBasedCF`, `SlopeOne`, `CoClusteringCF`, `SLIM` |
 | Neural | `NeuralCF`, `DeepFM`, `GRU4Rec` (session based) |
 
+`FactorizationMachine` stays finite on features that are not scaled. It divides each gradient step by a term that grows with the gradient (an implicit SGD step). The steps are then short, so the fit can still be poor. Scale the features and center `y` for a good fit. With `task="classification"` the target takes two labels of any kind, or numbers from 0 to 1, and `predict_proba` follows the order of `classes_`. With `task="regression"` there is no `predict_proba`.
+
+`FactorizationMachine`, `MatrixFactorization` and `SVDpp` raise `ValueError` when a fit ends with parameters that are not finite. `MatrixFactorization` and `SVDpp` use the same kind of step, so ratings from 0 to 1000 need no scaling. With much larger ratings the fit stays finite, but it can be worse than the mean rating: scale them. A rating that is NaN or infinite raises `ValueError`.
+
 ## Ranking
 
 `LambdaMART` and `RankNet` learn to rank. The functions `ndcg_at_k`, `ndcg_from_scores`, `dcg_at_k`, `average_precision`, `mean_average_precision`, `mean_reciprocal_rank` and `hit_rate_at_k` judge an order.

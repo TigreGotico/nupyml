@@ -360,7 +360,7 @@
   "task": "matrix_completion",
   "metric": "rmse",
   "submission": "baseline_matrix_factorization",
-  "score": 0.8393539642685324,
+  "score": 0.8709727948822039,
   "higher_is_better": false
  },
  {
@@ -521,14 +521,14 @@
   "task": "ratings_recommender",
   "metric": "rmse",
   "submission": "baseline_matrix_factorization",
-  "score": 0.5572447858033102,
+  "score": 0.5774372820897808,
   "higher_is_better": false
  },
  {
   "task": "ratings_recommender",
   "metric": "rmse",
   "submission": "baseline_svdpp",
-  "score": 0.5646813854289129,
+  "score": 0.5959031504758334,
   "higher_is_better": false
  },
  {
