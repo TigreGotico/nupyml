@@ -97,6 +97,28 @@ def test_high_utility_bound_stops_the_search():
         ((i,), 5) for i in range(60)]
 
 
+def test_high_utility_reaches_a_limit_that_rounding_misses():
+    # 0.7 + 0.7 + 0.7 is 2.0999999999999996 in float
+    mined = high_utility_itemsets([{"a": 1}] * 3, {"a": 0.7}, 2.1)
+    assert [itemset for itemset, _ in mined] == [("a",)]
+
+
+@pytest.mark.parametrize("unit", [0.1, 0.7, 1 / 3, 0.07])
+def test_high_utility_equal_to_the_limit_is_returned(unit):
+    for n in range(1, 51):
+        txns = [{"a": 1}] * n
+        mined = high_utility_itemsets(txns, {"a": unit}, n * unit)
+        assert [itemset for itemset, _ in mined] == [("a",)], n
+        assert high_utility_itemsets(txns, {"a": unit}, n * unit * (1 + 1e-6)) == [], n
+
+
+@pytest.mark.parametrize("total", [3, 10 ** 9, 10 ** 15])
+def test_high_utility_compares_integers_exactly(total):
+    txns = [{"a": 1}]
+    assert high_utility_itemsets(txns, {"a": total}, total) == [(("a",), total)]
+    assert high_utility_itemsets(txns, {"a": total - 1}, total) == []
+
+
 def _form(labels, edges):
     """One form for all isomorphic graphs: the smallest label row and edge matrix."""
     forms = []
