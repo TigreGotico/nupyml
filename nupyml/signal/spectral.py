@@ -77,7 +77,9 @@ def istft(S, frame_length=256, hop=None, window="hann"):
     exactly where the sum of squared windows is not zero; where it is below 1e-10
     of its maximum, the result is 0. The first sample under a Hann window is such a
     place: pad the signal with ``frame_length`` zeros at each end before
-    :func:`stft` to get every sample back.
+    :func:`stft` to get every sample back. Without padding, a changed spectrogram
+    can give very large values at the ends, where that sum is small; cut off the
+    padding to remove them.
     """
     S = np.asarray(S)
     if S.ndim != 2 or S.shape[1] != frame_length // 2 + 1:

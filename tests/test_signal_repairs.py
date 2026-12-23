@@ -66,6 +66,12 @@ def test_wavelet_denoise_keeps_a_clean_sine():
     np.testing.assert_allclose(sg.wavelet_denoise(x, threshold=0.0), x, atol=1e-9)
 
 
+@pytest.mark.parametrize("n", [1, 3, 5, 9, 1001])
+def test_wavelet_denoise_keeps_an_odd_length(n):
+    x = noise(n)
+    np.testing.assert_allclose(sg.wavelet_denoise(x, threshold=0.0), x, atol=1e-9)
+
+
 # --- STFT and its inverse -------------------------------------------------
 
 WINDOWS = ["hann", "hamming", "blackman", "boxcar", ("kaiser", 8.6)]
