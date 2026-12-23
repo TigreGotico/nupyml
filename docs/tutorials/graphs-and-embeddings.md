@@ -71,5 +71,23 @@ print(damerau_levenshtein("ca", "abc"), damerau_levenshtein("ca", "abc", restric
 # 3 2
 ```
 
+`StochasticEditDistance` learns the cost of each edit from pairs that mean the same thing, such as a spelling and its sounds (Ristad and Yianilos, 1998). Use it when some edits are much more usual than others. A side of a pair is a string or a list of symbols.
+
+```python
+from nupyml.sequence import StochasticEditDistance
+
+pairs = [("casa", "kaza"), ("cama", "kama"), ("copo", "kopu"), ("mesa", "meza"),
+         ("cola", "kola"), ("rosa", "roza"), ("saco", "saku"), ("cubo", "kubu")]
+model = StochasticEditDistance().fit(pairs)
+print(model.cost("c", "k") < model.cost("c", "m"))
+print(model.distance("coca", "koka") < model.distance("coca", "mama"))
+print(model.align("cosa", "koza"))
+# True
+# True
+# [('c', 'k'), ('o', 'o'), ('s', 'z'), ('a', 'a')]
+```
+
+`distance` is `-log p` of the pair over all edit sequences. `viterbi_distance` and `align` take only the most probable sequence, and `cost` gives the cost of one operation. A distance is above zero for two equal strings too.
+
 ---
 [← Optimal transport and metric learning](optimal-transport.md) · [Home](../index.md) · [Survival, change points and copulas →](survival-changepoint-copula.md)

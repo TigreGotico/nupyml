@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-5 classes and 9 functions. Read the docstring of each name for its parameters.
+6 classes and 9 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
@@ -15,6 +15,7 @@ see: index.md
 | `HashedLinearTagger` | class | `(loss='logistic', l2=1.0, max_iter=100, tol=1e-05, n_features=None, n_labels=None, random_state=None)` | A linear classifier of tokens over hashed, sparse or dense features. |
 | `LinearChainCRF` | class | `(solver='lbfgs', l2=1.0, max_iter=100, tol=1e-05, batch_size=512, learning_rate=0.1, n_features=None, n_labels=None, random_state=None)` | A linear-chain CRF over sentences of feature rows. |
 | `MEMM` | class | `(l2=1.0, max_iter=100, tol=1e-05, n_features=None, n_labels=None, random_state=None)` | A locally normalised chain, trained with L-BFGS on gold previous labels. |
+| `StochasticEditDistance` | class | `(max_iter=100, tol=1e-06, pseudocount=0.1)` | Edit distance whose costs are learned from pairs (Ristad and Yianilos, 1998). |
 | `StructuredPerceptron` | class | `(max_iter=10, n_features=None, n_labels=None, random_state=None)` | Averaged structured perceptron: one Viterbi and one update per sentence. |
 | `damerau_levenshtein` | function | `(a, b, restricted=True)` | Levenshtein plus TRANSPOSITION of two adjacent characters as one edit. |
 | `dtw_distance` | function | `(a, b, window=None)` | Dynamic time warping: the cost of the best NONLINEAR alignment. |

@@ -21,7 +21,7 @@ print(nupyml.cluster.__doc__.splitlines()[0])
 # Clustering: finding structure without labels.
 ```
 
-![Public classes by library area: Neural networks has the most at 219, and Export and Vision have the fewest at 3. The library has 818 public classes in 78 modules. Bars add the public functions of each area.](img/library_map.png)
+![Public classes by library area: Neural networks has the most at 219, and Export and Vision have the fewest at 3. The library has 819 public classes in 78 modules. Bars add the public functions of each area.](img/library_map.png)
 
 `img/plot_library_map.py` makes this figure from `api/surface.json`.
 
@@ -39,7 +39,7 @@ Counts are public classes. A public name is an entry of `__all__`.
 | Data preparation | `preprocessing`, `feature_extraction`, `impute`, `feature_selection`, `encoders`, `datasets` | 48 | Scalers, encoders, vectorisers, imputers, feature selectors and data sets. |
 | Other supervised learning | `neighbors`, `naive_bayes`, `multiclass`, `multilabel`, `semi_supervised`, `calibration`, `active`, `imbalance`, `meta` | 48 | Neighbours, naive Bayes, multi-class and multi-label wrappers, calibration, resampling, active and few-shot learning. |
 | Trees and ensembles | `tree`, `ensemble` | 47 | CART, forests, boosting variants, stacking and mixtures. |
-| Time series and sequences | `timeseries`, `tsclass`, `sequence`, `signal` | 44 | Forecasting, series classification, sequence taggers, sequence distances and signal transforms. |
+| Time series and sequences | `timeseries`, `tsclass`, `sequence`, `signal` | 45 | Forecasting, series classification, sequence taggers, sequence distances and signal transforms. |
 | Text and embeddings | `text`, `topic`, `embed` | 40 | Language models, topic models and embeddings. |
 | Evaluation and tuning | `model_selection`, `metrics`, `pipeline`, `explain`, `fairness` | 33 | Splitters, searches, metrics, pipelines, explanations and fairness measures. |
 | Anomaly and drift | `anomaly`, `outlier`, `drift` | 24 | Outlier scores, out-of-distribution detection and stream drift detectors. |
