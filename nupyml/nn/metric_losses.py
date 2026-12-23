@@ -53,12 +53,6 @@ from .module import Module, Parameter
 from . import init
 
 
-def _l2_normalize(x, eps=1e-12):
-    """Project rows onto the unit sphere so only direction matters."""
-    norm = (x * x).sum(axis=-1, keepdims=True) ** 0.5
-    return x / (norm + eps)
-
-
 def _pairwise_sq_dists(a, b):
     """Squared euclidean distances between every row of a and every row of b.
 
@@ -231,8 +225,8 @@ class InfoNCELoss(Module):
         self.temperature = temperature
 
     def forward(self, anchors, positives):
-        a = _l2_normalize(anchors)
-        p = _l2_normalize(positives)
+        a = F.normalize(anchors)
+        p = F.normalize(positives)
         sim = (a @ p.transpose()) * (1.0 / self.temperature)
         target = np.arange(sim.shape[0])
         logp = F.log_softmax(sim, axis=-1)
@@ -271,7 +265,7 @@ class CosFaceLoss(Module):
     def forward(self, features, target):
         target = np.asarray(target if not isinstance(target, Tensor)
                             else target.data, dtype=np.int64)
-        cos = _l2_normalize(features) @ _l2_normalize(self.weight.transpose()).transpose()
+        cos = F.normalize(features) @ F.normalize(self.weight.transpose()).transpose()
         onehot = np.eye(cos.shape[1])[target]
         logits = (cos - Tensor(onehot) * self.margin) * self.scale
         return CrossEntropyOnLogits(logits, target)
@@ -310,7 +304,7 @@ class ArcFaceLoss(Module):
     def forward(self, features, target):
         target = np.asarray(target if not isinstance(target, Tensor)
                             else target.data, dtype=np.int64)
-        cos = _l2_normalize(features) @ _l2_normalize(self.weight.transpose()).transpose()
+        cos = F.normalize(features) @ F.normalize(self.weight.transpose()).transpose()
         cos = cos.clip(-1 + 1e-7, 1 - 1e-7)          # keep the sqrt real
         sin = (1.0 - cos * cos + 1e-12) ** 0.5
         cos_with_margin = cos * np.cos(self.margin) - sin * np.sin(self.margin)

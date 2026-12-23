@@ -61,6 +61,7 @@ print(est.predict(np.zeros((2, 2))))
 2. Define `forward` with `Tensor` operations. The backward pass follows from the tape.
 3. Check each new primitive with `gradcheck`. See [Neural networks](03-neural-networks.md).
 4. Test that `eval()` and `state_dict()` reach all parameters.
+5. A public class or function that takes a seed makes one generator from it with `check_random_state` and passes the generator down. Add the arguments of a module to `MODULES` in `tests/test_seeding.py`, or a call of a function to `FUNCTIONS` in `tests/seeding_cases.py`.
 
 ## Add a timeline entry
 

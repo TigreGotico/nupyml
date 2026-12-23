@@ -17,7 +17,7 @@ see: index.md
 | `active_contour` | function | `(image, init_snake, alpha=0.1, beta=0.1, gamma=0.1, w_edge=1.0, balloon=0.0, n_iter=200)` | A contour that RELAXES onto an edge (Kass, Witkin & Terzopoulos, 1988). |
 | `anisotropic_diffusion` | function | `(image, n_iter=20, kappa=0.1, gamma=0.2)` | Diffusion that STOPS at edges (Perona & Malik, 1990). |
 | `bilateral_filter` | function | `(image, spatial_sigma=2.0, range_sigma=0.1, radius=3)` | Smooth noise but KEEP edges, by weighting on intensity too (Tomasi, 1998). |
-| `blob_detection` | function | `(image, min_sigma=1.0, max_sigma=8.0, n_scales=10, threshold=0.05)` | Find bright/dark regions across SCALE (Lindeberg, 1998). |
+| `blob_detection` | function | `(image, min_sigma=1.0, max_sigma=8.0, n_scales=10, threshold=0.05)` | Find bright regions across SCALE (Lindeberg, 1998). |
 | `canny` | function | `(image, sigma=1.0, low=0.1, high=0.2)` | Canny edge detector: thin, connected edges via NMS + hysteresis. |
 | `chamfer_distance_transform` | function | `(binary)` | Distance from each pixel to the nearest FOREGROUND pixel (two-pass chamfer). |
 | `closing` | function | `(binary, selem=None)` | Dilation then erosion: fill small holes, keep the outer shape. |
@@ -52,12 +52,12 @@ see: index.md
 | `opening` | function | `(binary, selem=None)` | Erosion then dilation: remove small objects, keep large ones' shape. |
 | `orb_descriptors` | function | `(image, keypoints=None, n_keypoints=50, patch=15, n_bits=256, random_state=0)` | Oriented FAST + rotated BRIEF: fast BINARY descriptors (Rublee, 2011). |
 | `pyramid_reconstruct` | function | `(lap)` | Rebuild the image from its Laplacian pyramid. |
-| `ransac_fundamental` | function | `(pts1, pts2, threshold=0.02, n_iter=500, random_state=None)` | Fit the fundamental matrix robustly to outlier correspondences. |
+| `ransac_fundamental` | function | `(pts1, pts2, threshold=1.0, n_iter=500, random_state=None)` | Fit the fundamental matrix robustly to outlier correspondences. |
 | `ransac_homography` | function | `(src, dst, threshold=3.0, n_iter=1000, random_state=None)` | Fit a homography ROBUSTLY, rejecting outlier matches (Fischler & Bolles, 1981). |
 | `rectangle_sum` | function | `(ii, y0, x0, y1, x1)` | Sum over the inclusive rectangle [y0:y1, x0:x1] from an integral image. |
 | `seam_carving` | function | `(image, n_seams, axis=1)` | Resize by removing the least important PATHS of pixels (Avidan, 2007). |
 | `sift` | function | `(image, n_octaves=3, n_scales=3, sigma=1.6, contrast_threshold=0.03, n_keypoints=100)` | Scale-invariant keypoints and descriptors (Lowe, 2004). |
-| `slic` | function | `(image, n_segments=50, compactness=10.0, n_iter=10)` | SLIC superpixels: cluster pixels into compact, uniform regions |
+| `slic` | function | `(image, n_segments=50, compactness=0.1, n_iter=10)` | SLIC superpixels: cluster pixels into compact, uniform regions |
 | `total_variation_denoise` | function | `(image, weight=0.1, n_iter=100, step=0.2)` | Denoise by making the gradient SPARSE (Rudin-Osher-Fatemi, 1992). |
 | `watershed` | function | `(image, markers, mask=None)` | Flood the intensity landscape from seed MARKERS until basins meet |
 

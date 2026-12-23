@@ -38,7 +38,8 @@ Run only the test files that your change touches. The full suite takes 10 to
 
 - Runtime code imports only numpy, scipy and the standard library. scikit-learn
   is for tests only. pandas is imported only inside `set_output`, when the
-  caller asks for pandas output. onnx is imported only inside `nupyml.export`.
+  caller asks for pandas output. onnx is imported only inside `nupyml.export`,
+  and torch only inside `to_torch`.
 - Each estimator subclasses `BaseEstimator`. Parameters go in `__init__`.
   Learned attributes end in an underscore.
 - Each test compares with an independent source: scikit-learn, scipy or a
