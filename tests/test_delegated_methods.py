@@ -13,8 +13,11 @@ from sklearn import tree as sk_tree
 import nupyml.linear_model as lm
 import nupyml.model_selection as ms
 from nupyml import decomposition, naive_bayes, svm, tree
+from nupyml.base import BaseEstimator, ClassifierMixin
+from nupyml.calibration import CalibratedClassifierCV
 from nupyml.explain.attribution import permutation_importance
-from nupyml.multiclass import OutputCodeClassifier
+from nupyml.multiclass import (OneVsOneClassifier, OneVsRestClassifier,
+                               OutputCodeClassifier)
 from nupyml.pipeline import Pipeline, make_pipeline
 from nupyml.preprocessing import StandardScaler
 
@@ -111,3 +114,42 @@ def test_an_svc_without_probability_has_no_probability_methods(make):
         assert hasattr(make(probability=True), m)
     with pytest.raises(AttributeError, match="probability=True"):
         make().predict_proba
+
+
+class OnlyProba(BaseEstimator, ClassifierMixin):
+    """What a search of a logistic regression was before it had
+    ``decision_function``: ``predict`` and ``predict_proba``."""
+
+    def fit(self, X, y):
+        self.model_ = lm.LogisticRegression().fit(X, y)
+        self.classes_ = self.model_.classes_
+        return self
+
+    def predict(self, X):
+        return self.model_.predict(X)
+
+    def predict_proba(self, X):
+        return self.model_.predict_proba(X)
+
+
+@pytest.mark.parametrize("wrap", [
+    lambda m: CalibratedClassifierCV(m, cv=3),
+    lambda m: OutputCodeClassifier(m, random_state=0),
+    OneVsOneClassifier,
+    OneVsRestClassifier], ids=["calibration", "output-code", "one-vs-one", "one-vs-rest"])
+def test_a_wrapper_reads_the_probabilities_of_a_search(wrap):
+    """As it did when a search had no ``decision_function``: a saved model
+    keeps its predictions."""
+    y = Y if "Calibrated" not in repr(wrap(None)) else (Y > 0).astype(int)
+    ours = wrap(ms.GridSearchCV(lm.LogisticRegression(), {}, cv=3)).fit(X, y)
+    ref = wrap(OnlyProba()).fit(X, y)
+    np.testing.assert_array_equal(ours.predict(X), ref.predict(X))
+    if hasattr(ref, "predict_proba"):
+        np.testing.assert_allclose(ours.predict_proba(X), ref.predict_proba(X))
+
+
+def test_calibration_takes_a_search_of_an_svc_without_probability():
+    y = (Y > 0).astype(int)
+    model = CalibratedClassifierCV(ms.GridSearchCV(svm.SVC(), {}, cv=3), cv=3).fit(X, y)
+    ref = CalibratedClassifierCV(svm.SVC(), cv=3).fit(X, y)
+    np.testing.assert_allclose(model.predict_proba(X), ref.predict_proba(X))
