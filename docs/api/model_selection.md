@@ -36,7 +36,7 @@ see: index.md
 | `cross_val_score` | function | `(estimator, X, y=None, cv=None, scoring=None)` |  |
 | `get_scorer` | function | `(name)` |  |
 | `get_scorer_names` | function | `()` |  |
-| `learning_curve` | function | `(estimator, X, y, train_sizes=array([0.1  , 0.325, 0.55 , 0.775, 1.   ]), cv=None, scoring=None, random_state=None)` |  |
+| `learning_curve` | function | `(estimator, X, y, train_sizes=array([0.1  , 0.325, 0.55 , 0.775, 1.   ]), cv=None, scoring=None, random_state=None, shuffle=False)` | Scores on the first ``train_sizes`` rows of each training fold. |
 | `permutation_importance` | function | `(estimator, X, y, n_repeats=5, scoring=None, random_state=None)` |  |
 | `train_test_split` | function | `(*arrays, test_size=0.25, train_size=None, random_state=None, shuffle=True, stratify=None)` |  |
 | `validation_curve` | function | `(estimator, X, y, param_name, param_range, cv=None, scoring=None)` |  |

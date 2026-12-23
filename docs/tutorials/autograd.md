@@ -62,7 +62,7 @@ print(gradcheck(lambda a: (a @ a.T).sum(), [w]))
 
 ## Functions
 
-`nupyml.autograd.functional` holds convolution as a matrix product (im2col) and the numerically stable softmax and log-softmax. The `no_grad` context stops recording, and `is_grad_enabled` reports the state.
+`nupyml.autograd.functional` holds convolution as a matrix product (im2col) and the numerically stable softmax and log-softmax. `normalize` gives each vector the length 1, and `pairwise_cosine` compares the rows of two matrices. Both have a finite gradient at a vector of zeros. The `no_grad` context stops recording, and `is_grad_enabled` reports the state.
 
 ---
 [← Evaluation, metrics and tuning](evaluation-and-tuning.md) · [Home](../index.md) · [Layers and architectures →](layers-and-architectures.md)
