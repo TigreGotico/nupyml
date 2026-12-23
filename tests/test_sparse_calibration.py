@@ -5,7 +5,7 @@ import scipy.sparse as sp
 
 from nupyml.calibration import CalibratedClassifierCV
 from nupyml.linear_model import LogisticRegression
-from nupyml.model_selection import StratifiedKFold
+from nupyml.model_selection import GridSearchCV, StratifiedKFold
 from nupyml.naive_bayes import GaussianNB, MultinomialNB
 from nupyml.neighbors import KNeighborsClassifier
 from nupyml.svm import SVC, LinearSVC
@@ -165,3 +165,30 @@ def test_a_model_of_one_of_three_classes():
     base = LinearSVC().fit(X[y == "alarm"], y[y == "alarm"])
     P = CalibratedClassifierCV(base, method="isotonic", cv="prefit").fit(X, y).predict_proba(X)
     assert P[y == "alarm", 0].mean() > P[y != "alarm", 0].mean() + 0.3
+
+
+@pytest.mark.parametrize("method", ["sigmoid", "isotonic"])
+def test_weights_of_a_model_of_two_of_the_three_classes(method):
+    """An integer weight is a repeated row, also for a falling map and a constant one."""
+    X, y = counts({"alarm": 60, "lights": 60, "weather": 30})
+    base = MultinomialNB().fit(X[y != "weather"], y[y != "weather"])
+    times = np.random.RandomState(0).randint(0, 4, len(y))
+    model = CalibratedClassifierCV(base, method=method, cv="prefit")
+    weighted = model.fit(X, y, sample_weight=times).predict_proba(X)
+    again = np.repeat(np.arange(len(y)), times)
+    repeated = model.fit(X[again], y[again]).predict_proba(X)
+    np.testing.assert_allclose(weighted, repeated, atol=1e-5)
+    if method == "isotonic":
+        _, calibrators = model.calibrated_classifiers_[0]
+        np.testing.assert_allclose(calibrators[2].predict([0.5]),
+                                   times[y == "weather"].sum() / times.sum())
+
+
+@pytest.mark.parametrize("method", ["sigmoid", "isotonic"])
+def test_a_search_of_two_of_the_three_classes(method):
+    X, y = counts({"alarm": 60, "lights": 60, "weather": 30})
+    search = GridSearchCV(MultinomialNB(), {"alpha": [1.0]}, cv=3)
+    search.fit(X[y != "weather"], y[y != "weather"])
+    P = CalibratedClassifierCV(search, method=method, cv="prefit").fit(X, y).predict_proba(X)
+    np.testing.assert_allclose(P.sum(axis=1), 1)
+    assert P[y == "lights", 1].mean() > P[y == "alarm", 1].mean() + 0.3

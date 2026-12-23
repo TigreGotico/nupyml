@@ -7,7 +7,8 @@ the GNNs recover graph community structure.
 import numpy as np
 import pytest
 
-from nupyml.autograd import Tensor
+from nupyml import nn
+from nupyml.autograd import Tensor, gradcheck
 from nupyml.autograd.functional import log_softmax
 from nupyml.nn import (
     SiLU, Mish, ELU, SELU, Softplus, GLU, SwiGLU, RMSNorm, GroupNorm,
@@ -205,6 +206,39 @@ def test_rope_encodes_relative_position():
     q = np.random.RandomState(2).normal(size=8)
     qs = rope.rotate(np.tile(q, (6, 1))[None])[0]
     assert np.dot(qs[0], qs[2]) == pytest.approx(np.dot(qs[3], qs[5]), abs=1e-8)
+
+
+@pytest.mark.parametrize("shape", [(5, 8), (2, 7, 6), (2, 3, 4, 2)])
+def test_rope_is_a_complex_rotation_with_a_gradient(shape):
+    """Each pair is one complex number, multiplied by ``exp(i * position * frequency)``."""
+    rng = np.random.RandomState(0)
+    x, w = rng.normal(size=shape), rng.normal(size=shape)
+    seq_len, dim = shape[-2:]
+    turn = np.exp(1j * np.arange(seq_len)[:, None] / 10000 ** (np.arange(0, dim, 2) / dim))
+
+    def rotate(a, turn):
+        z = (a[..., 0::2] + 1j * a[..., 1::2]) * turn
+        return np.stack([z.real, z.imag], axis=-1).reshape(shape)
+
+    q = Tensor(x, requires_grad=True)
+    rope = RotaryPositionalEmbedding(dim)
+    out = rope.rotate(q)
+    np.testing.assert_allclose(out.data, rotate(x, turn), atol=1e-14)
+    (out * w).sum().backward()
+    np.testing.assert_allclose(q.grad, rotate(w, turn.conj()), atol=1e-14)   # the turn back
+    assert isinstance(rope.rotate(x), np.ndarray)
+    assert rope.rotate(x.astype(np.float32)).dtype == np.float32
+    np.testing.assert_allclose(rope.rotate(np.ones(shape, dtype=int)), rotate(np.ones(shape), turn))
+
+
+def test_attention_with_rope_trains_its_projections():
+    q, k = nn.Linear(4, 4, rng=0), nn.Linear(4, 4, rng=1)
+    x = Tensor(np.random.RandomState(0).normal(size=(2, 5, 4)))
+    rope = RotaryPositionalEmbedding(4)
+    out, _ = nn.scaled_dot_product_attention(rope.rotate(q(x)), rope.rotate(k(x)), x)
+    gradcheck(lambda *_: (nn.scaled_dot_product_attention(
+        rope.rotate(q(x)), rope.rotate(k(x)), x)[0] ** 2).sum(), [q.weight, k.weight])
+    assert np.abs(q.weight.grad).max() > 1e-6
 
 
 def test_alibi_penalizes_distance():

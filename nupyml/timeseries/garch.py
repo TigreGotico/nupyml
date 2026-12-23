@@ -19,6 +19,8 @@ class GARCH(BaseEstimator):
     ``omega / (1 - alpha - beta)``).
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self):
         pass
 

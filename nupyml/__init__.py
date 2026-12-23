@@ -178,8 +178,8 @@ A reasonable path through the library:
 51. more ``nn`` architectures -- DeepSets and the Set Transformer (permutation-
     invariant set models), GIN (WL-expressive graph net), linear/Performer
     attention (O(n) attention), Neural ODE (continuous-depth), a diagonal
-    state-space model (S4-style long-range memory), and KAN (learnable-spline
-    activations on edges).
+    state-space model (a linear recurrence with learned decays), and KAN
+    (learnable-spline activations on edges).
 52. more ``nn`` optimizers -- AdaBelief, Adamax, Yogi, AdaBound, Adafactor
     (sublinear memory), plus PCGrad (multi-task gradient surgery) and a
     natural-gradient (Fisher-preconditioned) optimizer.
@@ -392,7 +392,7 @@ A reasonable path through the library:
      vectors), and spherical text embeddings (von Mises-Fisher).
 117. pattern mining v2 in ``patterns`` -- PrefixSpan and GSP (sequential patterns),
      high-utility itemset mining (profit, not frequency), and frequent-subgraph mining
-     (gSpan-lite).
+     (edge growth with a canonical form).
 
 WHERE THE INTERESTING IMPLEMENTATION IS
 ---------------------------------------

@@ -6,17 +6,22 @@ from ..base import BaseEstimator
 
 class BayesianStructuralTimeSeries(BaseEstimator):
     """Forecast by tracking interpretable COMPONENTS with a Kalman filter
-    (Harvey; Scott & Varian).
+    (the structural models of Harvey).
 
     ARIMA models a series as one opaque autoregression. A structural time series
     instead writes it as a sum of components that each mean something -- a local
     linear TREND (a level and a slowly-changing slope) plus a periodic SEASONAL --
     and tracks them with a Kalman filter over the state ``[level, slope,
-    seasonal...]``. Because the model is a proper state space, forecasts come with
-    UNCERTAINTY that widens with the horizon, and you can read off the estimated
-    trend and seasonal separately. Noise variances are set from the data's scale.
-    ``season_length=1`` disables the seasonal component.
+    seasonal...]``. Because the model is a state space, forecasts come with a
+    standard deviation that widens with the horizon, and you can read off the
+    estimated trend and seasonal separately. The four noise variances are not
+    estimated: each one that you do not give is a fixed multiple of the variance
+    of the first differences. "Bayesian" covers the states only: there is no
+    prior or posterior of the variances, and the standard deviation ignores
+    their uncertainty. ``season_length=1`` disables the seasonal component.
     """
+
+    _estimator_tags = {"input": "series"}
 
     def __init__(self, season_length=1, level_var=None, slope_var=None,
                  seasonal_var=None, obs_var=None):

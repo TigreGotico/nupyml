@@ -1,17 +1,12 @@
 """Learn a subword vocabulary by EM over a lattice (Kudo, 2018)."""
-import re
 from collections import defaultdict, Counter
 import numpy as np
 
-
-def _tokenize(text):
-    return _WORD.findall(text.lower())
-
-
-_WORD = re.compile(r"[A-Za-z']+")
+from ..base import BaseEstimator
+from ._words import normalize, tokenize
 
 
-class UnigramTokenizer:
+class UnigramTokenizer(BaseEstimator):
     """Learn a subword vocabulary by EM over a lattice (Kudo, 2018).
 
     BPE grows a vocabulary greedily by merging frequent pairs. The unigram model
@@ -24,6 +19,8 @@ class UnigramTokenizer:
     segmentations, not just produce one. Hard-EM (Viterbi) variant here.
     """
 
+    _estimator_tags = {"input": "text"}
+
     def __init__(self, vocab_size=100, max_piece_len=6, n_iter=8, seed_size=400):
         self.vocab_size = vocab_size
         self.max_piece_len = max_piece_len
@@ -33,7 +30,7 @@ class UnigramTokenizer:
     def fit(self, corpus):
         words = Counter()
         for line in corpus:
-            words.update(_tokenize(line))
+            words.update(tokenize(line))
         self.words_ = words
         # seed: all substrings up to max length, scored by frequency * length
         sub = Counter()
@@ -85,7 +82,7 @@ class UnigramTokenizer:
         return pieces[::-1]
 
     def encode(self, word):
-        return self._viterbi(word.lower(), self.logp_)
+        return self._viterbi(normalize(word.lower()), self.logp_)
 
 
 __all__ = ["UnigramTokenizer"]

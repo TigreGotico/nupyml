@@ -53,12 +53,13 @@ overfitting -- with enough candidates something wins by luck. A held-out set,
 untouched until the end, is the only honest final number.
 """
 import itertools
+import numbers
 
 import numpy as np
 import scipy.sparse as sp
 
 from ..base import clone
-from ..utils import check_random_state, column_or_1d, num_samples
+from ..utils import _index, check_random_state, column_or_1d, num_samples
 
 
 def train_test_split(*arrays, test_size=0.25, train_size=None, random_state=None,
@@ -156,20 +157,49 @@ class LeaveOneOut:
         return num_samples(X)
 
 
+def _rows(index):
+    """Row numbers for an index array or a boolean mask."""
+    index = np.asarray(index)
+    return np.flatnonzero(index) if index.dtype == bool else index
+
+
+class _Pairs:
+    """The splitter of a ``cv`` that was given as (train, test) index pairs."""
+
+    def __init__(self, pairs):
+        self.pairs = [(_rows(train), _rows(test)) for train, test in pairs]
+        if not self.pairs:
+            raise ValueError("cv gave no (train, test) pairs; a generator can be "
+                             "read only once")
+
+    def split(self, X=None, y=None):
+        return iter(self.pairs)
+
+    def get_n_splits(self, X=None, y=None):
+        return len(self.pairs)
+
+
 def _check_cv(cv, y=None, classifier=False):
     if cv is None:
         cv = 5
-    if isinstance(cv, int):
+    if isinstance(cv, numbers.Integral):
         if classifier and y is not None:
             return StratifiedKFold(n_splits=cv)
         return KFold(n_splits=cv)
-    return cv
+    return cv if hasattr(cv, "split") else _Pairs(cv)
 
 
-def _index(X, idx):
-    if sp.issparse(X):
-        return X.tocsr()[idx]
-    return np.asarray(X)[idx]
+def _partition_folds(cv, X, y):
+    """The folds of ``cv``, whose test parts must hold each row exactly once.
+
+    An out-of-fold prediction for every row needs this. A row that no fold tests
+    has no prediction.
+    """
+    folds = list(cv.split(X, y))
+    tested = np.concatenate([_rows(test) for _, test in folds])
+    if not np.array_equal(np.sort(tested), np.arange(num_samples(X))):
+        raise ValueError("the test folds of cv are not a partition of the rows")
+    return folds
 
 
 def cross_val_score(estimator, X, y=None, cv=None, scoring=None):
@@ -194,7 +224,7 @@ def cross_val_predict(estimator, X, y=None, cv=None):
     cv = _check_cv(cv, y, classifier=is_clf)
     n = num_samples(X)
     preds = None
-    for train, test in cv.split(X, y):
+    for train, test in _partition_folds(cv, X, y):
         est = clone(estimator)
         est.fit(_index(X, train), np.asarray(y)[train])
         p = est.predict(_index(X, test))

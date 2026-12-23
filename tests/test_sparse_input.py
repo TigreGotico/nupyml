@@ -524,35 +524,6 @@ def test_fit_refuses_a_1d_sparse_array(cls):
         make(cls).fit(sp.coo_array(X[:, 0]), y)
 
 
-def test_sgd_regressor_keeps_its_weights_when_partial_fit_raises():
-    rng = np.random.RandomState(0)
-    X = rng.randn(100, 3) * 20
-    y = X @ [1.0, 2.0, 3.0]
-    model = lm.SGDRegressor(learning_rate=1e-4)
-    for _ in range(300):
-        model.partial_fit(X, y)
-    twin = copy.deepcopy(model)         # never sees the bad chunk
-    with warnings.catch_warnings():     # the overflow itself
-        warnings.simplefilter("ignore", RuntimeWarning)
-        with pytest.raises(ValueError, match="SGDRegressor diverged"):
-            model.partial_fit(np.full((1, 3), 1e200), [0.0])
-    np.testing.assert_array_equal(model.coef_, twin.coef_)
-    assert model.intercept_ == twin.intercept_
-    np.testing.assert_array_equal(model.partial_fit(X, y).coef_,
-                                  twin.partial_fit(X, y).coef_)
-
-
-@pytest.mark.parametrize("method", ["fit", "partial_fit"])
-def test_sgd_regressor_is_not_fitted_when_its_first_fit_raises(method):
-    model = lm.SGDRegressor(max_iter=5, random_state=0)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RuntimeWarning)
-        with pytest.raises(ValueError, match="SGDRegressor diverged"):
-            getattr(model, method)(np.full((4, 3), 1e200), np.zeros(4) + 1e200)
-    with pytest.raises(Exception, match="not fitted"):
-        model.predict(np.ones((1, 3)))
-
-
 ALL_FORMATS = [sp.coo_matrix, sp.coo_array, sp.dia_matrix, sp.dia_array, sp.bsr_matrix,
                sp.bsr_array, sp.csc_matrix, sp.lil_matrix, sp.dok_matrix]
 
@@ -595,3 +566,32 @@ def test_permutation_importance_names_the_accepted_format(to_sparse):
         permutation_importance(model, to_sparse(X), y)
     with pytest.raises(TypeError, match="permutation_importance needs a dense array"):
         ms.permutation_importance(model, to_sparse(X), y)
+
+
+def test_sgd_regressor_keeps_its_weights_when_partial_fit_raises():
+    rng = np.random.RandomState(0)
+    X = rng.randn(100, 3) * 20
+    y = X @ [1.0, 2.0, 3.0]
+    model = lm.SGDRegressor(learning_rate=1e-4)
+    for _ in range(300):
+        model.partial_fit(X, y)
+    twin = copy.deepcopy(model)         # never sees the bad chunk
+    with warnings.catch_warnings():     # the overflow itself
+        warnings.simplefilter("ignore", RuntimeWarning)
+        with pytest.raises(ValueError, match="SGDRegressor diverged"):
+            model.partial_fit(np.full((1, 3), 1e200), [0.0])
+    np.testing.assert_array_equal(model.coef_, twin.coef_)
+    assert model.intercept_ == twin.intercept_
+    np.testing.assert_array_equal(model.partial_fit(X, y).coef_,
+                                  twin.partial_fit(X, y).coef_)
+
+
+@pytest.mark.parametrize("method", ["fit", "partial_fit"])
+def test_sgd_regressor_is_not_fitted_when_its_first_fit_raises(method):
+    model = lm.SGDRegressor(max_iter=5, random_state=0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        with pytest.raises(ValueError, match="SGDRegressor diverged"):
+            getattr(model, method)(np.full((4, 3), 1e200), np.zeros(4) + 1e200)
+    with pytest.raises(Exception, match="not fitted"):
+        model.predict(np.ones((1, 3)))

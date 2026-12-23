@@ -16,6 +16,8 @@ class StarSpace(BaseEstimator):
     feature ids; ``predict`` returns the nearest label.
     """
 
+    _estimator_tags = {"input": "ids"}
+
     def __init__(self, dim=32, epochs=20, lr=0.05, margin=0.1, n_negative=5,
                  random_state=None):
         self.dim = dim

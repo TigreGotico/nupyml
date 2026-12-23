@@ -1,5 +1,6 @@
 """Attention in LINEAR time via a kernel feature map (Katharopoulos, 2020)."""
 from ..autograd import Tensor
+from ..utils import check_random_state
 from .module import Module
 from .layers import Linear, LayerNorm, ReLU, GELU
 
@@ -20,6 +21,7 @@ class LinearAttention(Module):
 
     def __init__(self, embed_dim, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         self.q = Linear(embed_dim, embed_dim, rng=rng)
         self.k = Linear(embed_dim, embed_dim, rng=rng)
         self.v = Linear(embed_dim, embed_dim, rng=rng)

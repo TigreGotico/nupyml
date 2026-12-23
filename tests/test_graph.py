@@ -183,3 +183,147 @@ def test_wl_kernel_is_permutation_invariant():
     g_permuted = g[np.ix_(perm, perm)]          # same graph, renumbered
     K = weisfeiler_lehman_kernel([g, g_permuted])
     assert K[0, 1] == pytest.approx(K[0, 0])    # identical up to relabelling
+
+
+def _ring_of_cliques(count, size):
+    A = np.kron(np.eye(count), np.ones((size, size)) - np.eye(size))
+    for c in range(count):
+        i, j = c * size, ((c + 1) % count) * size + 1
+        A[i, j] = A[j, i] = 1
+    return A
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_louvain_finds_each_clique_of_a_ring(seed):
+    """One group for each clique has Q = 10/11 - 1/20, more than pairs of cliques."""
+    A = _ring_of_cliques(20, 5)
+    labels = louvain(A, random_state=seed)
+    assert adjusted_rand_score(np.repeat(np.arange(20), 5), labels) == 1.0
+    assert modularity(A, labels) == pytest.approx(10 / 11 - 1 / 20)
+
+
+def _weighted_graph():
+    """Four loose groups with gamma weights, self loops and four nodes without edges."""
+    rng = np.random.RandomState(5)
+    group = np.repeat(np.arange(4), 20)
+    edges = rng.rand(80, 80) < np.where(group[:, None] == group, 0.4, 0.05)
+    upper = np.triu(edges * rng.gamma(2.0, size=(80, 80)), 1)
+    A = np.zeros((84, 84))
+    A[:80, :80] = upper + upper.T
+    A[np.arange(0, 84, 7), np.arange(0, 84, 7)] = 2 * rng.gamma(3.0, size=12)
+    return A
+
+
+def test_louvain_is_as_good_as_networkx_on_weights_loops_and_lone_nodes():
+    """louvain_communities of NetworkX 3.7 gives a mean of 0.438 over 50 seeds, and
+    values from 0.407 to 0.464. NetworkX reads half of a diagonal entry as the loop."""
+    A = _weighted_graph()
+    Q = [modularity(A, louvain(A, random_state=seed)) for seed in range(20)]
+    assert np.mean(Q) > 0.42 and max(Q) > 0.45
+    labels = louvain(A, random_state=0)
+    alone = np.flatnonzero((A - np.diag(np.diag(A))).sum(axis=1) == 0)
+    assert len(alone) == 4
+    assert all((labels == labels[i]).sum() == 1 for i in alone)
+    assert sorted(set(labels)) == list(range(labels.max() + 1))
+
+
+def _best_modularity(A):
+    """The maximum over all partitions."""
+    best = -1.0
+    stack = [[0]]
+    while stack:
+        labels = stack.pop()
+        if len(labels) == len(A):
+            best = max(best, modularity(A, labels))
+        else:
+            stack.extend(labels + [k] for k in range(max(labels) + 2))
+    return best
+
+
+def test_louvain_reaches_the_exact_maximum_on_small_graphs():
+    rng = np.random.RandomState(0)
+    for _ in range(12):
+        upper = np.triu(rng.randint(1, 5, (7, 7)) * (rng.rand(7, 7) < 0.45))
+        A = (upper + upper.T).astype(float)          # the diagonal holds self loops
+        found = max(modularity(A, louvain(A, random_state=seed)) for seed in range(10))
+        assert found == pytest.approx(_best_modularity(A))
+
+
+def test_louvain_reads_a_one_sided_matrix_as_undirected():
+    A = _weighted_graph()
+    one_sided = 2 * np.triu(A, 1) + np.diag(np.diag(A))
+    assert np.array_equal(louvain(one_sided, random_state=0), louvain(A, random_state=0))
+
+
+@pytest.mark.parametrize("bad", [-1.0, np.nan, np.inf])
+def test_louvain_rejects_negative_and_non_finite_weights(bad):
+    with pytest.raises(ValueError, match="at least 0"):
+        louvain([[0.0, bad], [bad, 0.0]])
+
+
+def test_louvain_without_edges_leaves_each_node_alone():
+    assert louvain(np.zeros((3, 3))).tolist() == [0, 1, 2]
+
+
+class _CountPasses(np.random.RandomState):
+    passes = 0
+
+    def permutation(self, n):
+        self.passes += 1
+        return super().permutation(n)
+
+
+def test_label_propagation_stops_when_each_node_has_a_majority_label():
+    """A random tie-break can change a label for ever. The stop rule of the paper
+    (step 5) lets a tie count as settled."""
+    data = np.random.RandomState(0)
+    passes = []
+    for seed in range(20):
+        upper = np.triu(data.rand(100, 100) < 0.04, 1).astype(float)
+        A = upper + upper.T
+        rng = _CountPasses(seed)
+        labels = label_propagation(A, random_state=rng)
+        votes = A @ np.eye(labels.max() + 1)[labels]
+        assert np.all(votes[np.arange(100), labels] == votes.max(axis=1))
+        passes.append(rng.passes)
+    assert max(passes) < 40
+
+
+@pytest.mark.parametrize("loop", [0.0, 50.0])
+def test_label_propagation_reads_the_weights(loop):
+    """All 30 nodes are linked, and only the weights hold the two groups. A self loop
+    of any weight changes nothing."""
+    group = np.repeat([0, 1], 15)
+    A = np.where(group[:, None] == group, 1.0, 0.01)
+    np.fill_diagonal(A, loop)
+    for seed in range(5):
+        assert adjusted_rand_score(group, label_propagation(A, random_state=seed)) == 1.0
+
+
+@pytest.mark.parametrize("left, right", [([1.0], [1.0]), ([0.1, 0.2], [0.3])])
+def test_label_propagation_breaks_ties_at_random(left, right):
+    """Node 5 has equal weight to two cliques, also where 0.1 + 0.2 is not 0.3 in
+    floating point, so it joins each of them for about half of the seeds."""
+    A = np.zeros((11, 11))
+    A[:5, :5] = A[6:, 6:] = 1.0
+    np.fill_diagonal(A, 0.0)
+    A[5, :len(left)] = A[:len(left), 5] = left
+    A[5, 6:6 + len(right)] = A[6:6 + len(right), 5] = right
+    joined = [labels[5] == labels[4] for labels in
+              (label_propagation(A, random_state=seed) for seed in range(60))]
+    assert 15 <= sum(joined) <= 45
+
+
+@pytest.mark.parametrize("weight", [-1.0, np.nan, np.inf])
+def test_label_propagation_rejects_a_weight_that_is_no_weight(weight):
+    A = np.array([[0.0, weight], [weight, 0.0]])
+    with pytest.raises(ValueError, match="edge weights"):
+        label_propagation(A)
+
+
+def test_label_propagation_reads_a_directed_graph_by_row():
+    """Node 2 follows node 0 with weight 2 and node 1 with weight 1. They follow nobody."""
+    A = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [2.0, 1.0, 0.0]])
+    for seed in range(10):
+        labels = label_propagation(A, random_state=seed)
+        assert labels[2] == labels[0] != labels[1]

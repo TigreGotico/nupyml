@@ -174,7 +174,8 @@ def check_is_fitted(estimator, attributes=None):
 
 
 DEFAULT_TAGS = {"binary_only": False, "requires_positive_y": False,
-                "requires_positive_X": False, "non_deterministic": False}
+                "requires_positive_X": False, "non_deterministic": False,
+                "input": "table"}
 
 
 def get_tags(estimator):
@@ -183,6 +184,22 @@ def get_tags(estimator):
     A class declares the tags that differ from ``DEFAULT_TAGS`` in a dict
     ``_estimator_tags`` (a class attribute, or a property when a tag depends on
     a parameter). ``check_estimator`` reads the tags to make valid input.
+
+    The tag ``input`` names the kind of ``X`` that ``fit`` takes:
+
+    * ``"table"``: a 2-D float array, one row for each sample (the default).
+    * ``"text"``: a list of documents, each one a string.
+    * ``"tokens"``: a list of documents, each one a list of word strings.
+    * ``"records"``: a list of dicts, each one a feature name to a number or a string.
+    * ``"ids"``: a list of baskets or sessions, each one a list of int ids.
+    * ``"graph"``: a square 0/1 adjacency matrix, one row for each node.
+    * ``"edges"``: an int array of node pairs, shape ``(n_edges, 2)``.
+    * ``"sequence"``: a list of sentences for ``nupyml.sequence``, each one an
+      int64 ``(n_tokens, n_slots)`` matrix of feature ids.
+    * ``"series"``: one series, a 1-D float array in time order.
+    * ``"demand"``: one series with zeros between the demands.
+    * ``"multiseries"``: several series, a ``(n_times, n_series)`` array.
+    * ``"panel"``: one series for each row, a ``(n_series, n_times)`` array.
     """
     return {**DEFAULT_TAGS, **getattr(estimator, "_estimator_tags", {})}
 

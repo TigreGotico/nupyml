@@ -24,6 +24,7 @@ from nupyml.neighbors import (KNeighborsClassifier, KNeighborsRegressor,
                               NearestCentroid, NearestNeighbors)
 from nupyml.svm import NuSVC, SVC, LinearSVC
 from nupyml.utils import _sparse as sparse_helpers
+from test_sparse_arrays import matrix_warnings_fail
 
 FORMATS = [sp.csr_matrix, sp.csr_array, sp.csc_matrix, sp.coo_array]
 METRICS = ["euclidean", "cosine"]
@@ -251,6 +252,30 @@ def test_a_query_with_another_number_of_columns_raises(model, width):
     query = getattr(model, "predict" if hasattr(model, "predict") else "transform")
     with pytest.raises(ValueError, match=f"X has {width} features, .* with 120"):
         query(sp.csr_array(np.eye(3, width)))
+
+
+@pytest.mark.parametrize("index", [np.int32, np.int64])
+@pytest.mark.parametrize("to_sparse", [sp.csr_matrix, sp.csr_array])
+@pytest.mark.parametrize("model", [
+    KNeighborsClassifier(), KNeighborsRegressor(metric="cosine"), NearestNeighbors(),
+    NearestCentroid(), NearestCentroid(metric="cityblock", shrink_threshold=0.1),
+    LinearSVC(), LinearSVC(loss="squared_hinge"), NMF(3, max_iter=30, random_state=0),
+    NMF(3, max_iter=30, init="nndsvd", random_state=0),
+    LatentDirichletAllocation(3, max_iter=2, random_state=0)], ids=repr)
+def test_the_sparse_type_and_the_index_width_change_no_result(model, to_sparse, index, width):
+    X, y = text(n=60)
+    y = np.unique(y, return_inverse=True)[1]
+    plain = sp.csr_array(X)
+    expected = results(copy.deepcopy(model).fit(plain, y), plain)
+    given = to_sparse(plain)
+    given.indices, given.indptr = given.indices.astype(index), given.indptr.astype(index)
+    with matrix_warnings_fail():
+        fitted = copy.deepcopy(model).fit(given, y)
+        got = results(fitted, given)
+    for a, b in zip(got, expected, strict=True):
+        np.testing.assert_allclose(a, b, atol=1e-12)
+    assert given.indices.dtype == index
+    assert not any(isinstance(v, sp.spmatrix) for k, v in vars(fitted).items() if k != "_X")
 
 
 # -- nearest centroid ------------------------------------------------------------

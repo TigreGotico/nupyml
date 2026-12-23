@@ -86,7 +86,8 @@ from ..base import (BaseEstimator, ClassifierMixin, RegressorMixin, clone,
                     check_is_fitted)
 from ..preprocessing import LabelEncoder
 from ..tree import DecisionTreeClassifier, DecisionTreeRegressor
-from ..utils import check_X_y, check_array, check_random_state, softmax, _proba_for
+from ..utils import (_as_rows, _as_rows_y, _as_weights, _fit_weighted, _hstack, _proba_for,
+                     check_X_y, check_array, check_random_state, softmax)
 from ._hist_gb import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 
 
@@ -110,10 +111,11 @@ class _BaseBagging(BaseEstimator):
 
     def _fit_members(self, X, y, default, sample_weight=None):
         rng = check_random_state(self.random_state)
-        n = len(X)
+        n = X.shape[0]
         n_draw = int(self.max_samples * n) if isinstance(self.max_samples, float) \
             else int(self.max_samples)
         base = self.estimator if self.estimator is not None else default
+        w = None if sample_weight is None else _as_weights(sample_weight, n)
         self.estimators_ = []
         for _ in range(self.n_estimators):
             idx = rng.randint(0, n, size=n_draw) if self.bootstrap \
@@ -121,17 +123,13 @@ class _BaseBagging(BaseEstimator):
             est = clone(base)
             if "random_state" in est.get_params():
                 est.set_params(random_state=rng.randint(0, 2 ** 31 - 1))
-            if sample_weight is not None and "sample_weight" in \
-                    est.fit.__code__.co_varnames:
-                est.fit(X[idx], y[idx], sample_weight=np.asarray(sample_weight)[idx])
-            else:
-                est.fit(X[idx], y[idx])
-            self.estimators_.append(est)
+            self.estimators_.append(
+                _fit_weighted(est, X[idx], y[idx], None if w is None else w[idx]))
 
 
 class BaggingClassifier(_BaseBagging, ClassifierMixin):
     def fit(self, X, y, sample_weight=None):
-        X, y = check_X_y(X, y)
+        X, y = _as_rows_y(X, y)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         self._fit_members(X, y, DecisionTreeClassifier(), sample_weight)
@@ -139,9 +137,9 @@ class BaggingClassifier(_BaseBagging, ClassifierMixin):
 
     def predict_proba(self, X):
         check_is_fitted(self, "estimators_")
-        X = check_array(X)
+        X = _as_rows(X)
         k = len(self.classes_)
-        proba = np.zeros((len(X), k))
+        proba = np.zeros((X.shape[0], k))
         for est in self.estimators_:
             p = est.predict_proba(X)
             cols = np.searchsorted(self.classes_, est.classes_)
@@ -154,13 +152,13 @@ class BaggingClassifier(_BaseBagging, ClassifierMixin):
 
 class BaggingRegressor(_BaseBagging, RegressorMixin):
     def fit(self, X, y, sample_weight=None):
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = _as_rows_y(X, y, y_numeric=True)
         self._fit_members(X, y, DecisionTreeRegressor(), sample_weight)
         return self
 
     def predict(self, X):
         check_is_fitted(self, "estimators_")
-        X = check_array(X)
+        X = _as_rows(X)
         return np.mean([est.predict(X) for est in self.estimators_], axis=0)
 
 
@@ -651,7 +649,7 @@ class VotingClassifier(BaseEstimator, ClassifierMixin):
         self.weights = weights
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y)
+        X, y = _as_rows_y(X, y)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         self.estimators_ = [(name, clone(est).fit(X, y))
@@ -671,7 +669,7 @@ class VotingClassifier(BaseEstimator, ClassifierMixin):
 
     def predict_proba(self, X):
         check_is_fitted(self, "estimators_")
-        X = check_array(X)
+        X = _as_rows(X)
         proba = np.average([_proba_for(est, X, self.classes_)
                             for _, est in self.estimators_], axis=0,
                            weights=self.weights)
@@ -691,26 +689,24 @@ class _BaseStacking(BaseEstimator):
         self.passthrough = passthrough
 
     def _meta_features(self, X, y):
-        from ..model_selection import _check_cv
+        from ..model_selection import _check_cv, _partition_folds
         is_clf = self._estimator_type == "classifier"
         cv = _check_cv(self.cv, y, classifier=is_clf)
         blocks = []
         for _, est in self.estimators:
             width = self._block_width(est, y)
-            oof = np.zeros((len(X), width))
-            for train, test in cv.split(X, y):
+            oof = np.zeros((X.shape[0], width))
+            for train, test in _partition_folds(cv, X, y):
                 fitted = clone(est).fit(X[train], y[train])
                 oof[test] = self._transform_one(fitted, X[test])
             blocks.append(oof)
         return np.hstack(blocks)
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y) if self._estimator_type == "classifier" \
-            else check_X_y(X, y, y_numeric=True)
+        X, y = _as_rows_y(X, y, y_numeric=self._estimator_type == "regressor")
         self._prepare(y)
-        meta = self._meta_features(X, y)
-        if self.passthrough:
-            meta = np.hstack([meta, X])
+        extra = self._passthrough_columns(X)    # refuses text before the first fit
+        meta = _hstack([self._meta_features(X, y), *extra])
         # base estimators are refit on the full data for prediction time
         self.estimators_ = [clone(est).fit(X, y) for _, est in self.estimators]
         self.final_estimator_ = clone(
@@ -720,9 +716,19 @@ class _BaseStacking(BaseEstimator):
 
     def _build_meta(self, X):
         check_is_fitted(self, "estimators_")
-        X = check_array(X)
-        meta = np.hstack([self._transform_one(est, X) for est in self.estimators_])
-        return np.hstack([meta, X]) if self.passthrough else meta
+        X = _as_rows(X)
+        return _hstack([*(self._transform_one(est, X) for est in self.estimators_),
+                        *self._passthrough_columns(X)])
+
+    def _passthrough_columns(self, X):
+        """The blocks that ``passthrough`` adds to the predictions: ``X`` or nothing."""
+        if not self.passthrough:
+            return []
+        if X.ndim != 2:
+            raise ValueError("passthrough=True adds the columns of X to the predictions, so X "
+                             f"must be a numeric table, not a {X.ndim}-D array of {X.dtype}; "
+                             "use passthrough=False for text")
+        return [check_array(X, accept_sparse=True, force_all_finite=False)]
 
     def transform(self, X):
         return self._build_meta(X)
@@ -782,14 +788,14 @@ class VotingRegressor(BaseEstimator, RegressorMixin):
         self.weights = weights
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y, y_numeric=True)
+        X, y = _as_rows_y(X, y, y_numeric=True)
         self.estimators_ = [(name, clone(est).fit(X, y))
                             for name, est in self.estimators]
         return self
 
     def predict(self, X):
         check_is_fitted(self, "estimators_")
-        X = check_array(X)
+        X = _as_rows(X)
         preds = np.column_stack([est.predict(X) for _, est in self.estimators_])
         return np.average(preds, axis=1, weights=self.weights)
 

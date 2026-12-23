@@ -42,7 +42,7 @@ import scipy.optimize
 from ..base import BaseEstimator, ClassifierMixin, clone, check_is_fitted
 from ..isotonic import IsotonicRegression
 from ..preprocessing import LabelEncoder
-from ..utils import check_X_y, check_array, sigmoid
+from ..utils import _as_rows, _as_rows_y, _as_weights, _fit_weighted, sigmoid
 
 
 def _sigmoid_calibration(scores, targets, sample_weight=None):
@@ -113,6 +113,8 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
     """Calibrate a classifier's scores with cross-validated Platt/isotonic maps.
 
     ``cv="prefit"`` calibrates an already-fitted estimator on the given data.
+    ``sample_weight`` goes to the estimator and to the calibration map. An
+    estimator whose ``fit`` does not take it raises ``ValueError``.
 
     A sparse ``X`` goes to the estimator as CSR, so the estimator must accept it.
     A training fold can lack a class. With three or more classes in the fold,
@@ -147,48 +149,52 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
         every[:, self._le.transform(est.classes_)] = scores
         return every
 
-    def _fit_one(self, est, X, y_idx):
-        """Fit one calibrator per class from a fitted estimator's scores."""
-        scores = self._scores(est, X)
+    def _fit_one(self, est, X, y_idx, w, rows):
+        """Fit one calibrator per class from a fitted estimator's scores. ``rows`` names the data in an error."""
+        used = w > 0        # a row of weight 0 is no row
+        if len(w) and not used.any():      # a fold can have no rows at all
+            raise ValueError(f"no sample_weight in {rows} is above 0, so there is no row to calibrate on")
+        scores, y_idx, w = self._scores(est, X)[used], y_idx[used], w[used]
         k = len(self.classes_)
+        seen = getattr(est, "classes_", None)       # a search has none
         cals = []
         if k == 2:
-            cals.append(self._new_calibrator().fit(scores, (y_idx == 1).astype(float)))
+            cals.append(self._new_calibrator().fit(scores, (y_idx == 1).astype(float), w))
         else:
             for c, label in enumerate(self.classes_):
-                if scores.ndim == 2:
-                    col, trend = scores[:, c], 1
-                else:       # the score of the last of the one or two classes of the fold
-                    col = scores
-                    trend = (0 if label not in est.classes_
-                             else 1 if label == est.classes_[-1] else -1)
+                col, trend = scores[:, c] if scores.ndim == 2 else scores, 1
+                if scores.ndim == 1 and seen is not None:
+                    # the score of the last of the one or two classes of the fold
+                    trend = 0 if label not in seen else 1 if label == seen[-1] else -1
                 cals.append(self._new_calibrator(trend).fit(
-                    col, (y_idx == c).astype(float)))
+                    col, (y_idx == c).astype(float), w))
         return cals
 
     def fit(self, X, y, sample_weight=None):
         from ..model_selection import _check_cv
-        X, y = check_X_y(X, y, accept_sparse=True)
+        X, y = _as_rows_y(X, y)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
+        w = np.ones(len(y)) if sample_weight is None else _as_weights(sample_weight, len(y))
 
         self.calibrated_classifiers_ = []
         if self.cv == "prefit":
             est = self.estimator
-            self.calibrated_classifiers_.append((est, self._fit_one(est, X, y_idx)))
+            self.calibrated_classifiers_.append((est, self._fit_one(est, X, y_idx, w, "the data")))
             return self
 
         cv = _check_cv(self.cv, y, classifier=True)
-        for train, test in cv.split(X, y):
-            est = clone(self.estimator).fit(X[train], y[train])
+        for fold, (train, test) in enumerate(cv.split(X, y)):
+            est = _fit_weighted(clone(self.estimator), X[train], y[train],
+                                None if sample_weight is None else w[train])
             self.calibrated_classifiers_.append(
-                (est, self._fit_one(est, X[test], y_idx[test])))
+                (est, self._fit_one(est, X[test], y_idx[test], w[test], f"test fold {fold}")))
         return self
 
     def predict_proba(self, X):
         check_is_fitted(self, "calibrated_classifiers_")
-        X = check_array(X, accept_sparse=True)
+        X = _as_rows(X)
         k = len(self.classes_)
         total = np.zeros((X.shape[0], k))
         for est, cals in self.calibrated_classifiers_:

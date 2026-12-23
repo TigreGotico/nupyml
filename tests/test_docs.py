@@ -88,6 +88,8 @@ def test_figure_data_matches_committed_json(script):
 
 @pytest.mark.parametrize("page", example_pages(), ids=lambda p: str(p.relative_to(ROOT)))
 def test_page_examples_print_their_comments(page, monkeypatch):
+    if page.name == "14-export-torch-loom.md":
+        pytest.importorskip("torch")  # an optional extra, not in [test]
     monkeypatch.chdir(ROOT)
     for index, expected, got in run_page(page):
         if expected:

@@ -24,8 +24,7 @@ THE METHODS
   Page-Hinkley in ``drift``.
 * ``bocpd`` -- Bayesian Online Change-Point Detection: maintain a probability
   distribution over "how long since the last change" and update it each step.
-  Gives calibrated UNCERTAINTY about where the changes are, not just point
-  estimates.
+  It returns the most probable run length at each step.
 
 Truong, Oudre & Vayatis (2020), a review; Killick et al. (2012) for PELT; Adams &
 MacKay (2007) for BOCPD.

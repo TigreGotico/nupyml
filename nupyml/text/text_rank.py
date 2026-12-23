@@ -1,12 +1,8 @@
 """Summarise by PageRank over a sentence-similarity graph (Mihalcea, 2004)."""
-import re
 import numpy as np
 from ..base import BaseEstimator
 from ..graph import pagerank
-
-
-def _tokenize(text):
-    return _WORD.findall(text.lower())
+from ._words import tokenize
 
 
 class _GraphSummarizer(BaseEstimator):
@@ -22,9 +18,6 @@ class _GraphSummarizer(BaseEstimator):
         return [sentences[i] for i in sorted(order)]
 
 
-_WORD = re.compile(r"[A-Za-z']+")
-
-
 class TextRank(_GraphSummarizer):
     """Summarise by PageRank over a sentence-similarity graph (Mihalcea, 2004).
 
@@ -36,8 +29,10 @@ class TextRank(_GraphSummarizer):
     here is normalised common-word count.
     """
 
+    _estimator_tags = {"input": "text"}
+
     def fit(self, sentences):
-        toks = [set(_tokenize(s)) for s in sentences]
+        toks = [set(tokenize(s)) for s in sentences]
         n = len(sentences)
         sim = np.zeros((n, n))
         for i in range(n):

@@ -39,6 +39,12 @@ The splitter is a modelling decision. The default assumes that rows are independ
 
 Scaling or selecting features before the split leaks the test statistics into training. Put the steps in a `Pipeline` and pass the pipeline to `cross_val_score`. Each step is then refitted inside each fold.
 
+`cv` takes a number of folds, a splitter, or a list or generator of `(train, test)` index pairs. A generator can be read once. Each search and each feature selector reads `cv` once in each `fit`. A boolean mask is as good as an array of indices. `cross_val_predict`, the stacking estimators, `JackknifePlus` and `DoubleML` need test folds that hold each row exactly once.
+
+A round of `HalvingGridSearchCV`, `HyperbandSearchCV` or `BOHBSearchCV` on a part of the rows gives a splitter a random sample of the rows. A round on all rows uses the folds of `cv`. With index pairs or `PredefinedSplit`, each train part and each test part keeps the same share of its own rows, as in scikit-learn. A round that leaves a part without a row raises `ValueError`. `best_score_` of Hyperband and BOHB comes from the rounds on all `max_resource` rows. Li et al. (2018, Algorithm 1) return the best loss of any round, but a score on a few rows is not comparable with a score on all of them.
+
+`learning_curve` fits on the first rows of each training fold. A float in `train_sizes` is a share of the first training fold, rounded down, and an integer is a number of rows, as in scikit-learn. With `shuffle=True`, `random_state` sets the order of those rows. Without `shuffle`, `random_state` has no effect.
+
 ## Search
 
 | Class | Behaviour |

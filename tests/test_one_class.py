@@ -334,3 +334,62 @@ def test_ensemble_selection_takes_a_training_split_with_one_label():
     y[ms.train_test_split(np.arange(40), test_size=0.3, random_state=0)[1][0]] = 1
     model = ensemble.EnsembleSelectionClassifier(members, random_state=0).fit(A, y)
     assert model.predict_proba(A).shape == (40, 2)
+
+
+def test_stacking_puts_a_one_class_fold_of_two_columns_in_its_own_column():
+    """``HistGradientBoostingClassifier`` gives two columns of 0.5 for one class."""
+    y = np.repeat([0, 1], 12)
+    StackingClassifier([("a", ensemble.HistGradientBoostingClassifier(max_iter=3))],
+                       final_estimator=Keeps(), cv=Halves(y)).fit(A[:24], y)
+    np.testing.assert_array_equal(Keeps.seen, (y == 0)[:, None])
+
+
+def test_stacking_keeps_the_columns_of_a_fold_that_lacks_a_class():
+    y = np.tile([0, 1, 2], 12)
+    lacks = np.repeat(np.arange(3), 12)        # fold k trains without the label k
+    test = [np.flatnonzero(lacks == k) for k in range(3)]
+    train = [np.flatnonzero((lacks != k) & (y != k)) for k in range(3)]
+
+    class Folds:
+        def split(self, X=None, y=None):
+            return zip(train, test)
+
+    StackingClassifier([("a", lm.LogisticRegression())], final_estimator=Keeps(),
+                       cv=Folds()).fit(A[:36], y)
+    for k in range(3):
+        model = lm.LogisticRegression().fit(A[train[k]], y[train[k]])
+        np.testing.assert_allclose(Keeps.seen[test[k]][:, model.classes_],
+                                   model.predict_proba(A[test[k]]))
+        np.testing.assert_array_equal(Keeps.seen[test[k], k], 0)
+
+
+def test_ensemble_selection_takes_a_training_split_that_lacks_one_of_three_classes():
+    validation = ms.train_test_split(np.arange(40), test_size=0.3, random_state=0)[1]
+    y = np.arange(40) % 2
+    y[validation[0]] = 2                        # the only row of the third class
+    model = ensemble.EnsembleSelectionClassifier([lm.LogisticRegression()],
+                                                 random_state=0).fit(A, y)
+    proba = model.predict_proba(A)
+    np.testing.assert_array_equal(proba[:, 2], 0)
+    np.testing.assert_allclose(proba.sum(axis=1), 1)
+
+
+@pytest.mark.parametrize("make", [
+    lambda m: ensemble.StackingClassifier([("a", m)]),
+    lambda m: ensemble.VotingClassifier([("a", m)], voting="soft"),
+    lambda m: ensemble.EnsembleSelectionClassifier([m], random_state=0),
+], ids=["stacking", "voting", "selection"])
+def test_a_pipeline_is_a_member(make):
+    """A pipeline has no ``classes_``."""
+    X = np.random.default_rng(1).standard_normal((40, 4))
+    y = np.arange(40) % 3
+    X[:, 0] += 4 * y
+    model = make(make_pipeline(StandardScaler(), lm.LogisticRegression())).fit(X, y)
+    assert (model.predict(X) == y).mean() > 0.8
+
+
+def test_ensemble_boosting_classifier_separates_the_second_of_three_classes():
+    y = np.arange(20) % 3
+    model = ensemble.ExplainableBoostingClassifier(n_rounds=20).fit(X, y)
+    two = ensemble.ExplainableBoostingClassifier(n_rounds=20).fit(X, (y == 1).astype(int))
+    np.testing.assert_array_equal(model.predict(X), two.predict(X))

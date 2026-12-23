@@ -55,7 +55,7 @@ from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import _hstack, check_X_y, check_array, check_random_state
 from ..utils._sparse import BLOCK_ENTRIES, squared_norms, used_columns
 
 
@@ -681,7 +681,7 @@ def _sparse_linear_svm(X, y, signs, C, squared, tol, max_iter):
     intercept at the end, and the relative duality gap of each problem.
     """
     n, k = X.shape[0], signs.shape[1]
-    X = sp.csr_array(sp.hstack([X, np.ones((n, 1))]))
+    X = _hstack([X, np.ones((n, 1))])
     upper, ridge = (np.inf, 0.5 / C) if squared else (C, 0.0)
     size = squared_norms(X) + ridge
     W, B = np.zeros((X.shape[1], k)), np.zeros((n, k))
@@ -808,8 +808,7 @@ class LinearSVC(BaseEstimator, ClassifierMixin):
             W, self.n_iter_, gaps = _sparse_linear_svm(
                 X, y_idx, signs, self.C, squared, self.tol, self.max_iter)
         else:
-            Xb = (sp.csr_array(sp.hstack([X, np.ones((X.shape[0], 1))]))
-                  if sp.issparse(X) else np.hstack([X, np.ones((len(X), 1))]))
+            Xb = _hstack([X, np.ones((X.shape[0], 1))])
             solve = _squared_hinge_svm if squared else _hinge_svm
             found = []
             for c in positive:

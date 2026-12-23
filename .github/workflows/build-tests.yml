@@ -7,10 +7,26 @@ on:
     branches: [dev]
   workflow_dispatch:
 
+# A new push to a pull request cancels the runs of its older commits.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   build:
     uses: OpenVoiceOS/gh-automations/.github/workflows/build-tests.yml@dev
     with:
-      python_versions: '["3.10", "3.12", "3.14"]'
+      python_versions: '["3.11", "3.12", "3.14"]'
       install_extras: 'test'
       test_path: 'tests'
+
+  # torch is not in the test extra: this job installs the CPU wheel for the tests that need it.
+  torch:
+    uses: OpenVoiceOS/gh-automations/.github/workflows/build-tests.yml@dev
+    with:
+      # Not a version of the build job: each job uploads build-result-<version>.
+      python_versions: '["3.13"]'
+      pre_install_pip: 'torch --index-url https://download.pytorch.org/whl/cpu'
+      install_extras: 'test'
+      test_path: 'tests/test_export_torch.py tests/test_export_torch_absent.py tests/test_export_loom_script.py tests/test_docs.py'
+      pr_comment: false

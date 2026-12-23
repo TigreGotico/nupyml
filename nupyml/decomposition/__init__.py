@@ -378,6 +378,8 @@ class NMF(BaseEstimator, TransformerMixin):
         H = self.components_
         if X.shape[0] == 0:
             return np.zeros((0, len(H)))
+        if sp.issparse(X):
+            X = canonical_csr(X)
         rng = check_random_state(self.random_state)
         W = np.abs(rng.normal(scale=np.sqrt(X.mean() / len(H)),
                               size=(X.shape[0], len(H))))
