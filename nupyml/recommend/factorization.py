@@ -10,6 +10,12 @@ from ..base import BaseEstimator
 from ..utils import check_random_state
 
 
+def _check_finite(model, *parameters):
+    if not all(np.all(np.isfinite(p)) for p in parameters):
+        raise ValueError(f"{type(model).__name__} diverged: its parameters are not finite. "
+                         "Scale the data or lower learning_rate.")
+
+
 class MatrixFactorization(BaseEstimator):
     """Explicit-rating factorization by SGD: rating ~ user_vec . item_vec.
 
@@ -78,6 +84,7 @@ class MatrixFactorization(BaseEstimator):
                 self.P_[u] += lr * (err * self.Q_[i] - reg * self.P_[u])
                 self.Q_[i] += lr * (err * pu - reg * self.Q_[i])
             self.history_.append(np.sqrt(sse / len(triples)))
+        _check_finite(self, self.user_bias_, self.item_bias_, self.P_, self.Q_)
         return self
 
     def predict(self, user, item):
@@ -278,7 +285,24 @@ class FactorizationMachine(BaseEstimator):
     reduces exactly to biased matrix factorization -- which is why it is the
     bridge from recommendation to general sparse prediction.
 
-    Rendle (2010).
+    THE STEP
+    --------
+    One sample moves the parameters ``theta`` along the gradient ``J`` of the
+    prediction, by ``err * J``. The factor terms make ``J`` grow with the square
+    of the features, so a fixed step overshoots on data that is not scaled. The
+    step is therefore ``learning_rate / (1 + learning_rate * c * |J|^2)``: the
+    implicit SGD step of Toulis and Airoldi (2017) with the prediction
+    linearised at the current ``theta``. ``c`` is the largest curvature of the
+    loss: 1 for the squared error, 1/4 for the logistic loss. The divisor is
+    close to 1 when ``|J|`` is small. The L2 term stays explicit. A fit that
+    ends with parameters that are not finite raises ``ValueError``.
+
+    With ``task="classification"`` the labels can be any two values; they are
+    in ``classes_``, and ``predict_proba`` follows their order.
+
+    Rendle (2010). Toulis and Airoldi (2017), "Asymptotic and finite-sample
+    properties of estimators based on stochastic gradients", Annals of
+    Statistics 45(4).
     """
 
     def __init__(self, n_factors=8, learning_rate=0.01, reg=0.01, n_epochs=50,
@@ -301,6 +325,14 @@ class FactorizationMachine(BaseEstimator):
     def fit(self, X, y):
         from ..utils import check_X_y
         X, y = check_X_y(X, y, y_numeric=(self.task == "regression"))
+        self.__dict__.pop("classes_", None)
+        curvature = 1.0
+        if self.task == "classification":
+            self.classes_, y = np.unique(y, return_inverse=True)
+            if len(self.classes_) != 2:
+                raise ValueError("classification needs two classes, y has "
+                                 f"{len(self.classes_)}")
+            curvature = 0.25
         rng = check_random_state(self.random_state)
         n, d = X.shape
         self.w0_ = 0.0
@@ -319,13 +351,13 @@ class FactorizationMachine(BaseEstimator):
                     err = p - y[idx]
                 else:
                     err = pred - y[idx]
-                self.w0_ -= lr * err
-                self.w_ -= lr * (err * x + reg * self.w_)
-                # the factor gradient uses the precomputed vx term
-                vx = self.V_.T @ x
-                for f in range(self.n_factors):
-                    grad = x * (vx[f] - self.V_[:, f] * x)
-                    self.V_[:, f] -= lr * (err * grad + reg * self.V_[:, f])
+                # the gradient of the prediction: 1 for w0, x for w, G for V
+                G = x[:, None] * (self.V_.T @ x - self.V_ * x[:, None])
+                step = lr / (1.0 + lr * curvature * (1.0 + x @ x + np.sum(G * G)))
+                self.w0_ -= step * err
+                self.w_ -= step * err * x + lr * reg * self.w_
+                self.V_ -= step * err * G + lr * reg * self.V_
+        _check_finite(self, self.w0_, self.w_, self.V_)
         return self
 
     def predict(self, X):
@@ -333,10 +365,19 @@ class FactorizationMachine(BaseEstimator):
         X = check_array(X)
         raw = np.array([self._predict_raw(x) for x in X])
         if self.task == "classification":
-            return (raw > 0).astype(int)
+            # a model saved by an earlier version has no classes_
+            classes = self.__dict__.get("classes_", np.arange(2))
+            return classes[(raw > 0).astype(int)]
         return raw
 
-    def predict_proba(self, X):
+    @property
+    def predict_proba(self):
+        """``predict_proba(X)``; only with ``task="classification"``."""
+        if self.task != "classification":
+            raise AttributeError("predict_proba needs task='classification'")
+        return self._class_probabilities
+
+    def _class_probabilities(self, X):
         from ..utils import check_array
         X = check_array(X)
         raw = np.array([self._predict_raw(x) for x in X])
@@ -414,6 +455,7 @@ class SVDpp(BaseEstimator):
                 # push the error back onto the implicit item vectors
                 self.Y_[Nu] += lr * (err * sqrt_n * qi - reg * self.Y_[Nu])
             self.history_.append(np.sqrt(sse / len(triples)))
+        _check_finite(self, self.user_bias_, self.item_bias_, self.P_, self.Q_, self.Y_)
         return self
 
     def _p_eff(self, user):

@@ -5,10 +5,6 @@ import pytest
 from nupyml.recommend import SVDpp, FactorizationMachine, MatrixFactorization
 
 
-BROKEN = pytest.mark.xfail(strict=True, reason="FactorizationMachine diverges in silence; "
-                                             "labels other than 0 and 1 are lost")
-
-
 def brute_force(theta, x, d, k):
     """The FM prediction as a loop over all pairs of features."""
     w0, w, V = theta[0], theta[1:d + 1], theta[d + 1:].reshape(d, k)
@@ -26,7 +22,6 @@ def data(seed=0, scale=12.0, n=90):
     return X, y
 
 
-@BROKEN
 @pytest.mark.parametrize("task,curvature,target", [("regression", 1.0, 2.0),
                                                    ("classification", 0.25, 1)])
 def test_one_step_is_the_damped_gradient_step(task, curvature, target):
@@ -62,7 +57,6 @@ def test_one_step_is_the_damped_gradient_step(task, curvature, target):
     assert np.allclose(np.r_[fm.w0_, fm.w_, fm.V_.ravel()], expected, rtol=1e-6)
 
 
-@BROKEN
 @pytest.mark.parametrize("scale", [12.0, 100.0, 10000.0])
 @pytest.mark.parametrize("seed", range(5))
 def test_unscaled_features_do_not_diverge(scale, seed):
@@ -72,14 +66,12 @@ def test_unscaled_features_do_not_diverge(scale, seed):
     assert np.mean((pred - y) ** 2) < np.var(y)
 
 
-@BROKEN
 def test_a_fit_that_diverges_raises():
     X, y = data()
     with pytest.raises(ValueError, match="diverged"):
         FactorizationMachine(random_state=0).fit(X, y * 1e200)
 
 
-@BROKEN
 @pytest.mark.parametrize("cls", [MatrixFactorization, SVDpp])
 def test_ratings_too_large_for_the_step_raise(cls):
     rng = np.random.RandomState(1)
@@ -88,7 +80,6 @@ def test_ratings_too_large_for_the_step_raise(cls):
         cls(random_state=0).fit(triples)
 
 
-@BROKEN
 def test_regression_has_no_predict_proba():
     X, y = data()
     fm = FactorizationMachine(n_epochs=1, random_state=0).fit(X, y)
@@ -100,7 +91,6 @@ def two_classes(labels):
     return X, np.asarray(labels)[(y > np.median(y)).astype(int)]
 
 
-@BROKEN
 @pytest.mark.parametrize("labels", [[2, 5], [-1, 1], ["no", "yes"]])
 def test_labels_other_than_0_and_1(labels):
     X, y = two_classes(labels)
@@ -113,7 +103,6 @@ def test_labels_other_than_0_and_1(labels):
     assert np.mean(fm.predict(X) == y) > 0.8
 
 
-@BROKEN
 @pytest.mark.parametrize("n_classes", [1, 3])
 def test_classification_needs_two_classes(n_classes):
     X, _ = data()
@@ -121,7 +110,6 @@ def test_classification_needs_two_classes(n_classes):
         FactorizationMachine(task="classification").fit(X, np.arange(len(X)) % n_classes)
 
 
-@BROKEN
 def test_a_model_saved_without_classes_predicts_0_and_1():
     X, y = two_classes([0, 1])
     fm = FactorizationMachine(task="classification", random_state=0).fit(X, y)
