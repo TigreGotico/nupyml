@@ -62,6 +62,8 @@ class PCANet(BaseEstimator, TransformerMixin):
       with the largest absolute value is positive.
     * A stage takes at most ``k1 * k2 - 1`` filters, not ``k1 * k2``: the last
       eigenvector is the constant patch, and each response to it is zero.
+    * A patch of equal pixels gives a response of exactly zero, so the
+      rounding of its mean cannot set a bit.
     * A part block at the right or bottom border is not counted.
     * Spatial pyramid pooling and the RandNet and LDANet variants are not here.
 
@@ -75,6 +77,8 @@ class PCANet(BaseEstimator, TransformerMixin):
         Height and width of a histogram block. It must fit in the image.
     block_overlap : float
         The fraction of a block that the next block shares with it, in [0, 1).
+        The step between blocks is ``(1 - block_overlap) * block_size``, rounded
+        to the nearest integer (a half rounds up) and at least 1.
     image_shape : (int, int) or None
         Height and width of the images when ``X`` has one flattened image in
         each row. None takes square images. Images of shape ``(n, h, w)`` need

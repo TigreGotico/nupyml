@@ -119,6 +119,7 @@ def test_flattened_rows_equal_images():
     a = PCANet((2, 2), 3, 3).fit(images)
     b = PCANet((2, 2), 3, 3, image_shape=(5, 7)).fit(images.reshape(6, -1))
     np.testing.assert_array_equal(a.transform(images), b.transform(images.reshape(6, -1)))
+    assert a.n_features_in_ == b.n_features_in_ == 35
 
 
 def test_gain_of_the_image_has_no_effect():
