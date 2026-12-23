@@ -1,7 +1,7 @@
 """CATE that IMPUTES individual effects then models them (Künzel et al., 2019)."""
 import numpy as np
 from ..base import BaseEstimator, clone
-from ..utils import check_array
+from ..utils import check_array, _positive_proba
 
 
 class XLearner(BaseEstimator):
@@ -36,7 +36,7 @@ class XLearner(BaseEstimator):
 
     def predict_effect(self, X):
         X = check_array(X)
-        g = self.prop_.predict_proba(X)[:, 1]         # propensity as the blend weight
+        g = _positive_proba(self.prop_, X)         # propensity as the blend weight
         return g * self.tau0_.predict(X) + (1 - g) * self.tau1_.predict(X)
 
 
