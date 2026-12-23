@@ -304,7 +304,7 @@
   "task": "keypoint_matching",
   "metric": "accuracy",
   "submission": "baseline_hog_lbp_rf",
-  "score": 0.8814814814814815,
+  "score": 0.8592592592592593,
   "higher_is_better": true
  },
  {

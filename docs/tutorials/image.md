@@ -36,6 +36,11 @@ print(ii[-1, -1], img.sum())
 
 ## Features and geometry
 
+- `sift` and `orb_descriptors` return the strongest keypoints first. The descriptors turn with the image, and `sift` also follows its scale.
+- `local_binary_pattern` interpolates the points of the circle that fall between pixels, as scikit-image does.
+- `blob_detection` finds bright blobs. For dark blobs, pass `-image`.
+- The `threshold` of `ransac_fundamental` and `ransac_homography` is a distance in the units of the points, usually pixels.
+
 | Group | Names |
 | :--- | :--- |
 | Corners and edges | `harris_corners`, `fast_corners`, `corner_peaks`, `canny`, `non_max_suppression`, `chamfer_distance_transform` |
@@ -46,13 +51,6 @@ print(ii[-1, -1], img.sum())
 | Denoising | `bilateral_filter`, `non_local_means`, `total_variation_denoise`, `anisotropic_diffusion` |
 | Geometry | `estimate_homography`, `ransac_homography`, `fundamental_matrix`, `ransac_fundamental` |
 | Detection | `ViolaJones` |
-
-## Notes on features and geometry
-
-- `sift` and `orb_descriptors` return the strongest keypoints first. The descriptors turn with the image, and `sift` also follows its scale.
-- `local_binary_pattern` interpolates the points of the circle that fall between pixels, as scikit-image does.
-- `blob_detection` finds bright blobs. For dark blobs, pass `-image`.
-- The `threshold` of `ransac_fundamental` and `ransac_homography` is a distance in the units of the points, usually pixels.
 
 ---
 [← Encoders and feature engineering](encoders.md) · [Home](../index.md) · [Imbalanced data and recommenders →](imbalance-and-recommenders.md)

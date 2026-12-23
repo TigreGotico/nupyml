@@ -81,22 +81,26 @@ def test_orb_bits_turn_with_the_image():
         assert np.array_equal(turned, bits)
 
 
-def test_orb_bits_survive_a_turn_of_30_degrees():
-    """The spots are drawn at their turned centres, so nothing is interpolated.
-    Unrelated points differ in about half of the bits."""
-    rng = np.random.RandomState(0)
-    centres, heights = rng.uniform(-30, 30, (60, 2)), rng.uniform(-1, 1, 60)
-    y, x = np.mgrid[-30:31, -30:31]
+def test_orb_bits_survive_turns_between_the_axes():
+    """The spots are drawn at their turned centres, so nothing is interpolated. The
+    limit is a mean over 20 scenes. Unrelated points differ in about half of the bits."""
+    y, x = np.mgrid[-15:16, -15:16]
 
-    def draw(angle):
+    def draw(centres, heights, angle):
         c, s = np.cos(angle), np.sin(angle)
         turned = centres @ np.array([[c, s], [-s, c]])
-        return sum(h * np.exp(-((y - cy) ** 2 + (x - cx) ** 2) / 32)
-                   for h, (cy, cx) in zip(heights, turned))
+        return 5.0 + sum(h * np.exp(-((y - cy) ** 2 + (x - cx) ** 2) / 18)
+                         for h, (cy, cx) in zip(heights, turned))
 
-    _, bits = orb_descriptors(draw(0.0), [(30, 30)])
-    _, turned = orb_descriptors(draw(np.deg2rad(30)), [(30, 30)])
-    assert np.mean(bits != turned) < 0.15
+    changed = []
+    for seed in range(20):
+        rng = np.random.RandomState(seed)
+        spots = rng.uniform(-16, 16, (30, 2)), rng.uniform(-1, 1, 30)
+        _, bits = orb_descriptors(draw(*spots, 0.0), [(15, 15)])
+        for angle in np.deg2rad([30, 45]):
+            _, turned = orb_descriptors(draw(*spots, angle), [(15, 15)])
+            changed.append(np.mean(bits != turned))
+    assert np.mean(changed) < 0.08
 
 
 def test_orb_uses_the_strongest_corners():
