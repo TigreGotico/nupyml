@@ -127,8 +127,9 @@ def test_winnow_stays_inside_the_mistake_bound():
     for row, label in zip(data, target):
         mistakes += model.predict(row[None])[0] != label
         model.partial_fit(row[None], [label])
-    # Littlestone, theta = n/2, alpha = 2: promotions u <= r (1 + log2 theta),
-    # demotions <= 2 n / theta + 2 u
+    # counting argument of Littlestone, theta = n/2, alpha = 2: a relevant
+    # weight is never halved, so promotions u <= r (1 + log2 theta); the sum of
+    # the weights stays positive, so demotions <= 2 n / theta + 2 u
     u = r * (1 + np.log2(n / 2))
     assert mistakes <= u + 4 + 2 * u
 
