@@ -66,7 +66,7 @@ def _conformal_quantile(scores, coverage):
     n = len(scores)
     # round first: (n + 1) * 0.55 is 55.00000000000001 for n = 99
     rank = int(np.ceil(np.round((n + 1) * coverage, 9)))
-    if rank > n:
+    if max(rank, 1) > n:
         return np.full(np.shape(scores)[1:], np.inf)[()]
     return np.sort(scores, axis=0)[max(rank, 1) - 1]
 

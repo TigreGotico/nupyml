@@ -77,7 +77,9 @@ class FTRLProximal(BaseEstimator, ClassifierMixin):
     def partial_fit(self, x, y, classes=None):
         x = np.asarray(x, float).ravel()
         if not hasattr(self, "z_"):
-            self._start(len(x), stream_classes([] if classes is None else classes))
+            classes = stream_classes([] if classes is None else classes)
+            class_index(classes, y)          # a refused label must leave no model
+            self._start(len(x), classes)
         elif classes is not None:
             check_same_classes(self.classes_, stream_classes(classes))
         return self._learn(x, class_index(self.classes_, y))
@@ -215,7 +217,9 @@ class OnlineGradientDescent(BaseEstimator, ClassifierMixin):
     def partial_fit(self, x, y, classes=None):
         x = np.asarray(x, float).ravel()
         if not hasattr(self, "w_"):
-            self._start(len(x), stream_classes([] if classes is None else classes))
+            classes = stream_classes([] if classes is None else classes)
+            class_index(classes, y)          # a refused label must leave no model
+            self._start(len(x), classes)
         elif classes is not None:
             check_same_classes(self.classes_, stream_classes(classes))
         return self._learn(x, class_index(self.classes_, y))

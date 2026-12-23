@@ -166,8 +166,10 @@ class HoeffdingTree(BaseEstimator, ClassifierMixin):
     def partial_fit(self, x, y, classes=None):
         x = np.asarray(x, float).ravel()
         if not hasattr(self, "root_"):
-            self._start(x, np.arange(self.n_classes) if classes is None
-                        else stream_classes(classes, self.n_classes))
+            classes = (np.arange(self.n_classes) if classes is None
+                       else stream_classes(classes, self.n_classes))
+            class_index(classes, y)          # a refused label must leave no model
+            self._start(x, classes)
         elif classes is not None:
             check_same_classes(self.classes_, stream_classes(classes, self.n_classes))
         return self._learn(x, class_index(self.classes_, y))

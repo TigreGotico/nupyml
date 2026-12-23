@@ -171,3 +171,23 @@ def test_jackknife_plus_covers_with_few_rows(n, cv):
         lo, hi = model.fit(X[:n], y[:n]).predict_interval(X[n:])
         hits += lo[0] <= y[n] <= hi[0]
     assert 0.87 <= hits / runs <= 0.97
+
+
+def test_a_saved_model_with_a_splitter_keeps_its_interval():
+    rng = np.random.RandomState(0)
+    X = rng.normal(size=(30, 2))
+    y = X[:, 0] + rng.normal(size=30)
+    folds = [(np.arange(4, 30), np.arange(4)), (np.arange(4), np.arange(4, 30))]
+    model = JackknifePlus(LinearRegression(), cv=folds).fit(X, y)
+    del vars(model)["residual_model_"]
+    q = np.quantile(model.residuals_, 0.9)
+    lo, hi = model.predict_interval(X)
+    np.testing.assert_allclose(lo, model.predict(X) - q)
+    np.testing.assert_allclose(hi, model.predict(X) + q)
+
+
+def test_a_group_with_no_rows_is_infinite_at_coverage_zero():
+    X, y = _rows(20)
+    model = MondrianConformalRegressor(Zero(), lambda A: (A[:, 0] > 100).astype(int),
+                                       0.5, random_state=0).fit(X, y)
+    assert np.isinf(model.predict_interval([[200.0]], 0.0)).all()

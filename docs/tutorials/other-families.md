@@ -40,7 +40,7 @@ print(x.round(3), round(float(fx), 6))
 
 ## Labels in the streaming learners
 
-`FTRLProximal`, `OnlineGradientDescent` and `HoeffdingTree` accept labels of any kind. `fit(X, y)` finds the classes in `y` and starts a new model. `partial_fit(x, y)` adds one example, and it cannot see the labels that come later. Give all the classes to the first call: `partial_fit(x, y, classes=["ham", "spam"])`. Without `classes`, the labels are 0 and 1, or 0 to `n_classes - 1` for `HoeffdingTree`. Another label raises an error.
+`FTRLProximal`, `OnlineGradientDescent` and `HoeffdingTree` accept labels of any kind. `fit(X, y)` finds the classes in `y` and starts a new model. `partial_fit(x, y)` adds one example, and it cannot see the labels that come later. Give all the classes to the first call: `partial_fit(x, y, classes=["ham", "spam"])`. Without `classes`, the labels are 0 and 1, or 0 to `n_classes - 1` for `HoeffdingTree`. Another label raises an error. A fraction such as 0.2 is not a class, so these learners refuse probabilities as targets.
 
 `PUClassifier` in `semi_supervised` reads `pos_label` (1 by default) as the mark of a labelled positive, and one other value as the mark of an unlabeled row.
 

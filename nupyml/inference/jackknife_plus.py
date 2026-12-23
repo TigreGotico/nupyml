@@ -29,7 +29,8 @@ class JackknifePlus(BaseEstimator):
     (train, test) index pairs whose test parts are a partition of the rows.
     """
 
-    # the model of each residual; None for a model that was saved without it
+    # the model of each residual; None for a model that was saved without it. With a
+    # splitter as cv, such a model keeps its old interval, which has no proof: fit again
     residual_model_ = None
 
     def __init__(self, estimator, alpha=0.1, cv=5, random_state=None):
@@ -66,6 +67,11 @@ class JackknifePlus(BaseEstimator):
         alpha = self.alpha if coverage is None else 1 - coverage
         preds = np.array([m.predict(X) for m in self.models_])   # (K, n)
         model = self.residual_model_
+        if model is None and not isinstance(self.cv, numbers.Integral):
+            # the fold sizes are not known, so no residual can find its model
+            q = np.quantile(self.residuals_, 1 - alpha)
+            mean = preds.mean(axis=0)
+            return mean - q, mean + q
         if model is None:                # KFold: equal folds, the larger ones first
             folds = np.array_split(self.residuals_, len(self.models_))
             model = np.repeat(np.arange(len(folds)), [len(f) for f in folds])

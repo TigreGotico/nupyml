@@ -189,3 +189,9 @@ def test_no_real_split_is_all_noise(X):
 def test_refuses_too_little(rows, m, message):
     with pytest.raises(ValueError, match=message):
         HDBSCAN(m).fit(np.zeros((rows, 2)))
+
+
+def test_an_exact_tie_of_stability_keeps_the_parent():
+    """A cluster here has stability 5/3, and its parts have 5/3 in total."""
+    X = np.random.RandomState(0).randint(0, 200, (80, 1)).astype(float)
+    assert HDBSCAN(min_cluster_size=5, min_samples=1).fit(X).labels_.max() + 1 == 8

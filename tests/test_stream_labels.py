@@ -8,7 +8,7 @@ from nupyml.streaming import FTRLProximal, HoeffdingTree, OnlineGradientDescent
 
 BINARY = [FTRLProximal, OnlineGradientDescent, HoeffdingTree]
 LABELS = [np.array([-1, 1]), np.array([1, 2]), np.array(["no", "yes"]),
-          np.array([False, True]), np.array([2.5, 7.0])]
+          np.array([False, True]), np.array([2.0, 7.0])]
 
 
 @pytest.fixture(scope="module")
@@ -48,10 +48,19 @@ def test_a_label_outside_0_and_1_needs_classes(cls):
 
 
 @pytest.mark.parametrize("cls", [FTRLProximal, OnlineGradientDescent])
-@pytest.mark.parametrize("y", [[0, 1, 2, 1], [5, 5, 5, 5], [0.1, 0.4, 0.6, 0.9]])
+@pytest.mark.parametrize("y", [[0, 1, 2, 1], [5, 5, 5, 5]])
 def test_a_binary_learner_refuses_other_targets(cls, y):
     with pytest.raises(ValueError, match="expected two classes"):
         cls().fit(np.eye(4), y)
+
+
+@pytest.mark.parametrize("cls", BINARY)
+@pytest.mark.parametrize("y", [[0.1, 0.4, 0.6, 0.9], [0.2, 0.8, 0.8, 0.2], [0, 1, 0.5, 1]])
+def test_a_fraction_is_not_a_class(cls, y):
+    with pytest.raises(ValueError, match="must be classes, got fractions"):
+        cls().fit(np.eye(4), y)
+    with pytest.raises(ValueError, match="must be classes, got fractions"):
+        cls().partial_fit([1.0, 2.0], y[2], classes=y)
 
 
 @pytest.mark.parametrize("cls", BINARY)
@@ -152,3 +161,12 @@ def test_a_pu_model_saved_before_pos_label_still_works(pu_data):
     del vars(model)["pos_label"]
     np.testing.assert_array_equal(model.predict(X), expected)
     assert model.get_params()["pos_label"] == 1
+
+
+@pytest.mark.parametrize("cls", BINARY)
+def test_a_refused_first_label_leaves_no_model(cls):
+    model = cls()
+    with pytest.raises(ValueError, match="give all classes to the first"):
+        model.partial_fit([1.0, 2.0], "spam")
+    model.partial_fit([1.0, 2.0], "spam", classes=["ham", "spam"])
+    assert model.classes_.tolist() == ["ham", "spam"]

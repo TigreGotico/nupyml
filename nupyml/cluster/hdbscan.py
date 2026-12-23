@@ -110,7 +110,7 @@ def _excess_of_mass(point_cluster, point_lambda, parent, birth, size):
     below = np.zeros(n_clusters)        # the best total among the descendants
     stays = np.zeros(n_clusters, bool)
     for c in child[::-1]:
-        stays[c] = stability[c] >= below[c]
+        stays[c] = stability[c] >= below[c] * (1 - 1e-12)      # equal up to rounding
         below[parent[c]] += max(stability[c], below[c])
 
     chosen = np.full(n_clusters, -1)
