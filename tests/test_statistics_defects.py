@@ -45,7 +45,6 @@ def partial_likelihood_optimum(X, durations, events, ties):
                     options={"gtol": 1e-9}).x
 
 
-@dev
 @pytest.mark.parametrize("seed", [0, 1, 2])
 def test_cox_breslow_ties_and_row_order(seed):
     X, durations, events = tied_survival_data()
@@ -63,7 +62,6 @@ def test_cox_breslow_ties_and_row_order(seed):
         np.exp(-cumhaz))
 
 
-@dev
 def test_cox_efron_ties():
     X, durations, events = tied_survival_data()
     cox = CoxPH(ties="efron").fit(X, durations, events)
