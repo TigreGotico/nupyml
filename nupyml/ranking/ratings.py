@@ -12,6 +12,8 @@ from scipy.sparse.csgraph import connected_components
 
 def _require_connected(wins):
     """Ford's condition: finite strengths exist only if nobody is unbeatable."""
+    if len(wins) == 0:
+        raise ValueError("no items to rate")
     n, _ = connected_components(sparse.csr_array(wins > 0), directed=True,
                                 connection="strong")
     if n > 1:

@@ -46,6 +46,13 @@ def test_plackett_luce_matches_choix():
         nr.plackett_luce([[0, 0]])
 
 
+def test_no_items_raise():
+    with pytest.raises(ValueError):
+        nr.plackett_luce([])
+    with pytest.raises(ValueError):
+        nr.bradley_terry(np.zeros((0, 0)))
+
+
 def test_elo():
     a, b = nr.elo_update(1613, 1609, 1.0, k=32)
     expected = 1 / (1 + 10 ** (-4 / 400))
