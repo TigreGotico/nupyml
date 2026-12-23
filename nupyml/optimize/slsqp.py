@@ -23,7 +23,9 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
     shorter than ``tol``. For a large ``x`` it also ends when the step is below ``tol``
     relative to ``x``, or below the rounding error of ``x``, and the gradient of the
     Lagrangian is small relative to that of ``f``. The first steps are about as long as
-    the gradient of ``f``, so scale ``f`` when that is near ``tol``.
+    the gradient of ``f``, so scale ``f`` when that is near ``tol``. Scale the variables
+    when one is a million times larger than the others: the search can stop too early along
+    it, with no error.
 
     It raises ``RuntimeError`` when ``max_iter`` steps do not get there, or when no step
     exists: the constraints contradict each other, their gradients are not independent,
