@@ -1,0 +1,210 @@
+"""Rebuild every generated file of the repository with one command.
+
+    PYTHONPATH=. python tools/regenerate.py          # write, and list the files that changed
+    PYTHONPATH=. python tools/regenerate.py --check  # change nothing, exit 1 when a file is stale
+
+It writes the API reference, the class counts, the figure data and pictures, the
+generated table rows and alt texts of the documentation pages, the list of
+loadable functions and the timeline data. It joins two lines of
+tools/timeline/helpers.txt that have the same reason. It needs the ``test`` extra.
+
+A picture is drawn again only when its data file differs from the data that the
+picture holds. After a change of the drawing code only, delete the picture.
+Without matplotlib the pictures are not drawn, and the command says so.
+
+The command uses no network. It does not run tools/timeline/verify.py (which
+writes records.json) or tools/timeline/check_links.py (which writes links.json),
+and it does not measure: benchmarks/results/ keeps each timing and ONNX result,
+and bench/harness.py writes bench/results.json.
+"""
+import argparse
+import hashlib
+import importlib.util
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+HELPERS = "tools/timeline/helpers.txt"
+
+
+def load_module(path):
+    """Import a script by its path. Its folder is on ``sys.path`` while it loads."""
+    sys.path.insert(0, str(path.parent))
+    try:
+        spec = importlib.util.spec_from_file_location(path.stem, path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    finally:
+        sys.path.remove(str(path.parent))
+    return module
+
+
+def plot_scripts(root):
+    return sorted(p for p in (root / "docs" / "img").glob("plot_*.py") if p.stem != "plot_style")
+
+
+def figure_of(script):
+    """Return the data file and the picture of a plot script."""
+    stem = script.parent / script.stem.removeprefix("plot_")
+    return stem.with_suffix(".json"), stem.with_suffix(".png")
+
+
+def picture_is_current(script):
+    """True when the picture holds the digest of the committed data file."""
+    data, picture = figure_of(script)
+    digest = hashlib.sha256(data.read_bytes()).hexdigest()
+    return picture.exists() and b"tEXtData\0" + digest.encode() in picture.read_bytes()
+
+
+def replace_table(text, header, rows):
+    """Replace the body of the table that starts with the line ``header``."""
+    lines = text.split("\n")
+    start = lines.index(header) + 2
+    end = start
+    while end < len(lines) and lines[end].startswith("|"):
+        end += 1
+    return "\n".join(lines[:start] + rows + lines[end:])
+
+
+def pages(root):
+    """Return ``{path: text}``: each page with the alt texts and tables that the data gives."""
+    texts = {p: p.read_text(encoding="utf-8") for p in [root / "README.md", *sorted((root / "docs").rglob("*.md"))]}
+    for script in plot_scripts(root):
+        module = load_module(script)
+        data = module.read_data()
+        picture = figure_of(script)[1].name
+        alt = f"![{module.alt(data)}](img/{picture})"
+        tables = module.tables(data)
+        lines = module.lines(data) if hasattr(module, "lines") else {}
+        for path, text in texts.items():
+            text = re.sub(rf"!\[[^\]\n]*\]\(img/{re.escape(picture)}\)", lambda _: alt, text)
+            for header, rows in tables.items():
+                if header in text.split("\n"):
+                    text = replace_table(text, header, rows)
+            for start, sentence in lines.items():
+                text = re.sub(rf"{re.escape(start)}.*", lambda _: sentence, text)
+            texts[path] = text
+    return texts
+
+
+def merged_helpers(text):
+    """Join the lines of helpers.txt that have one reason, as a union merge leaves them.
+
+    A line with no second line of its reason and no repeated name stays as it is.
+    """
+    split_names = load_module(ROOT / "tools" / "timeline" / "entries.py").split_names
+    reasons = {}
+    for line in text.splitlines():
+        if line.strip():
+            reason, names = line.split(" | ")
+            reasons.setdefault(reason, []).append((line, split_names(names)))
+    out = []
+    for reason, found in reasons.items():
+        names = [n for _, part in found for n in part]
+        unique = list(dict.fromkeys(names))
+        if len(found) == 1 and len(unique) == len(names):
+            out.append(found[0][0])
+            continue
+        words, package = [], None
+        for name in unique:
+            head, tail = name.split(".", 1)
+            words.append(tail if head == package else name)
+            package = head
+        out.append(f"{reason} | {' '.join(words)}")
+    return "".join(line + "\n" for line in out)
+
+
+def run(root, *command, **env):
+    """Run one Python script of ``root``. Print its output only when it fails."""
+    env = {**os.environ, "PYTHONPATH": str(root), "PYTHONDONTWRITEBYTECODE": "1", **env}
+    done = subprocess.run([sys.executable, *map(str, command)], cwd=root, env=env,
+                          capture_output=True, text=True)
+    if done.returncode:
+        print(f"FAILED: {Path(command[0]).relative_to(root)}\n{done.stdout}{done.stderr}", file=sys.stderr)
+    return done.returncode == 0
+
+
+def build(root):
+    """Write every generated file under ``root``. Return False when a generator failed."""
+    ok = []
+    api = root / "docs" / "api"
+    with tempfile.TemporaryDirectory() as tmp:
+        if run(root, api / "generate.py", "--out", tmp):
+            for old in [*api.glob("*.md"), api / "surface.json"]:
+                if not (Path(tmp) / old.name).exists():
+                    old.unlink()
+            for new in Path(tmp).iterdir():
+                shutil.copyfile(new, api / new.name)
+        else:
+            ok.append(False)
+    ok.append(run(root, root / "benchmarks" / "registry_count.py"))
+    drawing = importlib.util.find_spec("matplotlib") is not None
+    for script in plot_scripts(root):
+        written = run(root, script, DOCS_FIGURES_DATA_ONLY="1")
+        if written and not picture_is_current(script):
+            if drawing:
+                written = run(root, script, DOCS_FIGURES_DATA_ONLY="")
+            else:
+                name = figure_of(script)[1].relative_to(root)
+                print(f"skipped: {name} is stale and was not drawn, because matplotlib is not installed")
+        ok.append(written)
+    helpers = root / HELPERS
+    helpers.write_text(merged_helpers(helpers.read_text(encoding="utf-8")), encoding="utf-8")
+    if all(ok):  # the pages come from the data files above
+        for path, text in pages(root).items():
+            path.write_text(text, encoding="utf-8")
+    ok.append(run(root, root / "tests" / "test_persistence.py"))
+    ok.append(run(root, root / "tools" / "timeline" / "inventory.py"))
+    if ok[-1]:
+        ok.append(run(root, root / "tools" / "timeline" / "build_site.py"))
+    return all(ok)
+
+
+def snapshot(root):
+    """Return the content of each file that the command can write and git holds."""
+    files = [root / "README.md", root / HELPERS, root / "tests" / "loadable_functions.json",
+             *(root / "docs").rglob("*"), *(root / "benchmarks" / "results").rglob("*")]
+    return {str(p.relative_to(root)): p.read_bytes() for p in files
+            if p.is_file() and "__pycache__" not in p.parts}
+
+
+def copy_tree(to):
+    """Copy the parts of the repository that the generators read or write."""
+    skip = shutil.ignore_patterns("__pycache__")
+    for name in ("nupyml", "docs", "benchmarks", "tests", "tools", "site"):
+        shutil.copytree(ROOT / name, to / name, ignore=skip)
+    (to / "bench").mkdir()
+    for name in ("README.md", "bench/results.json"):
+        shutil.copyfile(ROOT / name, to / name)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--check", action="store_true", help="change nothing; exit 1 when a file is stale")
+    args = parser.parse_args()
+    before = snapshot(ROOT)
+    conflicted = [name for name, content in before.items()
+                  if name.endswith((".md", ".txt")) and re.search(rb"^<{7} ", content, re.M)]
+    if conflicted:
+        print("resolve these conflicts first (take either side of a generated part):", *conflicted, sep="\n  ")
+        return 1
+    with tempfile.TemporaryDirectory() as tmp:
+        root = ROOT
+        if args.check:
+            root = Path(tmp)
+            copy_tree(root)
+        ok = build(root)
+        after = snapshot(root)
+    changed = sorted(n for n in before.keys() | after.keys() if before.get(n) != after.get(n))
+    title = "stale" if args.check else "changed"
+    print(f"{len(after)} files checked, {len(changed)} {title}", *changed, sep="\n  ")
+    return 1 if not ok or (args.check and changed) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

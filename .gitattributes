@@ -1,0 +1,4 @@
+# One entry on each line, so a merge keeps the lines of both sides.
+# tests/test_timeline.py reports a line or a name that is there twice.
+tools/timeline/entries/*.txt merge=union
+tools/timeline/helpers.txt merge=union

@@ -12,7 +12,8 @@ This script finds the public classes in two ways that do not read
   starts with an underscore;
 * each class that a public package namespace holds under a public name.
 
-It prints the two counts and writes ``benchmarks/results/registry_count.json``.
+It prints the two counts and writes ``benchmarks/results/registry_count.json``,
+which also holds the number of classes in each group of the registry.
 
 Run: ``python benchmarks/registry_count.py``
 """
@@ -24,7 +25,7 @@ import sys
 from pathlib import Path
 
 import nupyml
-from nupyml.registry import public_classes
+from nupyml.registry import all_estimators, all_modules, public_classes
 
 RESULTS = Path(__file__).parent / "results" / "registry_count.json"
 
@@ -63,9 +64,15 @@ def compare():
     """Return the comparison of the registry with the independent count."""
     registry = {_label(cls): cls for _, cls in public_classes()}
     public = independent_public_classes()
+    estimators = {name for name, _ in all_estimators()}
+    modules = {name for name, _ in all_modules()}
     return {
         "registry_count": len(registry),
         "public_class_count": len(public),
+        "estimator_count": len(estimators),
+        "module_count": len(modules),
+        "estimator_and_module_count": len(estimators & modules),
+        "other_count": sum(name not in estimators | modules for name, _ in public_classes()),
         "equal": set(registry) == set(public),
         "public_not_in_registry": sorted(set(public) - set(registry)),
         "registry_not_public": sorted(set(registry) - set(public)),

@@ -1,6 +1,10 @@
 {
  "registry_count": 818,
  "public_class_count": 818,
+ "estimator_count": 527,
+ "module_count": 171,
+ "estimator_and_module_count": 1,
+ "other_count": 121,
  "equal": true,
  "public_not_in_registry": [],
  "registry_not_public": []
