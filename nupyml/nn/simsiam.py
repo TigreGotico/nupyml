@@ -2,6 +2,7 @@
 import numpy as np
 
 from ..autograd import Tensor
+from ..autograd import functional as F
 from ..utils import check_random_state
 from .module import Module, Parameter
 from .layers import Linear
@@ -46,9 +47,7 @@ class SimSiam(Module):
         return _run(self.projector, self.encode(x))
 
     def _neg_cos(self, p, z):
-        p = p / ((p * p).sum(axis=1, keepdims=True) ** 0.5 + 1e-8)
-        z = z / ((z * z).sum(axis=1, keepdims=True) ** 0.5 + 1e-8)
-        return -(p * z).sum(axis=1).mean()
+        return -(F.normalize(p, eps=1e-8) * F.normalize(z, eps=1e-8)).sum(axis=1).mean()
 
     def loss(self, view1, view2):
         z1, z2 = self._proj(view1), self._proj(view2)
