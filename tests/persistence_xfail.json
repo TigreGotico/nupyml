@@ -36,7 +36,7 @@
   },
   "inference.ABC": {
     "step": "save",
-    "error": "TypeError: cannot save ABC.prior_sampler: registry_cases.prior_sampler is not a function that a file can name, see docs/13-save-load.md",
+    "error": "TypeError: cannot save ABC.prior_sampler: registry_cases.prior_sampler is not a function that a file can name, see docs/13-save-loa",
     "issue": 66
   },
   "inference.BayesianNeuralNetwork": {
@@ -46,17 +46,17 @@
   },
   "inference.MeanFieldVI": {
     "step": "save",
-    "error": "TypeError: cannot save MeanFieldVI.log_prob: registry_cases.neg_sphere is not a function that a file can name, see docs/13-save-load.md",
+    "error": "TypeError: cannot save MeanFieldVI.log_prob: registry_cases.neg_sphere is not a function that a file can name, see docs/13-save-loa",
     "issue": 66
   },
   "inference.MondrianConformalRegressor": {
     "step": "save",
-    "error": "TypeError: cannot save MondrianConformalRegressor.group_fn: registry_cases.group is not a function that a file can name, see docs/13-save-load.md",
+    "error": "TypeError: cannot save MondrianConformalRegressor.group_fn: registry_cases.group is not a function that a file can name, see docs/1",
     "issue": 66
   },
   "inference.SequentialMonteCarlo": {
     "step": "save",
-    "error": "TypeError: cannot save SequentialMonteCarlo.log_likelihood: registry_cases.neg_sphere is not a function that a file can name, see docs/13-save-load.md",
+    "error": "TypeError: cannot save SequentialMonteCarlo.log_likelihood: registry_cases.neg_sphere is not a function that a file can name, see d",
     "issue": 66
   },
   "nn.MAF": {
