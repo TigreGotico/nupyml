@@ -168,9 +168,9 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 | `RMSNorm` | 1.1e-07 | 2.2e-16 |
 | `SequenceTagger` | 9.8e-08 | 3.1e-16 |
 | `Embedding` | 9.5e-08 | 0.0e+00 |
-| `AttentionMILPooling` | 9.3e-08 | 1.1e-16 |
 | `BatchNorm1d` | 9.4e-08 | 0.0e+00 |
 | `SELU` | 9.4e-08 | 2.2e-16 |
+| `AttentionMILPooling` | 9.3e-08 | 2.2e-16 |
 | `SiLU` | 9.2e-08 | 1.7e-16 |
 | `Tanh` | 8.9e-08 | 1.1e-16 |
 | `Sequential` | 8.8e-08 | 2.2e-16 |

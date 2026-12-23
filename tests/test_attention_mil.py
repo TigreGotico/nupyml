@@ -41,9 +41,9 @@ def _weights_of(layer):
     return layer.V.weight.data.T, U, layer.w.weight.data[:, 0]
 
 
-def _probability(model, bag):
-    """P(Y = 1 | bag) of a fitted classifier, from its arrays."""
-    arrays = model.weights_
+def _probability(model, bag, arrays=None):
+    """P(Y = 1 | bag) of a fitted classifier, from its arrays or from ``arrays``."""
+    arrays = model.weights_ if arrays is None else arrays
     h = np.asarray(bag, dtype=float)
     for i in range(len(model.hidden_layer_sizes)):
         key = f"embed.layers.{2 * i}."  # a ReLU follows each linear layer
@@ -52,6 +52,35 @@ def _probability(model, bag):
     z, _ = _pool(h, arrays["pool.V.weight"].T, U, arrays["pool.w.weight"][:, 0])
     logit = z @ arrays["head.weight"][:, 0] + arrays["head.bias"][0]
     return 1 / (1 + np.exp(-logit))
+
+
+def _loss(model, arrays, X, y):
+    """Mean negative log-likelihood of the bag labels."""
+    p = np.array([_probability(model, bag, arrays) for bag in X])
+    return -np.mean(np.where(y == 1, np.log(p), np.log(1 - p)))
+
+
+def _gradient(model, arrays, X, y, step=1e-6):
+    """Central differences of ``_loss`` for each entry of each array."""
+    grads = {}
+    for key, array in arrays.items():
+        grads[key] = np.zeros_like(array)
+        for index in np.ndindex(array.shape):
+            keep = array[index]
+            array[index] = keep + step
+            up = _loss(model, arrays, X, y)
+            array[index] = keep - step
+            grads[key][index] = (up - _loss(model, arrays, X, y)) / (2 * step)
+            array[index] = keep
+    return grads
+
+
+class _Recorder(np.random.RandomState):
+    """Keeps each order of the bags that ``fit`` draws."""
+
+    def permutation(self, x):
+        self.orders = [*getattr(self, "orders", []), super().permutation(x)]
+        return self.orders[-1]
 
 
 def _bags(seed=0, n_bags=30, width=3):
@@ -168,6 +197,64 @@ def test_the_loss_is_the_mean_negative_log_likelihood_of_the_bag_labels():
     np.testing.assert_allclose(model.loss_curve_, [want], rtol=1e-12)
 
 
+def test_one_epoch_is_adam_on_the_batches_of_the_shuffled_bags():
+    """Kingma and Ba (2015), algorithm 1, with ``alpha * weight`` added to the
+    gradient, on batches of 4, 4 and 3 bags in the order that ``fit`` drew."""
+    X, y = _bags(n_bags=11)
+    rate, alpha = 0.01, 0.5
+
+    def fit(**kwargs):
+        rng = _Recorder(0)
+        model = nn.AttentionMILClassifier((3,), 2, gated=True, batch_size=4, max_iter=1,
+                                          random_state=rng, **kwargs).fit(X, y)
+        return model, rng.orders
+
+    start, _ = fit(learning_rate=0.0, alpha=0.0)
+    model, (order,) = fit(learning_rate=rate, alpha=alpha)
+    assert sorted(order) == list(range(11)) and list(order) != list(range(11))
+    arrays = {key: array.copy() for key, array in start.weights_.items()}
+    mean = {key: 0.0 for key in arrays}
+    square = {key: 0.0 for key in arrays}
+    total = 0.0
+    for step, first in enumerate(range(0, 11, 4), start=1):
+        batch = order[first:first + 4]
+        bags = [X[i] for i in batch]
+        total += _loss(start, arrays, bags, y[batch]) * len(batch)
+        grads = _gradient(start, arrays, bags, y[batch])
+        for key in arrays:
+            g = grads[key] + alpha * arrays[key]
+            mean[key] = 0.9 * mean[key] + 0.1 * g
+            square[key] = 0.999 * square[key] + 0.001 * g * g
+            arrays[key] -= rate * (mean[key] / (1 - 0.9 ** step)) / (
+                np.sqrt(square[key] / (1 - 0.999 ** step)) + 1e-8)
+    np.testing.assert_allclose(model.loss_curve_, [total / 11], rtol=1e-10)
+    for key in arrays:
+        np.testing.assert_allclose(model.weights_[key], arrays[key], rtol=0, atol=1e-7)
+
+
+def test_arrays_have_the_sizes_of_the_parameters():
+    X, y = _bags()
+    model = nn.AttentionMILClassifier((6, 4), 5, gated=True, max_iter=1, random_state=0).fit(X, y)
+    assert {key: array.shape for key, array in model.weights_.items()} == {
+        "embed.layers.0.weight": (3, 6), "embed.layers.0.bias": (6,),
+        "embed.layers.2.weight": (6, 4), "embed.layers.2.bias": (4,),
+        "pool.V.weight": (4, 5), "pool.U.weight": (4, 5), "pool.w.weight": (5, 1),
+        "head.weight": (4, 1), "head.bias": (1,)}
+
+
+def test_initial_weights_follow_glorot_and_biases_are_zero():
+    """Section 4 of the paper: Glorot and Bengio (2010) for the weights, 0 for the biases."""
+    X, y = _bags(width=12)
+    model = nn.AttentionMILClassifier((20,), 16, gated=True, learning_rate=0.0, alpha=0.0,
+                                      max_iter=1, random_state=0).fit(X, y)
+    for key, array in model.weights_.items():
+        if key.endswith("bias"):
+            assert not array.any()
+        else:
+            bound = np.sqrt(6 / sum(array.shape))
+            assert 0.8 * bound < np.abs(array).max() <= bound
+
+
 def test_every_small_bag():
     """All instance labelings of bags with 1 to 4 instances; the bag label is
     their maximum. The model sees the bag label only."""
@@ -226,6 +313,18 @@ def test_training_stops_when_the_loss_does_not_fall():
     model = nn.AttentionMILClassifier(learning_rate=0.0, alpha=0.0, n_iter_no_change=3,
                                       random_state=0).fit(X, y)
     assert model.n_iter_ == 4
+
+
+def test_training_stops_only_after_epochs_in_a_row():
+    X, y = _bags()
+    model = nn.AttentionMILClassifier((4,), 3, learning_rate=0.05, batch_size=4, tol=0.0,
+                                      n_iter_no_change=3, max_iter=300, random_state=0).fit(X, y)
+    curve = np.array(model.loss_curve_)
+    no_gain = curve[1:] >= np.minimum.accumulate(curve)[:-1]
+    assert model.n_iter_ == len(curve) < 300
+    assert no_gain[-3:].all() and no_gain.sum() > 3
+    in_a_row = [no_gain[i:i + 3].all() for i in range(len(no_gain) - 2)]
+    assert in_a_row.index(True) == len(no_gain) - 3
 
 
 def test_save_and_load(tmp_path):

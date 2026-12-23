@@ -67,7 +67,7 @@ class AttentionMILPooling(Module):
                 raise ValueError(f"mask must be {scores.shape} with a True in each row")
             scores = Tensor.where(mask, scores, np.array(-np.inf, dtype=scores.dtype))
         weights = F.softmax(scores, axis=1)
-        pooled = (weights.reshape(h.shape[0], 1, h.shape[1]) @ h).reshape(h.shape[0], h.shape[2])
+        pooled = (weights.reshape(h.shape[0], h.shape[1], 1) * h).sum(axis=1)
         return pooled, weights
 
 
