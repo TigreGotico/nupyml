@@ -334,5 +334,7 @@ def test_members_with_one_and_two_columns_combine(cls):
 
 def test_ensemble_selection_takes_a_training_split_with_one_label():
     members = [lm.LogisticRegression(), ensemble.HistGradientBoostingClassifier(max_iter=3)]
-    model = ensemble.EnsembleSelectionClassifier(members, random_state=0).fit(A, RARE)
+    y = np.zeros(40, dtype=int)     # the one row of class 1 goes to the validation part
+    y[ms.train_test_split(np.arange(40), test_size=0.3, random_state=0)[1][0]] = 1
+    model = ensemble.EnsembleSelectionClassifier(members, random_state=0).fit(A, y)
     assert model.predict_proba(A).shape == (40, 2)
