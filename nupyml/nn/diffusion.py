@@ -145,7 +145,7 @@ class NoisePredictor(Module):
 
     def forward(self, x, t):
         x = Tensor._wrap(x)
-        emb = Tensor(timestep_embedding(t, self.time_dim))
+        emb = Tensor(timestep_embedding(t, self.time_dim), dtype=x.dtype)
         return self.net(Tensor.concatenate([x, emb], axis=1))
 
 
@@ -180,16 +180,16 @@ class DDPM(Module):
 
     def q_sample(self, x_0, t, noise=None):
         """Jump straight to step t. The closed form -- no chain is simulated."""
-        x_0 = _array(x_0, None)
+        x_0 = _array(x_0)
         if noise is None:
             noise = self._rng.normal(size=x_0.shape)
         a = self.sqrt_alpha_bars[t][:, None]
         b = self.sqrt_one_minus_alpha_bars[t][:, None]
-        return a * x_0 + b * noise, noise
+        return (a * x_0 + b * noise).astype(x_0.dtype), noise.astype(x_0.dtype)
 
     def loss(self, x_0):
         """Sample a timestep, noise the data, ask the network which noise it was."""
-        x_0 = _array(x_0, None)
+        x_0 = _array(x_0)
         t = self._rng.randint(0, self.T, size=len(x_0))
         x_t, noise = self.q_sample(x_0, t)
         return ((self.model(x_t, t) - Tensor(noise)) ** 2).mean()
@@ -210,14 +210,15 @@ class DDPM(Module):
 
         mean = (x_t - self.betas[t] / self.sqrt_one_minus_alpha_bars[t] * eps) \
             / np.sqrt(self.alphas[t])
+        mean = mean.astype(x_t.dtype)
         if t == 0:
             return mean
-        return mean + np.sqrt(self.betas[t]) * rng.normal(size=x_t.shape)
+        return mean + (np.sqrt(self.betas[t]) * rng.normal(size=x_t.shape)).astype(x_t.dtype)
 
     def sample(self, n, rng=None, return_trajectory=False):
         """Generate: start from pure noise and walk the chain back to t=0."""
         rng = check_random_state(rng if rng is not None else self._rng)
-        x = rng.normal(size=(n, self.n_features))
+        x = rng.normal(size=(n, self.n_features)).astype(self.model.parameters()[0].dtype)
         traj = [x]
         was_training = self.training
         self.eval()

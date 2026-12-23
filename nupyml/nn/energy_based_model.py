@@ -2,7 +2,7 @@
 import numpy as np
 
 from ..autograd import Tensor
-from ..autograd.tensor import _input_gradient
+from ..autograd.tensor import _array, _input_gradient
 from ..utils import check_random_state
 from .module import Module, Parameter
 from .layers import Linear
@@ -46,12 +46,15 @@ class EnergyBasedModel(Module):
 
     def sample(self, n, rng=None, init=None):
         rng = check_random_state(rng)
-        x = rng.randn(n, self.dim) if init is None else np.array(init, float)
+        if init is None:
+            init = rng.randn(n, self.dim).astype(self.parameters()[0].dtype)
+        x = _array(init)
         for _ in range(self.langevin_steps):
             xt = Tensor(x, requires_grad=True)
             slope = _input_gradient(self.energy(xt).sum(), xt)
+            noise = (np.sqrt(self.langevin_lr) * rng.randn(*x.shape)).astype(x.dtype)
             x = x - 0.5 * self.langevin_lr * slope \
-                + np.sqrt(self.langevin_lr) * rng.randn(*x.shape)   # Langevin step
+                + noise                                     # Langevin step
             x = np.clip(x, -5, 5)
         return x
 
@@ -60,7 +63,7 @@ class EnergyBasedModel(Module):
         rng = check_random_state(rng)
         # contrastive divergence: start the Langevin chain AT the data (+ noise) --
         # far more stable than sampling from random noise
-        init = x_data.data + 0.1 * rng.randn(*x_data.data.shape)
+        init = x_data.data + (0.1 * rng.randn(*x_data.data.shape)).astype(x_data.dtype)
         neg = self.sample(len(x_data.data), rng=rng, init=init)
         e_pos = self.energy(x_data)
         e_neg = self.energy(neg)

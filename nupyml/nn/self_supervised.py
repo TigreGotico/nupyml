@@ -114,8 +114,8 @@ class GaussianNoiseAugment:
         self.rng = check_random_state(rng)
 
     def __call__(self, x):
-        x = _array(x, None)
-        return x + self.rng.normal(0, self.sigma, x.shape)
+        x = _array(x)
+        return x + self.rng.normal(0, self.sigma, x.shape).astype(x.dtype)
 
 
 class MaskingAugment:
@@ -131,7 +131,7 @@ class MaskingAugment:
         self.rng = check_random_state(rng)
 
     def __call__(self, x):
-        x = _array(x, None)
+        x = _array(x)
         return x * (self.rng.uniform(size=x.shape) > self.p)
 
 
@@ -176,8 +176,7 @@ class MaskedAutoEncoder(Module):
         if n_masked == 0:
             return ((recon - Tensor(x)) ** 2).mean()
         # scored on the hidden positions only -- see the class docstring
-        return (((recon - Tensor(x)) ** 2) * Tensor(mask.astype(np.float64))
-                ).sum() / n_masked
+        return (((recon - Tensor(x)) ** 2) * mask).sum() / n_masked
 
     def reconstruct(self, x, mask):
         """Fill in ``mask``ed positions, keeping the visible ones as given."""

@@ -58,11 +58,12 @@ class NeuralTuringMachine(Module):
         Each example keeps its OWN memory matrix, so a sequence can store its
         contents and read them back -- the whole point of the copy task."""
         B = sequence[0].shape[0]
+        dtype = self.key.weight.dtype
         if self.memory is None:
-            memory = Tensor(np.full((B, self.n_slots, self.slot_dim), 1e-3))
+            memory = Tensor(np.full((B, self.n_slots, self.slot_dim), 1e-3), dtype=dtype)
         else:
-            memory = self.memory + np.zeros((B, 1, 1))
-        read = Tensor(np.zeros((B, self.slot_dim)))
+            memory = self.memory + np.zeros((B, 1, 1), dtype)
+        read = Tensor(np.zeros((B, self.slot_dim)), dtype=dtype)
         outputs = []
         for x in sequence:
             x = Tensor._wrap(x)

@@ -178,7 +178,7 @@ class MADE(Module):
         until ``i-1`` has been drawn. It is the defining cost of the family.
         """
         rng = check_random_state(rng if rng is not None else self._rng)
-        x = np.zeros((n, self.n_features))
+        x = np.zeros((n, self.n_features), self.parameters()[0].dtype)
         was_training = self.training
         self.eval()
         for i in range(self.n_features):

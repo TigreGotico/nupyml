@@ -128,8 +128,8 @@ class RealNVP(Module):
 
     def forward(self, z):
         """Generate: prior sample -> data."""
-        log_det = Tensor(np.zeros(Tensor._wrap(z).shape[0]))
         x = Tensor._wrap(z)
+        log_det = Tensor(np.zeros(x.shape[0]), dtype=x.dtype)
         for layer in self.layers:
             x, ld = layer(x)
             log_det = log_det + ld
@@ -137,8 +137,8 @@ class RealNVP(Module):
 
     def inverse(self, x):
         """Infer: data -> prior sample. Layers unwind in reverse."""
-        log_det = Tensor(np.zeros(Tensor._wrap(x).shape[0]))
         z = Tensor._wrap(x)
+        log_det = Tensor(np.zeros(z.shape[0]), dtype=z.dtype)
         for layer in reversed(list(self.layers)):
             z, ld = layer.inverse(z)
             log_det = log_det + ld
@@ -155,7 +155,7 @@ class RealNVP(Module):
 
     def sample(self, n, rng=None):
         rng = check_random_state(rng)
-        z = Tensor(rng.normal(size=(n, self.dim)))
+        z = Tensor(rng.normal(size=(n, self.dim)), dtype=self.parameters()[0].dtype)
         return self(z)[0].data
 
 

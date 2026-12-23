@@ -40,14 +40,14 @@ class PointerNetwork(Module):
         x = Tensor(_array(seq).reshape(-1, 1))
         enc = self.enc(x).tanh()                        # (n, hidden)
         n = enc.shape[0]
-        prev = Tensor(np.zeros((1, self.hidden)))       # start token
+        prev = Tensor(np.zeros((1, self.hidden)), dtype=enc.dtype)       # start token
         used = np.zeros(n, dtype=bool)
         logits = []
         for t in range(n):
             dec_state = self.dec(prev).tanh()
             lg = self._pointer_logits(enc, dec_state)
             mask = np.where(used, -1e9, 0.0).reshape(1, -1)   # forbid repeats
-            lg = lg + Tensor(mask)
+            lg = lg + Tensor(mask, dtype=lg.dtype)
             logits.append(lg)
             if targets is not None:
                 chosen = int(targets[t])

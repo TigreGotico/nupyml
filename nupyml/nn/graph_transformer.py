@@ -49,7 +49,7 @@ class GraphTransformer(Module):
         if E is not None and not self._edge_layer:
             scores = scores + Tensor._wrap(E)
         mask = np.where(A > 0, 0.0, -1e9)                # attend only to neighbours
-        attn = F.softmax(scores + Tensor(mask), axis=1) * (A > 0)
+        attn = F.softmax(scores + Tensor(mask, dtype=scores.dtype), axis=1) * (A > 0)
         out = attn @ V
         out = X + out                                    # residual
         return out + self.ff(out).relu()
