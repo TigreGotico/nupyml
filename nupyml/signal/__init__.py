@@ -8,6 +8,9 @@
 * ``decompose`` -- Empirical Mode Decomposition (a data-adaptive basis), plus
   peak finding, the Hilbert amplitude envelope, and the zero-crossing rate.
 
+* Speech: ``features`` (deltas, CMVN), ``pcen``, ``lpc``, ``plp`` (with
+  pre-emphasis and RASTA), ``endpoint`` and ``vad`` (speech or not), ``pitch``.
+
 Only numpy and scipy are used.
 """
 from .wavelet import dwt, idwt, wavelet_denoise
@@ -19,6 +22,7 @@ from .lpc import (levinson_durbin, lpc, lpc_to_cepstrum, real_cepstrum, lpc_to_l
                   lsf_to_lpc)
 from .plp import preemphasis, rasta_filter, plp
 from .endpoint import detect_endpoints
+from .vad import StatisticalVAD
 
 __all__ = ["dwt", "idwt", "wavelet_denoise",
            "stft", "spectrogram", "mel_spectrogram", "mfcc",
@@ -27,4 +31,4 @@ __all__ = ["dwt", "idwt", "wavelet_denoise",
            "PCEN", "levinson_durbin", "lpc", "lpc_to_cepstrum", "real_cepstrum",
            "lpc_to_lsf", "lsf_to_lpc",
            "preemphasis", "rasta_filter", "plp",
-           "detect_endpoints"]
+           "detect_endpoints", "StatisticalVAD"]
