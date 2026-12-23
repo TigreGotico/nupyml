@@ -34,7 +34,7 @@ print(logits.grad.round(4))
 
 ## Loss families
 
-The `nn` package holds 66 classes whose names end in `Loss`, and several loss functions.
+The `nn` package holds classes whose names end in `Loss`, and several loss functions.
 
 | Purpose | Names |
 | :--- | :--- |
