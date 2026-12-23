@@ -28,6 +28,8 @@ class LINE(BaseEstimator):
     embedding; this implements the first-order variant.)
     """
 
+    _estimator_tags = {"input": "graph"}
+
     def __init__(self, n_components=16, n_epochs=50, lr=0.025, n_negative=5,
                  random_state=None):
         self.n_components = n_components

@@ -21,6 +21,8 @@ class LorentzEmbedding(BaseEstimator):
     hyperbolic distance.
     """
 
+    _estimator_tags = {"input": "edges"}
+
     def __init__(self, dim=2, epochs=100, lr=0.5, n_negative=5, random_state=None):
         self.dim = dim
         self.epochs = epochs

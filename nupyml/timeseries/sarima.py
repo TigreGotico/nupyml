@@ -20,6 +20,8 @@ class SARIMA(BaseEstimator):
     Hannan-Rissanen-style least squares.
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, order=(1, 0, 0), seasonal_order=(0, 0, 0, 12)):
         self.order = order
         self.seasonal_order = seasonal_order
