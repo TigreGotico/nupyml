@@ -11,7 +11,11 @@ class StreamingLinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin):
     """Streaming LDA: one mean per class and one shared covariance.
 
     Hayes and Kanan, 2020, "Lifelong Machine Learning with Deep Streaming
-    Linear Discriminant Analysis" (CVPR workshops, arXiv:1909.01520).
+    Linear Discriminant Analysis" (CVPR workshops, arXiv:1909.01520). The
+    update of the within-class scatter for one sample is equations 7 to 9 of
+    Pang, Ozawa and Kasabov, 2005, "Incremental Linear Discriminant Analysis
+    for Classification of Data Streams", the source that Hayes and Kanan give
+    for streaming LDA.
 
     ``partial_fit`` adds samples, and a label that the model has not seen adds
     a class. No sample is stored and no earlier sample is read again, so use it

@@ -10499,6 +10499,25 @@
    "year": 2004
   }
  ],
+ "incremental linear discriminant analysis for classification of data streams|pang|2005": [
+  {
+   "authors": [
+    "S. Pang",
+    "S. Ozawa",
+    "N. Kasabov"
+   ],
+   "doi": "10.1109/tsmcb.2005.847744",
+   "issue": "5",
+   "pages": "905-914",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Incremental Linear Discriminant Analysis for Classification of Data Streams",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Systems, Man and Cybernetics, Part B (Cybernetics)",
+   "via": "crossref",
+   "volume": "35",
+   "year": 2005
+  }
+ ],
  "indexing by latent semantic analysis|deerwester|1990": [
   {
    "authors": [
