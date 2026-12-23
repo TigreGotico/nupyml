@@ -61,6 +61,8 @@ from .color import (rgb_to_gray, gray_to_rgb, rgb_to_hsv, hsv_to_rgb,
                     rgb_to_ycbcr, ycbcr_to_rgb, rgb_to_lab, lab_to_rgb)
 from .hashes import (average_hash, difference_hash, perceptual_hash,
                      block_mean_hash, hamming_distance)
+from .motion import (SingleGaussianBackground, GaussianMixtureBackground,
+                     MotionHistory, block_matching)
 
 __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "graycomatrix", "haralick_features", "gabor_kernel", "gabor_features",
@@ -89,4 +91,6 @@ __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "rgb_to_gray", "gray_to_rgb", "rgb_to_hsv", "hsv_to_rgb",
            "rgb_to_ycbcr", "ycbcr_to_rgb", "rgb_to_lab", "lab_to_rgb",
            "average_hash", "difference_hash", "perceptual_hash",
-           "block_mean_hash", "hamming_distance"]
+           "block_mean_hash", "hamming_distance",
+           "SingleGaussianBackground", "GaussianMixtureBackground",
+           "MotionHistory", "block_matching"]
