@@ -12,10 +12,12 @@ from sklearn import tree as sk_tree
 
 import nupyml.linear_model as lm
 import nupyml.model_selection as ms
-from nupyml import decomposition, naive_bayes, svm, tree
-from nupyml.base import BaseEstimator, ClassifierMixin
+from nupyml import decomposition, ensemble, naive_bayes, svm, tree
+from nupyml.active import entropy_sampling, margin_sampling, uncertainty_sampling
+from nupyml.base import BaseEstimator, ClassifierMixin, clone
 from nupyml.calibration import CalibratedClassifierCV
 from nupyml.explain.attribution import permutation_importance
+from nupyml.explain.effects import h_statistic
 from nupyml.multiclass import (OneVsOneClassifier, OneVsRestClassifier,
                                OutputCodeClassifier)
 from nupyml.pipeline import Pipeline, make_pipeline
@@ -107,6 +109,16 @@ def test_a_search_without_refit_raises_from_each_method():
             getattr(search, m)(X)
 
 
+def test_a_fitted_search_has_the_methods_of_its_best_model():
+    search = ms.GridSearchCV(svm.SVC(), {"probability": [True]}, cv=3)
+    assert not hasattr(search, "predict_proba")
+    assert hasattr(search.fit(X, Y), "predict_proba")
+
+
+def test_a_pipeline_transforms_only_if_every_step_does():
+    assert not hasattr(make_pipeline(lm.Ridge(), StandardScaler()), "transform")
+
+
 @pytest.mark.parametrize("make", [svm.SVC, svm.NuSVC])
 def test_an_svc_without_probability_has_no_probability_methods(make):
     for m in ("predict_proba", "predict_log_proba"):
@@ -120,8 +132,11 @@ class OnlyProba(BaseEstimator, ClassifierMixin):
     """What a search of a logistic regression was before it had
     ``decision_function``: ``predict`` and ``predict_proba``."""
 
+    def __init__(self, model=None):
+        self.model = model
+
     def fit(self, X, y):
-        self.model_ = lm.LogisticRegression().fit(X, y)
+        self.model_ = clone(self.model or lm.LogisticRegression()).fit(X, y)
         self.classes_ = self.model_.classes_
         return self
 
@@ -132,20 +147,83 @@ class OnlyProba(BaseEstimator, ClassifierMixin):
         return self.model_.predict_proba(X)
 
 
-@pytest.mark.parametrize("wrap", [
-    lambda m: CalibratedClassifierCV(m, cv=3),
-    lambda m: OutputCodeClassifier(m, random_state=0),
-    OneVsOneClassifier,
-    OneVsRestClassifier], ids=["calibration", "output-code", "one-vs-one", "one-vs-rest"])
-def test_a_wrapper_reads_the_probabilities_of_a_search(wrap):
-    """As it did when a search had no ``decision_function``: a saved model
-    keeps its predictions."""
+def as_search(member):
+    search = ms.GridSearchCV(lm.LogisticRegression(), {}, cv=3)
+    search.best_estimator_ = member.model_
+    return search
+
+
+WRAPPERS = [lambda m: CalibratedClassifierCV(m, cv=3),
+            lambda m: OutputCodeClassifier(m, random_state=0),
+            OneVsOneClassifier, OneVsRestClassifier]
+WRAPPER_NAMES = ["calibration", "output-code", "one-vs-one", "one-vs-rest"]
+
+
+@pytest.mark.parametrize("wrap", WRAPPERS, ids=WRAPPER_NAMES)
+def test_a_saved_wrapper_reads_the_probabilities_of_a_search(wrap):
+    """A saved model has no ``_decision_first``. It was fitted when a search had
+    no ``decision_function``."""
     y = Y if "Calibrated" not in repr(wrap(None)) else (Y > 0).astype(int)
-    ours = wrap(ms.GridSearchCV(lm.LogisticRegression(), {}, cv=3)).fit(X, y)
-    ref = wrap(OnlyProba()).fit(X, y)
-    np.testing.assert_array_equal(ours.predict(X), ref.predict(X))
+    search = ms.GridSearchCV(lm.LogisticRegression(), {}, cv=3)
+    saved, ref = wrap(search), wrap(OnlyProba()).fit(X, y)
+    saved.__dict__.update({k: v for k, v in vars(ref).items() if k != "estimator"})
+    if hasattr(ref, "calibrated_classifiers_"):
+        saved.calibrated_classifiers_ = [(as_search(e), c)
+                                         for e, c in ref.calibrated_classifiers_]
+    elif isinstance(ref.estimators_, dict):
+        saved.estimators_ = {k: as_search(e) for k, e in ref.estimators_.items()}
+    else:
+        saved.estimators_ = [as_search(e) for e in ref.estimators_]
+    del saved._decision_first
+    np.testing.assert_array_equal(saved.predict(X), ref.predict(X))
     if hasattr(ref, "predict_proba"):
-        np.testing.assert_allclose(ours.predict_proba(X), ref.predict_proba(X))
+        np.testing.assert_array_equal(saved.predict_proba(X), ref.predict_proba(X))
+
+
+@pytest.mark.parametrize("wrap", WRAPPERS, ids=WRAPPER_NAMES)
+@pytest.mark.parametrize("make", [lm.LogisticRegression, lambda: svm.SVC(probability=True),
+                                  ensemble.GradientBoostingClassifier])
+def test_a_wrapper_around_a_search_equals_one_around_its_estimator(wrap, make):
+    y = (Y > 0).astype(int)
+    ours = wrap(ms.GridSearchCV(make(), {}, cv=3)).fit(X, y)
+    ref = wrap(make()).fit(X, y)
+    np.testing.assert_array_equal(ours.predict(X), ref.predict(X))
+
+
+def test_output_codes_read_what_their_code_book_expects():
+    search = ms.GridSearchCV(svm.SVC(), {"probability": [True]}, cv=3)
+    ours = OutputCodeClassifier(search, random_state=0, code_size=3).fit(X, Y)
+    ref = OutputCodeClassifier(svm.SVC(probability=True), random_state=0, code_size=3).fit(X, Y)
+    np.testing.assert_array_equal(ours.predict(X), ref.predict(X))
+
+
+@pytest.mark.parametrize("name", ["roc_auc", "average_precision"])
+def test_ranking_scores_of_a_search_with_two_decision_columns(name):
+    y = (X[:, 1] > 0).astype(int)
+    search = ms.GridSearchCV(ensemble.GradientBoostingClassifier(n_estimators=3), {}, cv=3)
+    ref = OnlyProba(ensemble.GradientBoostingClassifier(n_estimators=3))
+    np.testing.assert_allclose(ms.cross_val_score(search, X, y, cv=ms.KFold(3), scoring=name),
+                               ms.cross_val_score(ref, X, y, cv=ms.KFold(3), scoring=name))
+
+
+@pytest.mark.parametrize("make", [svm.SVC, svm.LinearSVC])
+def test_permutation_importance_scores_a_search_of_labels_with_accuracy(make):
+    names = np.array(["a", "b", "c"])[Y]       # R2 of strings fails
+    search = ms.GridSearchCV(make(), {}, cv=3).fit(X, names)
+    plain = make().fit(X, names)
+    np.testing.assert_array_equal(
+        permutation_importance(search, X, names, random_state=0)["importances"],
+        permutation_importance(plain, X, names, random_state=0)["importances"])
+
+
+@pytest.mark.parametrize("make", [lambda: svm.SVC(kernel="linear"), svm.LinearSVC])
+def test_a_margin_gives_uncertainty_and_effects(make):
+    y = (X[:, 0] > 4).astype(int)
+    model = make().fit(X, y)
+    near = np.argsort(np.abs(model.decision_function(X)))[:5]
+    for query in (uncertainty_sampling, margin_sampling, entropy_sampling):
+        assert set(query(model, X, 5)) == set(near)
+    assert h_statistic(model, X, 0, 1) < 1e-10      # a linear score has no interaction
 
 
 def test_calibration_takes_a_search_of_an_svc_without_probability():
