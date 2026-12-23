@@ -173,7 +173,7 @@ print(model.predict(["lights on", "songs"]))
 
 `StackingClassifier` and `StackingRegressor` with `passthrough=True` join the columns of `X` to the predictions, so they refuse text. `ClassifierChain` also joins columns to `X`. Both accept CSR input and then make a CSR table.
 
-A `Pipeline` has `decision_function` only when its last step has it.
+A `Pipeline` has `classes_` and `decision_function` only when its last step has them.
 
 ## Cross-validation, search and metrics
 

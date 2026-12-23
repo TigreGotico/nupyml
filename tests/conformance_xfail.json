@@ -384,8 +384,8 @@
     "error": "AttributeError: 'MarkovRandomField' object has no attribute 'potentials'"
   },
   "pipeline.Pipeline": {
-    "check": "check_predict_shape_and_dtype",
-    "error": "AttributeError: 'Pipeline' object has no attribute 'classes_'"
+    "check": "check_transform_shape",
+    "error": "AttributeError: 'LogisticRegression' object has no attribute 'transform'"
   },
   "preprocessing.LabelBinarizer": {
     "check": "check_fit_returns_self",

@@ -163,19 +163,21 @@ class TfidfVectorizer(CountVectorizer):
         return self._tfidf(super().transform(raw_documents))
 
     def _tfidf(self, X):
-        X = X.copy()
         if self.sublinear_tf:
             X.data = 1.0 + np.log(X.data)
-        X = X.multiply(self.idf_).tocsr()
+        X.data *= self.idf_[X.indices]
+        if self.norm not in ("l1", "l2"):
+            return X
+        n = X.shape[0]
+        size = X.data * X.data if self.norm == "l2" else np.abs(X.data)
+        used = np.diff(X.indptr) > 0        # reduceat needs rows with an entry
+        norms = np.ones(n)
+        norms[used] = np.add.reduceat(size, X.indptr[:-1][used])
         if self.norm == "l2":
-            norms = np.sqrt(np.asarray(X.multiply(X).sum(axis=1))).ravel()
-            norms[norms == 0.0] = 1.0
-            X = sp.diags(1.0 / norms) @ X
-        elif self.norm == "l1":
-            norms = np.abs(X).sum(axis=1).A.ravel()
-            norms[norms == 0.0] = 1.0
-            X = sp.diags(1.0 / norms) @ X
-        return X.tocsr()
+            norms = np.sqrt(norms)
+        norms[norms == 0.0] = 1.0
+        # a CSR diagonal: sp.diags costs more than all of the above for one sentence
+        return sp.csr_matrix((1.0 / norms, np.arange(n), np.arange(n + 1)), shape=(n, n)) @ X
 
 
 from ._hashing import FeatureHasher, DictVectorizer, HashingVectorizer  # noqa: E402

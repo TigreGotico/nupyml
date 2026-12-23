@@ -47,6 +47,11 @@ class Pipeline(BaseEstimator):
     def _estimator_type(self):
         return getattr(self._final, "_estimator_type", None)
 
+    @property
+    def classes_(self):
+        """The classes of the last step. An ensemble reads them from its members."""
+        return self._final.classes_
+
     def get_params(self, deep=True):
         params = {"steps": self.steps}
         if deep:

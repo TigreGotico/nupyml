@@ -24,7 +24,7 @@ from nupyml.evolutionary import GASearchCV
 from nupyml.feature_extraction import TfidfVectorizer
 from nupyml.linear_model import LogisticRegression, Ridge
 from nupyml.model_selection import (BOHBSearchCV, GridSearchCV, HalvingGridSearchCV, HyperbandSearchCV,
-                                    RandomizedSearchCV, StratifiedKFold, TPESearchCV, cross_val_predict,
+                                    KFold, RandomizedSearchCV, TPESearchCV, cross_val_predict,
                                     cross_val_score, learning_curve, validation_curve)
 from nupyml.multiclass import (ClassifierChain, MultiOutputClassifier, MultiOutputRegressor,
                                OneVsOneClassifier, OneVsRestClassifier, OutputCodeClassifier)
@@ -149,10 +149,11 @@ def reference_model():
 FOLDS = list(sklearn.model_selection.StratifiedKFold(3).split(TEXTS, Y))
 
 
-def test_folds_equal_scikit_learn():
-    for ours, reference in zip(StratifiedKFold(3).split(TEXTS, Y), FOLDS, strict=True):
-        np.testing.assert_array_equal(ours[0], reference[0])
-        np.testing.assert_array_equal(ours[1], reference[1])
+def test_folds_of_text_equal_scikit_learn():
+    reference = sklearn.model_selection.KFold(4).split(TEXTS)
+    for ours, expected in zip(KFold(4).split(TEXTS), reference, strict=True):
+        np.testing.assert_array_equal(ours[0], expected[0])
+        np.testing.assert_array_equal(ours[1], expected[1])
 
 
 def test_scores_and_curves_equal_scikit_learn():
@@ -176,12 +177,13 @@ def test_scores_and_curves_equal_scikit_learn():
     (lambda m: VotingClassifier([("a", m), ("b", m)], voting="soft"),
      lambda m: sklearn.ensemble.VotingClassifier([("a", m), ("b", m)], voting="soft"), 1e-10),
     (OneVsRestClassifier, sklearn.multiclass.OneVsRestClassifier, 1e-10),
-    # these two end in an iterative solver
+    # isotonic: for "sigmoid", scikit-learn 1.10 takes the logit of a probability first
+    (lambda m: CalibratedClassifierCV(m, method="isotonic", cv=FOLDS),
+     lambda m: sklearn.calibration.CalibratedClassifierCV(m, method="isotonic", cv=FOLDS), 1e-10),
+    # the final estimator is an iterative solver
     (lambda m: StackingClassifier([("a", m)], cv=FOLDS),
      lambda m: sklearn.ensemble.StackingClassifier([("a", m)], cv=FOLDS), 2e-3),
-    (lambda m: CalibratedClassifierCV(m, cv=FOLDS),
-     lambda m: sklearn.calibration.CalibratedClassifierCV(m, cv=FOLDS), 2e-3),
-], ids=["voting", "one-vs-rest", "stacking", "calibrated"])
+], ids=["voting", "one-vs-rest", "calibrated", "stacking"])
 def test_probabilities_equal_scikit_learn(ours, reference, atol):
     got = ours(our_model()).fit(TEXTS, Y).predict_proba(TEXTS)
     expected = reference(reference_model()).fit(TEXTS, Y).predict_proba(TEXTS)
@@ -230,9 +232,11 @@ def test_one_vs_one_votes_with_the_prediction_of_the_inner_model(inner):
 
 def test_a_pipeline_has_the_scores_of_its_last_step():
     assert not hasattr(our_model(), "decision_function")
+    assert not hasattr(our_model(), "classes_")
     with pytest.raises(RuntimeError, match="not fitted"):
         text_model().decision_function(TEXTS)
     model = text_model().fit(TEXTS, Y)
+    assert model.classes_.tolist() == ["luz", "music", "time"]
     np.testing.assert_array_equal(model.decision_function(TEXTS),
                                   model["c"].decision_function(model["v"].transform(TEXTS)))
 
