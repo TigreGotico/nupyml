@@ -100,3 +100,14 @@ def test_plp_of_silence_is_finite_and_short_input_is_an_error():
 def test_preemphasis_matches_librosa():
     # librosa 1.0.1: librosa.effects.preemphasis(x, coef=0.97, zi=[0.0])
     assert np.allclose(preemphasis([1.0, 2, 4, 3, -1]), [1, 1.03, 2.06, -0.88, -3.91])
+
+
+def test_rasta_plp_uses_the_pole_of_the_paper():
+    # equal frames, ten times louder from frame 20: the log bands step by log(100)
+    frame = np.random.RandomState(0).randn(64)
+    x = np.tile(frame, 60) * np.where(np.arange(3840) < 20 * 64, 1, 10)
+    c0 = plp(x, frame_length=64, hop=64, rasta=True)[:, 0]
+    # step response of the filter: the running sum of its zeros, then the pole
+    step = ((0.2 * 0.98 + 0.3) * 0.98 + 0.3) * 0.98 + 0.2
+    expected = 0.5 * 0.33 * np.log(100) * step * 0.98 ** np.arange(37)
+    assert np.allclose(c0[23:] - c0[0], expected)

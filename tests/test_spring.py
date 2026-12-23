@@ -53,8 +53,9 @@ def test_disjoint_matches(seed):
     for distance, start, end in found:
         assert distance == every[start, end] <= 2
     assert all(a[2] <= b[1] for a, b in zip(found, found[1:]))
-    # no false dismissals: each subsequence within the threshold meets a
-    # reported match that is at least as good
+    # not true in general (a group can chain past the reported match, see the
+    # docstring), but true for these seeds: each subsequence within the
+    # threshold meets a reported match that is at least as good
     for (start, end), distance in every.items():
         if distance <= 2:
             assert any(d <= distance and start < e and s < end for d, s, e in found)
@@ -110,3 +111,17 @@ def test_long_update_needs_little_memory():
     peak = tracemalloc.get_traced_memory()[1]
     tracemalloc.stop()
     assert peak < 5e6
+
+
+def test_of_two_equal_matches_the_first_is_reported():
+    # [0] and [0, 1] are both at distance 1 from [0, 1, 0]
+    spring = SPRING(1.0, metric="cityblock").fit([0.0, 1.0, 0.0])
+    assert spring.find([0.0, 1.0]) == [(1.0, 0, 1)]
+    assert spring.best_ is None and spring.update([0.0, 1.0]) == []
+    assert spring.best_ == (1.0, 0, 1)
+
+
+def test_a_chain_of_overlaps_is_one_group():
+    # (1, 2) is within the threshold and meets no reported match
+    assert SPRING(5.0).fit([2.0, 2, 2]).find([2.0, 3]) == [(0.0, 0, 1)]
+    assert dtw_distance([2.0, 2, 2], [3.0]) == 3

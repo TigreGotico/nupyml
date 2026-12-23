@@ -70,3 +70,15 @@ def test_nan_stays_local():
     X[6] = np.nan
     assert np.isfinite(delta(X)[:4]).all()
     assert np.isnan(delta(X)[5])
+
+
+def test_sdc_with_a_wider_difference():
+    x = np.arange(20.0) ** 2
+    # (t + 2)^2 - (t - 2)^2 = 8 t, for the block centres 5 and 8
+    assert np.allclose(shifted_delta_cepstra(x, d=2, shift=3, blocks=2)[5], [40, 64])
+
+
+def test_cmvn_of_a_constant_that_has_a_rounding_deviation():
+    X = np.full((3, 1), 0.1)
+    assert X.std() > 0                        # the mean of three 0.1 is not 0.1
+    assert np.array_equal(cmvn(X), np.zeros((3, 1)))
