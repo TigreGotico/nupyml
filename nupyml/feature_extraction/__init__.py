@@ -170,12 +170,11 @@ class TfidfVectorizer(CountVectorizer):
             return X
         n = X.shape[0]
         size = X.data * X.data if self.norm == "l2" else np.abs(X.data)
-        used = np.diff(X.indptr) > 0        # reduceat needs rows with an entry
+        used = np.diff(X.indptr) > 0        # an empty row keeps the norm 1
         norms = np.ones(n)
         norms[used] = np.add.reduceat(size, X.indptr[:-1][used])
         if self.norm == "l2":
             norms = np.sqrt(norms)
-        norms[norms == 0.0] = 1.0
         # a CSR diagonal: sp.diags costs more than all of the above for one sentence
         return sp.csr_matrix((1.0 / norms, np.arange(n), np.arange(n + 1)), shape=(n, n)) @ X
 
