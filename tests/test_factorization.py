@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 
 from nupyml.recommend import SVDpp, FactorizationMachine, MatrixFactorization
+from nupyml.recommend.factorization import _check_finite
 
 
 def brute_force(theta, x, d, k):
@@ -42,16 +43,15 @@ def test_one_step_is_the_damped_gradient_step(task, curvature, target):
                   for e in eye])
     pred = brute_force(start, x, d, k)
     err = (1 / (1 + np.exp(-pred)) if task == "classification" else pred) - target
-    step = lr / (1 + lr * curvature * J @ J)
-    decay = lr * reg * np.r_[0.0, start[1:]]
-    expected = start - step * err * J - decay
+    step = lr / (1 + lr * (reg + curvature * J @ J))
+    expected = start - step * (err * J + reg * np.r_[0.0, start[1:]])
     if task == "classification":
         x2_pred = brute_force(expected, x, d, k)
         J2 = np.array([(brute_force(expected + e, x, d, k)
                         - brute_force(expected - e, x, d, k)) / 2e-6 for e in eye])
         err2 = 1 / (1 + np.exp(-x2_pred)) - (1 - target)
-        expected = (expected - lr / (1 + lr * curvature * J2 @ J2) * err2 * J2
-                    - lr * reg * np.r_[0.0, expected[1:]])
+        expected = expected - lr / (1 + lr * (reg + curvature * J2 @ J2)) * (
+            err2 * J2 + reg * np.r_[0.0, expected[1:]])
     fm = FactorizationMachine(n_factors=k, learning_rate=lr, reg=reg, n_epochs=1,
                               task=task, random_state=0).fit(X, y)
     assert np.allclose(np.r_[fm.w0_, fm.w_, fm.V_.ravel()], expected, rtol=1e-6)
@@ -80,6 +80,32 @@ def test_ratings_too_large_for_the_step_raise(cls):
         cls(random_state=0).fit(triples)
 
 
+@pytest.mark.parametrize("value", [np.nan, np.inf, -np.inf])
+def test_check_finite_reads_each_parameter(value):
+    for bad in range(3):
+        parameters = [np.zeros(2) for _ in range(3)]
+        parameters[bad][1] = value
+        with pytest.raises(ValueError, match="SVDpp diverged"):
+            _check_finite(SVDpp(), *parameters)
+
+
+@pytest.mark.parametrize("learning_rate,reg", [(0.01, 210.0), (1.0, 2.1), (1.0, 50.0)])
+def test_a_strong_l2_does_not_diverge(learning_rate, reg):
+    X, y = data(scale=1.0)
+    y = y - y.mean()
+    fm = FactorizationMachine(learning_rate=learning_rate, reg=reg, random_state=0)
+    assert np.mean((fm.fit(X, y).predict(X) - y) ** 2) < 1.1 * np.var(y)
+
+
+def test_the_step_does_not_change_the_strength_of_l2():
+    """With one feature the loss does not move V, so only the L2 term does."""
+    fm = FactorizationMachine(n_factors=1, learning_rate=0.5, reg=0.1, n_epochs=1,
+                              random_state=0)
+    fm.fit([[3.0]], [5.0])
+    assert np.isclose(fm.V_[0, 0], np.random.RandomState(0).normal(0, 0.1)
+                      * (1 - 0.05 / (1 + 0.5 * (0.1 + 10))))
+
+
 def test_regression_has_no_predict_proba():
     X, y = data()
     fm = FactorizationMachine(n_epochs=1, random_state=0).fit(X, y)
@@ -103,6 +129,12 @@ def test_labels_other_than_0_and_1(labels):
     assert np.mean(fm.predict(X) == y) > 0.8
 
 
+def test_probabilities_follow_classes():
+    X, y = two_classes(["no", "yes"])
+    fm = FactorizationMachine(task="classification", random_state=0).fit(X, y)
+    assert np.array_equal(fm.classes_[fm.predict_proba(X).argmax(axis=1)], fm.predict(X))
+
+
 @pytest.mark.parametrize("n_classes", [1, 3])
 def test_classification_needs_two_classes(n_classes):
     X, _ = data()
@@ -123,3 +155,9 @@ def test_a_regression_refit_drops_classes():
     fm = FactorizationMachine(task="classification", n_epochs=1).fit(X, y)
     fm.set_params(task="regression").fit(X, y)
     assert not hasattr(fm, "classes_")
+
+
+def test_a_nan_label_is_refused():
+    X, y = two_classes([0.0, np.nan])
+    with pytest.raises(ValueError):
+        FactorizationMachine(task="classification", n_epochs=1).fit(X, y)

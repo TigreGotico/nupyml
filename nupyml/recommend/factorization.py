@@ -7,6 +7,7 @@ missing cells are the very thing to predict.
 import numpy as np
 
 from ..base import BaseEstimator
+from ..preprocessing import LabelEncoder
 from ..utils import check_random_state
 
 
@@ -290,12 +291,14 @@ class FactorizationMachine(BaseEstimator):
     One sample moves the parameters ``theta`` along the gradient ``J`` of the
     prediction, by ``err * J``. The factor terms make ``J`` grow with the square
     of the features, so a fixed step overshoots on data that is not scaled. The
-    step is therefore ``learning_rate / (1 + learning_rate * c * |J|^2)``: the
-    implicit SGD step of Toulis and Airoldi (2017) with the prediction
-    linearised at the current ``theta``. ``c`` is the largest curvature of the
-    loss: 1 for the squared error, 1/4 for the logistic loss. The divisor is
-    close to 1 when ``|J|`` is small. The L2 term stays explicit. A fit that
-    ends with parameters that are not finite raises ``ValueError``.
+    step is therefore ``learning_rate / (1 + learning_rate * (reg + c * |J|^2))``,
+    for the loss and for the L2 term, so that the divisor does not change the
+    balance between the two. For the squared error, ``c`` is 1. Without L2 this
+    is the implicit step of Toulis and Airoldi (2017, normal linear model) for
+    the prediction linearised at the current ``theta``. The logistic loss has no
+    closed form of that step. There ``c`` is 1/4, the largest slope of the
+    sigmoid, and the step is never longer than the implicit one. A fit that ends
+    with parameters that are not finite raises ``ValueError``.
 
     With ``task="classification"`` the labels can be any two values; they are
     in ``classes_``, and ``predict_proba`` follows their order.
@@ -328,7 +331,9 @@ class FactorizationMachine(BaseEstimator):
         self.__dict__.pop("classes_", None)
         curvature = 1.0
         if self.task == "classification":
-            self.classes_, y = np.unique(y, return_inverse=True)
+            encoder = LabelEncoder().fit(y)
+            self.classes_ = encoder.classes_
+            y = encoder.transform(y)            # refuses NaN
             if len(self.classes_) != 2:
                 raise ValueError("classification needs two classes, y has "
                                  f"{len(self.classes_)}")
@@ -353,10 +358,10 @@ class FactorizationMachine(BaseEstimator):
                     err = pred - y[idx]
                 # the gradient of the prediction: 1 for w0, x for w, G for V
                 G = x[:, None] * (self.V_.T @ x - self.V_ * x[:, None])
-                step = lr / (1.0 + lr * curvature * (1.0 + x @ x + np.sum(G * G)))
+                step = lr / (1.0 + lr * (reg + curvature * (1.0 + x @ x + np.sum(G * G))))
                 self.w0_ -= step * err
-                self.w_ -= step * err * x + lr * reg * self.w_
-                self.V_ -= step * err * G + lr * reg * self.V_
+                self.w_ -= step * (err * x + reg * self.w_)
+                self.V_ -= step * (err * G + reg * self.V_)
         _check_finite(self, self.w0_, self.w_, self.V_)
         return self
 
