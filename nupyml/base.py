@@ -199,6 +199,7 @@ def get_tags(estimator):
     * ``"demand"``: one series with zeros between the demands.
     * ``"multiseries"``: several series, a ``(n_times, n_series)`` array.
     * ``"panel"``: one series for each row, a ``(n_series, n_times)`` array.
+    * ``"bags"``: a list of bags, each one an ``(n_instances, n_features)`` array.
     """
     return {**DEFAULT_TAGS, **getattr(estimator, "_estimator_tags", {})}
 

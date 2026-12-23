@@ -24,6 +24,11 @@
    "reason": "no row in the table",
    "status": "not exported"
   },
+  "AttentionMILPooling": {
+   "max_diff_float32": 9.328148908860356e-08,
+   "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
+  },
   "AutoEncoder": {
    "max_diff_float32": 2.072938397601476e-07,
    "max_diff_float64": 2.220446049250313e-16,
@@ -711,6 +716,16 @@
   }
  },
  "rows": {
+  "AttentionMILPooling": {
+   "max_diff_float32": 9.328148908860356e-08,
+   "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
+  },
+  "AttentionMILPooling gated": {
+   "max_diff_float32": 1.032079824381249e-07,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
   "AutoEncoder": {
    "max_diff_float32": 2.072938397601476e-07,
    "max_diff_float64": 2.220446049250313e-16,

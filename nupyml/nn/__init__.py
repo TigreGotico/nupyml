@@ -218,6 +218,7 @@ from .attention import (
 )
 from .data import DataLoader
 from .mlp import MLPClassifier, MLPRegressor
+from .attention_mil import AttentionMILPooling, AttentionMILClassifier
 from . import init
 
 __all__ = [
@@ -289,4 +290,5 @@ __all__ = [
     "SoftTripleLoss", "ActiveContourLoss", "ApproxNDCGLoss", "LogitAdjustmentLoss",
     "MMCELoss",
     "ConditionalNeuralProcess", "PointNet", "EnergyBasedModel", "SimSiam", "VGAE",
+    "AttentionMILPooling", "AttentionMILClassifier",
 ]

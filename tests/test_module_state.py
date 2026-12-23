@@ -51,6 +51,7 @@ TABLE = {
     "CausalConv1d": lambda s: CausalConv1d(2, 3, 2, rng=rs(s)),
     "CausalLanguageModel": lambda s: CausalLanguageModel(vocab_size=11, embed_dim=8, num_heads=2, num_layers=2, max_len=16, rng=rs(s)),
     "ConditionalNeuralProcess": lambda s: ConditionalNeuralProcess(hidden=6, r_dim=5, rng=rs(s)),
+    "AttentionMILPooling": lambda s: nn.AttentionMILPooling(3, 4, gated=True, rng=rs(s)),
     "DeepSets": lambda s: DeepSets(3, hidden=6, rng=rs(s)),
     "DifferentiableNeuralComputer": lambda s: DifferentiableNeuralComputer(n_slots=4, slot_dim=3, input_dim=3, controller_dim=6, rng=rs(s)),
     "EnergyBasedModel": lambda s: EnergyBasedModel(3, hidden=6, rng=rs(s)),

@@ -1,6 +1,6 @@
 {
  "limit": 0.0001,
- "classes": 165,
+ "classes": 166,
  "exported": [
   {
    "class": "MixtureDensityNetwork",
@@ -166,6 +166,11 @@
    "class": "SELU",
    "float32": 9.439359893725907e-08,
    "float64": 2.220446049250313e-16
+  },
+  {
+   "class": "AttentionMILPooling",
+   "float32": 9.328148908860356e-08,
+   "float64": 1.1102230246251565e-16
   },
   {
    "class": "SiLU",

@@ -81,6 +81,16 @@ def _panel(n_series=30, n_times=32):
     return X, y
 
 
+def _bags(n_bags=40):
+    """Bags of 2 to 6 rows; a positive bag holds one row that is moved."""
+    rng = np.random.RandomState(0)
+    y = np.arange(n_bags) % 2
+    X = [rng.normal(size=(rng.randint(2, 7), 4)) for _ in range(n_bags)]
+    for bag, label in zip(X, y):
+        bag[0] += 3.0 * label
+    return X, y
+
+
 def _table(estimator):
     from ..datasets import make_blobs, make_regression
     tags = get_tags(estimator)
@@ -136,6 +146,8 @@ def _make_data(estimator):
                                 np.roll(base, 3)]), None
     if kind == "panel":
         return _panel()
+    if kind == "bags":
+        return _bags()
     raise ValueError(f"unknown input kind {kind!r}")
 
 

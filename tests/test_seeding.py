@@ -39,6 +39,7 @@ MODULES = {
     "nn.Conv2d": {"in_channels": 4, "out_channels": 4, "kernel_size": 3},
     "nn.CosFaceLoss": {"in_features": 4, "n_classes": 4},
     "nn.DDPM": _NET,
+    "nn.AttentionMILPooling": {"in_features": 4, "attention_size": 4, "gated": True},
     "nn.DeepSets": {"in_dim": 4, "hidden": 4, "out_dim": 4},
     "nn.DenoisingAutoEncoder": _AE,
     "nn.DifferentiableNeuralComputer": {"n_slots": 4, "slot_dim": 4, "input_dim": 4,
