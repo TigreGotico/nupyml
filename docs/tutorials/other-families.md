@@ -48,7 +48,7 @@ print(x.round(3), round(float(fx), 6))
 
 ## Labels in the fairness metrics
 
-Each group metric in `fairness` takes `pos_label`, the value of the positive label, and each other value is negative. Without `pos_label`, the labels must be 0 and 1 (or `False` and `True`), or -1 and 1, and other values raise `ValueError`.
+Each group metric in `fairness` takes `pos_label`, the value of the positive label, and each other value is negative. Without `pos_label`, the labels must be 0 and 1 (or `False` and `True`), or -1 and 1, and 1 is positive. Other values raise `ValueError`. A `pos_label` that is not one of two or more labels raises `ValueError`. Data that holds one label only is accepted, because a model can select no row. A metric that takes only `y_pred` sees only the predictions. When the labels are 1 and 2 and each prediction is 1, it reads 1 as positive. Pass `pos_label` for such labels.
 
 ## The size limit of `frequent_subgraphs`
 

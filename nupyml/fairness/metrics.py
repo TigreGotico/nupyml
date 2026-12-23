@@ -9,7 +9,9 @@ decision, not a default. Each returns a difference (0 = parity) or a ratio
 
 Each metric takes ``pos_label``, the value of the positive label. Each other value
 is negative. Without ``pos_label``, the labels must be 0 and 1, or -1 and 1, and
-1 is positive. Other values raise ``ValueError``.
+1 is positive. Other values raise ``ValueError``. A ``pos_label`` that is not one
+of two or more labels raises ``ValueError``. Data that holds one label only is
+accepted: a model can select no row.
 """
 import numpy as np
 
@@ -33,7 +35,7 @@ def _positive(pos_label, *labels):
     arrays = [np.asarray(a) for a in labels]
     found = [set(a.ravel().tolist()) for a in arrays]
     values = set().union(*found)
-    names = ", ".join(sorted(map(repr, values))[:10])
+    names = ", ".join(sorted(set(map(repr, values)))[:10])
     if pos_label is None:
         if not (values <= {0, 1} or values <= {-1, 1}):
             raise ValueError(f"the labels are {names}, not 0 and 1 or -1 and 1: "
@@ -42,6 +44,8 @@ def _positive(pos_label, *labels):
     elif any(v and _kind(pos_label) not in map(_kind, v) for v in found):
         raise ValueError(f"pos_label={pos_label!r} is not of the type of "
                          f"the labels {names}")
+    elif len(values) > 1 and pos_label not in values:
+        raise ValueError(f"pos_label={pos_label!r} is not one of the labels {names}")
     return [a == pos_label for a in arrays]
 
 
@@ -120,7 +124,7 @@ def predictive_parity_difference(y_true, y_pred, sensitive, *, pos_label=None):
     """
     true, pred = _positive(pos_label, y_true, y_pred)
     groups, s = _groups(sensitive)
-    precs = [_rate(true[(s == g) & pred]) for g in groups]
+    precs = [_rate(true[s == g][pred[s == g]]) for g in groups]
     return max(precs) - min(precs)
 
 

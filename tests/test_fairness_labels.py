@@ -179,3 +179,66 @@ def test_a_pos_label_that_no_row_holds():
     assert disparate_impact_ratio(none, GROUP, pos_label="yes") == 1.0
     for metric in WITH_TRUTH:
         assert metric(none, none, GROUP, pos_label="yes") == 0.0
+
+
+@pytest.mark.parametrize("metric", TABLE)
+@pytest.mark.parametrize("neg, pos, absent", [
+    (3, 7, 77), (3, 7, 1), (0, 1, 2), ("no", "yes", "Yes"), (2.5, 7.5, 7),
+    (0.0, 1.0, float("nan")),
+])
+def test_a_pos_label_that_is_not_one_of_two_labels_is_an_error(metric, neg, pos, absent):
+    # group a is selected 4 times of 4 and group b 1 time of 4: not parity
+    y_true = np.array([pos if v else neg for v in Y_TRUE])
+    y_pred = np.array([pos if v else neg for v in Y_PRED])
+    with pytest.raises(ValueError, match="pos_label"):
+        _call(metric, y_true, y_pred, GROUP, pos_label=absent)
+
+
+@pytest.mark.parametrize("metric", WITH_TRUTH)
+def test_y_pred_counts_for_the_label_check(metric):
+    scores = [0.9 if v else 0.3 for v in Y_PRED]
+    with pytest.raises(ValueError, match="pos_label"):
+        metric(Y_TRUE, scores, GROUP)
+    with pytest.raises(ValueError, match="pos_label"):
+        metric(Y_TRUE, [2 * v for v in Y_PRED], GROUP)
+
+
+@pytest.mark.parametrize("value, rate", [(0, 0.0), (-1, 0.0), (1, 1.0),
+                                         (False, 0.0), (True, 1.0)])
+def test_one_label_with_no_pos_label_reads_1_as_positive(value, rate):
+    assert selection_rate([value] * 8, GROUP) == {"a": rate, "b": rate}
+
+
+@pytest.mark.parametrize("metric", TABLE)
+def test_bytes_labels(metric):
+    y_true = np.array([b"yes" if v else b"no" for v in Y_TRUE])
+    y_pred = np.array([b"yes" if v else b"no" for v in Y_PRED])
+    assert _call(metric, y_true, y_pred, GROUP, pos_label=b"yes") == TABLE[metric]
+    with pytest.raises(ValueError, match="pos_label"):
+        _call(metric, y_true, y_pred, GROUP, pos_label="yes")
+    with pytest.raises(ValueError, match="pos_label"):
+        _call(metric, Y_TRUE, Y_PRED, GROUP, pos_label=b"1")
+    with pytest.raises(ValueError, match="pos_label"):
+        _call(metric, ["yes"] * 8, ["yes"] * 8, GROUP, pos_label=b"yes")
+    with pytest.raises(ValueError, match="pos_label"):
+        _call(metric, [1] * 8, [1] * 8, GROUP, pos_label=b"1")
+
+
+def test_the_message_names_nan_one_time():
+    with pytest.raises(ValueError, match="pos_label") as error:
+        selection_rate([0.0, 1.0, float("nan"), float("nan")] * 2, GROUP)
+    assert str(error.value).count("nan") == 1
+
+
+def test_no_row_and_a_string_pos_label():
+    assert selection_rate([], [], pos_label="yes") == {}
+
+
+@pytest.mark.parametrize("shape", [
+    lambda v: np.array(v),
+    lambda v: np.array(v).reshape(-1, 1),
+    lambda v: [[x] for x in v],
+], ids=["flat", "column", "nested-list"])
+@pytest.mark.parametrize("metric", TABLE)
+def test_column_vectors_give_the_table(metric, shape):
+    assert _call(metric, shape(Y_TRUE), shape(Y_PRED), GROUP) == TABLE[metric]
