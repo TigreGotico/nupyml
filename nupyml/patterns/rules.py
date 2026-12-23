@@ -8,6 +8,8 @@ from itertools import combinations, chain
 
 import numpy as np
 
+from ._support import min_count
+
 
 def _support_counts(transactions):
     return [set(t) for t in transactions]
@@ -32,14 +34,14 @@ def apriori(transactions, min_support=0.1):
     """
     tx = _support_counts(transactions)
     n = len(tx)
-    min_count = min_support * n
+    min_rows = min_count(min_support, n)
 
     # level 1: the frequent single items
     counts = {}
     for t in tx:
         for item in t:
             counts[frozenset([item])] = counts.get(frozenset([item]), 0) + 1
-    frequent = {k: v for k, v in counts.items() if v >= min_count}
+    frequent = {k: v for k, v in counts.items() if v >= min_rows}
     all_frequent = dict(frequent)
 
     k = 2
@@ -61,7 +63,7 @@ def apriori(transactions, min_support=0.1):
             for c in candidates:
                 if c <= t:
                     counts[c] += 1
-        frequent = {c: v for c, v in counts.items() if v >= min_count}
+        frequent = {c: v for c, v in counts.items() if v >= min_rows}
         all_frequent.update(frequent)
         k += 1
 
@@ -101,14 +103,14 @@ def fpgrowth(transactions, min_support=0.1):
     """
     tx = _support_counts(transactions)
     n = len(tx)
-    min_count = min_support * n
+    min_rows = min_count(min_support, n)
 
     # pass 1: item frequencies, to drop infrequent items and order the rest
     item_counts = {}
     for t in tx:
         for item in t:
             item_counts[item] = item_counts.get(item, 0) + 1
-    frequent_items = {i: c for i, c in item_counts.items() if c >= min_count}
+    frequent_items = {i: c for i, c in item_counts.items() if c >= min_rows}
     if not frequent_items:
         return {}
     order = sorted(frequent_items, key=lambda i: (-frequent_items[i], str(i)))
@@ -157,7 +159,7 @@ def fpgrowth(transactions, min_support=0.1):
                 support += node.count
                 node = node.link
             new_suffix = suffix | {item}
-            if support >= min_count:
+            if support >= min_rows:
                 result[frozenset(new_suffix)] = support / n
                 # build the conditional tree from the pattern base and recurse --
                 # no candidates are ever enumerated
@@ -165,7 +167,7 @@ def fpgrowth(transactions, min_support=0.1):
                 for path, cnt in pattern_base:
                     for it in path:
                         cond_counts[it] = cond_counts.get(it, 0) + cnt
-                cond_frequent = {i for i, c in cond_counts.items() if c >= min_count}
+                cond_frequent = {i for i, c in cond_counts.items() if c >= min_rows}
                 if cond_frequent:
                     cond_root = _FPNode(None, None)
                     cond_headers = {i: None for i in cond_frequent}
@@ -214,7 +216,7 @@ def eclat(transactions, min_support=0.1):
     """
     tx = _support_counts(transactions)
     n = len(tx)
-    min_count = min_support * n
+    min_rows = min_count(min_support, n)
 
     # the vertical database: each item -> the set of transaction ids holding it
     tid_sets = {}
@@ -222,7 +224,7 @@ def eclat(transactions, min_support=0.1):
         for item in t:
             tid_sets.setdefault(item, set()).add(tid)
     tid_sets = {frozenset([i]): s for i, s in tid_sets.items()
-                if len(s) >= min_count}
+                if len(s) >= min_rows}
 
     result = {}
 
@@ -230,7 +232,7 @@ def eclat(transactions, min_support=0.1):
         for i, (item, tids) in enumerate(remaining):
             # support = size of the intersection, no data scan involved
             new_tids = prefix_tids & tids if prefix_tids else tids
-            if len(new_tids) >= min_count:
+            if len(new_tids) >= min_rows:
                 new_set = prefix_items | item
                 result[frozenset(new_set)] = len(new_tids) / n
                 # recurse with only the later items, to avoid generating a set twice
