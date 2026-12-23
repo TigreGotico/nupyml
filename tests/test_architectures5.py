@@ -106,3 +106,22 @@ def test_relative_attention_logits_are_toeplitz():
     out = rpa(Tensor(np.random.randn(2, n, 8)))
     assert out.shape == (2, n, 8)
     out.sum().backward()
+
+
+@pytest.mark.parametrize("n", [1, 4, 9])
+def test_relative_attention_clips_the_distance(n):
+    """Offsets beyond ``max_len - 1`` share the last bias, in each direction."""
+    layer = RelativePositionAttention(dim=3, max_len=4, rng=0)
+    layer.rel_bias.data[:] = np.linspace(-2, 3, 7)            # offsets -3 .. 3
+    x = np.random.RandomState(0).normal(size=(2, n, 3))
+    q, k, v = (x @ p.weight.data + p.bias.data for p in (layer.q, layer.k, layer.v))
+    expected = np.empty_like(x)
+    for b in range(2):
+        for i in range(n):
+            score = [q[b, i] @ k[b, j] / np.sqrt(3) + layer.rel_bias.data[3 + max(-3, min(3, i - j))]
+                     for j in range(n)]
+            expected[b, i] = np.exp(score) / np.exp(score).sum() @ v[b]
+    out = layer(x)
+    np.testing.assert_allclose(out.data, expected, atol=1e-12)
+    (out ** 2).sum().backward()
+    assert layer.rel_bias.grad.shape == (7,)
