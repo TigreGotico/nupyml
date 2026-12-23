@@ -113,7 +113,10 @@ AFFIX = [-3, 5, {"ing": "V"}, DEFAULT]
 
 @pytest.mark.parametrize("source, message", [
     ("not json", "Expecting value"),
-    ("[" * 100_000, "nested"),
+    # json raises RecursionError or reads to the end: it depends on the Python
+    # version and the size of the stack
+    ("[" * 100_000, "nested|Expecting value"),
+    ("[" * 100_000 + "]" * 100_000, "nested|expected an object"),
     ("[1, 2]", "expected an object"),
     ({"!os.system": "true"}, "expected an nltk BrillTagger"),
     ({"!nltk.tag.BrillTagger": [DEFAULT, []]}, "list of 3 items"),
