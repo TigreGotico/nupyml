@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.10.4a1](https://github.com/TigreGotico/nupyml/tree/3.10.4a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.3a1...3.10.4a1)
+
+**Merged pull requests:**
+
+- fix: cv as index pairs, learning\_curve shuffle and the genetic cache key [\#81](https://github.com/TigreGotico/nupyml/pull/81) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.10.3a1](https://github.com/TigreGotico/nupyml/tree/3.10.3a1) (2026-12-23)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.2a1...3.10.3a1)
