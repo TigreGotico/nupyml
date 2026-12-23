@@ -105,6 +105,17 @@ def _root(square):
     return Tensor.where(square > 0, square, 1.0) ** 0.5
 
 
+def _power(x, exponent):
+    """``x ** exponent`` for x >= 0, with a slope of 0 where x is 0 and the exponent below 1.
+
+    The true slope there is infinite, and becomes NaN in the backward pass. A focusing
+    factor ``(1 - p) ** gamma`` reaches 0 when p rounds to 1.
+    """
+    if not 0 < exponent < 1:
+        return x ** exponent
+    return Tensor.where(x > 0, x, 1.0) ** exponent * (x > 0)
+
+
 def normalize(x, axis=-1, eps=1e-12):
     """``x / (length + eps)``: each vector along ``axis`` gets the length 1.
 

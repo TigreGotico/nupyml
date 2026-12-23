@@ -39,7 +39,7 @@ class ClassBalancedLoss(Module):
         logp = F.log_softmax(logits, axis=-1)
         n = logp.shape[0]
         logp_t = logp[np.arange(n), target]
-        modulator = (1.0 - logp_t.exp()) ** self.gamma if self.gamma else 1.0
+        modulator = F._power(1.0 - logp_t.exp(), self.gamma) if self.gamma else 1.0
         w = Tensor(self.weights[target], dtype=logp.dtype)
         return (-(w * modulator * logp_t)).mean()
 

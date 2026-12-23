@@ -199,7 +199,7 @@ class FocalLoss(Module):
         n, k = logp.shape
         logp_true = logp[np.arange(n), target]
         p_true = logp_true.exp()
-        focal = (1.0 - p_true) ** self.gamma
+        focal = F._power(1.0 - p_true, self.gamma)
         loss = -(focal * logp_true)
         if self.alpha is not None:
             alpha = np.asarray(self.alpha, dtype=np.float64)

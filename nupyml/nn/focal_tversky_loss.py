@@ -1,5 +1,6 @@
 """Tversky index, focused on hard regions (Abraham & Khan, 2019)."""
 from ..autograd import Tensor
+from ..autograd import functional as F
 from .module import Module
 
 
@@ -34,7 +35,7 @@ class FocalTverskyLoss(Module):
         fp = (p * (1.0 - y)).sum()
         fn = ((1.0 - p) * y).sum()
         ti = (tp + self.eps) / (tp + self.alpha * fp + self.beta * fn + self.eps)
-        return (1.0 - ti) ** self.gamma
+        return F._power(1.0 - ti, self.gamma)
 
 
 __all__ = ["FocalTverskyLoss"]
