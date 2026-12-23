@@ -204,7 +204,7 @@ def e_divisive(signal, alpha=1.0, min_size=30, sig_level=0.05, n_permutations=19
         raise ValueError("min_size must be at least 2")
     if 1 / (n_permutations + 1) > sig_level:
         warnings.warn(f"n_permutations={n_permutations} cannot give a p-value of "
-                      f"{sig_level} or less, so no change is reported")
+                      f"{sig_level} or less, so no change is reported", stacklevel=2)
         return []
     rng = check_random_state(random_state)
     D = np.sqrt(((X[:, None] - X[None]) ** 2).sum(-1)) ** alpha

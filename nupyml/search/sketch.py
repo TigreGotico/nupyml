@@ -376,7 +376,12 @@ class MinHash:
 
     @staticmethod
     def jaccard(sig_a, sig_b):
-        """Estimated Jaccard = fraction of signature slots that agree."""
+        """Estimated Jaccard = fraction of signature slots that agree.
+
+        Both signatures must use one rule for NumPy scalars. An object that was
+        saved without the rule of ``_hash`` gives them other values than a new
+        object, and equal sets then have an estimate near 0.
+        """
         return float(np.mean(sig_a == sig_b))
 
 

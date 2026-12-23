@@ -191,8 +191,9 @@ def test_e_divisive_counts_the_observed_order(monkeypatch):
 
 def test_e_divisive_warns_when_no_p_value_can_pass():
     x = np.r_[np.zeros(40), np.ones(40) * 9]
-    with pytest.warns(UserWarning, match="n_permutations"):
+    with pytest.warns(UserWarning, match="n_permutations") as caught:
         assert e_divisive(x, n_permutations=10, random_state=0) == []
+    assert caught[0].filename == __file__
     assert e_divisive(x, n_permutations=19, random_state=0) == [40]
 
 
