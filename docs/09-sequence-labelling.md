@@ -1,6 +1,6 @@
 # Sequence labelling
 <!-- agent-hint
-covers: the five taggers of nupyml.sequence, their input forms, sample weights, fitted attributes and limits, and the neural tagger nn.SequenceTagger with nn.CRF
+covers: the five taggers of nupyml.sequence, the joint intent and slot model TriangularChainCRF, their input forms, sample weights, fitted attributes and limits, and the neural tagger nn.SequenceTagger with nn.CRF
 source: nupyml/sequence/, nupyml/nn/sequence_tagger.py, nupyml/nn/crf.py
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
@@ -148,6 +148,43 @@ For the L-BFGS trainers and `HMMTagger`, a weight of 2 has the same effect as a 
 | `word_log_prob_`, `slot_log_prob_`, `prior_log_prob_`, `seen_` | Tables of log probabilities, and the word ids seen in training | `HMMTagger` |
 
 `n_features` and `n_labels` are taken from the data when you do not give them. Give both when the corpus does not contain the largest id or the last label.
+
+## Intent and slots together
+
+`TriangularChainCRF` gives each sentence one intent and each token one slot label, and finds both in one search (Jeong and Lee, 2008). Use it for spoken language understanding, where the intent and the slots depend on each other. It is a linear-chain CRF with one more variable, the intent, which has a score with each slot label. The token features are the same for the two tasks: the intent reads their sum over the sentence.
+
+`X` has the same forms as for the taggers. `y` holds one `(intent, labels)` pair for each sentence.
+
+```python
+from nupyml.sequence import TriangularChainCRF
+
+PLACE, ARTIST = 1, 2
+# Ids 0 and 1 are "fly" and "play". Id 2 is "boston": a city or a band.
+flight = np.array([[0], [2]])
+music = np.array([[1], [2]])
+frames = [("flight", np.array([0, PLACE])), ("music", np.array([0, ARTIST]))]
+
+joint = TriangularChainCRF(l2=0.1).fit([flight, music] * 4, frames * 4)
+for intent, labels in joint.predict([flight, music]):
+    print(intent, labels)
+print(joint.intents_, joint.allowed_labels_.astype(int).tolist())
+# flight [0 1]
+# music [0 2]
+# ['flight' 'music'] [[1, 1, 0], [1, 0, 1]]
+```
+
+| Call | Result |
+| :--- | :--- |
+| `predict(X)` | A list of `(intent, labels)` pairs, the most probable pair of each sentence |
+| `predict_intent_proba(X)` | `(n_sentences, n_intents)`, in the order of `intents_`, summed over all slot paths |
+| `predict_scores(X)` | A list of arrays `(n_tokens, n_labels)`: the log probability of each slot label, summed over the intents |
+| `score(X, y)` | The fraction of sentences with the right intent and all labels right |
+
+- With `restrict_labels=True`, the default, an intent can use only the labels that its training sentences have. A slot that does not fit the intent cannot be in the answer. Set it to False when the training corpus is too small to show each label that an intent can have.
+- The intent of the best pair can differ from the most probable intent of `predict_intent_proba`, which adds all the paths.
+- All intents share the emission weights of the labels and the transitions. The model of Jeong and Lee also has weights for each intent.
+- Training and prediction make one chain pass for each intent.
+- An empty sentence raises `ValueError`, also in `predict`.
 
 ## The neural tagger
 

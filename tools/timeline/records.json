@@ -20220,6 +20220,24 @@
    "year": 2005
   }
  ],
+ "triangular chain conditional random fields|jeong|2008": [
+  {
+   "authors": [
+    "Minwoo Jeong",
+    "Gary Geunbae Lee"
+   ],
+   "doi": "10.1109/tasl.2008.925143",
+   "issue": "7",
+   "pages": "1287-1302",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Triangular-Chain Conditional Random Fields",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Audio, Speech, and Language Processing",
+   "via": "crossref",
+   "volume": "16",
+   "year": 2008
+  }
+ ],
  "tversky loss function for image segmentation using 3d fully convolutional deep networks|salehi|2017": [
   {
    "arxiv": "1706.05721",

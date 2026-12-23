@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-5 classes and 9 functions. Read the docstring of each name for its parameters.
+6 classes and 9 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
@@ -16,6 +16,7 @@ see: index.md
 | `LinearChainCRF` | class | `(solver='lbfgs', l2=1.0, max_iter=100, tol=1e-05, batch_size=512, learning_rate=0.1, n_features=None, n_labels=None, random_state=None)` | A linear-chain CRF over sentences of feature rows. |
 | `MEMM` | class | `(l2=1.0, max_iter=100, tol=1e-05, n_features=None, n_labels=None, random_state=None)` | A locally normalised chain, trained with L-BFGS on gold previous labels. |
 | `StructuredPerceptron` | class | `(max_iter=10, n_features=None, n_labels=None, random_state=None)` | Averaged structured perceptron: one Viterbi and one update per sentence. |
+| `TriangularChainCRF` | class | `(l2=1.0, max_iter=100, tol=1e-05, restrict_labels=True, n_features=None, n_labels=None)` | A CRF that labels the intent of a sentence and the slot of each token. |
 | `damerau_levenshtein` | function | `(a, b)` | Levenshtein plus TRANSPOSITION of two adjacent characters as one edit. |
 | `dtw_distance` | function | `(a, b, window=None)` | Dynamic time warping: the cost of the best NONLINEAR alignment. |
 | `dtw_path` | function | `(a, b)` | The warping path itself: which elements of ``a`` map to which of ``b``. |

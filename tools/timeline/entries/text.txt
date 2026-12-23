@@ -36,6 +36,7 @@ topic.SIFEmbedding | Smooth inverse frequency embedding | 2017 | Arora; Liang; M
 topic.BM25 | Okapi BM25 | 1994 | Robertson; Walker; Jones; Hancock-Beaulieu; Gatford | Okapi at TREC-3 | Okapi BM25 |  | Ranks texts for a query by rare words, their count and the length of the text. |
 + 2009 | Robertson; Zaragoza | The Probabilistic Relevance Framework: BM25 and Beyond | 
 sequence.LinearChainCRF nn.CRF | Conditional random field | 2001 | Lafferty; McCallum; Pereira | Conditional Random Fields: Probabilistic Models for Segmenting and Labeling Sequence Data | Conditional random field |  | Labels all words of a sentence together, so that the labels fit each other. |
+sequence.TriangularChainCRF | Triangular-chain conditional random field | 2008 | Jeong; Lee | Triangular-Chain Conditional Random Fields |  | doi:10.1109/TASL.2008.925143 | Finds the intent of a sentence and the slot of each word in one search. |
 nn.SequenceTagger | BiLSTM-CRF tagger | 2015 | Huang; Xu; Yu | Bidirectional LSTM-CRF Models for Sequence Tagging | Named-entity recognition | arxiv:1508.01991 | Reads a sentence in both directions with a recurrent network and labels all words together. |
 + 2016 | Lample; Ballesteros; Subramanian; Kawakami; Dyer | Neural Architectures for Named Entity Recognition | arxiv:1603.01360
 + 2016 | Ma; Hovy | End-to-end Sequence Labeling via Bi-directional LSTM-CNNs-CRF | arxiv:1603.01354

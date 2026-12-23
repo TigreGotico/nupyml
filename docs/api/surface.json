@@ -1507,14 +1507,15 @@
   "function_names": []
  },
  "sequence": {
-  "classes": 5,
+  "classes": 6,
   "functions": 9,
   "class_names": [
    "HMMTagger",
    "HashedLinearTagger",
    "LinearChainCRF",
    "MEMM",
-   "StructuredPerceptron"
+   "StructuredPerceptron",
+   "TriangularChainCRF"
   ],
   "function_names": [
    "damerau_levenshtein",
