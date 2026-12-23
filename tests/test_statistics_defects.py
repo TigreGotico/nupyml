@@ -271,7 +271,6 @@ def geyer_ess(x):
     return n / max(2 * total - 1, 1.0)
 
 
-@dev
 def test_effective_sample_size_sums_pairs_of_lags():
     rng = np.random.RandomState(0)
     slow = np.zeros(2000)
