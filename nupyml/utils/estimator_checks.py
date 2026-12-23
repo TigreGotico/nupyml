@@ -81,6 +81,15 @@ def _panel(n_series=30, n_times=32):
     return X, y
 
 
+def _images(n_images=20, size=16):
+    """Noise images of two classes; class 1 also holds a bright upright bar."""
+    rng = np.random.RandomState(0)
+    y = np.arange(n_images) % 2
+    X = rng.normal(0, 0.1, (n_images, size, size))
+    X[y == 1, :, 6:10] += 1.0
+    return X, y
+
+
 def _table(estimator):
     from ..datasets import make_blobs, make_regression
     tags = get_tags(estimator)
@@ -136,6 +145,8 @@ def _make_data(estimator):
                                 np.roll(base, 3)]), None
     if kind == "panel":
         return _panel()
+    if kind == "images":
+        return _images()
     raise ValueError(f"unknown input kind {kind!r}")
 
 
