@@ -94,7 +94,8 @@ def ycbcr_to_rgb(image, full_range=True):
 def rgb_to_lab(image):
     """CIELAB with the D65 white: L in [0, 100], a and b about -128 to 127.
 
-    CIE (1976), "Colorimetry", publication 15. Use it when a distance between
+    The CIE 1976 recommendation; Robertson (1977), "The CIE 1976
+    color-difference formulae". Use it when a distance between
     colours must follow what a person sees.
     """
     rgb = _channels(image)

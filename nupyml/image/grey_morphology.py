@@ -85,7 +85,9 @@ def _filter(image, footprint, ufunc, reflect):
 def grey_erosion(image, footprint=3):
     """The minimum of the neighbours: bright details shrink.
 
-    Sternberg (1986), "Grayscale morphology".
+    Nakagawa and Rosenfeld (1978), "A note on the use of local min and max
+    operations in digital picture processing"; Sternberg (1986), "Grayscale
+    morphology".
     """
     return _filter(image, footprint, np.minimum, reflect=False)
 
@@ -93,7 +95,9 @@ def grey_erosion(image, footprint=3):
 def grey_dilation(image, footprint=3):
     """The maximum over the reflected footprint: bright details grow.
 
-    Sternberg (1986), "Grayscale morphology".
+    Nakagawa and Rosenfeld (1978), "A note on the use of local min and max
+    operations in digital picture processing"; Sternberg (1986), "Grayscale
+    morphology".
     """
     return _filter(image, footprint, np.maximum, reflect=True)
 
@@ -101,7 +105,7 @@ def grey_dilation(image, footprint=3):
 def grey_opening(image, footprint=3):
     """Erosion then dilation: removes bright details smaller than the footprint.
 
-    Serra (1982), "Image analysis and mathematical morphology".
+    Matheron (1975), "Random sets and integral geometry"; Serra (1982), "Image analysis and mathematical morphology".
     """
     return grey_dilation(grey_erosion(image, footprint), footprint)
 
@@ -109,7 +113,7 @@ def grey_opening(image, footprint=3):
 def grey_closing(image, footprint=3):
     """Dilation then erosion: fills dark details smaller than the footprint.
 
-    Serra (1982), "Image analysis and mathematical morphology".
+    Matheron (1975), "Random sets and integral geometry"; Serra (1982), "Image analysis and mathematical morphology".
     """
     return grey_erosion(grey_dilation(image, footprint), footprint)
 
@@ -169,7 +173,8 @@ def _neighbour_offsets(connectivity):
 def reconstruction(marker, mask, method="dilation", connectivity=8):
     """Spread ``marker`` under (or over) ``mask`` until nothing changes.
 
-    Vincent (1993), "Morphological grayscale reconstruction in image analysis".
+    Vincent (1993), "Morphological grayscale reconstruction in image analysis:
+    applications and efficient algorithms" (first at CVPR 1992).
     By dilation, ``marker <= mask`` and each step is a dilation cut off at the
     mask; it keeps the parts of the mask that the marker reaches. By erosion,
     ``marker >= mask``. Only the pixels that changed are processed again, a
@@ -209,8 +214,8 @@ def reconstruction(marker, mask, method="dilation", connectivity=8):
 def area_opening(image, area, connectivity=8):
     """Lower each bright part until it covers at least ``area`` pixels.
 
-    Vincent (1993), "Morphological area openings and closings for grey-scale
-    images and their application to noise filtering". It removes bright specks
+    Vincent (1993), "Grayscale area openings and closings, their efficient
+    implementation and applications". It removes bright specks
     without a change to the shape of anything larger. The implementation is the
     union-find of Meijster and Wilkinson (2002), one Python step for each pixel.
     The area closing is ``-area_opening(-image, area)`` for signed types.

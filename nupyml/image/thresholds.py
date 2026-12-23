@@ -91,7 +91,8 @@ def triangle_threshold(image, n_bins=256):
     Zack, Rogers and Latt (1977), "Automatic measurement of sister chromatid
     exchange frequency". Use it when one large mode has a small tail, such as a
     few bright spots on a dark background. The line ends at height zero on the
-    last occupied bin of the longer side.
+    last occupied bin of the longer side. No offset is added to the level;
+    some implementations add one or move by a bin.
     """
     counts, levels = _histogram(image, n_bins)
     if len(levels) == 1:
@@ -225,7 +226,8 @@ def niblack_threshold(image, window=15, k=-0.2):
 def sauvola_threshold(image, window=15, k=0.5, r=None):
     """``mean * (1 + k * (deviation / r - 1))`` in a window around each pixel.
 
-    Sauvola and Pietikainen (2000), "Adaptive document image binarization". Use
+    Sauvola and Pietikainen (2000), "Adaptive document image binarization"
+    (first published with Seppanen and Haapakoski, 1997). Use
     it for text on stained or unevenly lit pages. ``r`` is the largest expected
     deviation: by default half of the type range (128 for 8 bits, 0.5 for
     floats in [0, 1]).
@@ -240,8 +242,10 @@ def sauvola_threshold(image, window=15, k=0.5, r=None):
 def wolf_jolion_threshold(image, window=15, k=0.5):
     """Sauvola's rule, normalised by the darkest level and the largest deviation.
 
-    Wolf and Jolion (2003), "Extraction and recognition of artificial text in
-    multimedia documents". Use it for text of low contrast, as in video frames.
+    Wolf, Jolion and Chassaing (2002), "Text localization, enhancement and
+    binarization in multimedia documents"; also Wolf and Jolion (2004). ``R`` is
+    the largest window deviation and ``M`` the darkest level of the image. Use
+    it for text of low contrast, as in video frames.
     """
     image = _local(image, window)
     x = image.astype(float)

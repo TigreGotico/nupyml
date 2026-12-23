@@ -37,8 +37,9 @@ def variance_of_laplacian(image):
 def tenengrad(image, threshold=0.0):
     """Focus measure: the mean squared Sobel gradient above ``threshold``.
 
-    Krotkov (1988), "Focusing", after Tenenbaum (1970). Higher is sharper.
-    Squared gradients up to ``threshold`` count as zero, which removes noise.
+    Tenenbaum (1970), "Accommodation in computer vision", as Krotkov (1988),
+    "Focusing", reports it. Higher is sharper. The mean is taken, not the sum,
+    so that the size of the image does not count. Squared gradients up to ``threshold`` count as zero, which removes noise.
     """
     x = _gray_image(image)
     square = sobel(x, 0, mode="mirror") ** 2 + sobel(x, 1, mode="mirror") ** 2
@@ -81,7 +82,8 @@ def multiscale_structural_similarity(reference, image,
     image quality assessment". Each scale halves the one before (2 x 2 mean).
     The contrast-structure means of all scales and the luminance of the last one
     are multiplied with the ``weights`` as powers; a negative mean counts as 0.
-    With five scales both sides must be at least 176.
+    With five scales both sides must be at least 176. The paper does not fix the
+    low-pass filter of the halving, and an odd last row or column is left out.
     """
     scales = len(weights)
     a, b = _pair(reference, image, 11 * 2 ** (scales - 1))
@@ -106,7 +108,8 @@ def universal_quality_index(reference, image, window=8):
     Wang and Bovik (2002), "A universal image quality index". 1 means equal. It
     is SSIM without the stabilising constants, so it is unstable where both
     windows are nearly flat or nearly black. A window with no variance in either
-    image is scored by its means alone, and one that is zero in both as 1.
+    image is scored by its means alone, and one that is zero in both as 1; these
+    two cases are a choice of this library.
     """
     a, b = _pair(reference, image, window)
 
@@ -135,7 +138,8 @@ def gradient_magnitude_similarity(reference, image, pooling="deviation"):
     and halved, and compared by their Prewitt gradients. ``pooling="deviation"``
     is the GMSD of the paper, the deviation of the similarity map: 0 means
     equal and higher is worse. ``pooling="mean"`` is the mean of the map, where
-    1 means equal. It is cheap and follows human judgement well.
+    1 means equal. It is cheap and follows human judgement well. The paper does
+    not state the border; here the outside is zero.
     """
     if pooling not in ("deviation", "mean"):
         raise ValueError(f"pooling must be 'deviation' or 'mean'; got {pooling!r}")

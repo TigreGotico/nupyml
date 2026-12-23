@@ -29,6 +29,7 @@ def _as_type(values, dtype):
 def equalize_histogram(image, n_bins=None):
     """Remap the levels so that they spread evenly over the whole range.
 
+    Hall (1974), "Almost uniform distributions for computer image enhancement";
     Hummel (1977), "Image enhancement by histogram transformation". Level ``v``
     becomes ``(cdf(v) - cdf_min) / (1 - cdf_min)`` of the range, as in OpenCV.
     Use it for a dim or flat image; where a large area is one level it also
@@ -69,15 +70,20 @@ def _clip_histograms(counts, limit):
 def clahe(image, clip_limit=2.0, tiles=(8, 8), n_bins=None):
     """Equalisation in tiles, with a limit on how much the contrast may grow.
 
+    Pizer et al. (1987), "Adaptive histogram equalization and its variations";
     Zuiderveld (1994), "Contrast limited adaptive histogram equalization". Each
     tile gets its own mapping from its histogram, whose bins are cut at
     ``clip_limit`` times the mean bin (as in OpenCV; at least 1) and the excess
     shared among the other bins. A pixel blends the mappings of the four nearest
     tile centres. Use it to see into a dark room. ``tiles`` is (rows, columns);
     the image is mirrored at the right and bottom to a whole number of tiles.
-    ``n_bins`` defaults to 256. Results differ from OpenCV, which places a pixel
-    half a pixel to the left and above, and shares the excess so that bins can
-    pass the limit again.
+    ``n_bins`` defaults to 256.
+
+    The excess is shared as in the code of Zuiderveld: equal shares, and no bin
+    passes the limit. Results differ from OpenCV for that reason: it gives a
+    share to the full bins too, which then pass the limit (up to 19 levels at
+    ``clip_limit=2``). Pixel centres are at ``(x + 0.5) / tile``; Zuiderveld's
+    code and OpenCV place a pixel half a pixel to the left and above.
     """
     image = np.asarray(image)
     if image.ndim != 2:
@@ -112,7 +118,8 @@ def clahe(image, clip_limit=2.0, tiles=(8, 8), n_bins=None):
 def gamma_correction(image, gamma, gain=1.0):
     """``gain * image ** gamma`` on the range of the image, clipped to it.
 
-    Poynton (1998), "The rehabilitation of gamma". ``gamma`` below 1 brightens
+    Oliver (1950), "Tone rendition in television"; Poynton (1998),
+    "Rehabilitation of gamma". ``gamma`` below 1 brightens
     the dark parts and above 1 darkens them.
     """
     if gamma < 0:

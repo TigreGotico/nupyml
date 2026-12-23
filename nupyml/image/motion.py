@@ -56,12 +56,14 @@ class _Stream(BaseEstimator):
 class SingleGaussianBackground(_Stream):
     """One normal distribution for each pixel of the empty scene.
 
-    Wren, Azarbayejani, Darrell and Pentland (1997), "Pfinder: real-time
+    Wren, Azarbayejani, Darrell and Pentland (1996, 1997), "Pfinder: real-time
     tracking of the human body". A pixel is foreground when its Mahalanobis
     distance from the background is above ``threshold``; only background pixels
     update the mean and variance, at ``learning_rate``. This is the scene model
-    of Pfinder only, with one variance for each channel and no full covariance,
-    no model of the person and no shadow handling. The paper uses YUV colour
+    of Pfinder only. Deviations: one variance for each channel, not a full
+    covariance; a threshold on the distance, where the paper compares with its
+    models of the person; an update of the variance in the same way as the mean
+    (the paper gives the formula for the mean); no shadow handling. The paper uses YUV colour
     (see ``rgb_to_ycbcr``). Use it for a steady indoor scene; it cannot learn a
     background that flickers, and what appears and then stays remains
     foreground.
@@ -105,7 +107,8 @@ class GaussianMixtureBackground(_Stream):
     that come first in that order, up to a weight of ``background_ratio``, are
     background. Use it where leaves, screens or lamps flicker, or light changes.
 
-    Each component has one variance for all channels (the mean over channels).
+    Each component has one variance for all channels. It is the mean of the
+    squared differences over channels, where the paper writes their sum.
     Deviation from the paper: the mean and variance move at
     ``learning_rate / weight`` (at most 1), as in Zivkovic (2004), not at
     ``learning_rate`` times the density, which depends on the units of the
@@ -114,8 +117,10 @@ class GaussianMixtureBackground(_Stream):
     ``complexity_prior > 0`` adds the update of Zivkovic (2004), "Improved
     adaptive Gaussian mixture model for background subtraction": every weight
     loses ``learning_rate * complexity_prior`` a frame and a component at zero is
-    dropped, so each pixel keeps only as many components as it needs. The paper
-    uses 0.05.
+    dropped, so each pixel keeps only as many components as it needs. 0.05 is
+    the value of the author's code in OpenCV. Only this update is taken: matching,
+    order and new components stay as above, and a component is dropped when its
+    weight reaches zero (OpenCV drops it one step earlier).
 
     ``apply`` returns the boolean foreground mask, also kept in ``mask_``. The
     first frame is taken as background. ``weights_`` is (height, width,
@@ -186,7 +191,8 @@ class GaussianMixtureBackground(_Stream):
 class MotionHistory(_Stream):
     """One image that shows where and how recently something moved.
 
-    Bobick and Davis (2001), "The recognition of human movement using temporal
+    Bobick and Davis (1996), "Real-time recognition of activity using temporal
+    templates", and (2001), "The recognition of human movement using temporal
     templates". A pixel that changes by more than ``threshold`` since the last
     frame is set to ``duration``; each other pixel falls by one a frame, down to
     zero. ``history_`` is the motion history image (bright is recent) and

@@ -47,7 +47,8 @@ def average_hash(image, hash_size=8):
 def difference_hash(image, hash_size=8):
     """One bit for each pair of neighbours in a row: brighter to the right or not.
 
-    Krawetz (2013), "Kind of like that". Use it to recognise a screen, a page or
+    Krawetz (2013), "Kind of like that", who credits the idea to David Oftedal.
+    Use it to recognise a screen, a page or
     a cover that was seen before.
     """
     small = _small_gray(image, hash_size, hash_size + 1)
@@ -55,11 +56,16 @@ def difference_hash(image, hash_size=8):
 
 
 def perceptual_hash(image, hash_size=8, highfreq_factor=4):
-    """Signs of the low frequencies of the cosine transform about their median.
+    """Low frequencies of the cosine transform: above their median or not.
 
-    Zauner (2010), "Implementation and benchmarking of perceptual image hash
-    functions". The most robust of these hashes against blur, noise and a change
-    of gamma. The image is first reduced to ``hash_size * highfreq_factor``.
+    Coskun and Sankur (2004), "Robust video hash extraction"; in the form of the
+    pHash library that Zauner (2010), "Implementation and benchmarking of
+    perceptual image hash functions", describes. The image is first reduced to
+    ``hash_size * highfreq_factor``. It withstands blur, noise and a change of
+    gamma. Deviations from that form, as in the imagehash package: the block
+    keeps the zero-frequency row and column (Zauner takes frequencies 1 to 8),
+    there is no 7 x 7 mean filter before the resize, and a coefficient equal to
+    the median gives 0, not 1.
     """
     side = hash_size * highfreq_factor
     small = _small_gray(image, side, side)
@@ -72,7 +78,8 @@ def block_mean_hash(image, hash_size=16, size=256):
     """Mean of each block of a normalised copy, above the median of the means or not.
 
     Yang, Gu and Niu (2006), "Block mean value based image perceptual hashing"
-    (their method 1, without the key that permutes the bits). The wavelet hash
+    (their method 1 as Zauner (2010) gives it, without the key that permutes the
+    bits; a mean equal to the median gives 0 here and 1 there). The wavelet hash
     with the Haar wavelet gives these same bits when ``size`` and ``hash_size``
     are powers of two, so there is no separate function for it.
     """
