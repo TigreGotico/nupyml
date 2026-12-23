@@ -507,9 +507,12 @@ class TweedieLoss(Module):
     def forward(self, log_pred, target):
         t = Tensor._wrap(target)
         p = self.power
-        mu = log_pred.exp()
-        a = t * (mu ** (1.0 - p)) * (1.0 / (1.0 - p))
-        b = (mu ** (2.0 - p)) * (1.0 / (2.0 - p))
+        # powers of the mean from its log: the mean itself overflows or is 0 much earlier
+        exponent = log_pred * (1.0 - p)
+        # a target of 0 has no first term, even where the power is infinite
+        exponent = Tensor.where((t.data == 0) & (exponent.data > 700), 0.0, exponent)
+        a = t * exponent.exp() * (1.0 / (1.0 - p))
+        b = (log_pred * (2.0 - p)).exp() * (1.0 / (2.0 - p))
         return (-a + b).mean() * 2.0
 
 

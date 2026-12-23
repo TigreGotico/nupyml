@@ -2,6 +2,7 @@
 import numpy as np
 from ..autograd import Tensor
 from ..autograd.tensor import _array
+from .circle_loss import _logsumexp
 from .module import Module
 
 
@@ -26,11 +27,10 @@ class MultiSimilarityLoss(Module):
         pos = _array(is_positive, bool)
         sp = sims[np.where(pos)[0]]
         sn = sims[np.where(~pos)[0]]
-        pos_term = (1.0 / self.alpha) * (
-            1.0 + (-self.alpha * (sp - self.base)).exp().sum()).log()
-        neg_term = (1.0 / self.beta) * (
-            1.0 + (self.beta * (sn - self.base)).exp().sum()).log()
-        return pos_term + neg_term
+        zero = Tensor(np.zeros(1, sims.dtype))              # its exponential is the 1 of the sum
+        far = Tensor.concatenate([zero, -self.alpha * (sp - self.base).reshape(-1)])
+        near = Tensor.concatenate([zero, self.beta * (sn - self.base).reshape(-1)])
+        return (_logsumexp(far) / self.alpha + _logsumexp(near) / self.beta).sum()
 
 
 __all__ = ["MultiSimilarityLoss"]
