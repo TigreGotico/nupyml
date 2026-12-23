@@ -227,6 +227,22 @@ def test_mcnemar_counts_whole_sequences():
     assert ns.mcnemar(gold, gold, two_wrong_in_one) == (0.0, 1.0)
 
 
+@pytest.mark.parametrize("method", ["exact", "corrected"])
+def test_mcnemar_refuses_labels_and_predictions_of_different_shape(method):
+    y, a, b = _outcomes(30, 12, 4, 5)
+    for args in ((y, a[:, None], b[:, None]), (y, a, b[:, None]), (y, a[:, None], b),
+                 (y[:, None], a, b)):
+        with pytest.raises(ValueError, match="shape"):
+            ns.mcnemar(*args, method=method)
+    # columns on both sides are items of one value
+    assert ns.mcnemar(y[:, None], a[:, None], b[:, None], method) == ns.mcnemar(y, a, b, method)
+
+
+def test_mcnemar_counts_a_missing_sequence_as_wrong():
+    gold = [[1, 2], [3, 4], [5, 6]]
+    assert ns.mcnemar(gold, [None, [3, 4], None], gold) == (0.0, 0.5)
+
+
 def test_delong_refuses_a_table_of_scores():
     y = [0, 0, 1, 1]
     with pytest.raises(ValueError, match="1-D"):

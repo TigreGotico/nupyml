@@ -49,8 +49,13 @@ def mcnemar(y_true, pred_a, pred_b, method="exact"):
     min(n10, n01). ``method="corrected"``: the continuity correction of Edwards, 1948,
     max(0, |n10 - n01| - 1)^2 / (n10 + n01), chi-square with 1 degree of
     freedom. If no item separates the models the p-value is 1.
+
+    Labels of shape (n,) need predictions of shape (n,), not (n, 1).
     """
     y, a, b = _paired(y_true, pred_a, pred_b)
+    for pred in (a, b):  # a column of predictions never equals a plain label
+        if not any(np.ndim(p) == np.ndim(t) for p, t in zip(pred, y)):
+            raise ValueError("the items of y_true and of the predictions differ in shape")
     # an item may be a label or a whole sequence: it is right if all of it is
     right_a, right_b = (np.array([np.array_equal(p, t) for p, t in zip(pred, y)])
                         for pred in (a, b))
