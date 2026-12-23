@@ -49,9 +49,20 @@ then check the assumptions, then believe the p-values, in that order.
 from .regression import OLS, WLS, GLM, Logit, Probit, Poisson, anova_lm
 from .diagnostics import (durbin_watson, ljung_box, breusch_pagan, white_test,
                           jarque_bera, adf_test, kpss_test, granger_causality)
+from .rank_tests import wilcoxon, mann_whitney_u, kruskal_wallis
+from .block_tests import friedman, nemenyi, cochran_q
+from .variance_tests import levene, bartlett
+from .contingency import fisher_exact
+from .normality import anderson_darling, lilliefors
+from .multiple import (bonferroni, holm, hochberg, benjamini_hochberg,
+                       benjamini_yekutieli)
 
 __all__ = [
     "OLS", "WLS", "GLM", "Logit", "Probit", "Poisson", "anova_lm",
     "durbin_watson", "ljung_box", "breusch_pagan", "white_test", "jarque_bera",
     "adf_test", "kpss_test", "granger_causality",
+    "wilcoxon", "mann_whitney_u", "kruskal_wallis", "friedman", "nemenyi",
+    "cochran_q", "levene", "bartlett", "fisher_exact", "anderson_darling",
+    "lilliefors", "bonferroni", "holm", "hochberg", "benjamini_hochberg",
+    "benjamini_yekutieli",
 ]
