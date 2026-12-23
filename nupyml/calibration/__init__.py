@@ -42,7 +42,8 @@ import scipy.optimize
 from ..base import BaseEstimator, ClassifierMixin, clone, check_is_fitted
 from ..isotonic import IsotonicRegression
 from ..preprocessing import LabelEncoder
-from ..utils import _as_rows, _as_rows_y, _as_weights, _fit_weighted, sigmoid
+from ..utils import (_as_rows, _as_rows_y, _as_weights, _decision, _fit_weighted, _reads_decision,
+                     sigmoid)
 
 
 def _sigmoid_calibration(scores, targets, sample_weight=None):
@@ -101,10 +102,9 @@ class _IsotonicCalibrator:
         return self._iso.predict(scores)
 
 
-def _confidence_scores(est, X):
-    if hasattr(est, "decision_function"):
-        d = est.decision_function(X)
-        return d if d.ndim == 1 else d
+def _confidence_scores(est, X, decision_first):
+    if _reads_decision(est, decision_first):
+        return _decision(est, X)
     p = est.predict_proba(X)
     return p[:, 1] if p.shape[1] == 2 else p
 
@@ -123,6 +123,8 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
     it uses the one score of a fold with two classes for each class.
     """
 
+    _decision_first = False     # a saved model can lack it
+
     def __init__(self, estimator, method="sigmoid", cv=5):
         self.estimator = estimator
         self.method = method
@@ -140,7 +142,7 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
 
         One vector is the score of the second of two classes.
         """
-        scores = _confidence_scores(est, X)
+        scores = _confidence_scores(est, X, self._decision_first)
         if scores.ndim == 1 or scores.shape[1] == len(self.classes_):
             return scores
         if len(self.classes_) == 2:         # the fold has one class, so one column
@@ -156,7 +158,7 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
             raise ValueError(f"no sample_weight in {rows} is above 0, so there is no row to calibrate on")
         scores, y_idx, w = self._scores(est, X)[used], y_idx[used], w[used]
         k = len(self.classes_)
-        seen = getattr(est, "classes_", None)       # a search has none
+        seen = getattr(est, "classes_", None)       # a foreign model can lack it
         cals = []
         if k == 2:
             cals.append(self._new_calibrator().fit(scores, (y_idx == 1).astype(float), w))
@@ -178,6 +180,7 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
         y_idx = self._le.transform(y)
         w = np.ones(len(y)) if sample_weight is None else _as_weights(sample_weight, len(y))
 
+        self._decision_first = True
         self.calibrated_classifiers_ = []
         if self.cv == "prefit":
             est = self.estimator

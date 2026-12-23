@@ -1,6 +1,7 @@
 """Rank a whole LIST at once, not pair by pair (Cao et al., 2007)."""
 import numpy as np
 from ..autograd import Tensor
+from ..autograd.tensor import _array
 from ..autograd import functional as F
 from .module import Module
 
@@ -28,7 +29,7 @@ class ListNetLoss(Module):
 
     def forward(self, scores, relevance):
         scores = Tensor._wrap(scores).reshape(1, -1)
-        rel = np.asarray(relevance, float).reshape(1, -1)
+        rel = _array(relevance).reshape(1, -1)
         target = _softmax_np(rel)                         # true top-1 distribution
         logp = F.log_softmax(scores, axis=1)
         return -(Tensor(target) * logp).sum()

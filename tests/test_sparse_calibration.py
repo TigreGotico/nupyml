@@ -189,6 +189,30 @@ def test_a_search_of_two_of_the_three_classes(method):
     X, y = counts({"alarm": 60, "lights": 60, "weather": 30})
     search = GridSearchCV(MultinomialNB(), {"alpha": [1.0]}, cv=3)
     search.fit(X[y != "weather"], y[y != "weather"])
-    P = CalibratedClassifierCV(search, method=method, cv="prefit").fit(X, y).predict_proba(X)
-    np.testing.assert_allclose(P.sum(axis=1), 1)
+    P, best = (CalibratedClassifierCV(model, method=method, cv="prefit").fit(X, y).predict_proba(X)
+               for model in (search, search.best_estimator_))
+    np.testing.assert_array_equal(P, best)
     assert P[y == "lights", 1].mean() > P[y == "alarm", 1].mean() + 0.3
+    assert P[y == "alarm", 0].mean() > P[y == "lights", 0].mean() + 0.3
+
+
+def test_a_search_of_three_of_the_four_classes():
+    X, y = counts({"alarm": 40, "lights": 40, "timer": 40, "weather": 20})
+    search = GridSearchCV(MultinomialNB(), {"alpha": [1.0]}, cv=3)
+    search.fit(X[y != "lights"], y[y != "lights"])
+    P, best = (CalibratedClassifierCV(model, cv="prefit").fit(X, y).predict_proba(X)
+               for model in (search, search.best_estimator_))
+    np.testing.assert_array_equal(P, best)
+
+
+def test_a_model_without_classes():
+    """Only its scores are known, so each isotonic map rises."""
+    class Foreign:
+        def predict_proba(self, X):
+            return np.column_stack([1 - X[:, 0], X[:, 0]])
+
+    X, y = np.linspace(0, 1, 30)[:, None], np.repeat(list("abc"), 10)
+    model = CalibratedClassifierCV(Foreign(), method="isotonic", cv="prefit").fit(X, y)
+    P = model.predict_proba(X)
+    np.testing.assert_allclose(P.sum(axis=1), 1)
+    assert (np.diff(model.calibrated_classifiers_[0][1][0].predict(X[:, 0])) >= 0).all()

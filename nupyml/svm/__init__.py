@@ -53,7 +53,7 @@ import scipy.sparse as sp
 from scipy.linalg import cho_factor, cho_solve
 from scipy.spatial.distance import cdist
 
-from ..base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitted
+from ..base import BaseEstimator, _available_if, ClassifierMixin, RegressorMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
 from ..utils import _hstack, check_X_y, check_array, check_random_state
 from ..utils._sparse import BLOCK_ENTRIES, squared_norms, used_columns
@@ -390,14 +390,19 @@ class SVC(BaseEstimator, ClassifierMixin):
         self._calibrator = CalibratedClassifierCV(
             base, method="sigmoid", cv=3).fit(X, y)
 
-    def predict_proba(self, X):
+    def _has_proba(self):
         if not self.probability:
             raise AttributeError(
                 "predict_proba is only available when probability=True; a "
                 "decision_function value is a margin, not a probability")
+        return True
+
+    @_available_if(_has_proba)
+    def predict_proba(self, X):
         check_is_fitted(self, "_calibrator")
         return self._calibrator.predict_proba(X)
 
+    @_available_if(_has_proba)
     def predict_log_proba(self, X):
         return np.log(self.predict_proba(X))
 

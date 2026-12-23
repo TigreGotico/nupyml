@@ -230,7 +230,7 @@ print(model.predict(["lights on", "songs"]))
 
 `StackingClassifier` and `StackingRegressor` with `passthrough=True` join the columns of `X` to the predictions, so they refuse text. `nupyml.multiclass.ClassifierChain` also joins columns to `X`. Both accept CSR input and then make a `csr_array`. `nupyml.multilabel.ClassifierChain` is another class, and it takes only a dense table.
 
-A `Pipeline` has `classes_`, `decision_function` and `transform` only when its last step has them. A last step with the value `"passthrough"` or `None` gives the output of the step before it in `transform`.
+A `Pipeline` has `classes_`, `predict`, `predict_proba`, `decision_function` and `score` only when its last step has them, and `transform` only when each step transforms. A search has `classes_` and the methods of its estimator. A last step with the value `"passthrough"` or `None` gives the output of the step before it in `transform`.
 
 `fit` of the bagging classes and of `CalibratedClassifierCV` takes `sample_weight`, and gives each inner estimator the weights of its rows. `CalibratedClassifierCV` also uses them for the calibration map. An inner estimator whose `fit` has no such argument, such as a `Pipeline`, raises `ValueError`.
 

@@ -198,6 +198,22 @@ def check_two_classes(estimator, classes):
         )
 
 
+def _reads_decision(estimator, decision_first):
+    """True if a wrapper scores with ``decision_function``, not ``predict_proba``.
+
+    A saved wrapper without ``_decision_first`` was fitted on the probabilities
+    of a search, if the search has them.
+    """
+    return hasattr(estimator, "decision_function") and (decision_first or not (
+        getattr(estimator, "_proba_first", False) and hasattr(estimator, "predict_proba")))
+
+
+def _decision(estimator, X):
+    """``decision_function``, as one score for each row when there are two classes."""
+    d = estimator.decision_function(X)
+    return d[:, 1] - d[:, 0] if d.ndim == 2 and d.shape[1] == 2 else d
+
+
 def _positive_proba(estimator, X, positive=1):
     """The probability of the label ``positive`` for a classifier of two classes.
 
@@ -214,8 +230,8 @@ def _proba_for(estimator, X, classes):
 
     ``classes`` is sorted. A model that saw some of them only gives a zero
     column for each other label. A model that saw one gives one column, or two
-    for some kinds, and its prediction says which column is 1. A search has no
-    ``classes_``: only its number of columns is known.
+    for some kinds, and its prediction says which column is 1. Of a model
+    without ``classes_``, only the number of columns is known.
     """
     proba = estimator.predict_proba(X)
     seen = getattr(estimator, "classes_", classes)

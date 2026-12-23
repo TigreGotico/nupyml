@@ -22,7 +22,7 @@ class Adafactor(Optimizer):
         for p in self.params:
             if p.data.ndim == 2:
                 m, n = p.data.shape
-                self._state.append({"r": np.zeros(m), "c": np.zeros(n)})
+                self._state.append({"r": np.zeros(m, p.dtype), "c": np.zeros(n, p.dtype)})
             else:
                 self._state.append({"v": np.zeros_like(p.data)})
 
@@ -38,7 +38,8 @@ class Adafactor(Optimizer):
                 st["r"] = self.beta2 * st["r"] + (1 - self.beta2) * g2.mean(axis=1)
                 st["c"] = self.beta2 * st["c"] + (1 - self.beta2) * g2.mean(axis=0)
                 # rank-1 reconstruction of the second moment from row/col averages
-                est = np.outer(st["r"], st["c"]) / (st["r"].mean() + self.eps)
+                # in float64, because the product can leave the range of float32
+                est = np.outer(st["r"].astype(float), st["c"]) / (st["r"].mean() + self.eps)
                 denom = np.sqrt(est)
             p.data -= self.lr * p.grad / (denom + 1e-8)
 
