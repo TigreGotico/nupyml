@@ -5,10 +5,10 @@ and all sentences of one call use the same form:
 
 * an int64 array ``(T, n_slots)`` of hashed feature ids, ``-1`` for an empty
   slot (an id that repeats in a row counts twice);
-* a ``scipy.sparse`` matrix ``(T, n_features)``;
+* a ``scipy.sparse`` array or matrix ``(T, n_features)``;
 * a float array ``(T, n_features)``.
 
-Every form becomes one CSR matrix over all tokens of the call, so emissions are
+Every form becomes one CSR array over all tokens of the call, so emissions are
 one sparse product. An integer array is always read as ids: give one-hot or
 count rows as floats.
 """
@@ -18,34 +18,45 @@ import numpy as np
 from scipy import optimize, sparse
 
 from ..base import BaseEstimator, check_is_fitted
+from ..utils import check_array
+from ..utils._index32 import narrow_indices
 from . import _chain
 
 
 def _id_matrix(ids, n_features):
-    """CSR matrix of a ``(N, n_slots)`` id matrix; ids outside the table drop."""
+    """CSR array of a ``(N, n_slots)`` id matrix; ids outside the table drop."""
     keep = (ids >= 0) & (ids < n_features)
     indptr = np.concatenate(([0], np.cumsum(keep.sum(axis=1))))
-    return sparse.csr_matrix((np.ones(indptr[-1]), ids[keep], indptr),
-                             shape=(len(ids), n_features))
+    return narrow_indices(sparse.csr_array(
+        (np.ones(indptr[-1]), ids[keep], indptr), shape=(len(ids), n_features)))
 
 
 def flatten(X, n_features=None):
-    """Turn a list of sentences into ``(csr matrix, lengths)``.
+    """Turn a list of sentences into ``(csr array, lengths)``.
 
     ``n_features`` is the table size. When it is None, the id form takes
     ``max id + 1`` and the other forms take their column count.
     """
+    if sparse.issparse(X) or any(sparse.issparse(s) for s in X):
+        # a 1-D sparse row would otherwise pass as a sentence of n_features tokens
+        for sentence in [X] if sparse.issparse(X) else X:
+            check_array(sentence, dtype=None, accept_sparse=True,
+                        force_all_finite=False)
+    if sparse.issparse(X):      # each row is one token; a sparse array gives 1-D rows
+        rows = sparse.csr_array(X)
+        X = [rows[[i]] for i in range(rows.shape[0])]
     lengths = np.array([sentence.shape[0] for sentence in X])
     first = X[0]
     if sparse.issparse(first):
-        A = sparse.vstack(X, format="csr")
+        # one matrix among the blocks would make vstack work with matrices
+        A = sparse.vstack([sparse.csr_array(s) for s in X], format="csr")
     elif np.issubdtype(first.dtype, np.integer):
         ids = np.concatenate(X)
         if n_features is None:
             n_features = int(ids.max()) + 1
         return _id_matrix(ids, n_features), lengths
     else:
-        A = sparse.csr_matrix(np.concatenate(X))
+        A = sparse.csr_array(np.concatenate(X))
     if n_features is not None and A.shape[1] != n_features:
         raise ValueError(f"expected {n_features} features, got {A.shape[1]}")
     return A, lengths
@@ -75,8 +86,8 @@ def minimize_lbfgs(objective, theta, max_iter, tol):
 def compact_rows(A):
     """Keep only the columns that ``A`` uses; returns ``(A_small, columns)``."""
     columns, small = np.unique(A.indices, return_inverse=True)
-    return sparse.csr_matrix((A.data, small, A.indptr),
-                             shape=(A.shape[0], len(columns))), columns
+    return narrow_indices(sparse.csr_array(
+        (A.data, small, A.indptr), shape=(A.shape[0], len(columns)))), columns
 
 
 def token_ranges(offsets, lengths, sentences):
@@ -89,7 +100,7 @@ def token_ranges(offsets, lengths, sentences):
 @dataclass
 class Corpus:
     """A training set as flat arrays over all tokens."""
-    A: sparse.csr_matrix
+    A: sparse.csr_array
     lengths: np.ndarray
     offsets: np.ndarray
     labels: np.ndarray

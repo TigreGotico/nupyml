@@ -8,33 +8,88 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
     Minimise ``f(x)`` subject to ``c(x) = 0``. SLSQP works like Newton's method for the
     KKT conditions: at each iterate it builds a QUADRATIC model of the Lagrangian and a
     LINEAR model of the constraints, and solves that equality-constrained QP for the
-    step by its KKT linear system. A BFGS update keeps a positive-definite Hessian
-    approximation so the QP is well posed without computing second derivatives. It is
-    scipy's default for smooth constrained optimisation. ``eq_constraint(x)`` returns
-    the constraint residual vector and ``eq_jac(x)`` its Jacobian.
+    step by its KKT linear system. A BFGS update keeps a positive-definite approximation
+    of the Hessian of the LAGRANGIAN, not of ``f``: the curvature of the constraints is
+    part of it, also when ``f`` is linear. When the measured curvature is too small or
+    negative, it is mixed with the old one (Powell's damping). It is scipy's default
+    for smooth constrained optimisation.
+
+    Far from the solution a full step can lead away from it, so a step must lower ``f``
+    plus a penalty on ``|c(x)|``. If it does not, it is corrected for the curvature of
+    the constraints, and then halved until it does.
+
+    ``eq_constraint(x)`` returns the constraint residual vector and ``eq_jac(x)`` its
+    Jacobian, with one row for each constraint. The search ends when the step is
+    shorter than ``tol``. For a large ``x`` it also ends when the step is below ``tol``
+    relative to ``x``, or below the rounding error of ``x``, and the gradient of the
+    Lagrangian is small relative to that of ``f``. The first steps are about as long as
+    the gradient of ``f``, so scale ``f`` when that is near ``tol``. Scale the variables
+    when one is a million times larger than the others: the search can stop too early along
+    it, with no error.
+
+    It raises ``RuntimeError`` when ``max_iter`` steps do not get there, or when no step
+    exists: the constraints contradict each other, their gradients are not independent,
+    or ``f`` has no lower bound.
+
+    The damping and the penalty rule are those of Powell, 1978, A fast algorithm for
+    nonlinearly constrained optimization calculations, doi:10.1007/BFb0067703, as in
+    the code of Kraft (1988).
     """
+    def merit(x, penalty):
+        return f(x) + penalty * np.abs(eq_constraint(x)).sum()
+
     x = np.asarray(x0, float).copy()
     n = len(x)
     B = np.eye(n)
-    g = grad(x)
+    penalty = 0.0
+    g, c, J = grad(x), np.atleast_1d(eq_constraint(x)), np.atleast_2d(eq_jac(x))
     for _ in range(max_iter):
-        c = np.atleast_1d(eq_constraint(x))
-        J = np.atleast_2d(eq_jac(x))
         m = len(c)
         # KKT system for min 0.5 d'B d + g'd  s.t.  J d = -c
         KKT = np.block([[B, J.T], [J, np.zeros((m, m))]])
-        rhs = np.concatenate([-g, -c])
-        sol = np.linalg.solve(KKT, rhs)
-        d = sol[:n]
-        if np.linalg.norm(d) < tol:
+        try:
+            sol = np.linalg.solve(KKT, np.concatenate([-g, -c]))
+        except np.linalg.LinAlgError:
+            raise RuntimeError("the gradients of the constraints are not independent here; "
+                               "the constraints may contradict each other, or f has "
+                               "no lower bound") from None
+        if not np.isfinite(sol).all():
+            raise RuntimeError("the steps grew without limit; the constraints may "
+                               "contradict each other, or f has no lower bound")
+        d, lam = sol[:n], sol[n:]
+        length = np.linalg.norm(d)
+        # A step that is only small beside a large x can come from a wrong B, so the
+        # gradient of the Lagrangian must be small beside that of f too.
+        left, steep = np.abs(g + J.T @ lam).max(), np.abs(g).max()
+        settled = left < tol * steep and np.all(np.abs(d) < tol * (1 + np.abs(x)))
+        rounding = left < 1e-5 * steep and length < 2e-15 * np.linalg.norm(x)
+        if length < tol or settled or rounding:
             break
-        x_new = x + d
-        g_new = grad(x_new)
-        s, yv = d, g_new - g                              # BFGS on the Lagrangian curvature
-        if s @ yv > 1e-10:
-            Bs = B @ s
-            B = B - np.outer(Bs, Bs) / (s @ Bs) + np.outer(yv, yv) / (yv @ s)
-        x, g = x_new, g_new
+        size = np.abs(lam).max(initial=0.0)
+        penalty = max(size, (penalty + size) / 2)         # forgets a large early value
+        slope = g @ d - penalty * np.abs(c).sum()
+        start = merit(x, penalty)
+        s, t = d, 1.0
+        if merit(x + d, penalty) > start + 1e-4 * slope:
+            # A curved constraint can spoil a good step. Go back to the constraint
+            # from the point that the step reached, and try again.
+            ahead = np.atleast_1d(eq_constraint(x + d))
+            s = d - np.linalg.lstsq(J, ahead, rcond=None)[0]
+            while merit(x + s, penalty) > start + 1e-4 * t * slope and t > 1e-6:
+                t /= 2
+                s = t * d
+        x = x + s
+        old = g + J.T @ lam                               # gradient of the Lagrangian
+        g, c, J = grad(x), np.atleast_1d(eq_constraint(x)), np.atleast_2d(eq_jac(x))
+        yv = g + J.T @ lam - old
+        Bs = B @ s
+        if s @ yv < 0.2 * (s @ Bs):                       # damping
+            mix = 0.8 * (s @ Bs) / (s @ Bs - s @ yv)
+            yv = mix * yv + (1 - mix) * Bs
+        B = B - np.outer(Bs, Bs) / (s @ Bs) + np.outer(yv, yv) / (yv @ s)
+    else:
+        raise RuntimeError(f"no optimum after {max_iter} steps; the largest constraint "
+                           f"error is {np.abs(c).max(initial=0.0):.1e}")
     return x
 
 

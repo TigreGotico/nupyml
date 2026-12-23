@@ -1,0 +1,110 @@
+{
+ "nltk_version": "3.10.4",
+ "published": {
+  "ca_ancora-ud-brill.pkl": {
+   "sentences": 3555,
+   "tokens": 117683,
+   "different": 0,
+   "rules": 200,
+   "different_after_the_way_back": 0
+  },
+  "da_ddt-ud-brill.pkl": {
+   "sentences": 1129,
+   "tokens": 20355,
+   "different": 0,
+   "rules": 200,
+   "different_after_the_way_back": 0
+  },
+  "de_gsd-ud-brill.pkl": {
+   "sentences": 1776,
+   "tokens": 28979,
+   "different": 0,
+   "rules": 200,
+   "different_after_the_way_back": 0
+  },
+  "en_ewt-ud-brill.pkl": {
+   "sentences": 4078,
+   "tokens": 50242,
+   "different": 0,
+   "rules": 200,
+   "different_after_the_way_back": 0
+  },
+  "es_ancora-ud-brill.pkl": {
+   "sentences": 3375,
+   "tokens": 107098,
+   "different": 0,
+   "rules": 200,
+   "different_after_the_way_back": 0
+  },
+  "eu_bdt-ud-brill.pkl": {
+   "sentences": 3597,
+   "tokens": 48469,
+   "different": 0,
+   "rules": 56,
+   "different_after_the_way_back": 0
+  },
+  "fr_gsd-ud-brill.pkl": {
+   "sentences": 1892,
+   "tokens": 45717,
+   "different": 0,
+   "rules": 200,
+   "different_after_the_way_back": 0
+  },
+  "gl_ctg-ud-brill.pkl": {
+   "sentences": 1721,
+   "tokens": 59615,
+   "different": 0,
+   "rules": 86,
+   "different_after_the_way_back": 0
+  },
+  "it_vit-ud-brill.pkl": {
+   "sentences": 1810,
+   "tokens": 54867,
+   "different": 0,
+   "rules": 200,
+   "different_after_the_way_back": 0
+  },
+  "nl_alpino-ud-brill.pkl": {
+   "sentences": 1314,
+   "tokens": 22587,
+   "different": 0,
+   "rules": 200,
+   "different_after_the_way_back": 0
+  },
+  "pt_bosque-ud-brill.pkl": {
+   "sentences": 2339,
+   "tokens": 56051,
+   "different": 0,
+   "rules": 200,
+   "different_after_the_way_back": 0
+  }
+ },
+ "trained": {
+  "unigram_brill24": {
+   "sentences": 4078,
+   "tokens": 50242,
+   "different": 0,
+   "rules": 100
+  },
+  "full_chain_fntbl37": {
+   "sentences": 4078,
+   "tokens": 50242,
+   "different": 0,
+   "rules": 100
+  }
+ },
+ "nupyml": {
+  "brill24": {
+   "sentences": 4078,
+   "tokens": 50242,
+   "different": 0,
+   "rules": 200
+  },
+  "brill24_cv5": {
+   "sentences": 4078,
+   "tokens": 50242,
+   "different": 0,
+   "rules": 200
+  }
+ }
+}

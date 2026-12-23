@@ -149,13 +149,20 @@ def levenshtein(a, b):
     return int(prev[m])
 
 
-def damerau_levenshtein(a, b):
+def damerau_levenshtein(a, b, restricted=True):
     """Levenshtein plus TRANSPOSITION of two adjacent characters as one edit.
 
     "teh" -> "the" is one swap, which plain Levenshtein charges as two
     substitutions. Transposition is the commonest human typo, so this variant is
     the better string-similarity measure for anything typed. The recurrence gains
     one more case -- look back two positions and check for a swap.
+
+    With ``restricted`` this is the optimal string alignment distance, also called
+    the restricted Damerau-Levenshtein distance: a swapped pair takes no other
+    edit. "ca" to "abc" then costs 3, and the triangle inequality does not hold.
+    ``restricted=False`` gives the unrestricted Damerau-Levenshtein distance
+    (Lowrance and Wagner, 1975), a metric: characters may be deleted between or
+    inserted between the swapped pair, so "ca" to "abc" costs 2.
     """
     a, b = str(a), str(b)
     n, m = len(a), len(b)
@@ -168,13 +175,25 @@ def damerau_levenshtein(a, b):
     D = np.zeros((n + 1, m + 1), dtype=int)
     D[:, 0] = np.arange(n + 1)
     D[0, :] = np.arange(m + 1)
+    row_of = {}                                  # last row of each character of a
     for i in range(1, n + 1):
+        column = 0                               # last column that matched a[i-1]
         for j in range(1, m + 1):
             cost = 0 if a[i - 1] == b[j - 1] else 1
             D[i, j] = min(D[i - 1, j] + 1, D[i, j - 1] + 1, D[i - 1, j - 1] + cost)
             # the transposition case: the last two characters are swapped
-            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
-                D[i, j] = min(D[i, j], D[i - 2, j - 2] + 1)
+            if restricted:
+                if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                    D[i, j] = min(D[i, j], D[i - 2, j - 2] + 1)
+            else:
+                # swap with the last pair that matches crosswise: delete what lies
+                # between them in a, insert what lies between them in b
+                k, l = row_of.get(b[j - 1], 0), column
+                if k and l:
+                    D[i, j] = min(D[i, j], D[k - 1, l - 1] + (i - k - 1) + 1 + (j - l - 1))
+                if cost == 0:
+                    column = j
+        row_of[a[i - 1]] = i
     return int(D[n, m])
 
 

@@ -42,6 +42,53 @@ The advanced selectors `Boruta`, `mrmr`, `relieff` and `StabilitySelection` are 
 
 `StandardScaler` and `MinMaxScaler` have `partial_fit`.
 
+## Terms of a text
+
+`CountVectorizer`, `TfidfVectorizer` and `HashingVectorizer` turn each document into terms. `analyzer` and `ngram_range` have the meaning that scikit-learn gives them.
+
+| `analyzer` | Terms |
+| :--- | :--- |
+| `"word"` | The matches of `token_pattern`. An n-gram is n words in a row |
+| `"char"` | Each run of n characters, spaces included. Two or more spaces in a row count as one |
+| `"char_wb"` | Runs of n characters inside one word, with a space added at each end of the word |
+| a callable | The list that the callable returns for the document. `ngram_range`, `lowercase`, `token_pattern` and `stop_words` have no effect |
+
+```python
+from nupyml.feature_extraction import CountVectorizer
+
+vectorizer = CountVectorizer(analyzer="char_wb", ngram_range=(3, 3)).fit(["Luz on"])
+print(vectorizer.get_feature_names_out().tolist())
+# [' lu', ' on', 'luz', 'on ', 'uz ']
+```
+
+`"char_wb"` helps with short texts and with languages that have many word forms, because two forms of a word share terms.
+
+The word of `HashingVectorizer` is a run of characters with no space in it, so `"off!"` and `"off"` are two words. `norm` divides each row by its `"l1"` or `"l2"` norm, and the default `None` leaves the counts. The hash of a term is BLAKE2b, so a term has the same column in each process.
+
+These arguments give the defaults of the `HashingVectorizer` of scikit-learn:
+
+```python
+from nupyml.feature_extraction import HashingVectorizer
+
+vectorizer = HashingVectorizer(n_features=2 ** 20, norm="l2", token_pattern=r"(?u)\b\w\w+\b")
+print(abs(vectorizer.transform(["Turn off a light, turn on a lamp!"])).data.round(3))
+# [0.354 0.354 0.707 0.354 0.354]
+```
+
+The terms, the counts and the norms are then equal. The column and the sign of a term are not, because scikit-learn uses MurmurHash3. A model that was trained on the columns of one library cannot read the columns of the other.
+
+Each vectorizer takes a list, an array or a `Series` of documents. One string raises `ValueError`, so write `predict(["turn on"])` for one text.
+
+`stop_words` of `CountVectorizer` and `TfidfVectorizer` is a list or a set of words. nupyml has no built-in list, so `stop_words="english"` raises `ValueError`.
+
+`max_features` keeps the terms with the largest total count. With `binary=True` it counts the documents that have the term, as scikit-learn does. Of equal terms, the first in alphabetical order stays. The choice of scikit-learn between equal terms depends on its sort, so the two vocabularies can then differ.
+
+When no term is left, the matrix has 0 columns. scikit-learn raises `ValueError`.
+
+`DictVectorizer(sparse=True)` gives a `csr_array`. The default is a dense array.
+
+`nupyml.save` stores a vectorizer with a named `analyzer`. It refuses a callable that is not one of the [functions that a file can name](../13-save-load.md#functions-that-a-file-can-name).
+
 ## Optional pandas integration
 
 pandas is never required. When pandas is installed, transformers record `feature_names_in_`, check column names at `transform` time and can return a data frame. The call is `StandardScaler().set_output(transform="pandas").fit_transform(df)`.
