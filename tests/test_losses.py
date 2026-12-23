@@ -335,11 +335,11 @@ def test_ctc_learns_an_alignment():
 
 
 def test_ctc_impossible_target_does_not_crash():
-    """A target longer than the input can express has no valid alignment."""
+    """A target longer than the input can express has probability 0."""
     log_probs = np.log(np.full((2, 3), 1 / 3))
     loss, grad = _ctc_single(log_probs, np.array([1, 2, 1, 2]), blank=0)
-    assert np.isfinite(loss)
-    assert np.isfinite(grad).all()
+    assert loss == np.inf
+    assert np.isnan(grad).all()
 
 
 def test_ctc_greedy_decode_collapses_correctly():

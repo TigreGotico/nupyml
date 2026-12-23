@@ -9,7 +9,7 @@ Euclidean distance completely lacks.
 import numpy as np
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
-from ..utils import check_array, check_X_y
+from ..utils import check_array, check_consistent_length, column_or_1d
 from ..preprocessing import LabelEncoder
 
 
@@ -21,6 +21,8 @@ class KNeighborsTimeSeriesClassifier(BaseEstimator, ClassifierMixin):
     and takes the majority label of the ``k`` closest. The Sakoe-Chiba
     ``window`` bounds how far the warping path may stray from the diagonal --
     which both speeds DTW up and stops pathological over-warping.
+
+    ``X`` is ``(n_series, time)`` or ``(n_series, time, features)``.
     """
 
     def __init__(self, n_neighbors=1, metric="dtw", window=None):
@@ -37,7 +39,9 @@ class KNeighborsTimeSeriesClassifier(BaseEstimator, ClassifierMixin):
         raise ValueError(f"unknown metric {self.metric!r}")
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y)
+        X = check_array(X, allow_nd=True)
+        y = column_or_1d(y)
+        check_consistent_length(X, y)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         self.X_ = X
@@ -46,7 +50,7 @@ class KNeighborsTimeSeriesClassifier(BaseEstimator, ClassifierMixin):
 
     def predict(self, X):
         check_is_fitted(self, "X_")
-        X = check_array(X)
+        X = check_array(X, allow_nd=True)
         preds = np.empty(len(X), dtype=int)
         k = min(self.n_neighbors, len(self.X_))
         for i, xt in enumerate(X):
