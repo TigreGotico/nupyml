@@ -47,7 +47,7 @@ print(header["format"], [o["__estimator__"] for o in header["objects"]])
 # 1 ['pipeline.Pipeline', 'preprocessing.StandardScaler', 'decomposition.PCA', 'linear_model.LogisticRegression', 'preprocessing.LabelEncoder']
 ```
 
-`save(obj, path)` takes a fitted `BaseEstimator`: a classic estimator, a `Pipeline` or a tagger of `nupyml.sequence`. `load(path)` takes no other argument. `save` adds no suffix to `path`.
+`save(obj, path)` takes a fitted `BaseEstimator`: a classic estimator, a `Pipeline` or a tagger of `nupyml.sequence`. It also takes a `nupyml.export.NltkVocabulary`, the ids of a tagger that comes from NLTK. `load(path)` takes no other argument. `save` adds no suffix to `path`.
 
 ## What the file holds
 
@@ -131,7 +131,7 @@ A numpy scalar type such as `np.float32` and an estimator class of the registry 
 | :--- | :--- |
 | `TypeError: cannot save Pipeline.steps[1][1].tree_.left: ...` | The value at the attribute path is of a kind that the table above does not list. The path names the attribute |
 | `TypeError: ... is an nn.Module, use Module.save` | The object, or an attribute, is an `nn.Module` |
-| `TypeError: save takes an estimator, not ...` | The object is no `BaseEstimator` |
+| `TypeError: save takes an estimator, not ...` | The object is no `BaseEstimator` and no `NltkVocabulary` |
 | `ValueError: unknown file format ...` | `format` is not 1 |
 | `ValueError: the file names ...` | A function or class is not one that `load` accepts, or the name does not exist |
 | `ValueError: unknown default factory ...` | The factory of a `defaultdict` is absent or is not a listed name |

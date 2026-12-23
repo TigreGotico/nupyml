@@ -14,25 +14,27 @@ def chrf(reference, candidate, max_n=6, beta=2.0):
     Word-level BLEU misses near-matches: "colour" vs "color" scores zero overlap.
     chrF works on CHARACTER n-grams instead, so shared stems and inflections still
     match, and it correlates better with human judgement especially for
-    morphologically rich languages and for short segments. It is the mean F-score
-    over character n-grams of length 1..``max_n``, with recall weighted ``beta`` times
-    precision. No tokenisation needed. 1.0 is a perfect match.
+    morphologically rich languages and for short segments. Precision and recall of
+    the character n-grams are each averaged over the lengths 1..``max_n``, and one
+    F-score is taken of the two averages (equation 1 of the paper), with recall
+    weighted ``beta`` times precision. A length that one of the texts is too short
+    for is left out. White space is removed and case is ignored. No tokenisation
+    needed. 1.0 is a perfect match.
     """
     ref = re.sub(r"\s+", "", reference.lower())
     cand = re.sub(r"\s+", "", candidate.lower())
-    fs = []
+    precisions, recalls = [], []
     for n in range(1, max_n + 1):
         rg, cg = _ngrams_str(ref, n), _ngrams_str(cand, n)
         overlap = sum((rg & cg).values())
-        if sum(cg.values()) == 0 or sum(rg.values()) == 0:
+        if not cg or not rg:
             continue
-        p = overlap / sum(cg.values())
-        r = overlap / sum(rg.values())
-        if p + r == 0:
-            fs.append(0.0)
-        else:
-            fs.append((1 + beta ** 2) * p * r / (beta ** 2 * p + r))
-    return float(np.mean(fs)) if fs else 0.0
+        precisions.append(overlap / sum(cg.values()))
+        recalls.append(overlap / sum(rg.values()))
+    if not any(precisions):
+        return 0.0
+    p, r = np.mean(precisions), np.mean(recalls)
+    return float((1 + beta ** 2) * p * r / (beta ** 2 * p + r))
 
 
 __all__ = ["chrf"]

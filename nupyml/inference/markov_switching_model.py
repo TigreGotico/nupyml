@@ -9,7 +9,8 @@ class MarkovSwitchingModel(BaseEstimator):
 
     Some series are not one process but several, switching between them -- calm vs
     crisis markets, expansion vs recession. The Markov-switching model fits a
-    separate mean/variance (and optional AR) for each REGIME and a Markov transition
+    separate mean and variance for each REGIME (there is no
+    autoregressive term) and a Markov transition
     matrix between them, then runs the Hamilton FILTER: a forward recursion that
     combines the transition probabilities with each regime's likelihood to give, at
     every time, the probability the series is in each regime. Parameters are fit by
@@ -35,8 +36,7 @@ class MarkovSwitchingModel(BaseEstimator):
         self.pi_ = np.full(K, 1.0 / K)
         prev_ll = -np.inf
         for _ in range(self.max_iter):
-            B = np.exp(-0.5 * (y[:, None] - self.means_) ** 2 / self.vars_) \
-                / np.sqrt(2 * np.pi * self.vars_)          # (n, K) likelihoods
+            B = np.exp(self._log_density(y))               # (n, K) likelihoods
             alpha, c = self._forward(B)
             beta = self._backward(B, c)
             gamma = alpha * beta
@@ -59,10 +59,15 @@ class MarkovSwitchingModel(BaseEstimator):
         self.smoothed_ = gamma
         return self
 
-    def _forward(self, B):
+    def _log_density(self, y):
+        return (-0.5 * (y[:, None] - self.means_) ** 2 / self.vars_
+                - 0.5 * np.log(2 * np.pi * self.vars_))
+
+    def _forward(self, B, start=None):
         n, K = B.shape
         alpha = np.zeros((n, K)); c = np.zeros(n)
-        alpha[0] = self.pi_ * B[0]; c[0] = alpha[0].sum(); alpha[0] /= c[0]
+        alpha[0] = (self.pi_ if start is None else start) * B[0]
+        c[0] = alpha[0].sum(); alpha[0] /= c[0]
         for t in range(1, n):
             alpha[t] = (alpha[t - 1] @ self.trans_) * B[t]
             c[t] = alpha[t].sum(); alpha[t] /= c[t]
@@ -76,7 +81,18 @@ class MarkovSwitchingModel(BaseEstimator):
         return beta
 
     def predict_regimes(self, y=None):
-        return self.smoothed_
+        """Smoothed regime probabilities of a series; None is the series of ``fit``.
+        Another series starts from the long-run share of each regime."""
+        if y is None:
+            return self.smoothed_
+        logs = self._log_density(np.asarray(y, float).ravel())
+        B = np.exp(logs - logs.max(axis=1, keepdims=True))   # a far value is not 0/0
+        K = self.n_regimes
+        share = np.linalg.lstsq(np.vstack([self.trans_.T - np.eye(K), np.ones(K)]),
+                                np.r_[np.zeros(K), 1.0], rcond=None)[0]
+        alpha, c = self._forward(B, np.maximum(share, 0))
+        gamma = alpha * self._backward(B, c)
+        return gamma / gamma.sum(axis=1, keepdims=True)
 
 
 __all__ = ["MarkovSwitchingModel"]
