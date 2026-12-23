@@ -137,3 +137,12 @@ def test_a_cell_stored_as_3_and_minus_1_is_2(name, to_sparse):
                   getattr(nb, name)().partial_fit(X, y, classes=[0, 1])):
         np.testing.assert_allclose(model.predict_proba(X), expected, rtol=1e-12)
     np.testing.assert_array_equal(X.data, data)
+
+
+def test_weighted_feature_in_each_row_of_a_class_makes_zero_impossible():
+    for seed in range(20):          # the two sums round apart for some seeds
+        rng = np.random.RandomState(seed)
+        y = np.r_[0, 1, rng.randint(0, 2, 18)]
+        X = np.asfortranarray(np.where(y == 0, 1.0, rng.randint(0, 2, 20))[:, None])
+        model = nb.BernoulliNB(alpha=0).fit(X, y, sample_weight=rng.rand(20))
+        assert model._joint_log_likelihood(np.zeros((1, 1)))[0, 0] == -np.inf, seed

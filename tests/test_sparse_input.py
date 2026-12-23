@@ -518,3 +518,33 @@ def test_fit_refuses_a_1d_sparse_array(cls):
     X, y = case(cls.__name__)
     with pytest.raises(ValueError, match="Expected 2D array"):
         make(cls).fit(sp.coo_array(X[:, 0]), y)
+
+
+@pytest.mark.xfail(strict=True, reason="review of PR 82: the weights are lost")
+def test_sgd_regressor_keeps_its_weights_when_partial_fit_raises():
+    rng = np.random.RandomState(0)
+    X = rng.randn(100, 3) * 20
+    y = X @ [1.0, 2.0, 3.0]
+    model = lm.SGDRegressor(learning_rate=1e-4)
+    for _ in range(300):
+        model.partial_fit(X, y)
+    coef, intercept = model.coef_.copy(), model.intercept_
+    with warnings.catch_warnings():     # the overflow itself
+        warnings.simplefilter("ignore", RuntimeWarning)
+        with pytest.raises(ValueError, match="SGDRegressor diverged"):
+            model.partial_fit(np.full((1, 3), 1e200), [0.0])
+    np.testing.assert_array_equal(model.coef_, coef)
+    assert model.intercept_ == intercept
+    np.testing.assert_allclose(model.partial_fit(X, y).coef_, [1, 2, 3], rtol=1e-6)
+
+
+@pytest.mark.xfail(strict=True, reason="review of PR 82: the weights are lost")
+@pytest.mark.parametrize("method", ["fit", "partial_fit"])
+def test_sgd_regressor_is_not_fitted_when_its_first_fit_raises(method):
+    model = lm.SGDRegressor(max_iter=5, random_state=0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        with pytest.raises(ValueError, match="SGDRegressor diverged"):
+            getattr(model, method)(np.full((4, 3), 1e200), np.zeros(4) + 1e200)
+    with pytest.raises(Exception, match="not fitted"):
+        model.predict(np.ones((1, 3)))
