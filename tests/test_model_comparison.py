@@ -206,25 +206,25 @@ def test_randomisation_counts_values_that_differ_by_rounding():
     assert p == 30 / 32
 
 
-@pytest.mark.parametrize("words, p", [(1, 0.0005), (12, 0.002)])
-def test_randomisation_with_one_system_of_equal_lengths(words, p):
-    # sentence i has 1 + i % 4 words; A gets all right, B writes a fixed count
+@pytest.mark.parametrize("words", [1, 12])
+def test_randomisation_with_one_system_of_equal_lengths(words):
+    # sentence i has 1 + i % 4 words; A gets all right, B a fixed count of wrong ones
     gold = [list(range(1 + i % 4)) for i in range(12)]
-    a = [list(g) for g in gold]
-    b = [[0] + [9] * (words - 1) for _ in gold]
+    b = [[9] * words for _ in gold]
 
     def precision(y, predicted):
         hits = sum(len(set(t) & set(s)) for t, s in zip(y, predicted))
         return hits / sum(len(s) for s in predicted)
 
-    got = ns.approximate_randomisation_test(gold, a, b, precision)[1]
-    assert got == pytest.approx(p, abs=5e-4)
+    # only no swap and all swaps give the two systems precisions 1 and 0 apart
+    assert ns.approximate_randomisation_test(gold, gold, b, precision) == \
+        (1.0, 2 / 2 ** 12)
 
 
 def test_mcnemar_counts_whole_sequences():
     gold = [[1, 2], [3, 4], [5, 6]]
-    right, one_wrong = gold, [[1, 0], [0, 4], [5, 6]]
-    assert ns.mcnemar(gold, right, one_wrong) == (0.0, 0.5)
+    two_wrong_in_one = [[0, 0], [3, 4], [5, 6]]
+    assert ns.mcnemar(gold, gold, two_wrong_in_one) == (0.0, 1.0)
 
 
 def test_delong_refuses_a_table_of_scores():
