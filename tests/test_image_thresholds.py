@@ -237,10 +237,10 @@ def test_local_default_range_allows_the_rounding_of_a_filter(function):
 @pytest.mark.parametrize("function", [otsu_threshold, yen_threshold, max_entropy_threshold,
                                       intermeans_threshold])
 def test_a_pixel_on_the_edge_of_a_bin(function):
-    # multiples of 1/256 from 0 to 1 lie exactly on the edges of the 256 bins
+    # each of the 256 bins holds two values: its lower edge and its middle
     rng = np.random.default_rng(8)
     for _ in range(20):
-        image = np.repeat(np.arange(257) / 256, rng.integers(1, 40, 257))
+        image = np.repeat(np.arange(513) / 512, rng.integers(1, 40, 513))
         counts = np.histogram(image, 256, range=(0, 1))[0]
         assert (image <= function(image)).sum() in np.cumsum(counts)
 
@@ -248,7 +248,7 @@ def test_a_pixel_on_the_edge_of_a_bin(function):
 @pytest.mark.parametrize("function", [otsu_threshold, yen_threshold, max_entropy_threshold,
                                       intermeans_threshold, triangle_threshold])
 def test_neighbouring_floats(function):
-    for low, high in ((1.0, np.nextafter(1.0, 2)), (10, 11)):
+    for low, high in ((1.0, np.nextafter(1.0, 2)), (0.3, np.nextafter(0.3, 1)), (10, 11)):
         for n_low, n_high in ((5, 3), (3, 5)):
             image = np.array([low] * n_low + [high] * n_high)
             assert (image > function(image)).sum() == n_high

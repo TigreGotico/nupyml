@@ -97,7 +97,9 @@ def triangle_threshold(image, n_bins=256):
     exchange frequency". Use it when one large mode has a small tail, such as a
     few bright spots on a dark background. The line ends at height zero on the
     last occupied bin of the longer side. No offset is added to the level;
-    some implementations add one or move by a bin.
+    some implementations add one or move by a bin. An image with two levels
+    gives the lower one, so the split is between them; scikit-image can give
+    the upper one, which leaves no bright pixel.
     """
     counts, levels = _histogram(image, n_bins)
     if len(levels) <= 2:                   # two levels: the split is between them
@@ -122,10 +124,13 @@ def intermeans_threshold(image, max_iter=1000):
     x = _check(image).astype(float).ravel()
     if x.min() == x.max():
         return x[0]
-    t = x.mean()
+    # rounding of a mean must not leave a class without pixels
+    lowest, highest = x.min(), np.nextafter(x.max(), -np.inf)
+    t = np.clip(x.mean(), lowest, highest)
     for _ in range(max_iter):
         bright = x > t
-        previous, t = t, (x[bright].mean() + x[~bright].mean()) / 2
+        middle = (x[bright].mean() + x[~bright].mean()) / 2
+        previous, t = t, np.clip(middle, lowest, highest)
         if t == previous:
             break
     return t
