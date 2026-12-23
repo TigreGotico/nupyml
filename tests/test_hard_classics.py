@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+from sklearn.manifold import TSNE as SkTSNE
 
 from nupyml.svm import SVC, SVR, LinearSVC
 from nupyml.hmm import GaussianHMM, MultinomialHMM
@@ -130,15 +131,18 @@ def test_hmm_multiple_sequences():
 # manifold
 # ---------------------------------------------------------------------------
 
-@pytest.mark.xfail(reason="the result changes between runs of the same code: issue #16",
-                   raises=AssertionError, strict=False)
 def test_tsne_separates_blobs():
     X, y = make_blobs(n_samples=120, centers=3, cluster_std=0.5, random_state=4)
-    emb = TSNE(perplexity=15, max_iter=400, random_state=0).fit_transform(X)
-    assert emb.shape == (120, 2)
+    sk = SkTSNE(perplexity=15, max_iter=400, method="exact", init="random",
+                random_state=0).fit(X)
     from nupyml.cluster import KMeans
-    labels = KMeans(n_clusters=3, random_state=0).fit(emb).labels_
-    assert adjusted_rand_score(y, labels) > 0.9
+    for seed in range(5):
+        tsne = TSNE(perplexity=15, max_iter=400, random_state=seed)
+        emb = tsne.fit_transform(X)
+        assert emb.shape == (120, 2)
+        labels = KMeans(n_clusters=3, random_state=0).fit(emb).labels_
+        assert adjusted_rand_score(y, labels) > 0.9
+        assert tsne.kl_divergence_ < 2 * sk.kl_divergence_
 
 
 def test_isomap_swiss_roll_unrolls():
