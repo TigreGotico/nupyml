@@ -304,6 +304,13 @@ def test_slic_gives_the_grid_when_position_decides():
     assert np.array_equal(np.bincount(labels.ravel()), np.full(49, 49))
 
 
+@pytest.mark.parametrize("shape, n_segments", [((5, 300), 3), ((10, 200), 8), ((5, 300), 20),
+                                               ((300, 5), 3)])
+def test_slic_gives_the_asked_count_on_a_narrow_image(shape, n_segments):
+    """scikit-image 0.26.0 gives the same counts."""
+    assert np.unique(slic(np.zeros(shape), n_segments)).size == n_segments
+
+
 def test_slic_centres_are_the_means_of_their_pixels():
     """On a flat image k-means ends when each pixel is nearest to the mean of its own
     segment. The grid of 25 centres does not fit 49 pixels, so they must move."""

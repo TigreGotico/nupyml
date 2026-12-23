@@ -238,14 +238,15 @@ def slic(image, n_segments=50, compactness=0.1, n_iter=10):
     Euclidean over the channels as given; the paper uses CIELAB. ``compactness``
     trades colour similarity against spatial regularity, in the units of the image:
     the default fits an image in [0, 1], and for CIELAB or 0 to 255 pass 10.
-    ``n_segments`` is a target, not a promise: an image narrower than a grid cell
-    gets more. Returns a label per pixel.
+    ``n_segments`` is a target, not a promise. Returns a label per pixel.
     """
     img = np.asarray(image, float)
     if img.ndim == 2:
         img = img[:, :, None]
     H, W, _ = img.shape
-    S = max(1, round(np.sqrt(H * W / n_segments)))     # grid step
+    area = H * W / n_segments
+    # grid step; one row of centres on an image narrower than a square cell
+    S = max(1, round(max(np.sqrt(area), area / min(H, W))))
     # initialise centres on a regular grid: (y, x, channels)
     centers = []
     for y in range(min(S, H) // 2, H, S):
