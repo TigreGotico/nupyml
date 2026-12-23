@@ -35,7 +35,7 @@ for model in (GaussianNB(), KNeighborsClassifier(n_neighbors=5)):
 | Kernels | `RBF` (with ARD), `Matern`, `RationalQuadratic`, `ExpSineSquared`, `DotProduct`, `WhiteKernel`, `ConstantKernel`, `SpectralMixtureKernel`. Combine kernels with `+` and `*` |
 | `outlier` | `IsolationForest`, `LocalOutlierFactor`, `OneClassSVM`, `EllipticEnvelope` (minimum covariance determinant) |
 | `semi_supervised` | `LabelPropagation`, `LabelSpreading`, `SelfTrainingClassifier`, `CoTraining`, `TriTraining`, `PUClassifier` |
-| `calibration`, `isotonic` | `CalibratedClassifierCV` (sigmoid and isotonic), `TemperatureScaling`, `HistogramBinning`, `BetaCalibration`, `expected_calibration_error`, `IsotonicRegression` |
+| `calibration`, `isotonic` | `CalibratedClassifierCV` (sigmoid and isotonic), `TemperatureScaling`, `HistogramBinning`, `BetaCalibration`, `expected_calibration_error`, `IsotonicRegression`. [Risk control](../08-statistics.md#risk-control) chooses a threshold with a limit on the error rate |
 | `multiclass` | `OneVsRestClassifier`, `OneVsOneClassifier`, `OutputCodeClassifier`, `MultiOutputClassifier`, `MultiOutputRegressor`, `ClassifierChain` |
 
 All five naive Bayes classes take `sample_weight` in `fit`. `GaussianNB`, `MultinomialNB`, `BernoulliNB` and `ComplementNB` have `partial_fit`.

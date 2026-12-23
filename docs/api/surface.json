@@ -70,7 +70,7 @@
  },
  "calibration": {
   "classes": 4,
-  "functions": 1,
+  "functions": 5,
   "class_names": [
    "BetaCalibration",
    "CalibratedClassifierCV",
@@ -78,7 +78,11 @@
    "TemperatureScaling"
   ],
   "function_names": [
-   "expected_calibration_error"
+   "expected_calibration_error",
+   "learn_then_test",
+   "rcps_threshold",
+   "risk_p_value",
+   "risk_upper_bound"
   ]
  },
  "causal": {
