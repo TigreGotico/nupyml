@@ -164,7 +164,8 @@ def conv2d(x, weight, bias=None, stride=1, padding=0):
     ``cols`` duplicates data: with a 3x3 kernel, each input pixel is copied into
     up to 9 patches. This is a deliberate trade of memory for speed. The copy
     lives only during the product: the tape keeps the view, and the backward pass
-    makes the copy again.
+    makes the copy again. Without padding it is a view of ``x`` itself, so do not
+    change ``x`` in place before the backward pass.
 
     THE GRADIENT
     ------------
@@ -294,7 +295,7 @@ def embedding(indices, weight):
     embedding gradients are naturally sparse.
     """
     weight = Tensor._wrap(weight)
-    idx = np.asarray(indices, dtype=np.int64)
+    idx = np.array(indices, dtype=np.int64)    # a copy: the backward pass needs these tokens
     def backward(g):
         if weight.requires_grad:
             rows, width = weight.data.shape

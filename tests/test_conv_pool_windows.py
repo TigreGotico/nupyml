@@ -132,6 +132,16 @@ def test_pooling_equals_loops(size, stride, dtype):
 
 # --- embedding --------------------------------------------------------------
 
+@pytest.mark.parametrize("later", [10, -11, 10 ** 12, 5])
+def test_embedding_keeps_the_tokens_of_the_forward_pass(later):
+    """A change of the index array, to an invalid or a valid token, has no effect."""
+    tokens, weight = np.array([1, 2, 3], np.int64), leaf(np.ones((10, 4)))
+    out = F.embedding(tokens, weight)
+    tokens[0] = later
+    out.backward(np.ones((3, 4)))
+    assert np.flatnonzero(weight.grad.any(axis=1)).tolist() == [1, 2, 3]
+
+
 @pytest.mark.parametrize("tokens", [[[1, 2], [2, 7]], [-1, 9, -10, 0, 0], 3, []])
 @pytest.mark.parametrize("dtype", ["float32", "float64"])
 def test_embedding_adds_the_gradient_of_each_token(tokens, dtype):
