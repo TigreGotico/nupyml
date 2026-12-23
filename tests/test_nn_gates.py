@@ -5,6 +5,8 @@ The torch values come from a script with the same inputs and weights:
 ``utils.spectral_norm`` (100 power iterations), and ``softmax`` of the logits
 plus the same Gumbel noise.
 """
+import pickle
+
 import numpy as np
 import pytest
 
@@ -221,3 +223,27 @@ def test_film_state_dict_and_two_layers_of_one_seed():
     film = nn.FiLM(3, 4, rng=0)
     assert set(film.state_dict()) == {"gamma.weight", "gamma.bias", "beta.weight", "beta.bias"}
     assert not np.array_equal(film.gamma.weight.data, film.beta.weight.data)
+
+
+@pytest.mark.parametrize("cls,kwargs", [(nn.WeightNorm, {}), (nn.SpectralNorm, {"rng": 0})])
+def test_a_normalised_layer_pickles_before_and_after_a_call(cls, kwargs):
+    x = Tensor(np.random.RandomState(1).normal(size=(5, 6)))
+    layer = cls(nn.Linear(6, 4, rng=0), **kwargs)
+    for _ in range(2):
+        copy = pickle.loads(pickle.dumps(layer)).eval()
+        np.testing.assert_array_equal(copy(x).data, layer.eval()(x).data)
+        layer.train()(x)
+
+
+@pytest.mark.parametrize("cls", [nn.WeightNorm, nn.SpectralNorm])
+def test_a_second_normalisation_of_one_layer_raises(cls):
+    layer = nn.Linear(6, 4, rng=0)
+    nn.WeightNorm(layer)
+    with pytest.raises(ValueError, match="already"):
+        cls(layer)
+
+
+def test_scale_norm_floor_is_eps():
+    """A norm of 1e-4 is above ``eps = 1e-5``, so the output has the length g."""
+    out = nn.ScaleNorm(3)(np.array([[1e-4, 0.0, 0.0]]))
+    np.testing.assert_allclose(out.data, [[np.sqrt(3), 0, 0]])

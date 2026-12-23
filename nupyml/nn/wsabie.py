@@ -16,6 +16,8 @@ class WSABIEClassifier(BaseEstimator, ClassifierMixin):
     the label vectors and the feature vectors (columns of ``V``) are shrunk to a
     norm of at most ``max_norm``. There is no intercept, and each sample has one
     label; add a constant feature when the classes do not surround the origin.
+    Scale the features first (for example to unit variance): the fit depends on
+    their scale.
 
     Weston, J., Bengio, S. and Usunier, N. (2011), "WSABIE: scaling up to large
     vocabulary image annotation".

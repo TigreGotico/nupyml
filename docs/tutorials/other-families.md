@@ -53,7 +53,7 @@ A sketch reads a stream once and keeps a summary of bounded size. `nupyml.search
 | How many events, in very few bits? | `MorrisCounter` |
 | Which directions hold most of the rows? | `FrequentDirections` |
 
-A hashed sketch reads a NumPy scalar as the Python value that it holds. It tells other items apart by type and value: `1`, `1.0` and `True` are three items. `nupyml.save` takes estimators only; use `pickle` to keep a sketch.
+A hashed sketch reads a NumPy scalar (also inside a tuple or a frozenset) as the Python value that it holds. It tells other items apart by type and value: `1`, `1.0` and `True` are three items. `nupyml.save` takes estimators only; use `pickle` to keep a sketch.
 
 ```python
 from nupyml.search import SpaceSaving

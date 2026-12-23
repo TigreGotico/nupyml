@@ -151,3 +151,77 @@ def test_wild_binary_segmentation_needs_the_random_intervals():
     found = wild_binary_segmentation(x, random_state=0)
     assert len(found) == 29
     np.testing.assert_allclose(found, 20 * np.arange(1, 30), atol=2)
+
+
+@pytest.mark.parametrize("value", [0.1, -3.7, 1e9 / 3])
+def test_a_constant_signal_raises_no_alarm(value):
+    """The rounded mean differs from the value, and the band has width 0."""
+    for n in (3, 50, 199):
+        assert len(shewhart_chart(np.full(n, value))[0]) == 0
+        assert len(ewma_chart(np.full(n, value))[0]) == 0
+
+
+def test_wild_binary_segmentation_with_mostly_equal_neighbours():
+    for seed in range(5):
+        rng = np.random.RandomState(seed)
+        for x in (rng.poisson(0.3, 300), np.round(0.5 * rng.normal(size=300))):
+            assert np.median(np.abs(np.diff(x))) == 0
+            assert len(wild_binary_segmentation(x, n_intervals=1500, random_state=0)) < 10
+
+
+@pytest.mark.parametrize("factor,n_changes", [(1.15, 0), (1.45, 1)])
+def test_wild_binary_segmentation_default_threshold(factor, n_changes):
+    """Alternating +-1 plus a step: sigma = 2 / (0.6745 sqrt 2), and the contrast
+    of the step is ``height * sqrt(n) / 2``. The threshold is 1.3 times
+    ``sigma sqrt(2 log n)``, between the two factors."""
+    n = 100
+    unit = 2 / (0.6745 * np.sqrt(2)) * np.sqrt(2 * np.log(n))
+    x = (-1.0) ** np.arange(n)
+    x[n // 2:] += 2 * factor * unit / np.sqrt(n)
+    assert len(wild_binary_segmentation(x, random_state=0)) == n_changes
+
+
+def test_e_divisive_counts_the_observed_order(monkeypatch):
+    """1 of 30 permutations above: p = 2 / 31 is over 0.05, and 1 / 31 is not."""
+    from nupyml.changepoint import multiple
+    values = iter([1.0, 2.0] + [0.0] * 29)
+    monkeypatch.setattr(multiple, "_energy_split", lambda D, size: (next(values), 30))
+    assert e_divisive(np.zeros(60), n_permutations=30, random_state=0) == []
+
+
+def test_e_divisive_warns_when_no_p_value_can_pass():
+    x = np.r_[np.zeros(40), np.ones(40) * 9]
+    with pytest.warns(UserWarning, match="n_permutations"):
+        assert e_divisive(x, n_permutations=10, random_state=0) == []
+    assert e_divisive(x, n_permutations=19, random_state=0) == [40]
+
+
+@pytest.mark.parametrize("scale", [1e-4, 1.0, 1e4])
+def test_bic_speaker_change_at_any_scale(scale):
+    rng = np.random.RandomState(0)
+    X = np.r_[rng.normal(size=(200, 4)), rng.normal(size=(200, 4)) * 3] * scale
+    found = bic_speaker_change(X)
+    assert len(found) == 1 and abs(found[0] - 200) <= 3
+
+
+def test_bic_speaker_change_with_a_constant_feature():
+    rng = np.random.RandomState(0)
+    X = rng.normal(size=(200, 2))
+    X[100:] += 6
+    assert bic_speaker_change(np.c_[X, np.ones(200)]) == [100]
+
+
+def test_bic_speaker_change_window_and_shortest_side(monkeypatch):
+    from nupyml.changepoint import multiple
+    X = np.random.RandomState(0).normal(size=(200, 4))
+    X[10:] += 8
+    assert bic_speaker_change(X) == [10]                 # sides of 2 * 4 frames or more
+    seen = []
+
+    def no_change(window, *args):
+        seen.append(len(window))
+        return np.array([8]), np.array([-1.0])
+
+    monkeypatch.setattr(multiple, "_delta_bic", no_change)
+    bic_speaker_change(X[:60], window=20, step=10)
+    assert seen == [20, 30, 40, 50, 60]

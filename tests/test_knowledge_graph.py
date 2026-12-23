@@ -167,3 +167,30 @@ def test_clone_and_params(cls):
     model = cls(n_components=3, margin=2.0)
     assert clone(model).get_params() == model.get_params()
     assert model.get_params()["margin"] == 2.0
+
+
+def test_a_nan_model_ranks_last():
+    """One triple and 50 entities: each of the 49 others is above the answer."""
+    triples = np.array([[0, 0, 1]])
+    model = DistMult(n_components=4, n_epochs=1, random_state=0).fit(triples, n_entities=50)
+    model.entity_embeddings_[:] = np.nan
+    assert model.evaluate(triples) == {"mrr": pytest.approx(1 / 50), "hits@1": 0.0,
+                                       "hits@3": 0.0, "hits@10": 0.0}
+
+
+def test_batch_size_is_an_upper_limit(monkeypatch):
+    sizes = []
+    original = TransE._batch_loss
+    monkeypatch.setattr(TransE, "_batch_loss", lambda self, e, r, batch, rng: (
+        sizes.append(len(batch)), original(self, e, r, batch, rng))[1])
+    triples = np.c_[np.arange(255) % 30, np.zeros(255, int), np.arange(255) % 29]
+    TransE(n_epochs=1, random_state=0).fit(triples)
+    assert sorted(sizes) == [127, 128]
+
+
+def test_weight_decay_shrinks_the_relations():
+    triples = np.array([[i, 0, i + 1] for i in range(10)])
+    plain, decayed = (np.linalg.norm(DistMult(n_components=8, n_epochs=30, weight_decay=w,
+                                              random_state=0).fit(triples).relation_embeddings_)
+                      for w in (0.0, 1.0))
+    assert decayed < 0.5 * plain

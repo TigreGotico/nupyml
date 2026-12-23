@@ -94,7 +94,8 @@ class ChebConv(Module):
         degree = A.sum(axis=1)
         d = np.where(degree > 0, 1 / np.sqrt(np.maximum(degree, 1e-12)), 0.0)
         laplacian = np.eye(len(A)) - d[:, None] * A * d[None, :]
-        largest = self.lambda_max or np.linalg.eigvalsh(laplacian)[-1]
+        # the Laplacian is 0 when each node has a self loop only
+        largest = self.lambda_max or max(np.linalg.eigvalsh(laplacian)[-1], 1e-12)
         return 2 * laplacian / largest - np.eye(len(A))
 
     def forward(self, X, A):

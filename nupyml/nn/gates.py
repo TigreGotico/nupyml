@@ -13,6 +13,8 @@ class PReLU(Module):
 
     Use it as a ReLU that learns how much of the negative side to keep.
     ``num_parameters`` is 1, or the number of channels (axis 1 of the input).
+    With more than one slope the input needs a sample axis: an input of shape
+    ``(n,)`` gives ``(1, n)``.
 
     He, K., Zhang, X., Ren, S. and Sun, J. (2015), "Delving deep into
     rectifiers".
@@ -166,6 +168,8 @@ class ScaleNorm(Module):
 
 
 def _output_axis(layer, dim):
+    if not isinstance(layer.weight, Parameter):
+        raise ValueError("the weight of this layer is already normalised")
     if dim is not None:
         return dim
     if isinstance(layer, Linear):
@@ -195,14 +199,17 @@ class WeightNorm(Module):
         self.layer = layer
         self.v = layer.weight
         self.g = Parameter(np.sqrt((v ** 2).sum(axis=self.axes, keepdims=True)))
-        layer.weight = self._weight()
+        layer.weight = self._weight().detach()
 
     def _weight(self):
         return self.g * self.v / (self.v * self.v).sum(axis=self.axes, keepdims=True) ** 0.5
 
     def forward(self, x):
         self.layer.weight = self._weight()
-        return self.layer(x)
+        out = self.layer(x)
+        # a stored tape cannot be pickled and keeps the graph alive
+        self.layer.weight = self.layer.weight.detach()
+        return out
 
 
 class SpectralNorm(Module):
@@ -233,7 +240,7 @@ class SpectralNorm(Module):
         self.u = self._unit(rng.normal(size=matrix.shape[0]).astype(matrix.dtype))
         self.v = self._unit(rng.normal(size=matrix.shape[1]).astype(matrix.dtype))
         self._iterate(matrix, 15)
-        layer.weight = self._normalised()
+        layer.weight = self._normalised().detach()
 
     def _matrix(self, weight):
         return np.moveaxis(weight, self.dim, 0).reshape(weight.shape[self.dim], -1)
@@ -257,7 +264,9 @@ class SpectralNorm(Module):
         if self.training:
             self._iterate(self._matrix(self.weight.data), self.n_power_iterations)
         self.layer.weight = self._normalised()
-        return self.layer(x)
+        out = self.layer(x)
+        self.layer.weight = self.layer.weight.detach()
+        return out
 
 
 __all__ = ["PReLU", "Maxout", "gumbel_softmax", "GumbelSoftmax", "FiLM", "ReZero",

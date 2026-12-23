@@ -117,3 +117,23 @@ def test_state_dict_eval_and_distinct_seeded_weights():
     assert not np.array_equal(cheb.weight.data[0], cheb.weight.data[1])
     appnp = APPNP(3, 3, 3, rng=0)
     assert not np.array_equal(appnp.first.weight.data, appnp.second.weight.data)
+
+
+def test_chebconv_with_self_loops_only():
+    """The Laplacian is 0, so ``L' = -I`` and ``T_k(L') = (-1)^k I``."""
+    X = np.random.RandomState(0).normal(size=(2, 3))
+    layer = ChebConv(3, 2, order=3, rng=0)
+    W = layer.weight.data
+    np.testing.assert_allclose(layer(X, np.eye(2)).data,
+                               X @ (W[0] - W[1] + W[2]) + layer.bias.data)
+
+
+def test_chebconv_computes_the_largest_eigenvalue():
+    """A triangle has the eigenvalues 0, 1.5 and 1.5, so ``lambda_max`` is not 2."""
+    A = 1 - np.eye(3)
+    X = np.random.RandomState(0).normal(size=(3, 3))
+    layer = ChebConv(3, 2, order=2, rng=0)
+    scaled = 2 * (np.eye(3) - A / 2) / 1.5 - np.eye(3)
+    W = layer.weight.data
+    np.testing.assert_allclose(layer(X, A).data,
+                               X @ W[0] + scaled @ X @ W[1] + layer.bias.data)

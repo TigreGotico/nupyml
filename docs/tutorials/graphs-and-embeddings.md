@@ -41,7 +41,9 @@ print(np.round(pagerank(A), 3))
 | Categorical | `CategoricalVectorizer`, `LabelGuidedEmbeddings`, `EntityEmbeddingEncoder` |
 | Knowledge graphs | `TransE`, `DistMult`, `ComplEx`, `RotatE`, `RESCAL` |
 
-`struc2vec` embeds structural roles. `metapath2vec` handles heterogeneous graphs. ## Knowledge graphs
+`struc2vec` embeds structural roles. `metapath2vec` handles heterogeneous graphs.
+
+## Knowledge graphs
 
 A knowledge graph is a set of true `(head, relation, tail)` triples, given as integer ids. A model learns a score for each triple, and `evaluate` ranks all entities as the missing end of a test triple. The score function decides which rules a model can hold. `DistMult` cannot tell the direction of a relation, and `TransE` cannot hold a symmetric relation.
 

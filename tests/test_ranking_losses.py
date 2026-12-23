@@ -188,3 +188,50 @@ def test_wsabie_step_is_the_gradient_of_the_hinge():
                                 max_norm=1e6, max_iter=1, random_state=0).fit(X, y)
     np.testing.assert_allclose(model.projection_, V.data)
     np.testing.assert_allclose(model.label_embeddings_, W.data)
+
+
+def test_warp_loss_is_a_mean_over_all_labels():
+    """Row 0 violates with rank 1, hinge 1 - 0 + 5; row 1 has no violation."""
+    scores = Tensor(np.array([[0.0, 5.0], [10.0, 0.0]]))
+    assert nn.WARPLoss(rng=0)(scores, np.array([0, 0])).item() == pytest.approx(3.0)
+
+
+def test_ge2e_keeps_w_positive():
+    x = Tensor(np.random.RandomState(0).normal(size=(3, 4, 5)))
+    below, floor = nn.GE2ELoss(init_w=-7.0), nn.GE2ELoss(init_w=1e-6)
+    assert below(x).item() == floor(x).item()
+
+
+def test_wsabie_bounds_the_feature_vectors():
+    X, y = ring()
+    model = nn.WSABIEClassifier(n_components=8, max_iter=2, max_norm=0.1,
+                                random_state=0).fit(X, y)
+    assert np.linalg.norm(model.projection_, axis=0).max() <= 0.1 + 1e-9
+
+
+def test_wsabie_rank_weight_with_three_labels():
+    """A large margin makes the first draw violate: rank 2, weight 1 + 1/2.
+
+    The draw picks one of two wrong labels in each of three steps, so the fit
+    equals one of the 8 runs by the tape.
+    """
+    X = np.array([[1.0, 2.0, -1.0], [-0.5, 1.0, 3.0], [2.0, -1.0, 0.5]])
+    d, rate, margin = 4, 0.1, 50.0
+    model = nn.WSABIEClassifier(n_components=d, margin=margin, learning_rate=rate,
+                                max_norm=1e6, max_iter=1, random_state=0).fit(X, [0, 1, 2])
+    runs = []
+    for negatives in itertools.product(range(2), repeat=3):
+        rng = np.random.RandomState(0)
+        V = Tensor(rng.normal(0, 1 / np.sqrt(d), (d, 3)), requires_grad=True)
+        W = Tensor(rng.normal(0, 1 / np.sqrt(d), (3, d)), requires_grad=True)
+        order = rng.permutation(3)
+        for i, pick in zip(order, negatives):
+            i = int(i)
+            j = [label for label in range(3) if label != i][pick]
+            V.zero_grad(), W.zero_grad()
+            scores = W @ (V @ X[i])
+            (margin - scores[i] + scores[j]).backward()
+            V.data -= 1.5 * rate * V.grad
+            W.data -= 1.5 * rate * W.grad
+        runs.append(np.abs(model.label_embeddings_ - W.data).max())
+    assert min(runs) < 1e-10

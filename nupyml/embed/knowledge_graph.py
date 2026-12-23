@@ -64,7 +64,7 @@ class _KnowledgeGraphEmbedding(BaseEstimator):
         for _ in range(self.n_epochs):
             total = 0.0
             for batch in np.array_split(T[rng.permutation(len(T))],
-                                        max(1, len(T) // self.batch_size)):
+                                        -(-len(T) // self.batch_size)):
                 self._constrain(entities.data)
                 optimizer.zero_grad()
                 loss = self._batch_loss(entities, relations, batch, rng)
@@ -125,9 +125,10 @@ class _KnowledgeGraphEmbedding(BaseEstimator):
                       [(e, r, t) for e in range(self.n_entities_)])
             for side, (scores, candidates, answer) in enumerate(zip(sides, others, (t, h))):
                 keep = np.array([c not in true for c in candidates])
-                above = np.sum(scores[keep] > scores[answer])
+                below = np.sum(scores[keep] < scores[answer])
                 ties = np.sum(scores[keep] == scores[answer])
-                ranks[i, side] = 1 + above + ties / 2
+                # counted from below, so a NaN score takes the last rank
+                ranks[i, side] = 1 + keep.sum() - below - ties / 2
         return ranks
 
     def evaluate(self, triples, known=None):
@@ -256,6 +257,9 @@ def _sin(x):
 
 class RotatE(_KnowledgeGraphEmbedding):
     """A relation is a rotation in the complex plane: ``-sum |h * e^(i r) - t|``.
+
+    With the default logistic loss the score is ``margin - sum |...|``; with the
+    margin loss it is ``-sum |...|``.
 
     It holds symmetry, antisymmetry, inversion and composition of relations.
     Entity rows hold real parts, then imaginary parts; relation rows hold one

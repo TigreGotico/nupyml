@@ -2,6 +2,8 @@
 
 A change index is the first sample of the new regime, as in ``detectors``.
 """
+import warnings
+
 import numpy as np
 
 from ..utils import check_random_state
@@ -23,6 +25,11 @@ def _in_control(x, mean, std):
     return float(mean), float(std)
 
 
+def _outside(x, mean, half):
+    """Indices beyond the limits, with a tolerance for the rounding of ``mean``."""
+    return np.flatnonzero(np.abs(x - mean) > half + 1e-12 * np.abs(x).max())
+
+
 def shewhart_chart(signal, mean=None, std=None, limit=3.0):
     """Shewhart individuals chart: flag samples outside ``mean +- limit * std``.
 
@@ -41,7 +48,7 @@ def shewhart_chart(signal, mean=None, std=None, limit=3.0):
         return np.array([], int), np.nan, np.nan
     mean, std = _in_control(x, mean, std)
     lower, upper = mean - limit * std, mean + limit * std
-    return np.flatnonzero((x < lower) | (x > upper)), lower, upper
+    return _outside(x, mean, limit * std), lower, upper
 
 
 def ewma_chart(signal, mean=None, std=None, lam=0.2, limit=3.0):
@@ -70,7 +77,7 @@ def ewma_chart(signal, mean=None, std=None, lam=0.2, limit=3.0):
         z[t] = previous = lam * value + (1 - lam) * previous
     t = np.arange(1, len(x) + 1)
     half = limit * std * np.sqrt(lam / (2 - lam) * (1 - (1 - lam) ** (2 * t)))
-    return np.flatnonzero(np.abs(z - mean) > half), z, mean - half, mean + half
+    return _outside(z, mean, half), z, mean - half, mean + half
 
 
 def _best_split(cumsum, start, end):
@@ -95,7 +102,10 @@ def wild_binary_segmentation(signal, threshold=None, n_intervals=5000, random_st
     median absolute difference of neighbours. The paper recommends the constant
     1 and also reports 1.3; the larger one is the default here, because 1 finds
     more false changes in noise. The paper also gives a stop rule by an
-    information criterion, which this function does not have.
+    information criterion, which this function does not have. When more than
+    half of the neighbours are equal, ``sigma`` comes from their mean square.
+    The default is for continuous noise: give a ``threshold`` for counts, whose
+    noise grows with their level.
 
     Fryzlewicz, P. (2014), "Wild binary segmentation for multiple change-point
     detection".
@@ -107,7 +117,10 @@ def wild_binary_segmentation(signal, threshold=None, n_intervals=5000, random_st
     if n < 2:
         return []
     if threshold is None:
-        sigma = np.median(np.abs(np.diff(x))) / (0.6745 * np.sqrt(2))
+        steps = np.diff(x)
+        # the median is 0 when most neighbours are equal, as for small counts
+        sigma = (np.median(np.abs(steps)) / (0.6745 * np.sqrt(2))
+                 or np.sqrt(np.mean(steps ** 2) / 2))
         threshold = 1.3 * sigma * np.sqrt(2 * np.log(n))
     rng = check_random_state(random_state)
     ends = rng.randint(0, n + 1, size=(n_intervals, 2))
@@ -189,6 +202,10 @@ def e_divisive(signal, alpha=1.0, min_size=30, sig_level=0.05, n_permutations=19
         raise ValueError("alpha must be between 0 and 2")
     if min_size < 2:
         raise ValueError("min_size must be at least 2")
+    if 1 / (n_permutations + 1) > sig_level:
+        warnings.warn(f"n_permutations={n_permutations} cannot give a p-value of "
+                      f"{sig_level} or less, so no change is reported")
+        return []
     rng = check_random_state(random_state)
     D = np.sqrt(((X[:, None] - X[None]) ** 2).sum(-1)) ** alpha
 
@@ -221,13 +238,15 @@ def _delta_bic(X, penalty_weight, min_size, reg):
     """``Delta BIC`` of each split of the window ``X``; positive favours two Gaussians."""
     n, d = X.shape
     X = X - X.mean(axis=0)
+    variance = X.var(axis=0)
+    ridge = reg * np.diag(np.where(variance > 0, variance, 1.0))
     first = np.cumsum(X, axis=0)
     second = np.cumsum(X[:, :, None] * X[:, None, :], axis=0)
 
     def logdet(sums, squares, count):
         mean = sums / count[:, None]
         cov = squares / count[:, None, None] - mean[:, :, None] * mean[:, None, :]
-        return np.linalg.slogdet(cov + reg * np.eye(d))[1]
+        return np.linalg.slogdet(cov + ridge)[1]
 
     k = np.arange(min_size, n - min_size + 1)
     left = first[k - 1], second[k - 1]
@@ -247,9 +266,10 @@ def bic_speaker_change(features, penalty_weight=1.0, window=100, step=50,
     split. A window of ``window`` frames grows by ``step`` until it holds a
     change, then a new window starts at the change. ``features`` has one row per
     frame, for example cepstra. ``min_size`` (default ``2 * n_features``) is the
-    shortest side of a split; ``reg`` is added to each variance.
+    shortest side of a split. ``reg`` times the variance of a feature in the
+    window (``reg`` for a constant feature) is added to that variance.
     ``penalty_weight = 1`` is the criterion itself; larger values give fewer
-    changes.
+    changes. With one feature, 1 often reports changes in pure noise; use 2.
 
     Chen, S. S. and Gopalakrishnan, P. S. (1998), "Speaker, environment and
     channel change detection and clustering via the Bayesian information
