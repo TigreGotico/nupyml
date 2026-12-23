@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-8 classes and 14 functions. Read the docstring of each name for its parameters.
+9 classes and 14 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
@@ -15,6 +15,7 @@ see: index.md
 | `KneserNeyLM` | class | `(discount=0.75)` | The n-gram smoothing that counts CONTEXTS, not occurrences (Kneser & Ney). |
 | `LanguageDetector` | class | `(n=3)` | Identify a language from CHARACTER n-grams (Cavnar & Trenkle, 1994). |
 | `LexRank` | class | `(threshold=0.1)` | TextRank with TF-IDF cosine and a threshold graph (Erkan & Radev, 2004). |
+| `ModifiedKneserNeyLM` | class | `(n=3, fallback_discounts=(0.5, 1.0, 1.5))` | An n-gram language model with modified Kneser-Ney smoothing. |
 | `PLSA` | class | `(n_topics=10, max_iter=50, tol=0.0001, random_state=None)` | Topics as a PROBABILISTIC factorisation of the term matrix (Hofmann, 1999). |
 | `SpellCorrector` | class | `()` | Fix typos with a noisy-channel edit model (Norvig, 2007). |
 | `TextRank` | class | `()` | Summarise by PageRank over a sentence-similarity graph (Mihalcea, 2004). |

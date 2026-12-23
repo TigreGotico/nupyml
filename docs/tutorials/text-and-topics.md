@@ -37,6 +37,7 @@ print(bm25.score(["apple"]).round(3))
 | Name | Notes |
 | :--- | :--- |
 | `KneserNeyLM` | Bigram model of plain sentences with the same Kneser-Ney smoothing |
+| `ModifiedKneserNeyLM` | Model of any order with [modified Kneser-Ney smoothing](#modified-kneser-ney-language-model) |
 | `UnigramTokenizer` | A SentencePiece-style subword tokeniser |
 | `TextRank`, `LexRank` | Extractive summarisation. PageRank over a sentence graph |
 | `text_tiling` | Topic segmentation |
@@ -50,6 +51,21 @@ print(bm25.score(["apple"]).round(3))
 The functions of `text` that take a string split it into words in the same way. A word is a run of letters of any script, in lower case, with its accents and its apostrophes. The two Unicode spellings of an accented letter give the same word. `yake_keywords` also keeps hyphens. Text without spaces between words, such as Chinese or Thai, gives one word for each run of letters, so split it first.
 
 `soundex` and `metaphone` are defined on the English alphabet only. They read an accented letter as its base letter and skip a letter that has none.
+
+## Modified Kneser-Ney language model
+
+`ModifiedKneserNeyLM` gives the probability of a word after the words before it. It has a different discount for a count of 1, of 2 and of 3 or more, at each order. Use it to choose between candidate texts: the text with the higher probability is the more usual one. For letters in place of words, give each word as a list of letters.
+
+```python
+from nupyml.text import ModifiedKneserNeyLM
+
+sentences = ["turn the light on", "turn the radio on", "turn the light off"]
+lm = ModifiedKneserNeyLM(n=3).fit([s.split() for s in sentences])
+heard = ["turn the light on", "turn the night on"]
+print(max(heard, key=lambda s: lm.log_prob(s.split())))  # turn the light on
+```
+
+A small text does not give all the discounts. `fallback_orders_` names the orders that use `fallback_discounts`.
 
 The taggers are in `sequence`. See [Sequence labelling](../09-sequence-labelling.md).
 
