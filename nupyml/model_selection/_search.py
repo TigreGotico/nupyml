@@ -157,6 +157,26 @@ class _BaseSearchCV(BaseEstimator):
     def predict_proba(self, X):
         return self._refitted().predict_proba(X)
 
+    @_estimator_has("predict_log_proba")
+    def predict_log_proba(self, X):
+        return self._refitted().predict_log_proba(X)
+
+    @_estimator_has("decision_function")
+    def decision_function(self, X):
+        return self._refitted().decision_function(X)
+
+    @_estimator_has("score_samples")
+    def score_samples(self, X):
+        return self._refitted().score_samples(X)
+
+    @_estimator_has("transform")
+    def transform(self, X):
+        return self._refitted().transform(X)
+
+    @_estimator_has("inverse_transform")
+    def inverse_transform(self, Xt):
+        return self._refitted().inverse_transform(Xt)
+
     def score(self, X, y):
         return self._refitted().score(X, y)
 

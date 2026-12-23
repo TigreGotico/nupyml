@@ -52,8 +52,11 @@ def test_a_search_has_the_methods_of_scikit_learn(name):
     mine, theirs = PAIRS[name]
     ours = ms.GridSearchCV(mine(), {}, cv=3)
     ref = sk_ms.GridSearchCV(theirs(), {}, cv=3)
+    plain, sk_plain = mine().fit(X, Y), theirs().fit(X, Y)
+    # nupyml lacks some methods of scikit-learn, predict_log_proba of a tree for one
+    both = [m for m in SEARCHED if hasattr(plain, m) == hasattr(sk_plain, m)]
     for _ in range(2):      # before and after fit
-        for m in ("predict", "predict_proba", "predict_log_proba", "decision_function"):
+        for m in both:
             assert hasattr(ours, m) == hasattr(ref, m), m
         ours.fit(X, Y), ref.fit(X, Y)
 
@@ -82,9 +85,12 @@ def test_a_search_gives_what_its_estimator_gives(name):
     ours = ms.GridSearchCV(mine(), {}, cv=3, scoring=lambda est, X, y: 0.0)
     ref = sk_ms.GridSearchCV(theirs(), {}, cv=3, scoring=lambda est, X, y: 0.0)
     ours.fit(X, Y), ref.fit(X, Y)
-    assert [hasattr(ours, m) for m in SEARCHED] == [hasattr(ref, m) for m in SEARCHED]
+    plain, sk_plain = mine().fit(X, Y), theirs().fit(X, Y)
     for m in SEARCHED:
-        if not hasattr(ref, m):
+        assert hasattr(ours, m) == hasattr(plain, m), m
+        if hasattr(plain, m) == hasattr(sk_plain, m):
+            assert hasattr(ours, m) == hasattr(ref, m), m
+        if not hasattr(ours, m):
             continue
         given = ours.transform(X) if m == "inverse_transform" else X
         np.testing.assert_allclose(getattr(ours, m)(given),
