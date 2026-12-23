@@ -282,6 +282,15 @@ def test_gradient_penalty_against_differences_of_its_value(shape):
             assert p.grad[i] == pytest.approx((value[0] - value[1]) / 2e-5, abs=1e-7)
 
 
+def test_gradient_penalty_of_a_constant_critic():
+    critic = nn.Linear(3, 1, rng=0)
+    critic.weight.data[...] = 0
+    penalty = nn.gradient_penalty(critic, np.ones((5, 3)), np.zeros((5, 3)), rng=0)
+    penalty.backward()
+    assert penalty.item() == pytest.approx(1, abs=1e-5)
+    assert not critic.weight.grad.any() and not critic.bias.grad.any()
+
+
 def test_gradient_penalty_refuses_a_critic_with_dropout():
     critic = nn.Sequential(nn.Linear(3, 8, rng=0), nn.Dropout(0.5, rng=0), nn.Linear(8, 1, rng=0))
     data = np.ones((5, 3)), np.zeros((5, 3))

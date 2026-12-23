@@ -582,9 +582,7 @@ def gradient_penalty(critic, real, fake, rng=None):
                              "switch its dropout off")
     # d penalty / d parameters is the derivative of `grad` along d penalty / d grad
     direction = (2 * (norm - 1.0) / norm / len(norm)).reshape(eps.shape) * grad
-    longest = np.abs(direction).max()
-    if longest == 0:
-        return Tensor(penalty)
+    longest = np.abs(direction).max() or 1.0       # 0 for a constant critic
     step = np.finfo(score.dtype).eps ** (1 / 3) * max(1.0, np.abs(mixed.data).max())
     shift = direction * (step / longest)
     slope = (critic(Tensor(mixed.data + shift)).sum()
