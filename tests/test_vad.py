@@ -4,6 +4,7 @@ from itertools import product
 import numpy as np
 import pytest
 from scipy.integrate import quad
+from scipy.optimize import brentq
 from scipy.special import i0e
 
 from nupyml import load, save
@@ -111,3 +112,38 @@ def test_conformance():
 def test_bad_input_is_an_error(bad):
     with pytest.raises(ValueError):
         StatisticalVAD().fit(np.ones((2, 3))).predict(bad)
+
+
+def test_given_noise_power_removes_the_false_alarms_after_a_step():
+    rng = np.random.RandomState(0)
+    quiet = rng.exponential(1.0, (40, 64))
+    loud = rng.exponential(30.0, (500, 64))        # 15 dB up
+    vad = StatisticalVAD().fit(quiet)
+    assert vad.predict(loud).mean() > 0.9
+    assert vad.predict(loud, noise_power=np.full(64, 30.0)).mean() < 0.01
+
+
+def test_given_noise_power_of_each_frame_is_the_one_that_is_used():
+    # with no memory (a01 = a10 = 0.5, alpha = 0) the score is the frame ratio
+    rng = np.random.RandomState(0)
+    X, noise = rng.exponential(3.0, (5, 3)), rng.uniform(0.5, 2.0, (5, 3))
+    vad = StatisticalVAD(a01=0.5, a10=0.5, alpha=0.0).fit(np.ones((2, 3)))
+    expected = [np.log(frames_ratio(x, n, np.maximum(x / n - 1, 10 ** -2.5)))
+                for x, n in zip(X, noise)]
+    assert np.allclose(vad.decision_function(X, noise_power=noise), expected)
+    stream = [vad.partial_decision_function(X[i:i + 1], noise[i]) for i in range(5)]
+    assert np.allclose(np.concatenate(stream), expected)
+
+
+@pytest.mark.parametrize("bad", [-np.ones(3), np.full(3, np.nan), np.ones(4)])
+def test_bad_noise_power_is_an_error(bad):
+    with pytest.raises(ValueError):
+        StatisticalVAD().fit(np.ones((2, 3))).predict(np.ones((2, 3)), noise_power=bad)
+
+
+def test_default_threshold():
+    # one bin, no memory: the score is gamma - 1 - log(gamma), 0.25 and 0.15 here
+    X = np.array([brentq(lambda g: g - 1 - np.log(g) - s, 1.0001, 10)
+                  for s in (0.25, 0.15)])[:, None]
+    vad = StatisticalVAD(a01=0.5, a10=0.5, alpha=0.0).fit(np.ones((1, 1)))
+    assert vad.predict(X).tolist() == [True, False]

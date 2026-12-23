@@ -34,6 +34,17 @@ class StatisticalVAD(BaseEstimator):
     "A voice activity detector employing soft decision based noise spectrum
     adaptation"), with the smoothing ``noise_smoothing`` (1 keeps it fixed).
 
+    Limits. Give ``fit`` at least 10 frames of the real background (20 is
+    better): with 3 frames 5 to 10 % of white noise is reported as speech, and
+    with digital silence (zeros) all later noise is. The noise estimate learns
+    only from frames that look like noise, so after a sudden rise of the noise
+    it reports false speech: 1 to 2 s after a 6 dB step, 11 to 16 s after 10 dB,
+    and at 15 dB or more it did not recover within 55 s. Where the background can
+    jump, give ``noise_power`` from a noise tracker, for example minimum
+    statistics (Martin, 2001, "Noise power spectral density estimation based on
+    optimal smoothing and minimum statistics"), to ``predict`` or
+    ``partial_decision_function``.
+
     ``fit`` takes frames of noise only. ``predict`` and ``decision_function``
     start a new signal; ``partial_decision_function`` continues a stream.
     """
@@ -71,26 +82,36 @@ class StatisticalVAD(BaseEstimator):
             raise ValueError("X is a power spectrum, which is not negative")
         return X
 
-    def decision_function(self, X):
+    def decision_function(self, X, noise_power=None):
+        """Scores of a signal. ``noise_power``, ``(n_bins,)`` or one row for
+        each frame, is a noise variance from outside, for example from a noise
+        tracker; it replaces the estimate of this class for these frames."""
         check_is_fitted(self, "noise_power_")
-        return self._run(self._check(X), self._start())[0]
+        return self._run(self._check(X), self._start(), noise_power)[0]
 
-    def partial_decision_function(self, X):
+    def partial_decision_function(self, X, noise_power=None):
         """Scores of the next frames of the stream."""
         check_is_fitted(self, "noise_power_")
-        scores, self.state_ = self._run(self._check(X), self.state_)
+        scores, self.state_ = self._run(self._check(X), self.state_, noise_power)
         return scores
 
-    def predict(self, X):
-        return self.decision_function(X) > self.threshold
+    def predict(self, X, noise_power=None):
+        return self.decision_function(X, noise_power) > self.threshold
 
-    def _run(self, X, state):
+    def _run(self, X, state, given=None):
         if X.shape[1] != self.n_features_in_:
             raise ValueError(f"X has {X.shape[1]} bins, not {self.n_features_in_}")
         noise, clean, odds = state
+        if given is not None:
+            given = np.broadcast_to(np.asarray(given, float), X.shape)
+            if not np.all(given >= 0):
+                raise ValueError("noise_power is a variance, which is not negative")
+            given = np.maximum(given, 1e-12)
         prior = np.log(self.a01 / self.a10)
         scores = np.empty(len(X))
         for t, power in enumerate(X):
+            if given is not None:
+                noise = given[t]
             gamma = power / noise                       # a posteriori SNR
             xi = self.alpha * clean + (1 - self.alpha) * np.maximum(gamma - 1, 0)
             xi = np.maximum(xi, self.xi_min)
@@ -108,8 +129,9 @@ class StatisticalVAD(BaseEstimator):
             # probability that this frame is noise alone, at equal priors
             absent = 1 / (1 + np.exp(np.clip(scores[t], -700, 700)))
             expected = absent * power + (1 - absent) * noise
-            noise = np.maximum(self.noise_smoothing * noise
-                               + (1 - self.noise_smoothing) * expected, 1e-12)
+            if given is None:
+                noise = np.maximum(self.noise_smoothing * noise
+                                   + (1 - self.noise_smoothing) * expected, 1e-12)
         return scores, (noise, clean, float(odds))
 
 
