@@ -72,8 +72,9 @@
    "status": "exported"
   },
   "Bidirectional": {
-   "reason": "NotImplementedError: getitem with an index of type ndarray has no ONNX emitter",
-   "status": "not exported"
+   "max_diff_float32": 6.45838725138459e-08,
+   "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
   },
   "BoundaryLoss": {
    "reason": "no row in the table",
@@ -84,6 +85,10 @@
    "status": "not exported"
   },
   "BoxRegressionLoss2": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
+  "CRF": {
    "reason": "no row in the table",
    "status": "not exported"
   },
@@ -533,6 +538,11 @@
    "reason": "no row in the table",
    "status": "not exported"
   },
+  "SequenceTagger": {
+   "max_diff_float32": 9.76853871681449e-08,
+   "max_diff_float64": 3.0531133177191805e-16,
+   "status": "exported"
+  },
   "Sequential": {
    "max_diff_float32": 8.839356813172827e-08,
    "max_diff_float64": 2.220446049250313e-16,
@@ -714,6 +724,11 @@
   "BatchNorm2d": {
    "max_diff_float32": 1.843826700209661e-07,
    "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "Bidirectional": {
+   "max_diff_float32": 6.45838725138459e-08,
+   "max_diff_float64": 1.1102230246251565e-16,
    "status": "exported"
   },
   "ConvNet": {
@@ -903,6 +918,11 @@
   "SELU": {
    "max_diff_float32": 9.439359893725907e-08,
    "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "SequenceTagger": {
+   "max_diff_float32": 9.76853871681449e-08,
+   "max_diff_float64": 3.0531133177191805e-16,
    "status": "exported"
   },
   "Sequential": {

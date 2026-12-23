@@ -42,13 +42,13 @@ print(search.best_params_, search.score(Xte, yte))
 | :--- | :--- |
 | [Install and first model](01-install.md) | Install from PyPI or from a clone, and fit a first model |
 | [Estimators](02-estimators.md) | The estimator contract, pipelines, cross-validation, search, metrics and `check_estimator` |
-| [Neural networks](03-neural-networks.md) | Tensor, Module, a training loop, `gradcheck`, save and load |
+| [Neural networks](03-neural-networks.md) | Tensor, Module, a training loop, sequence lengths, `gradcheck`, save and load |
 | [Library map](04-library-map.md) | What each area of the library holds, with class counts |
 | [Benchmarks](05-benchmarks.md) | The bench suite: write a submission or a task, run the harness |
 | [Reading guide](06-reading-guide.md) | The order in which to read the code, and the files worth reading |
 | [Contributing](07-contributing.md) | Add an estimator or a layer, test rules, commit rules |
 | [Statistics and inference](08-statistics.md) | Regression with p-values, diagnostics, MCMC and conformal prediction |
-| [Sequence labelling](09-sequence-labelling.md) | Five taggers on hashed feature ids: input forms, weights, fitted tables |
+| [Sequence labelling](09-sequence-labelling.md) | Five taggers on hashed feature ids: input forms, weights, fitted tables. A neural tagger on word and character ids |
 | [Export to ONNX](10-export-onnx.md) | Write an `nn` module as an ONNX file, read it back, and the classes that export |
 | [Export taggers](11-export-taggers.md) | The ONNX graph of a tagger and the int16 weight table |
 | [Export estimators](12-export-estimators.md) | The ONNX graph of a fitted linear model, tree, forest, gradient boosting, scaler, PCA, naive Bayes, k-means or pipeline |
