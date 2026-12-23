@@ -74,11 +74,9 @@ def test_stop_at_the_iteration_limit_warns(name):
         ours(max_iter=2, **params).fit(X, y + 1.0)
 
 
-XFAIL = pytest.mark.xfail(strict=True, reason="review of PR 89")
 CONSTANTS = [1e-12, 1e-8, 0.1, 7.7, 1e5]
 
 
-@XFAIL
 @pytest.mark.parametrize("link", ["log", "identity"])
 @pytest.mark.parametrize("power", [0, 1, 1.5, 2, 3])
 def test_constant_target_gives_that_constant_and_no_warning(power, link):
@@ -97,7 +95,6 @@ def test_constant_target_gives_that_constant_and_no_warning(power, link):
         np.testing.assert_allclose(model.predict(X), y, rtol=1e-6, err_msg=case)
 
 
-@XFAIL
 @pytest.mark.parametrize("power", [1, 1.5, 2, 3])
 def test_almost_constant_target(power):
     rng = np.random.RandomState(0)
@@ -108,7 +105,6 @@ def test_almost_constant_target(power):
         np.testing.assert_allclose(model.predict(X), y, rtol=1e-6)
 
 
-@XFAIL
 def test_dense_fit_makes_no_copy_of_the_data():
     X = np.random.RandomState(0).rand(200, 20_000)
     y = np.arange(200) % 3 + 1.0

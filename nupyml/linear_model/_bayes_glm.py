@@ -227,14 +227,19 @@ class _GLM(BaseEstimator, RegressorMixin):
         W = w.sum()
         y_mean = w @ y / W
         identity = self._resolve_link() == "identity"
-        start = y_mean if identity else np.log(max(y_mean, 1e-6))
+        start = y_mean if identity else np.log(y_mean if y_mean > 0 else 1e-6)
         curvature = y_mean ** (-self._power if identity else 2 - self._power) \
             if y_mean > 0 else 1.0
-        squared = X.multiply(X) if sp.issparse(X) else X * X
         mean = X.T @ w / W if self.fit_intercept else np.zeros(d)
-        spread = np.maximum(squared.T @ w / W - mean ** 2, 0)
+        # einsum needs no second copy of a dense X
+        squares = X.multiply(X).T @ w if sp.issparse(X) \
+            else np.einsum("ij,ij,i->j", X, X, w)
+        spread = np.maximum(squares / W - mean ** 2, 0)
         null = self._deviance_of(y, np.full(len(y), y_mean if identity else
-                                            np.exp(start)), w) / (2 * W) or 1.0
+                                            np.exp(start)), w) / (2 * W)
+        # the deviance of a constant target is only rounding, so it has a floor
+        size = y_mean ** (2 - self._power) if y_mean > 0 else w @ y ** 2 / W
+        null = max(null, 1e-6 * size) or 1.0
         scale = np.sqrt((curvature * spread + self.alpha) / null)
         scale[scale == 0] = 1.0
         b_scale = np.sqrt(curvature / null)
