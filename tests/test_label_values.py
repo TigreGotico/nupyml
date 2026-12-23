@@ -24,9 +24,6 @@ UNLABELED_IS_MINUS_ONE = {"semi_supervised.CoTraining", "semi_supervised.LabelPr
                           "semi_supervised.LabelSpreading",
                           "semi_supervised.SelfTrainingClassifier",
                           "semi_supervised.TriTraining"}
-# COVERED BY #106 (tests/test_stream_labels.py). Delete this list when #106 is on dev.
-COVERED_BY_106 = {"semi_supervised.PUClassifier", "streaming.FTRLProximal",
-                  "streaming.HoeffdingTree", "streaming.OnlineGradientDescent"}
 # The contract check cannot fit these: their fit takes other data.
 NO_FIT = {name for name, row in
           json.loads((Path(__file__).parent / "conformance_xfail.json").read_text()).items()
@@ -35,7 +32,7 @@ NO_FIT = {name for name, row in
 SERIES = {"tsclass.BOSS", "tsclass.ShapeletTransformClassifier"}
 CLASSIFIERS = [(name, cls) for name, cls in all_estimators()
                if getattr(cls, "_estimator_type", None) == "classifier"
-               and name not in NO_FIT | COVERED_BY_106 | SERIES]
+               and name not in NO_FIT | SERIES]
 
 
 def make(name, cls):
