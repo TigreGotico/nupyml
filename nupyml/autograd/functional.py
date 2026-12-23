@@ -105,6 +105,19 @@ def _root(square):
     return Tensor.where(square > 0, square, 1.0) ** 0.5
 
 
+def _power(x, exponent):
+    """``x ** exponent`` for x >= 0, with a slope of 0 where x is 0 and the exponent below 1.
+
+    The true slope there is infinite, and becomes NaN in the backward pass. A focusing
+    factor ``(1 - p) ** gamma`` reaches 0 when p rounds to 1. A subnormal x counts as 0,
+    because its slope can be larger than the largest float.
+    """
+    if not 0 < exponent < 1:
+        return x ** exponent
+    positive = x >= np.finfo(x.dtype).tiny
+    return Tensor.where(positive, x, 1.0) ** exponent * positive
+
+
 def normalize(x, axis=-1, eps=1e-12):
     """``x / (length + eps)``: each vector along ``axis`` gets the length 1.
 
@@ -135,6 +148,18 @@ def leaky_relu(x, negative_slope=0.01):
     return Tensor._make(x.data * scale, (x,), backward, "leaky_relu", {"slope": negative_slope})
 
 
+def _softplus(t):
+    """log(1 + exp(t)), without overflow and with the slope sigmoid(t) also at 0.
+
+    With ``m = max(t, 0)`` and ``low = min(t, 0)`` it is ``m + log(exp(-m) + exp(low))``:
+    no exponent is positive. The form ``m + log(1 + exp(-|t|))`` has the same value, but its two
+    kinks at 0 give the slope 0 there, not 1/2.
+    """
+    m = t.relu()
+    low = Tensor.where(t > 0, 0.0, t)       # not t - m, which is NaN at infinity
+    return m + ((-m).exp() + low.exp()).log()
+
+
 def gelu(x):
     """Gaussian Error Linear Unit, the transformer's activation.
 
@@ -147,15 +172,15 @@ def gelu(x):
     is used; it is accurate to a few decimals and much cheaper than ``erf``.
     """
     x = Tensor._wrap(x)
-    c = np.sqrt(2.0 / np.pi)
-    inner = c * (x.data + 0.044715 * x.data ** 3)
-    t = np.tanh(inner)
-    out_data = 0.5 * x.data * (1 + t)
+    c = float(np.sqrt(2.0 / np.pi))       # a numpy scalar would make a float32 input float64
+    y = np.clip(x.data, -100, 100)          # beyond, t is exactly 1 or -1
+    t = np.tanh(c * (y + 0.044715 * y ** 3))
+    out_data = np.where(x.data > 100, x.data, 0.5 * y * (1 + t))
     def backward(g):
         if x.requires_grad:
-            dinner = c * (1 + 3 * 0.044715 * x.data ** 2)
+            dinner = c * (1 + 3 * 0.044715 * y ** 2)
             dt = (1 - t ** 2) * dinner
-            x._accumulate(g * (0.5 * (1 + t) + 0.5 * x.data * dt))
+            x._accumulate(g * (0.5 * (1 + t) + 0.5 * y * dt))
     return Tensor._make(out_data, (x,), backward, "gelu")
 
 
@@ -363,7 +388,7 @@ def dropout(x, p=0.5, training=True, rng=None):
     if not training or p == 0.0:
         return x
     rng = check_random_state(rng)
-    mask = (rng.uniform(size=x.data.shape) >= p) / (1.0 - p)
+    mask = ((rng.uniform(size=x.data.shape) >= p) / (1.0 - p)).astype(x.dtype)
     def backward(g):
         if x.requires_grad:
             x._accumulate(g * mask)

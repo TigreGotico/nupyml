@@ -41,14 +41,15 @@ class SupConLoss(Module):
         n = sim.shape[0]
         # mask out self-similarity with a large negative constant on the diagonal
         neg_inf = np.where(np.eye(n) > 0, -1e9, 0.0)
-        logp = F.log_softmax(sim + Tensor(neg_inf), axis=-1)   # over all a != i
+        logp = F.log_softmax(sim + Tensor(neg_inf, dtype=sim.dtype), axis=-1)   # over all a != i
         same = (labels[:, None] == labels[None, :]).astype(np.float64)
         np.fill_diagonal(same, 0.0)                  # positives exclude self
         pos_counts = same.sum(axis=1)
         valid = pos_counts > 0
         # mean log-prob over each anchor's positives, averaged over valid anchors
-        pos_logp = (logp * Tensor(same)).sum(axis=1) / Tensor(np.maximum(pos_counts, 1))
-        loss = -(pos_logp * Tensor(valid.astype(np.float64)))
+        pos_logp = (logp * Tensor(same, dtype=sim.dtype)).sum(axis=1) \
+            / Tensor(np.maximum(pos_counts, 1), dtype=sim.dtype)
+        loss = -(pos_logp * Tensor(valid, dtype=sim.dtype))
         return loss.sum() / max(1, int(valid.sum()))
 
 
