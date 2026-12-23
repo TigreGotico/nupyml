@@ -1,6 +1,6 @@
 {
  "limit": 0.0001,
- "classes": 165,
+ "classes": 167,
  "exported": [
   {
    "class": "MixtureDensityNetwork",
@@ -223,6 +223,11 @@
    "float64": 0.0
   },
   {
+   "class": "MatryoshkaEncoder",
+   "float32": 4.6968262473745526e-08,
+   "float64": 0.0
+  },
+  {
    "class": "LSTM",
    "float32": 4.552576128580288e-08,
    "float64": 2.220446049250313e-16
@@ -274,6 +279,6 @@
    "reason": "operation concatenate in CausalConv1d uses a value computed from the input outside the tape"
   }
  ],
- "untested": 110,
- "untested_losses": 66
+ "untested": 111,
+ "untested_losses": 67
 }

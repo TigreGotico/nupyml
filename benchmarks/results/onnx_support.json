@@ -396,6 +396,15 @@
    "max_diff_float64": 0.0,
    "status": "exported"
   },
+  "MatryoshkaEncoder": {
+   "max_diff_float32": 4.6968262473745526e-08,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "MatryoshkaLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
   "MaxPool2d": {
    "reason": "no row in the table",
    "status": "not exported"
@@ -862,6 +871,11 @@
   },
   "MaskedLinear": {
    "max_diff_float32": 1.5079104431769963e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "MatryoshkaEncoder": {
+   "max_diff_float32": 4.6968262473745526e-08,
    "max_diff_float64": 0.0,
    "status": "exported"
   },

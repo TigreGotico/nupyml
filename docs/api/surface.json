@@ -965,7 +965,7 @@
   "function_names": []
  },
  "nn": {
-  "classes": 212,
+  "classes": 214,
   "functions": 23,
   "class_names": [
    "ALiBi",
@@ -1091,6 +1091,8 @@
    "MaskedAutoEncoder",
    "MaskedLinear",
    "MaskingAugment",
+   "MatryoshkaEncoder",
+   "MatryoshkaLoss",
    "MaxPool2d",
    "Mish",
    "MixtureDensityNetwork",

@@ -12219,6 +12219,30 @@
    "year": 2016
   }
  ],
+ "matryoshka representation learning|kusupati|2022": [
+  {
+   "arxiv": "2205.13147",
+   "authors": [
+    "Aditya Kusupati",
+    "Gantavya Bhatt",
+    "Aniket Rege",
+    "Matthew Wallingford",
+    "Aditya Sinha",
+    "Vivek Ramanujan",
+    "William Howard-Snyder",
+    "Kaifeng Chen",
+    "Sham Kakade",
+    "Prateek Jain",
+    "Ali Farhadi"
+   ],
+   "journal_ref": "",
+   "title": "Matryoshka Representation Learning",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2022
+  }
+ ],
  "maximal flow through a network|ford|1956": [
   {
    "authors": [

@@ -157,6 +157,31 @@ A layer subclasses `nn.Module`, stores `nn.Parameter` values and child modules a
 
 `nn.MLPClassifier` and `nn.MLPRegressor` give a multilayer perceptron the estimator API. They accept `adam`, `sgd` and `lbfgs` solvers, `early_stopping` and `warm_start`.
 
+## Matryoshka embeddings
+
+A Matryoshka encoder gives vectors that you can cut short. One encoder then serves a large index and a small one. `nn.MatryoshkaLoss` applies an embedding loss to the first `m` values for each size `m` in `dims`, and adds the results (Kusupati et al., 2022). `nn.MatryoshkaEncoder` returns the first `dim` values at inference, with the length 1.
+
+```python
+rng = np.random.RandomState(0)
+hidden = rng.randn(32, 6)
+a, p = hidden + 0.05 * rng.randn(32, 6), hidden + 0.05 * rng.randn(32, 6)
+encoder = nn.Sequential(nn.Linear(6, 16, rng=rng), nn.Tanh(), nn.Linear(16, 8, rng=rng))
+loss = nn.MatryoshkaLoss(nn.InfoNCELoss(0.2), dims=[2, 4, 8])
+opt = nn.Adam(encoder.parameters(), lr=0.02)
+for _ in range(150):
+    opt.zero_grad()
+    loss(encoder(Tensor(a)), encoder(Tensor(p))).backward()
+    opt.step()
+short = nn.MatryoshkaEncoder(encoder, dim=4)
+vectors = short(a).data
+print(vectors.shape)
+print((vectors @ short(p).data.T).argmax(axis=1)[:6])
+# (32, 4)
+# [0 1 2 3 4 5]
+```
+
+Labels go in `target`, for example `loss(vectors, target=labels)` with `nn.SupConLoss`. The paper also trains one linear classifier for each size. These classes have no classifiers.
+
 ## Save and load
 
 ```python
