@@ -149,10 +149,15 @@ def lsuv(layers_weights, forward_fn, X, tol=0.1, max_iter=10, rng=None):
         for i, w in enumerate(layers_weights):
             for _ in range(max_iter):
                 outputs = forward_fn(X)
+                if not isinstance(outputs, (list, tuple)):
+                    raise ValueError("forward_fn must return a list with the output of each "
+                                     f"layer, not {type(outputs).__name__}")
                 if len(outputs) != len(layers_weights):
                     raise ValueError(f"forward_fn returned {len(outputs)} outputs for "
                                      f"{len(layers_weights)} weights")
                 variance = np.var(Tensor._wrap(outputs[i]).data)
+                if not np.isfinite(variance):
+                    raise ValueError(f"the output of layer {i} is not finite on this batch")
                 if abs(variance - 1.0) < tol:
                     break
                 if variance == 0:

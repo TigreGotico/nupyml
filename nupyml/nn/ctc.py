@@ -155,6 +155,8 @@ def _ctc_single(log_probs, labels, blank):
     if S > 1:
         tail.append(alpha[T - 1, S - 2])
     log_likelihood = logsumexp(tail)
+    if np.isnan(log_likelihood):    # NaN in the input is an error, not an impossible target
+        return np.nan, np.full_like(log_probs, np.nan)
     if not np.isfinite(log_likelihood):
         # no alignment exists (target longer than the input can express)
         return np.inf, np.full_like(log_probs, np.nan)

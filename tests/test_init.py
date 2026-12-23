@@ -85,6 +85,32 @@ def test_a_constant_output_and_a_wrong_forward_fn_are_refused():
         init.lsuv([net.weights[0]] * 2, net, batch())
 
 
+@pytest.mark.parametrize("result, name", [(lambda outputs: None, "NoneType"),
+                                          (lambda outputs: outputs[-1], "Tensor")])
+def test_a_forward_fn_without_a_list_is_refused(result, name):
+    net = Net([12, 10, 2])
+    # two rows, so the length of a lone tensor is the number of weights
+    with pytest.raises(ValueError, match=f"must return a list .*, not {name}"):
+        init.lsuv(net.weights, lambda X: result(net(X)), batch()[:2])
+
+
+def test_a_batch_with_nan_is_refused():
+    net, X = Net([12, 10, 4]), batch()
+    X[3, 2] = np.nan
+    with pytest.raises(ValueError, match="layer 0 is not finite"):
+        init.lsuv(net.weights, net, X)
+    assert all(np.isfinite(w.data).all() for w in net.weights)
+
+
+@pytest.mark.parametrize("variance, scaled", [(1.09, False), (1.2, True), (0.91, False),
+                                              (0.8, True)])
+def test_a_layer_is_done_when_its_variance_is_within_tol(variance, scaled):
+    layer = nn.Linear(1, 1, bias=False, rng=0)          # an orthonormal 1 x 1 weight is 1 or -1
+    X = np.sqrt(variance) * np.array([[-1.0], [1.0]])
+    init.lsuv([layer.weight], lambda X: [layer(Tensor(X))], X, tol=0.1, rng=0)
+    assert abs(layer.weight.data[0, 0]) == pytest.approx(variance ** -0.5 if scaled else 1.0)
+
+
 def test_lsuv_keeps_the_dtype():
     net = Net([12, 10])
     net.layers[0].astype(np.float32)

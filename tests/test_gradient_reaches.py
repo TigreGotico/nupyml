@@ -44,6 +44,31 @@ def test_neural_spline_flow_is_the_identity_outside_the_splines():
                                -0.5 * (x ** 2).sum(axis=1) - np.log(2 * np.pi), rtol=1e-12)
 
 
+def test_neural_spline_flow_is_finite_on_the_edge_of_the_splines():
+    edge = np.array([[a, b] for a in range(-10, 11) for b in (-3, 3)], float)
+    for seed in range(10):
+        assert np.isfinite(nn.NeuralSplineFlow(2, n_flows=1, rng=seed).log_prob(edge).data).all()
+
+
+def test_neural_spline_flow_is_a_density_where_the_spline_is_flat():
+    flow = nn.NeuralSplineFlow(2, n_flows=1, n_bins=3, hidden=2, rng=0)
+    for p in flow.parameters():
+        p.data[...] = 0
+    # the logits of the widths, then of the heights: the first bin is wide and almost flat
+    flow.flows[0][1].bias.data[:6] = [0, -13, 0, -16, 0, 0]
+    width, height = 1 / (2 + np.exp(-13)), np.exp(-16) / (2 + np.exp(-16))
+    s, inner = height / width, np.log(2) + 1e-3          # the slope is 1 at -3
+
+    def rise(t):            # the output above -3 by equation 4 of Durkan et al. (2019)
+        u = (t + 3) / 6 / width
+        return 6 * height * (s * u * u + u * (1 - u)) / (
+            s + (1 + inner - 2 * s) * u * (1 - u))
+    x, step = -1.5, 1e-4
+    slope = (rise(x + step) - rise(x - step)) / (2 * step)
+    expected = np.log(slope) - 0.5 * (rise(x) - 3) ** 2 - np.log(2 * np.pi)
+    np.testing.assert_allclose(flow.log_prob([[0.0, x]]).data, [expected], rtol=1e-6)
+
+
 def test_glow():
     flow = nn.Glow(4, n_flows=2, hidden=5, rng=0)
     check(flow.log_prob, flow, X)
@@ -69,6 +94,28 @@ def test_denoising_auto_encoder_passes_the_gradient_to_its_input(noise):
                          ids=["GAT", "GraphSAGE"])
 def test_graph_layers(model):
     check(lambda x: model(x, GRAPH), model, X)
+
+
+def test_graph_attention_by_hand():
+    layer = gnn.layers.GATLayer(1, 1, rng=0)
+    for linear, value in [(layer.W, 1.0), (layer.a_src, 1.0), (layer.a_dst, 2.0)]:
+        linear.weight.data[...] = value
+    # node 0 has the scores 1 + 2 = 3 for itself and 1 - 4 = -3, times the slope 0.2, for node 1
+    a, b = np.exp(3), np.exp(-0.6)
+    # node 1 has -2 - 4 = -6, times 0.2, for itself and -2 + 2 = 0 for node 0
+    c, d = 1.0, np.exp(-1.2)
+    out = layer(np.array([[1.0], [-2.0]]), np.array([[0, 1], [1, 0]])).data
+    np.testing.assert_allclose(out, [[(a - 2 * b) / (a + b)], [(c - 2 * d) / (c + d)]], rtol=1e-12)
+
+
+@pytest.mark.parametrize("model", [gnn.GAT, gnn.GraphSAGE])
+def test_graph_layers_keep_float32(model):
+    model = model(4, 3, 2, rng=0).astype(np.float32)
+    x = Tensor(X.astype(np.float32), requires_grad=True)
+    out = model(x, GRAPH)
+    out.sum().backward()
+    assert out.dtype == x.grad.dtype == np.float32
+    assert all(p.grad.dtype == np.float32 for p in model.parameters())
 
 
 def test_graph_sage_averages_a_sample_of_the_neighbours():

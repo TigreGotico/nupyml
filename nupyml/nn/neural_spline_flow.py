@@ -32,13 +32,13 @@ def _rq_spline_tensor(x, widths, heights, deriv, left=-3.0, right=3.0):
     x0 = cw[idx, k]; y0 = ch[idx, k]
     d0 = deriv[idx, k]; d1 = deriv[idx, k + 1]
     s = h / w
-    xi = (xin - x0) / w
+    xi = ((xin - x0) / w).clip(0.0, 1.0)      # a very narrow bin can round past its end
     omxi = 1.0 - xi
     num = h * (s * xi * xi + d0 * xi * omxi)
     den = s + (d0 + d1 - 2.0 * s) * xi * omxi
     y = y0 + num / den
-    dnum = s * s * (d1 * xi * xi + 2.0 * s * xi * omxi + d0 * omxi * omxi)
-    logdet = (dnum + 1e-9).log() - 2.0 * (den + 1e-9).log()
+    slope = d1 * xi * xi + 2.0 * s * xi * omxi + d0 * omxi * omxi
+    logdet = 2.0 * s.log() + slope.log() - 2.0 * den.log()
     return Tensor.where(inside, left + span * y, x), Tensor.where(inside, logdet, 0.0)
 
 

@@ -126,7 +126,7 @@ def pairwise_cosine(a, b, eps=1e-8):
 def leaky_relu(x, negative_slope=0.01):
     x = Tensor._wrap(x)
     mask = x.data > 0
-    scale = np.where(mask, 1.0, negative_slope)
+    scale = np.where(mask, 1.0, negative_slope).astype(x.dtype)
     def backward(g):
         if x.requires_grad:
             x._accumulate(g * scale)

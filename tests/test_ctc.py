@@ -82,6 +82,19 @@ def test_zero_infinity_drops_the_impossible_sequence_only(reduction, share):
     np.testing.assert_allclose(grad[:, 1], share * slope, atol=1e-12)
 
 
+@pytest.mark.parametrize("zero_infinity", [False, True])
+def test_nan_input_gives_nan(zero_infinity):
+    # as torch.nn.functional.ctc_loss: zero_infinity replaces an infinite loss only
+    logits = np.random.RandomState(0).normal(size=(3, 2, 3))
+    logits[1, 0, 0] = np.nan
+    loss, grad = ctc(logits, [[1], [1]], seed=np.ones(2), reduction="none",
+                     zero_infinity=zero_infinity)
+    assert np.isnan(loss[0]) and np.isnan(grad[:, 0]).all()
+    value, slope = all_paths(logits[:, 1], [1])
+    assert loss[1] == pytest.approx(value, rel=1e-12)
+    np.testing.assert_allclose(grad[:, 1], slope, atol=1e-12)
+
+
 def test_the_lengths_cut_the_padding():
     logits = np.random.RandomState(1).normal(size=(5, 3, 3))
     padded, lengths, frames = np.array([[1, 2, 1], [2, 0, 0], [0, 0, 0]]), [3, 1, 0], [5, 4, 0]
