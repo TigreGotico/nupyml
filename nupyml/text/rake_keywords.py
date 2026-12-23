@@ -1,9 +1,11 @@
 """Extract keyphrases from word co-occurrence, no training (Rose et al., 2010)."""
 import re
 from collections import defaultdict, Counter
+from ._words import LETTERS, normalize
 
 
-_WORD = re.compile(r"[A-Za-z']+")
+_PUNCTUATION = '.,!?;:()"'
+_TOKEN = re.compile(rf"{LETTERS}(?:'*{LETTERS})*|[{_PUNCTUATION}]")
 
 
 _STOPWORDS = set("""a an the and or but if then of to in on at for with as by is are
@@ -27,8 +29,8 @@ def rake_keywords(text, top_k=5, stopwords=None):
     # any punctuation (words and punctuation are the only tokens we keep)
     phrases = []
     cur = []
-    for tok in re.findall(r"[a-z']+|[.,!?;:()\"]", text.lower()):
-        if _WORD.fullmatch(tok) and tok not in stop:
+    for tok in _TOKEN.findall(normalize(text.lower())):
+        if tok not in stop and tok not in _PUNCTUATION:
             cur.append(tok)
         else:                                       # stopword or punctuation -> break
             if cur:

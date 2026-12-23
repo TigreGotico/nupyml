@@ -16,6 +16,8 @@ class NBeats(BaseEstimator):
     competition. Trained on sliding windows of one series.
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, lookback=24, horizon=12, n_blocks=3, hidden=64, epochs=400,
                  lr=0.005, random_state=None):
         self.lookback = lookback

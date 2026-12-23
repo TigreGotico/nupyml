@@ -1,11 +1,7 @@
 """Document distance as optimal transport over word embeddings (Kusner, 2015)."""
-import re
 from collections import defaultdict, Counter
 import numpy as np
-
-
-def _tokenize(text):
-    return _WORD.findall(text.lower())
+from ._words import tokenize
 
 
 def _get(embeddings, token):
@@ -31,9 +27,6 @@ def _emd(a, b, C):
     return res.fun
 
 
-_WORD = re.compile(r"[A-Za-z']+")
-
-
 def word_movers_distance(doc1, doc2, embeddings, reg=0.0):
     """Document distance as optimal transport over word embeddings (Kusner, 2015).
 
@@ -49,7 +42,7 @@ def word_movers_distance(doc1, doc2, embeddings, reg=0.0):
     from ..optimal_transport import sinkhorn
 
     def bow(doc):
-        toks = [t for t in _tokenize(doc) if _get(embeddings, t) is not None]
+        toks = [t for t in tokenize(doc) if _get(embeddings, t) is not None]
         c = Counter(toks)
         words = list(c)
         weights = np.array([c[w] for w in words], float)

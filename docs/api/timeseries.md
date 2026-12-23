@@ -16,7 +16,7 @@ see: index.md
 | `AutoETS` | class | `(season_length=1)` | Pick the exponential-smoothing model by information criterion (Hyndman, 2002). |
 | `AutoRegressive` | class | `(p=1)` | AR(p): regress each value on the previous ``p``. |
 | `BayesianStructuralTimeSeries` | class | `(season_length=1, level_var=None, slope_var=None, seasonal_var=None, obs_var=None)` | Forecast by tracking interpretable COMPONENTS with a Kalman filter |
-| `BayesianVAR` | class | `(p=1, lam=0.1)` | VAR that SHRINKS toward a random walk (Litterman's Minnesota prior, 1986). |
+| `BayesianVAR` | class | `(p=1, lam=0.1, theta=0.5, prior='minnesota')` | VAR that SHRINKS toward a random walk (Litterman's Minnesota prior, 1986). |
 | `Croston` | class | `(alpha=0.1)` | Forecasting for INTERMITTENT demand (Croston, 1972). |
 | `CrostonSBA` | class | `(alpha=0.1)` | Croston with the Syntetos-Boylan bias correction (Syntetos & Boylan, 2005). |
 | `CrostonTSB` | class | `(alpha=0.1, beta=0.05)` | Croston that tracks a demand PROBABILITY, not an interval (Teunter, 2011). |
@@ -38,13 +38,13 @@ see: index.md
 | `SSA` | class | `(window=None, n_components=2)` | Singular Spectrum Analysis: decompose a series by SVD of its trajectory |
 | `STL` | class | `(season_length=12, n_iter=2, trend_frac=0.5, seasonal_frac=0.75)` | Seasonal-Trend decomposition using LOESS. |
 | `SimpleExponentialSmoothing` | class | `(alpha=0.3)` | Level only: a geometrically-weighted average of the past. |
-| `TBATS` | class | `(periods=(12,), n_harmonics=3, box_cox_lambda=None)` | Complex and MULTIPLE seasonality via trig terms + Box-Cox (De Livera, 2011). |
+| `TBATS` | class | `(periods=(12,), n_harmonics=3, box_cox_lambda=None, trend='linear', arma_order=(0, 0), method='innovations')` | Complex and MULTIPLE seasonality in one state space model (De Livera, 2011). |
 | `Theta` | class | `(alpha=0.5)` | The Theta method -- the extrapolation that won the M3 competition |
 | `UnscentedKalmanFilter` | class | `(f, h, Q, R, x0, P0=None, alpha=0.001, beta=2.0, kappa=0.0)` | Kalman for nonlinear dynamics WITHOUT linearising. |
 | `VAR` | class | `(p=1)` | Vector autoregression: several series that predict EACH OTHER (Sims, 1980). |
 | `VECM` | class | `()` | Model series that share a long-run EQUILIBRIUM (Engle & Granger, 1987). |
 | `block_bootstrap` | function | `(series, block_size=10, n_boot=100, statistic=None, random_state=None)` | Resample a dependent series WITHOUT destroying its autocorrelation |
-| `convergent_cross_mapping` | function | `(x, y, embed_dim=3, tau=1, lib_sizes=None)` | Detect nonlinear CAUSALITY from reconstructed attractors (Sugihara, 2012). |
+| `convergent_cross_mapping` | function | `(x, y, embed_dim=3, tau=1, lib_sizes=None, theiler=0)` | Detect nonlinear CAUSALITY from reconstructed attractors (Sugihara, 2012). |
 | `dtw_barycenter_averaging` | function | `(series, n_iter=10)` | DBA: the average of a set of series under DYNAMIC TIME WARPING (Petitjean, 2011). |
 | `fourier_features` | function | `(length, period, n_harmonics=3)` | Sine/cosine SEASONAL features for a given period (a Fourier basis). |
 | `reconcile_forecasts` | function | `(base_forecasts, S, method='mint')` | Make hierarchical forecasts COHERENT -- the parts sum to the whole |

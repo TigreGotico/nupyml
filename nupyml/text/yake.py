@@ -3,6 +3,10 @@ import re
 from collections import defaultdict
 
 import numpy as np
+from ._words import LETTERS, normalize
+
+
+_WORD = re.compile(rf"{LETTERS}(?:-|'*{LETTERS})*")
 
 
 def _tf_sum(gram, tf):
@@ -18,8 +22,8 @@ def yake_keywords(text, top_k=10, ngram=3, window=2):
     their words' scores, deduplicated. It is fast, language-agnostic, and needs no
     corpus. Returns ``[(phrase, score), ...]`` ascending (lower is more keyword-like).
     """
-    sents = re.split(r"[.!?\n]+", text)
-    tokens = [re.findall(r"[A-Za-z][A-Za-z'-]+", s) for s in sents]
+    sents = re.split(r"[.!?\n]+", normalize(text))
+    tokens = [[w for w in _WORD.findall(s) if len(w) > 1] for s in sents]
     flat = [w for s in tokens for w in s]
     N = len(flat) or 1
     lower = [w.lower() for w in flat]

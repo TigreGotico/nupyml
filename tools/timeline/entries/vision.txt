@@ -1,0 +1,46 @@
+image.active_contour | Active contours (snakes) | 1988? | Kass; Witkin; Terzopoulos | Snakes: Active contour models | Active contour model |  | Lets an elastic line settle on the border of an object. |
+image.anisotropic_diffusion | Anisotropic diffusion | 1990? | Perona; Malik | Scale-space and edge detection using anisotropic diffusion | Anisotropic diffusion |  | Smooths an image inside regions and stops at the edges. |
+image.BagOfVisualWords | Bag of visual words | 2003 | Sivic, Josef; Zisserman, Andrew | Video Google: a text retrieval approach to object matching in videos | Bag-of-words model in computer vision |  | Describes an image by how often typical small pieces occur. |
+image.bilateral_filter | Bilateral filter | 1998 | Tomasi; Manduchi | Bilateral filtering for gray and color images | Bilateral filter |  | Averages near pixels only when they have a similar colour. |
+image.blob_detection | Scale-space blob detection | 1998 | Lindeberg | Feature Detection with Automatic Scale Selection | Blob detection |  | Finds bright and dark spots of any size. |
+image.estimate_homography | Direct linear transformation | 1971 | Abdel-Aziz, Y. I.; Karara, H. M. | Direct Linear Transformation from Comparator Coordinates into Object Space Coordinates in Close-Range Photogrammetry | Direct linear transformation |  | Finds the change of view between two images from four or more points. |
+image.fundamental_matrix | Eight-point algorithm | 1981 | Longuet-Higgins | A computer algorithm for reconstructing a scene from two projections | Eight-point algorithm |  | Finds how two photos of a scene relate from eight common points. |
++ 1997 | Hartley | In defense of the eight-point algorithm | 
+image.fast_corners | FAST corner detector | 2006 | Rosten; Drummond | Machine Learning for High-Speed Corner Detection | Features from accelerated segment test |  | Finds corners fast by a look at a circle of pixels. |
+image.histogram_of_oriented_gradients | Histogram of oriented gradients | 2005 | Dalal; Triggs | Histograms of Oriented Gradients for Human Detection | Histogram of oriented gradients |  | Describes a shape by the directions of its edges. |
+image.local_binary_pattern | Local binary pattern | 1994 | Ojala; Pietikäinen; Harwood | Performance evaluation of texture measures with classification based on Kullback discrimination of distributions | Local binary patterns | doi:10.1109/ICPR.1994.576366 | Describes a texture by comparing each pixel with its neighbours. |
++ 1996 | Ojala; Pietikäinen; Harwood | A comparative study of texture measures with classification based on featured distributions | 
+image.graycomatrix haralick_features | Co-occurrence texture features | 1973 | Haralick; Shanmugam; Dinstein | Textural Features for Image Classification | Co-occurrence matrix |  | Describes a texture by the pairs of gray levels that lie side by side. |
+image.gabor_kernel gabor_features | Gabor filter | 1985 | Daugman | Uncertainty relation for resolution in space, spatial frequency, and orientation optimized by two-dimensional visual cortical filters | Gabor filter |  | Finds stripes and edges of one size and direction. |
++ 1946 | Gabor | Theory of communication. Part 1: The analysis of information | 
+image.felzenszwalb | Graph-based segmentation | 2004 | Felzenszwalb; Huttenlocher | Efficient Graph-Based Image Segmentation | Image segmentation |  | Joins pixels into regions while the border between them is weak. |
+image.gaussian_pyramid laplacian_pyramid pyramid_reconstruct | Image pyramid | 1983 | Burt; Adelson | The Laplacian Pyramid as a Compact Image Code | Pyramid (image processing) |  | Stores an image at smaller and smaller sizes, with the lost details. |
+image.graph_cut_segmentation | Graph cut segmentation | 2001 | Boykov; Jolly | Interactive graph cuts for optimal boundary and region segmentation of objects in N-D images | Graph cuts in computer vision |  | Separates an object from the background by the cheapest cut through a graph. |
+image.horn_schunck | Horn-Schunck optical flow | 1980 | Horn; Schunck | Determining Optical Flow | Horn–Schunck method |  | Estimates the motion of every pixel and keeps it smooth. |
++ 1981 | Horn; Schunck | Determining optical flow | 
+image.lucas_kanade | Lucas-Kanade optical flow | 1981 | Lucas; Kanade | An Iterative Image Registration Technique with an Application to Stereo Vision | Lucas–Kanade method |  | Follows single points from one image to the next. |
+image.hough_line hough_circles | Hough transform | 1972 | Duda; Hart | Use of the Hough transformation to detect lines and curves in pictures | Hough transform |  | Finds lines and circles by votes of the edge pixels. |
+image.hu_moments | Hu moments | 1962 | Hu | Visual pattern recognition by moment invariants | Image moment |  | Describes a shape with seven numbers that do not change when it turns or grows. |
+image.match_descriptors sift | SIFT | 1999 | Lowe | Object recognition from local scale-invariant features | Scale-invariant feature transform |  | Finds points that can be recognised at other sizes and angles, and matches them. |
++ 2004 | Lowe | Distinctive Image Features from Scale-Invariant Keypoints | 
+image.MeanShiftSegmentation | Mean shift segmentation | 1999 | Comaniciu; Meer | Mean shift analysis and applications | Mean shift | doi:10.1109/ICCV.1999.790416 | Groups pixels that are near in colour and in place. |
++ 2002 | Comaniciu; Meer | Mean shift: a robust approach toward feature space analysis | 
+image.non_local_means | Non-local means | 2005 | Buades; Coll; Morel | A Non-Local Algorithm for Image Denoising | Non-local means |  | Removes noise with the average of similar pieces from the whole image. |
+image.orb_descriptors | ORB | 2011 | Rublee; Rabaud; Konolige; Bradski | ORB: An efficient alternative to SIFT or SURF | Oriented FAST and rotated BRIEF |  | Describes image points with short binary codes that are fast to compare. |
+image.seam_carving | Seam carving | 2007 | Avidan; Shamir | Seam carving for content-aware image resizing | Seam carving |  | Makes an image narrower by removing paths of unimportant pixels. |
+image.integral_image rectangle_sum | Summed-area table | 1984 | Crow | Summed-area tables for texture mapping | Summed-area table |  | Gives the sum of any rectangle of an image in four steps. |
+image.ViolaJones | Viola-Jones detector | 2001 | Viola; Jones | Rapid object detection using a boosted cascade of simple features | Viola–Jones object detection framework |  | Finds faces with simple patterns and rejects most of the image early. |
+image.label | Connected-component labelling | 1966 | Rosenfeld; Pfaltz | Sequential Operations in Digital Picture Processing | Connected-component labeling |  | Gives each separate region of an image its own number. |
+image.erosion dilation opening closing | Mathematical morphology | 1982 | Serra | Image Analysis and Mathematical Morphology | Mathematical morphology |  | Shrinks and grows shapes to remove small spots and fill small holes. |
+image.total_variation_denoise | Total variation denoising | 1992 | Rudin; Osher; Fatemi | Nonlinear total variation based noise removal algorithms | Total variation denoising |  | Removes noise and keeps sharp edges. |
+image.harris_corners corner_peaks | Harris corner detector | 1988 | Harris; Stephens | A Combined Corner and Edge Detector | Harris corner detector |  | Finds points where an image changes in every direction. |
+image.canny | Canny edge detector | 1983 | Canny | Finding Edges and Lines in Images | Canny edge detector |  | Finds thin, connected edges. |
++ 1986 | Canny | A Computational Approach to Edge Detection | 
+image.match_template | Normalized cross-correlation | 1995 | Lewis, J. P. | Fast Normalized Cross-Correlation | Template matching | wiki:Cross-correlation | Finds the place where a small picture fits best. |
+image.chamfer_distance_transform | Chamfer distance transform | 1986 | Borgefors | Distance transformations in digital images | Distance transform |  | Computes for each pixel the distance to the nearest object. |
++ 1966 | Rosenfeld; Pfaltz | Sequential Operations in Digital Picture Processing | 
+image.non_max_suppression | Non-maximum suppression | 2006 | Neubeck; Van Gool | Efficient Non-Maximum Suppression | Object detection |  | Keeps the best of several boxes that lie on the same object. |
+image.slic | SLIC superpixels | 2010 | Achanta; Shaji; Smith; Lucchi; Fua; Süsstrunk | SLIC Superpixels | Image segmentation |  | Groups pixels into small regions of equal size. |
++ 2012 | Achanta; Shaji; Smith; Lucchi; Fua; Süsstrunk | SLIC Superpixels Compared to State-of-the-Art Superpixel Methods | 
+image.watershed | Watershed | 1994 | Meyer | Topographic distance and watershed lines | Watershed (image processing) |  | Floods the image like a landscape until the waters meet at the borders. |
++ 1979 | Beucher, Serge; Lantuéjoul, Christian | Use of Watersheds in Contour Detection | 

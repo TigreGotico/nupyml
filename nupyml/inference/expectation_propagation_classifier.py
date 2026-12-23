@@ -2,7 +2,7 @@
 import numpy as np
 from scipy.stats import norm
 from ..base import BaseEstimator, ClassifierMixin
-from ..utils import check_array, check_random_state
+from ..utils import check_array, check_random_state, check_two_classes
 
 
 class ExpectationPropagationClassifier(BaseEstimator, ClassifierMixin):
@@ -26,6 +26,7 @@ class ExpectationPropagationClassifier(BaseEstimator, ClassifierMixin):
     def fit(self, X, y):
         X = check_array(X); y = np.asarray(y)
         self.classes_ = np.unique(y)
+        check_two_classes(self, self.classes_)
         t = np.where(y == self.classes_[1], 1.0, -1.0)
         X1 = np.column_stack([X, np.ones(len(X))])       # bias term
         n, d = X1.shape

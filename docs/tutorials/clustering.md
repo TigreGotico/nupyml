@@ -44,7 +44,7 @@ The other axis is whether you must know the number of clusters. `KMeans` needs k
 
 ## More clustering classes
 
-`KMedoids`, `KModes`, `FuzzyCMeans`, `BisectingKMeans`, `SpectralCoclustering`, `DensityPeakClustering`, `ConsensusClustering`, `FeatureAgglomeration`, `DPMeans` (nonparametric k), `PossibilisticCMeans` (memberships need not sum to 1) and `SparseSubspaceClustering` (points that share a subspace). `KMeans` takes `sample_weight`. `MiniBatchKMeans` has `partial_fit`.
+`KMedoids`, `KModes`, `FuzzyCMeans`, `BisectingKMeans`, `SpectralCoclustering`, `DensityPeakClustering`, `ConsensusClustering`, `FeatureAgglomeration`, `DPMeans` (nonparametric k), `PossibilisticCMeans` (memberships need not sum to 1) and `SparseSubspaceClustering` (points that share a subspace). `KMedoids` searches with PAM (BUILD and SWAP); `method="alternate"` is faster and gives worse clusters. `KMeans` takes `sample_weight`. `MiniBatchKMeans` has `partial_fit`.
 
 The k-means code in `nupyml/cluster/__init__.py` is worth reading. The M-step is a scatter-add instead of a per-cluster mask, and the k-means++ seeding uses D^2 sampling.
 

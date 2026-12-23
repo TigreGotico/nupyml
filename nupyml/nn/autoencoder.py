@@ -116,22 +116,22 @@ class DenoisingAutoEncoder(AutoEncoder):
 
     def __init__(self, n_features, latent_dim, hidden=(64,), noise="gaussian",
                  noise_level=0.3, rng=None, output_activation=Sigmoid):
+        rng = check_random_state(rng)
         super().__init__(n_features, latent_dim, hidden, rng, output_activation)
         self.noise = noise
         self.noise_level = noise_level
-        self._rng = check_random_state(rng)
+        self._rng = rng
 
     def corrupt(self, x):
         """Only during training: at eval time a clean input is what we want."""
         if not self.training:
             return x
-        data = x.data if isinstance(x, Tensor) else np.asarray(x)
+        x = Tensor._wrap(x)
         if self.noise == "gaussian":
-            return Tensor(data + self._rng.normal(scale=self.noise_level,
-                                                  size=data.shape))
+            return x + self._rng.normal(scale=self.noise_level, size=x.shape)
         if self.noise == "masking":
-            keep = self._rng.uniform(size=data.shape) >= self.noise_level
-            return Tensor(data * keep)
+            keep = self._rng.uniform(size=x.shape) >= self.noise_level
+            return x * keep.astype(x.dtype)
         raise ValueError(f"Unknown noise: {self.noise!r}")
 
     def forward(self, x):
@@ -374,9 +374,9 @@ class ConditionalVAE(VAE):
 
     def __init__(self, n_features, latent_dim, n_classes, hidden=(64,),
                  rng=None, output_activation=Sigmoid):
+        rng = check_random_state(rng)
         super().__init__(n_features + n_classes, latent_dim, hidden, rng,
                          output_activation)
-        rng = check_random_state(rng)
         self.n_classes = n_classes
         self.n_features = n_features
         # the decoder also sees the label, so rebuild it wider

@@ -1,7 +1,7 @@
 """Positive-Unlabeled learning by the Elkan-Noto method (2008)."""
 import numpy as np
 from ..base import BaseEstimator, ClassifierMixin, clone, check_is_fitted
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import check_X_y, check_array, check_random_state, _positive_proba
 
 
 class PUClassifier(BaseEstimator, ClassifierMixin):
@@ -27,6 +27,11 @@ class PUClassifier(BaseEstimator, ClassifierMixin):
     labelled positive, and the other value marks an unlabeled row. ``predict`` gives
     ``pos_label`` for a positive and the other value for the rest. The columns of
     ``predict_proba`` follow ``classes_``.
+
+    ``s`` can hold one value, as in a small part of a cross-validation. ``predict`` then
+    gives that value for each row. Without a labelled positive ``c`` is unknown, so the
+    probabilities are NaN. With positives only they are 1, and ``classes_`` holds
+    ``pos_label`` alone, or 0 and 1 when these are the labels.
     """
 
     _estimator_tags = {"binary_only": True}
@@ -42,11 +47,14 @@ class PUClassifier(BaseEstimator, ClassifierMixin):
     def fit(self, X, s):
         from ..linear_model import LogisticRegression
         X, s = check_X_y(X, s)
-        self.classes_, code = np.unique(s, return_inverse=True)
-        if len(self.classes_) != 2 or self.pos_label not in self.classes_.tolist():
+        found = np.unique(s).tolist()
+        names = {*found, self.pos_label}
+        if len(names) > 2 or len({isinstance(name, str) for name in names}) > 1:
             raise ValueError(f"s must hold pos_label={self.pos_label!r} and one other "
-                             f"value, got {self.classes_.tolist()}")
-        s = (code == self._positive()).astype(int)
+                             f"value, got {found}")
+        self.classes_ = (np.array([0, 1]).astype(s.dtype) if names <= {0, 1}
+                         else np.array(sorted(names)))
+        s = (s == self.pos_label).astype(int)
         rng = check_random_state(self.random_state)
         base = self.estimator or LogisticRegression(max_iter=500)
         pos = np.where(s == 1)[0]
@@ -55,7 +63,7 @@ class PUClassifier(BaseEstimator, ClassifierMixin):
         train_mask = np.ones(len(s), bool); train_mask[hold] = False
         self.g_ = clone(base).fit(X[train_mask], s[train_mask])
         # c = average g on held-out positives = P(labeled | positive)
-        self.c_ = float(self.g_.predict_proba(X[hold])[:, 1].mean())
+        self.c_ = float(_positive_proba(self.g_, X[hold]).mean())
         self.c_ = max(self.c_, 1e-3)
         return self
 
@@ -65,8 +73,10 @@ class PUClassifier(BaseEstimator, ClassifierMixin):
 
     def predict_proba(self, X):
         check_is_fitted(self, "g_")
-        p = self.g_.predict_proba(check_array(X))[:, 1] / self.c_   # divide out c
+        p = _positive_proba(self.g_, check_array(X)) / self.c_   # divide out c
         p = np.clip(p, 0, 1)
+        if len(self.classes_) == 1:
+            return np.ones((len(p), 1))
         return np.column_stack([1 - p, p] if self._positive() else [p, 1 - p])
 
     def predict(self, X):
