@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.0a1](https://github.com/TigreGotico/nupyml/tree/4.0.0a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.9a1...4.0.0a1)
+
+**Breaking changes:**
+
+- fix!: gates, allocation and temporal links in DifferentiableNeuralComputer [\#95](https://github.com/TigreGotico/nupyml/pull/95) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.10.9a1](https://github.com/TigreGotico/nupyml/tree/3.10.9a1) (2026-12-23)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.8a1...3.10.9a1)
