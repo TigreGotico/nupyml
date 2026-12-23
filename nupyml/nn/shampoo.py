@@ -32,8 +32,8 @@ class Shampoo(Optimizer):
         for p in self.params:
             if p.data.ndim == 2:
                 m, n = p.data.shape
-                self._pre.append({"L": np.eye(m) * eps, "R": np.eye(n) * eps,
-                                  "Li": np.eye(m), "Ri": np.eye(n)})
+                left, right = np.eye(m, dtype=p.dtype), np.eye(n, dtype=p.dtype)
+                self._pre.append({"L": left * eps, "R": right * eps, "Li": left, "Ri": right})
             else:                 # diagonal (Adagrad) fallback
                 self._pre.append({"acc": np.zeros_like(p.data) + eps})
 

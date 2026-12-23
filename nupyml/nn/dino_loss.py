@@ -34,9 +34,9 @@ class DINOLoss(Module):
 
     def forward(self, student_out, teacher_out):
         s = Tensor._wrap(student_out)
-        t = np.asarray(Tensor._wrap(teacher_out).data, float)
+        t = Tensor._wrap(teacher_out).data
         # teacher: centre then sharpen (low temperature), as a fixed target
-        teacher_soft = _softmax((t - self.center) / self.teacher_temp)
+        teacher_soft = _softmax((t - self.center) / self.teacher_temp).astype(t.dtype)
         logp = F.log_softmax(s * (1.0 / self.student_temp), axis=1)
         loss = -(Tensor(teacher_soft) * logp).sum(axis=1).mean()
         # update the centre with the batch mean (prevents collapse)
