@@ -23,13 +23,25 @@ def hyperbolic_location(sensors, delays, speed=343.0, covariance=None):
 
     Differences from the paper: the estimated ranges are always used for the
     weights, also for a distant source; the sign of each coordinate relative to
-    sensor 0 comes from stage 1; a negative square in stage 2 gives 0. The
-    closed form of the paper for exactly ``d + 1`` sensors, which can give two
-    positions, is not included.
+    sensor 0 comes from stage 1. The closed form of the paper for exactly
+    ``d + 1`` sensors, which can give two positions, is not included. As in
+    the paper, a negative square in stage 2 gives 0: that coordinate is then
+    the coordinate of sensor 0.
 
     With delay errors, the result depends a little on which sensor is the
     reference and on the direction of the axes, because stage 2 works on each
     coordinate. A far source with large errors has a large error in range.
+
+    Stage 1 has no answer when the range differences are a linear function of
+    the sensor positions. With ``d + 2`` sensors, the source positions where
+    this occurs make a curve (a surface in 3-D). For four sensors at the
+    corners of a rectangle, they are the two centre lines of the rectangle.
+    On such a position, exact delays raise ``ValueError``. Near it, a small
+    delay error gives a large position error and no exception: in a room of
+    4 m by 3 m with a sensor in each corner and range errors of 1 cm, the
+    error is some metres on a centre line and still some times the
+    Cramer-Rao bound at 0.25 m from it. Each added sensor makes these positions fewer, so use
+    more than ``d + 2`` sensors when you can.
 
     Parameters
     ----------
@@ -59,7 +71,8 @@ def hyperbolic_location(sensors, delays, speed=343.0, covariance=None):
     ValueError
         For wrong shapes, non-finite values, too few sensors, or a geometry
         that does not fix the answer of stage 1. A source at the same distance
-        from all sensors, with exact delays, is such a case.
+        from all sensors, or on a centre line of a rectangle of four sensors,
+        with exact delays, is such a case.
     """
     sensors = np.asarray(sensors, float)
     delays = np.asarray(delays, float)
@@ -100,7 +113,8 @@ def hyperbolic_location(sensors, delays, speed=343.0, covariance=None):
     # Stage 1: G z = h with z = (position, range to sensor 0).
     G = -np.column_stack([others, ranges])
     h = 0.5 * (ranges ** 2 - np.sum(others ** 2, axis=1))
-    if np.linalg.matrix_rank(G) < d + 1:
+    singular = np.linalg.svd(G, compute_uv=False)
+    if singular[-1] <= 1e-12 * singular[0]:
         raise ValueError("these sensors and delays do not fix the position "
                          "and the range to sensor 0")
 

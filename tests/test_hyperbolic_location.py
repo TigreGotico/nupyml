@@ -63,8 +63,9 @@ def test_speed_sets_the_unit_of_the_delays():
 
 def published_equations(sensors, differences, Q):
     """Chan and Ho (1994) with explicit inverses, in the coordinates of the
-    paper: eq. 3.53, 3.63 and 3.67 of the restatement in M. Aatique,
-    Virginia Tech, 1997, chapter 3."""
+    paper: eq. 3.53, 3.63 and 3.67 of the restatement in G. A. Mizusawa,
+    "Performance of hyperbolic position location techniques for code division
+    multiple access", MS thesis, Virginia Tech, 1996, chapter 3."""
     X = sensors
     K = np.sum(X ** 2, axis=1)
     G = -np.column_stack([X[1:] - X[0], differences])
@@ -83,7 +84,7 @@ def published_equations(sensors, differences, Q):
     Bp = np.diag(delta)
     Gp = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
     squares, _ = gls(Gp, delta ** 2, 4 * Bp @ cov @ Bp)
-    return X[0] + np.sign(delta[:2]) * np.sqrt(np.abs(squares))
+    return X[0] + np.sign(delta[:2]) * np.sqrt(np.maximum(squares, 0.0))
 
 
 @pytest.mark.parametrize("own_covariance", [False, True])
@@ -160,6 +161,48 @@ def test_same_input_same_output_and_input_unchanged():
     np.testing.assert_array_equal(hyperbolic_location(sensors, delays), first)
     np.testing.assert_array_equal(sensors, SENSORS)
     np.testing.assert_array_equal(delays, kept)
+
+
+ROOM = np.array([[0, 0], [4, 0], [4, 3], [0, 3]], float)
+
+
+@pytest.mark.parametrize("source", [
+    [2.0, 0.5], [2.0, 10.0], [1.0, 1.5], [-6.0, 1.5], [2.0, 1.5]])
+def test_centre_lines_of_a_rectangle_have_no_answer(source):
+    for first in range(4):
+        sensors = np.roll(ROOM, -first, axis=0)
+        with pytest.raises(ValueError, match="do not fix"):
+            hyperbolic_location(
+                sensors, range_differences(sensors, source), speed=1.0)
+
+
+def test_a_fifth_sensor_gives_the_centre_lines_an_answer():
+    sensors = np.vstack([ROOM, [2.0, 0.0]])
+    for source in [[2.0, 0.5], [1.0, 1.5], [2.0, 1.5]]:
+        np.testing.assert_allclose(
+            hyperbolic_location(
+                sensors, range_differences(sensors, source), speed=1.0),
+            source, atol=1e-9)
+
+
+def test_a_source_outside_a_line_of_sensors_has_no_answer():
+    rng = np.random.default_rng(9)
+    for _ in range(2000):
+        sensors = rng.uniform(-10, 10, (3, 1))
+        source = sensors.max() + rng.uniform(0.1, 30, 1)
+        with pytest.raises(ValueError, match="do not fix"):
+            hyperbolic_location(
+                sensors, range_differences(sensors, source), speed=1.0)
+
+
+def test_a_negative_square_gives_the_coordinate_of_sensor_0():
+    rng = np.random.default_rng(8)
+    source = np.array([2.0, 21.0])      # x equals that of sensor 0
+    found = np.array([hyperbolic_location(
+        SENSORS, noisy(SENSORS, source, 0.1, rng), speed=1.0)
+        for _ in range(300)])
+    assert np.isfinite(found).all()
+    assert 5 < np.sum(found[:, 0] == SENSORS[0, 0]) < 100
 
 
 SQUARE = np.array([[1, 1], [-1, 1], [-1, -1], [1, -1]], float)
