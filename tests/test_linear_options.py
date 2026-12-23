@@ -67,11 +67,11 @@ SK_LOSS = {"hinge": "hinge", "log": "log_loss", "modified_huber": "modified_hube
 STEEPEST = {"hinge": 1, "log": 1, "modified_huber": 4}
 
 
-def step_size(schedule, t, alpha, loss):
-    """With eta0=0.5 and power_t=0.3."""
+def step_size(schedule, t, alpha, loss, rows=1):
+    """With eta0=0.5 and power_t=0.3. A batch takes the optimal step of its last row."""
     if schedule == "optimal":
         first = alpha ** -0.25 / STEEPEST[loss]
-        return first / (1 + first * alpha * t)      # the form in Bottou 2012, section 5.2
+        return first / (1 + first * alpha * (t + rows - 1))      # the form in Bottou 2012, section 5.2
     return 0.5 / (t + 1) ** 0.3 if schedule == "invscaling" else 0.5
 
 
@@ -123,6 +123,25 @@ def test_optimal_steps_are_the_ones_of_scikit_learn():
         np.testing.assert_allclose(ours.intercept_, theirs.intercept_, rtol=1e-10)
 
 
+@pytest.mark.parametrize("load", [datasets.load_wine, datasets.load_digits])
+@pytest.mark.parametrize("alpha", [1e-3, 1e-2, 1e-1, 1.0])
+def test_optimal_steps_in_batches_reach_the_score_of_scikit_learn(load, alpha):
+    X, y = load(return_X_y=True)
+    X = StandardScaler().fit_transform(X)
+    ours, theirs = [np.mean([make(alpha=alpha, random_state=s).fit(X[::2], y[::2])
+                             .score(X[1::2], y[1::2]) for s in range(5)])
+                    for make in (lm.SGDClassifier, sk.SGDClassifier)]
+    assert ours > theirs - 0.035
+
+
+@pytest.mark.parametrize("rows, limited", [(1, False), (32, True)])
+def test_a_batch_moves_the_intercept_by_a_limited_distance(rows, limited):
+    X, y = np.ones((rows, 1)), np.ones(rows, dtype=int)
+    model = lm.SGDClassifier(alpha=0.5, batch_size=32).partial_fit(X, y, classes=[0, 1])
+    distance = 1 / (16 * 0.5) if limited else step_size("optimal", 0, 0.5, "hinge")
+    np.testing.assert_allclose(model.intercept_, distance, rtol=1e-12)
+
+
 def test_a_number_as_learning_rate_steps_on_the_mean_gradient_of_the_chunk():
     X, y = small_problem()
     model = lm.SGDClassifier(loss="log", learning_rate=0.3, alpha=0.05, batch_size=7)
@@ -160,10 +179,12 @@ def plain_loop(X, T, loss, epochs, batch_size, alpha, schedule, penalty, l1_rati
         for start in range(0, n, batch_size):
             batch = order[start:start + batch_size]
             G = slope_matrix(loss, X[batch] @ W + b, T[batch])
-            eta = step_size(schedule, t, alpha, loss)
+            eta = step_size(schedule, t, alpha, loss, len(batch))
             W *= 1 - eta * len(batch) * l2
             W -= eta * X[batch].T @ G
-            b = b - eta * rate * G.sum(axis=0)
+            limited = schedule == "optimal" and len(batch) > 1
+            step = min(eta * rate, 1 / (16 * alpha * len(batch))) if limited else eta * rate
+            b = b - step * G.sum(axis=0)
             t += len(batch)
             if l1:
                 due += eta * len(batch) * l1
@@ -238,6 +259,19 @@ def test_partial_fit_weights_the_slope_of_a_row():
     model.partial_fit(X, y, classes=[0, 1, 2], sample_weight=weight)
     G = slope_matrix("log", np.zeros((90, 3)), signs(y, 3)) * weight[:, None]
     np.testing.assert_allclose(model.coef_, -0.1 * (X.T @ G).T, rtol=1e-12)
+
+
+def test_sample_weight_stays_with_its_row_in_each_batch_of_a_chunk():
+    X, y = small_problem()
+    X[X == 0] = 0.5             # the step of the intercept depends on the zeros of a chunk
+    weight = np.arange(90) % 3 + 0.5
+    options = dict(loss="log", learning_rate="constant", eta0=0.1)
+    whole = lm.SGDClassifier(batch_size=40, **options)
+    whole.partial_fit(X, y, classes=[0, 1, 2], sample_weight=weight)
+    parts = lm.SGDClassifier(batch_size=90, **options)
+    for rows in (slice(0, 40), slice(40, 80), slice(80, 90)):
+        parts.partial_fit(X[rows], y[rows], classes=[0, 1, 2], sample_weight=weight[rows])
+    np.testing.assert_allclose(whole.coef_, parts.coef_, rtol=1e-10)
 
 
 @pytest.mark.parametrize("loss", SLOPES)
@@ -379,6 +413,26 @@ def test_regressor_raises_when_the_stop_rule_ends_a_diverging_fit(max_iter):
         lm.SGDRegressor(random_state=0, max_iter=max_iter).fit(X, y)
 
 
+@pytest.mark.parametrize("eta0, diverges", [(1.05, True), (0.95, False)])
+def test_regressor_raises_when_the_fit_is_worse_than_a_prediction_of_zero(eta0, diverges):
+    # On X = [[1]], y = [1] a step on w alone multiplies the error by 1 - eta.
+    # With the intercept the factor is 1 - 2 eta, so 1.05 grows and 0.95 shrinks.
+    model = lm.SGDRegressor(learning_rate=eta0, penalty=None, max_iter=1000, random_state=0)
+    X, y = np.ones((4, 1)), np.ones(4)
+    if diverges:
+        with pytest.raises(ValueError, match="diverged"):
+            model.fit(X, y)                     # the stop rule ends it at a loss near 2.6
+    else:
+        np.testing.assert_allclose(model.fit(X, y).predict(X), y, atol=0.1)
+
+
+def test_regressor_accepts_a_fit_that_is_a_little_worse_than_zero():
+    rng = np.random.RandomState(0)
+    X, y = rng.randn(200, 20), rng.randn(200)   # nothing to learn, and noisy steps
+    model = lm.SGDRegressor(learning_rate=0.15, random_state=0).fit(X, y)
+    assert np.mean((model.predict(X) - y) ** 2) < 2 * np.mean(y ** 2)
+
+
 def test_regressor_with_a_schedule_does_not_diverge_on_raw_features():
     X, y = datasets.load_wine(return_X_y=True)
     model = lm.SGDRegressor(learning_rate="invscaling", random_state=0).fit(X, y)
@@ -430,6 +484,31 @@ def test_perceptron_stops_when_the_loss_no_longer_falls():
     X = np.array([[1.0], [1.0]])                # the same row with two labels
     assert lm.Perceptron(random_state=0).fit(X, [0, 1]).n_iter_ < 20
     assert lm.Perceptron(random_state=0, tol=None, max_iter=50).fit(X, [0, 1]).n_iter_ == 50
+
+
+@pytest.mark.parametrize("seed", range(4))
+@pytest.mark.parametrize("n_classes", [2, 3])
+def test_perceptron_stop_rule_uses_the_size_of_each_miss(n_classes, seed):
+    X, y = small_problem(n_classes, n=60)
+    # the plain rule, with the mean over the rows of the size of a miss
+    W, b, rng = np.zeros((n_classes, 12)), np.zeros(n_classes), np.random.RandomState(seed)
+    best, stale, epochs = np.inf, 0, 0
+    size = 1 if n_classes > 2 else 0.5          # one weight vector: half the difference
+    while stale < 2:
+        epochs, total = epochs + 1, 0.0
+        for i in rng.permutation(60):
+            scores = W @ X[i] + b
+            rival = max((c for c in range(n_classes) if c != y[i]), key=lambda c: scores[c])
+            if scores[rival] >= scores[y[i]]:
+                total += size * (scores[rival] - scores[y[i]])
+                for c, sign in ((y[i], 0.5), (rival, -0.5)):
+                    W[c] += sign * X[i]
+                    b[c] += sign
+        stale = 0 if total / 60 < best - 0.02 else stale + 1
+        best = min(best, total / 60)
+    model = lm.Perceptron(eta0=0.5, tol=0.02, n_iter_no_change=2, random_state=seed).fit(X, y)
+    assert model.n_iter_ == epochs
+    assert epochs > 2
 
 
 def test_perceptron_on_text_is_not_worse_than_scikit_learn(text):
@@ -545,6 +624,29 @@ def test_l1_ratio_outside_its_range_is_refused():
             lm.LogisticRegression(l1_ratio=bad).fit(X, y)
 
 
+def test_l1_logistic_regression_goes_on_after_a_step_that_leaves_the_loss_equal():
+    # L-BFGS-B alone reports success on some of these with a violation above 0.01
+    rng = np.random.default_rng(11)
+    for _ in range(12):
+        n, d = int(rng.integers(30, 300)), int(rng.integers(2, 15))
+        X = rng.normal(size=(n, d)) + rng.uniform(0, 30, d)
+        y = (X[:, 0] - X[:, 0].mean() + rng.normal(size=n) * 0.5 > 0).astype(int)
+        C = 10 ** rng.uniform(-1, 1.7)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", UserWarning)
+            model = lm.LogisticRegression(C=C, l1_ratio=1.0, max_iter=50_000).fit(X, y)
+        error = model.predict_proba(X)[:, 1] - y
+        slope, w = X.T @ error / n, model.coef_[0]
+        # a weight that is not zero balances the penalty; at zero the penalty is larger
+        violation = np.where(w != 0, np.abs(slope + np.sign(w) / (C * n)),
+                             np.abs(slope) - 1 / (C * n))
+        assert max(violation.max(), abs(error.mean())) < 2 * model.tol
+        # max_iter counts the iterations of all the starts
+        with pytest.warns(UserWarning, match="did not converge"):
+            short = clone(model).set_params(max_iter=model.n_iter_ - 1).fit(X, y)
+        assert short.n_iter_ == model.n_iter_ - 1
+
+
 def test_l1_logistic_regression_warns_when_it_stops_early():
     X, y = small_problem()
     with pytest.warns(UserWarning, match="did not converge in 3 iterations"):
@@ -637,12 +739,48 @@ def test_ridge_on_a_filled_csr_matrix_with_a_large_offset():
     np.testing.assert_allclose(model.coef_, expected.coef_, rtol=1e-6)
 
 
-def test_ridge_warns_when_the_solver_does_not_converge(monkeypatch):
+@pytest.mark.parametrize("shape, filled, power", [
+    ((1050, 1100), 0.1, 6), ((150, 200), 1.0, 6), ((400, 600), 1.0, 4.5)],
+    ids=["conjugate gradients", "dense", "dense, smaller range"])
+def test_ridge_on_columns_of_very_different_scales(shape, filled, power):
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=shape) * (rng.random(shape) < filled) * 10.0 ** rng.uniform(-power, power, shape[1])
+    y = rng.normal(size=shape[0]) + X[:, 0] / np.abs(X[:, 0]).max()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        model = lm.Ridge().fit(sp.csr_array(X) if filled < 1 else X, y)
+    # least squares on scaled columns, which does not square the scales
+    A = X - X.mean(axis=0)
+    rows = np.vstack([A, np.eye(shape[1])])
+    norms = np.linalg.norm(rows, axis=0)
+    Q, R = np.linalg.qr(rows / norms)
+    expected = np.linalg.solve(R, Q[:shape[0]].T @ (y - y.mean())) / norms
+    np.testing.assert_allclose(A @ model.coef_, A @ expected, atol=1e-7)
+
+
+@pytest.mark.parametrize("shape", [(100, 60), (60, 100)])
+def test_ridge_warns_when_no_solver_reaches_the_solution(monkeypatch, shape):
     monkeypatch.setattr(_ridge, "_DIRECT_SIDE", 0)
     monkeypatch.setattr(_ridge, "_CG_MAX_ITER", 2)
-    X, y = make_text(100, 60, 2)
-    with pytest.warns(UserWarning, match="did not converge in 2 iterations"):
+    X, y = make_text(*shape, 2)
+    solved = lm.Ridge().fit(X, y)               # by the direct solver
+    np.testing.assert_allclose(solved.coef_, lm.Ridge().fit(X.toarray(), y).coef_, atol=1e-10)
+    monkeypatch.setattr(_ridge, "_FALLBACK_SIDE", 0)
+    with pytest.warns(UserWarning, match="ridge solver did not converge"):
         lm.Ridge().fit(X, y)
+
+
+def test_ridge_warns_when_an_exact_system_is_singular_or_too_large(monkeypatch):
+    X, y = make_text(60, 100, 2)
+    with monkeypatch.context() as patch:
+        patch.setattr(_ridge, "_CG_MAX_ITER", 2)
+        with pytest.warns(UserWarning, match="ridge solver did not converge"):
+            lm.Ridge(alpha=0.0).fit(X, y)
+    monkeypatch.setattr(_ridge, "_FALLBACK_SIDE", 0)
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(150, 200)) * 10.0 ** rng.uniform(-6, 6, 200)
+    with pytest.warns(UserWarning, match="ridge solver did not converge"):
+        lm.Ridge().fit(X, rng.normal(size=150))
 
 
 @pytest.mark.parametrize("n_targets", [1, 3])

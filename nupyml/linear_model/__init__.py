@@ -506,11 +506,21 @@ class LogisticRegression(BaseEstimator, ClassifierMixin):
 
         lower = np.zeros(n_params + n_weights)
         lower[n_weights:n_params] = -np.inf             # the intercepts
-        res = scipy.optimize.minimize(
-            split_loss_grad, np.zeros(len(lower)), jac=True, method="L-BFGS-B",
-            bounds=scipy.optimize.Bounds(lower, np.inf),
-            options={"maxiter": self.max_iter, "maxfun": 10 * self.max_iter,
-                     "gtol": self.tol, "ftol": 0})
+        x, n_iter = np.zeros(len(lower)), 0
+        while True:
+            res = scipy.optimize.minimize(
+                split_loss_grad, x, jac=True, method="L-BFGS-B",
+                bounds=scipy.optimize.Bounds(lower, np.inf),
+                options={"maxiter": self.max_iter - n_iter, "maxfun": 10 * self.max_iter,
+                         "gtol": self.tol, "ftol": 0})
+            x, n_iter = res.x, n_iter + res.nit
+            # how far a unit step down the slope moves inside the bounds, at most
+            violation = np.abs(np.minimum(res.jac, x - lower)).max()
+            # L-BFGS-B reports success after one step that leaves the loss equal,
+            # also far from the optimum. A new start forgets the bad curvature.
+            if violation <= self.tol or n_iter >= self.max_iter or res.nit == 0:
+                break
+        res.nit, res.success = n_iter, violation <= self.tol
         v = res.x[n_params:]
         res.x = res.x[:n_params]
         res.x[:n_weights] -= v

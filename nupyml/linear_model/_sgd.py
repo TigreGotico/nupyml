@@ -25,6 +25,7 @@ from ..utils import (check_X_y, check_array, check_random_state, check_two_class
 
 _DIVERGED = ("SGDRegressor diverged: the weights grow without limit. Scale the features or "
              "lower learning_rate. If the kept weights are very large, call fit again.")
+_INTERCEPT_LIMIT = 1 / 16       # of 1 / alpha, measured on dense sets and on text
 _SCHEDULES = ("optimal", "invscaling", "constant")
 _PENALTIES = ("l2", "l1", "elasticnet", None)
 
@@ -154,8 +155,10 @@ class _SGD(BaseEstimator):
             # Bottou 2012, section 5.2. The first step can move a weight by
             # alpha ** -0.25, a typical size. scikit-learn makes the same choice,
             # but reads a slope of -4 as 1, so its modified_huber starts faster.
+            # A batch takes the step of its last row. Its decay then shrinks a weight
+            # to zero at most, for each alpha up to 1.
             first = self.alpha ** -0.25 / self._steepest_slope
-            return 1 / (self.alpha * (1 / (self.alpha * first) + t))
+            return 1 / (self.alpha * (1 / (self.alpha * first) + t + rows - 1))
         if self.learning_rate == "invscaling":
             return self.eta0 / (t + 1) ** self.power_t
         if self.learning_rate == "constant":
@@ -191,7 +194,12 @@ class _SGD(BaseEstimator):
             eta = self._step_size(t + rows.start, Xb.shape[0])
             if loss is _squared and isinstance(self.learning_rate, str):
                 eta = min(eta, _largest_safe_step(Xb))
-            weights.step(Xb, columns, slope, eta, intercept_rate)
+            rate = intercept_rate
+            if self.learning_rate == "optimal" and Xb.shape[0] > 1:
+                # The penalty pulls the weights back from a large first batch, but
+                # not the intercept, so a batch moves it by a limited distance.
+                rate = min(rate, _INTERCEPT_LIMIT / (self.alpha * Xb.shape[0] * eta))
+            weights.step(Xb, columns, slope, eta, rate)
         return total
 
     def _fit_weights(self, X, T, loss):
@@ -212,8 +220,9 @@ class _SGD(BaseEstimator):
                 best = min(best, value)
                 if stale >= self.n_iter_no_change:
                     break
-        # the stop rule ends a diverging fit before a weight overflows
-        if loss is _squared and not value <= 100 * np.mean(T ** 2):
+        # The stop rule ends a diverging fit before a weight overflows. A fit that
+        # is twice as bad as a prediction of zero did not converge.
+        if loss is _squared and not value <= 2 * np.mean(T ** 2):
             raise ValueError(_DIVERGED)
         self.n_iter_ = epoch + 1
         self.t_ = self.n_iter_ * n
@@ -297,7 +306,12 @@ class SGDClassifier(_SGD, ClassifierMixin):
     * ``"optimal"``: ``1 / (alpha * (t0 + t))`` after ``t`` rows (Bottou). It
       starts large and shrinks, and ``alpha`` alone sets it. Use it first,
       above all for text, where a word occurs in few rows and each of its
-      steps must count. On dense, noisy data it stays noisy.
+      steps must count. On dense, noisy data it stays noisy. The first step is
+      ``alpha ** -0.25`` divided by the steepest slope of the loss, which is 4
+      for ``modified_huber`` and 1 for the others. scikit-learn takes 1 for
+      ``modified_huber`` too, so its first step is 4 times larger. A batch uses
+      the step of its last row, and it moves the intercept by at most
+      ``1 / (16 * alpha)`` when no slope is above 1.
     * ``"invscaling"``: ``eta0 / (t + 1)^power_t``, for a slower decrease.
     * ``"constant"``: ``eta0``, for a stream whose distribution moves.
     * a number: one step of this size on the MEAN gradient of the batch. The

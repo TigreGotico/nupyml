@@ -21,6 +21,14 @@ targets at once.
 The formula subtracts large numbers when the mean of a column is far above its
 spread. A CSR matrix with more than a third of its cells filled takes about the
 memory of an array, so it becomes one and the centring is exact.
+
+COLUMNS WITH VERY DIFFERENT SCALES
+----------------------------------
+In the primal system each column has its own row, so its scale does no harm. The
+dual system adds the columns up, and a large one hides the small ones. The solver
+therefore checks ``y - A w - alpha u`` of a dual solution ``w = A' u``, and solves
+the primal system directly when the dual one, or conjugate gradients, did not
+reach the solution.
 """
 import warnings
 
@@ -30,6 +38,8 @@ import scipy.sparse as sp
 _DIRECT_SIDE = 1000         # a Gram matrix of this side takes 8 MB
 _CG_TOL = 1e-10
 _CG_MAX_ITER = 2000
+_FALLBACK_SIDE = 10_000     # 800 MB
+_DUAL_TOL = 1e-8
 
 
 def solve_ridge(X, Y, alpha, mean, sample_weight=None):
@@ -54,10 +64,29 @@ def solve_ridge(X, Y, alpha, mean, sample_weight=None):
     A = X - mean
     if sample_weight is not None:
         A = A * root[:, None]
+    return _solve_dense(A, Y, alpha)
+
+
+def _solve_dense(A, Y, alpha):
     n, d = A.shape
     if n < d and alpha > 0:
-        return A.T @ np.linalg.solve(A @ A.T + alpha * np.eye(n), Y)
+        S = np.linalg.solve(A @ A.T + alpha * np.eye(n), Y)
+        W = A.T @ S
+        if _is_small(Y - A @ W - alpha * S, Y):
+            return W
+        if d > _FALLBACK_SIDE:
+            _warn_inexact()
+            return W
     return np.linalg.solve(A.T @ A + alpha * np.eye(d), A.T @ Y)
+
+
+def _is_small(residual, Y):
+    return np.all(np.linalg.norm(residual, axis=0) <= _DUAL_TOL * np.linalg.norm(Y, axis=0))
+
+
+def _warn_inexact():
+    warnings.warn("The ridge solver did not converge. Scale the features or raise alpha.",
+                  UserWarning, stacklevel=5)
 
 
 def _solve_sparse(X, Y, alpha, mean, root):
@@ -70,29 +99,48 @@ def _solve_sparse(X, Y, alpha, mean, root):
     def transposed_times(U):                    # A' U
         return X.T @ U - np.outer(mean, root @ U)
 
-    # With Z = X or X', the system is Z'Z less the centring, a matrix of rank two:
-    # Z'Z - u c' - c u' + (v'v) u u'
     if dual:
-        Z, u, v, B = X.T, root, mean, Y
+        # after centring, the dual system without a penalty is singular
+        if n <= _DIRECT_SIDE and alpha > 0:
+            S = np.linalg.solve(_centred_gram(X.T, root, mean, alpha), Y)
+        else:
+            S, _ = _conjugate_gradients(lambda V: times(transposed_times(V)) + alpha * V,
+                                        Y, _gram_diagonal(X.T, root, mean, alpha))
+        W = transposed_times(S)
+        solved = _is_small(Y - times(W) - alpha * S, Y)
+    elif d > _DIRECT_SIDE:
+        W, solved = _conjugate_gradients(lambda V: transposed_times(times(V)) + alpha * V,
+                                         transposed_times(Y),
+                                         _gram_diagonal(X, mean, root, alpha))
     else:
-        Z, u, v, B = X, mean, root, transposed_times(Y)
-    c = Z.T @ v
-    # after centring, the dual system without a penalty is singular
-    if min(n, d) <= _DIRECT_SIDE and not (dual and alpha == 0):
-        shift = np.outer(u, c)
-        system = (Z.T @ Z).toarray() - shift - shift.T + (v @ v) * np.outer(u, u)
-        system[np.diag_indices_from(system)] += alpha
-        S = np.linalg.solve(system, B)
-    else:
-        squares = np.asarray(Z.multiply(Z).sum(axis=0)).ravel()
-        diagonal = squares - 2 * u * c + (v @ v) * u ** 2 + alpha
-        first, second = (transposed_times, times) if dual else (times, transposed_times)
-        S = _conjugate_gradients(lambda V: second(first(V)) + alpha * V, B, diagonal)
-    return transposed_times(S) if dual else S
+        return np.linalg.solve(_centred_gram(X, mean, root, alpha), transposed_times(Y))
+    if solved:
+        return W
+    if alpha > 0 and d <= _FALLBACK_SIDE:
+        return np.linalg.solve(_centred_gram(X, mean, root, alpha), transposed_times(Y))
+    _warn_inexact()
+    return W
+
+
+def _gram_diagonal(Z, u, v, alpha):
+    """The diagonal of ``_centred_gram``."""
+    squares = np.asarray(Z.multiply(Z).sum(axis=0)).ravel()
+    return squares - 2 * u * (Z.T @ v) + (v @ v) * u ** 2 + alpha
+
+
+def _centred_gram(Z, u, v, alpha):
+    """``(Z - v u')' (Z - v u') + alpha I`` as an array."""
+    shift = np.outer(u, Z.T @ v)
+    system = (Z.T @ Z).toarray() - shift - shift.T + (v @ v) * np.outer(u, u)
+    system[np.diag_indices_from(system)] += alpha
+    return system
 
 
 def _conjugate_gradients(product, B, diagonal):
-    """Solve ``M S = B`` for each column of B, preconditioned with the diagonal."""
+    """Solve ``M S = B`` for each column of B, preconditioned with the diagonal.
+
+    Returns ``S`` and whether each column converged.
+    """
     inverse = np.divide(1.0, diagonal, out=np.zeros_like(diagonal), where=diagonal > 0)[:, None]
     S = np.zeros_like(B)
     residual = B.copy()
@@ -101,7 +149,7 @@ def _conjugate_gradients(product, B, diagonal):
     limit = _CG_TOL * np.linalg.norm(B, axis=0)
     for _ in range(_CG_MAX_ITER):
         if np.all(np.linalg.norm(residual, axis=0) <= limit):
-            return S
+            return S, True
         image = product(direction)
         curvature = np.sum(direction * image, axis=0)
         # a column that is solved to the last digit has no direction left
@@ -113,7 +161,4 @@ def _conjugate_gradients(product, B, diagonal):
         direction = scaled + np.divide(rho_next, rho, out=np.zeros_like(rho),
                                        where=rho > 0) * direction
         rho = rho_next
-    warnings.warn(
-        f"The ridge solver did not converge in {_CG_MAX_ITER} iterations. "
-        "Scale the features or raise alpha.", UserWarning, stacklevel=5)
-    return S
+    return S, False

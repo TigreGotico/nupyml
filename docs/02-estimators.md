@@ -87,7 +87,7 @@ print(MultinomialNB().fit(X, y).predict(X))
 
 A prediction of a linear model is a product with `X`, so `X` stays sparse. `BayesianRidge`, `RANSACRegressor`, `GaussianNB` and `CategoricalNB` make a dense copy to predict. `BernoulliNB` makes a dense copy when `binarize` is below 0, because each zero then becomes 1. A sparse `X` that contains NaN or infinity raises the same `ValueError` as a dense `X`. A 1-D sparse array given to one of these models raises the same `ValueError` as a 1-D dense array.
 
-`Ridge` and `RidgeClassifier` solve the smaller of the two ridge systems, one equation for each row or one for each column. A side of at most 1000 goes to a direct solver. A larger side goes to conjugate gradients, which stop at a relative residual of 1e-10. They give a `UserWarning` when they do not get there in 2000 iterations. A CSR matrix with more than a third of its cells filled takes about the memory of an array, and these two classes make it one.
+`Ridge` and `RidgeClassifier` solve the smaller of the two ridge systems, one equation for each row or one for each column. A side of at most 1000 goes to a direct solver. For sparse data, a larger side goes to conjugate gradients, which stop at a relative residual of 1e-10. When the result is not exact enough, for example because the columns differ by many powers of ten, the two classes solve the system with one equation for each column directly. That system needs memory for the square of the number of columns, so they do this up to 10,000 columns. Above that, they give a `UserWarning`. A CSR matrix with more than a third of its cells filled takes about the memory of an array, and these two classes make it one.
 
 The splitters of `nupyml.model_selection` accept CSR input. The folds are equal to the folds of the dense copy.
 
@@ -136,7 +136,7 @@ print(model.predict(words.transform(["is the light on", "what time is it"])))
 # ['light' 'time']
 ```
 
-`learning_rate` of `SGDClassifier` is `"optimal"` by default. The step then starts large and becomes smaller, and `alpha` alone sets it. `"invscaling"` and `"constant"` use `eta0`. These three make one step for each row of a batch. A number makes one step on the mean gradient of the batch, which is smaller: use it for dense, scaled features. `SGDRegressor` accepts the same values, and its default is the number 0.01.
+`learning_rate` of `SGDClassifier` is `"optimal"` by default. The step then starts large and becomes smaller, and `alpha` alone sets it. `"invscaling"` and `"constant"` use `eta0`. These three make one step for each row of a batch. A number makes one step on the mean gradient of the batch, which is smaller: use it for dense, scaled features. On dense data with noisy labels and 20 columns, the default `"optimal"` gave an accuracy 6 to 12 points below `learning_rate=0.01`. On the iris data it was better by 6 to 8 points, so compare the two. `SGDRegressor` accepts the same values, and its default is the number 0.01.
 
 A fit stops after `n_iter_no_change` epochs that did not lower the best loss by `tol * max(1, best loss)`. `partial_fit` continues the step sizes from the rows that the model has seen, which are in `t_`.
 
