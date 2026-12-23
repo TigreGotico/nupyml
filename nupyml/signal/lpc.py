@@ -99,6 +99,8 @@ def lpc_to_lsf(a):
     stable filter.
     """
     a = np.asarray(a, float)
+    if np.any(np.abs(np.roots(a)) >= 1):
+        raise ValueError("A(z) is not minimum phase")
     wide = np.append(a, 0.0)
     angles = []
     for poly in (wide + wide[::-1], wide - wide[::-1]):
