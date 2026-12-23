@@ -78,6 +78,8 @@ MODULES = {
     "nn.RealNVP": {"dim": 4, "hidden": (4, 4)},
     "nn.RelativePositionAttention": {"dim": 4, "max_len": 4},
     "nn.ResidualBlock": {"dim": 4, "hidden": 4},
+    "nn.SequenceTagger": {"num_words": 4, "num_labels": 4, "embed_dim": 4, "hidden_size": 4,
+                          "num_chars": 4, "char_dim": 4, "char_filters": 4},
     "nn.SetTransformer": {"in_dim": 4, "embed_dim": 4, "num_heads": 2, "out_dim": 4},
     "nn.SimCLR": {**_NET, "embed_dim": 4, "proj_dim": 4},
     "nn.SimSiam": {"in_dim": 4, "hidden": 4, "proj_dim": 4},
@@ -125,7 +127,9 @@ def build(name, seed):
 
 
 def test_every_seeded_module_has_arguments():
-    assert set(MODULES) == set(SEEDED)
+    missing, stale = sorted(set(SEEDED) - set(MODULES)), sorted(set(MODULES) - set(SEEDED))
+    assert not missing and not stale, (
+        f"MODULES in tests/test_seeding.py: add the arguments of {missing}, remove {stale}")
 
 
 def same_stream(a, b):
@@ -215,7 +219,10 @@ def seeded_functions():
 
 
 def test_every_seeded_function_has_a_call():
-    assert set(FUNCTIONS) == seeded_functions()
+    public = seeded_functions()
+    missing, stale = sorted(public - set(FUNCTIONS)), sorted(set(FUNCTIONS) - public)
+    assert not missing and not stale, (
+        f"FUNCTIONS in tests/seeding_cases.py: add a call of {missing}, remove {stale}")
 
 
 CALLS = {**FUNCTIONS, **UNLISTED}

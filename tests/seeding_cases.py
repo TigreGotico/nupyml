@@ -1,4 +1,5 @@
 """How to run each seeded estimator of the registry, and how to read its whole state."""
+import copy
 import inspect
 
 import numpy as np
@@ -368,7 +369,8 @@ UNLISTED = {
 
 def cheap(name, cls):
     """The registry arguments of ``cls``, with each budget capped."""
-    arguments = dict(ARGUMENTS.get(name, {}))
+    # a fit trains a module that is an argument, so each run gets its own copy
+    arguments = copy.deepcopy(ARGUMENTS.get(name, {}))
     for p in inspect.signature(cls).parameters.values():
         value = arguments.get(p.name, p.default)
         if p.name in BUDGET and isinstance(value, int):
