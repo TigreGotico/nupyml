@@ -238,3 +238,64 @@ def test_factorization_machine_keeps_one_class_of_0_and_1(label):
     model = FactorizationMachine(task="classification", random_state=0)
     model.fit(X, np.full(90, label))
     np.testing.assert_array_equal(model.predict(X), np.full(90, label))
+
+
+# -- encoders and detectors --------------------------------------------------
+
+BINARY_LABELS = [(0, 1), (3, 7), (-1, 1), ("a", "b"), (False, True)]
+
+
+@pytest.mark.parametrize("labels", BINARY_LABELS, ids=str)
+def test_woe_takes_the_second_label_as_the_event(labels):
+    from nupyml.encoders import WOEEncoder
+    X = np.array([["p"]] * 4 + [["q"]] * 4)
+    y = np.array(labels)[[1, 1, 1, 0, 1, 0, 0, 0]]
+    got = WOEEncoder().fit(X, y).transform([["p"], ["q"]]).ravel()
+    # 4 events and 4 others; smoothing 0.5 is added to each count of a category
+    np.testing.assert_allclose(got, [np.log(3.5 / 1.5), np.log(1.5 / 3.5)])
+
+
+@pytest.mark.parametrize("y", [[0, 1, 2, 1], [3, 3, 3, 3], [0.2, 0.4, 0.6, 0.8]])
+def test_woe_refuses_a_target_that_is_not_binary(y):
+    from nupyml.encoders import WOEEncoder
+    with pytest.raises(ValueError, match="two classes"):
+        WOEEncoder().fit(np.ones((4, 1)), y)
+
+
+def patches():
+    """Noise images; class 1 has a bright centre."""
+    rng = np.random.default_rng(0)
+    images = rng.uniform(0, 1, (60, 24, 24))
+    y = np.arange(60) % 2
+    images[y == 1, 6:18, 6:18] += 2.0
+    return images, y
+
+
+@pytest.mark.parametrize("labels", BINARY_LABELS, ids=str)
+def test_viola_jones_gives_the_labels_of_the_caller(labels):
+    from nupyml.image import ViolaJones
+    labels = np.array(labels)
+    images, y = patches()
+    model = ViolaJones(n_rounds=5).fit(images, labels[y])
+    np.testing.assert_array_equal(model.classes_, labels)
+    got = model.predict(images)
+    assert got.dtype.kind == labels.dtype.kind, (got.dtype, labels.dtype)
+    assert (got == labels[y]).mean() > 0.95
+    reference = ViolaJones(n_rounds=5).fit(images, y)
+    np.testing.assert_array_equal(got, labels[reference.predict(images)])
+
+
+def test_viola_jones_saved_without_classes_predicts():
+    from nupyml.image import ViolaJones
+    images, y = patches()
+    model = ViolaJones(n_rounds=5).fit(images, y)
+    expected = model.predict(images)
+    del vars(model)["classes_"]
+    np.testing.assert_array_equal(model.predict(images), expected)
+
+
+@pytest.mark.parametrize("y", [[0, 1, 2], [7, 7, 7]])
+def test_viola_jones_refuses_a_target_that_is_not_binary(y):
+    from nupyml.image import ViolaJones
+    with pytest.raises(ValueError, match="two classes"):
+        ViolaJones(n_rounds=2).fit(patches()[0][:3], y)
