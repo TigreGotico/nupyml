@@ -112,6 +112,13 @@ def test_no_sets_and_one_set(lazy):
     assert greedy_set_cover([["a"]], lazy=lazy).tolist() == [0]
 
 
+def test_an_array_of_items_is_not_taken_for_an_incidence_matrix():
+    assert greedy_set_cover(np.array([[1, 2], [2, 3], [3, 4]])).tolist() == [0, 2]
+    assert greedy_set_cover(np.array([[0], [1]])).tolist() == [0, 1]
+    assert greedy_set_cover(np.zeros((3, 0), dtype=int)).tolist() == []
+    assert greedy_set_cover(np.array([["a", "b"], ["b", "c"]])).tolist() == [0, 1]
+
+
 def test_inputs_are_not_changed_and_generators_work():
     sets = [{1, 2, 9}, {3}]
     assert greedy_set_cover(sets, universe={1, 2, 3}).tolist() == [0, 1]
@@ -126,6 +133,12 @@ def test_inputs_are_not_changed_and_generators_work():
     ({"sets": [1, 2]}, "iterable of iterables"),
     ({"sets": [[[1]]]}, "hashable"),
     ({"sets": np.array([[True, False], [False, True]])}, "incidence matrix"),
+    ({"sets": np.eye(3, dtype=int)}, "incidence matrix"),
+    ({"sets": np.eye(3)}, "incidence matrix"),
+    ({"sets": list(np.eye(3, dtype=bool))}, "incidence matrix"),
+    ({"sets": [[True, False], [False, True]]}, "incidence matrix"),
+    ({"sets": [[1]], "weights": [1j]}, "numbers"),
+    ({"sets": [[1]], "weights": ["a"]}, "numbers"),
     ({"sets": [[1], [2]], "weights": [1.0]}, "shape"),
     ({"sets": [[1]], "weights": [[1.0]]}, "shape"),
     ({"sets": [[1]], "weights": [-1.0]}, "zero or more"),

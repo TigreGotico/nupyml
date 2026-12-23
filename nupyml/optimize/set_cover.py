@@ -33,7 +33,10 @@ def greedy_set_cover(sets, *, weights=None, universe=None, lazy=True):
     sets : iterable of iterables of hashable items
         One collection of items for each set. A repeated item counts once. An
         incidence matrix is not accepted; pass ``np.flatnonzero(row)`` for
-        each row.
+        each row. The function refuses boolean rows and a 2-D array of the
+        numbers 0 and 1 with two or more columns. It cannot tell nested lists
+        of the integers 0 and 1 from sets, and reads them as sets of the
+        items 0 and 1.
     weights : array-like of shape (n_sets,), optional
         Finite cost of each set, zero or more. By default each set costs 1.
     universe : iterable of hashable items, optional
@@ -53,18 +56,28 @@ def greedy_set_cover(sets, *, weights=None, universe=None, lazy=True):
     ValueError
         If an item of the universe is in no set, or an input has a wrong form.
     """
-    if isinstance(sets, np.ndarray) and sets.dtype == bool:
-        raise ValueError("sets must hold items, not an incidence matrix; "
-                         "pass np.flatnonzero(row) for each row")
+    matrix = ValueError("sets must hold items, not an incidence matrix; "
+                        "pass np.flatnonzero(row) for each row")
+    if isinstance(sets, np.ndarray) and sets.dtype.kind in "biuf" and (
+            sets.dtype == bool
+            or sets.ndim == 2 and sets.shape[1] > 1 and sets.size
+            and np.isin(sets, (0, 1)).all()):
+        raise matrix
     try:
         members = [set(s) for s in sets]
         uncovered = set().union(*members) if universe is None else set(universe)
     except TypeError as error:
         raise ValueError("sets must be an iterable of iterables of hashable "
                          f"items: {error}") from None
+    # a row of booleans gives a set that holds only booleans
+    if any(isinstance(next(iter(s)), (bool, np.bool_)) for s in members if s):
+        raise matrix
     if weights is None:
         weights = np.ones(len(members))
-    weights = np.asarray(weights, dtype=float)
+    try:
+        weights = np.asarray(weights, dtype=float)
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"weights must be numbers: {error}") from None
     if weights.shape != (len(members),):
         raise ValueError(f"weights must have shape ({len(members)},), "
                          f"got {weights.shape}")
