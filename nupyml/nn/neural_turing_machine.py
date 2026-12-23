@@ -18,7 +18,14 @@ class NeuralTuringMachine(Module):
     whole thing trains by backprop, and it learns algorithmic tasks (copy, sort)
     that defeat a plain RNN. This is a content-addressed NTM with a feed-forward
     controller, trained here on the copy task.
+
+    Every sequence starts from the same contents of the memory. The paper resets them to
+    "bias values"; here they are the parameter ``memory``, drawn from the unit normal
+    distribution. The slots must differ: equal slots get equal weights at every step, so
+    they stay equal, and the key has no effect.
     """
+
+    memory = None               # for objects saved without the parameter: all slots start at 1e-3
 
     def __init__(self, n_slots=16, slot_dim=8, input_dim=8, controller_dim=32,
                  rng=None):
@@ -30,6 +37,13 @@ class NeuralTuringMachine(Module):
         self.erase = Linear(controller_dim, slot_dim, rng=r)
         self.add = Linear(controller_dim, slot_dim, rng=r)
         self.out = Linear(controller_dim + slot_dim, input_dim, rng=r)
+        self.memory = Parameter(r.normal(size=(n_slots, slot_dim)))
+
+    def load_state_dict(self, state):
+        """Older files hold no ``memory``. Their slots all start at 1e-3."""
+        if self.memory is not None and "memory" not in state:
+            state = {**state, "memory": np.full(self.memory.shape, 1e-3)}
+        super().load_state_dict(state)
 
     def _address(self, memory, key):
         # content addressing: cosine similarity between the key and every slot,
@@ -44,7 +58,10 @@ class NeuralTuringMachine(Module):
         Each example keeps its OWN memory matrix, so a sequence can store its
         contents and read them back -- the whole point of the copy task."""
         B = sequence[0].shape[0]
-        memory = Tensor(np.full((B, self.n_slots, self.slot_dim), 1e-3))
+        if self.memory is None:
+            memory = Tensor(np.full((B, self.n_slots, self.slot_dim), 1e-3))
+        else:
+            memory = self.memory + np.zeros((B, 1, 1))
         read = Tensor(np.zeros((B, self.slot_dim)))
         outputs = []
         for x in sequence:
