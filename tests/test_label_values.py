@@ -31,9 +31,11 @@ COVERED_BY_106 = {"semi_supervised.PUClassifier", "streaming.FTRLProximal",
 NO_FIT = {name for name, row in
           json.loads((Path(__file__).parent / "conformance_xfail.json").read_text()).items()
           if row["check"] == "check_fit_returns_self"}
+# Their rows are series, too short in ``data``: see OTHER_DATA.
+SERIES = {"tsclass.BOSS", "tsclass.ShapeletTransformClassifier"}
 CLASSIFIERS = [(name, cls) for name, cls in all_estimators()
                if getattr(cls, "_estimator_type", None) == "classifier"
-               and name not in NO_FIT | COVERED_BY_106]
+               and name not in NO_FIT | COVERED_BY_106 | SERIES]
 
 
 def make(name, cls):
