@@ -55,6 +55,9 @@ class MatrixFactorization(BaseEstimator):
     much larger ratings the fit can be worse than the mean rating, so scale
     them. A rating that is NaN or infinite, and a fit that ends with parameters
     that are not finite, raise ``ValueError``.
+
+    A user or an item with no rating has no factors: the prediction is the global
+    mean plus the bias of the known one.
     """
 
     def __init__(self, n_factors=10, learning_rate=0.01, reg=0.1, n_epochs=50,
@@ -79,6 +82,9 @@ class MatrixFactorization(BaseEstimator):
         # factors could never differentiate from each other
         self.P_ = rng.normal(0, 0.1, size=(n_users, self.n_factors))
         self.Q_ = rng.normal(0, 0.1, size=(n_items, self.n_factors))
+        # no factor for an id with no rating: its prediction holds the known parts
+        self.P_[np.setdiff1d(np.arange(n_users), [u for u, _, _ in triples])] = 0.0
+        self.Q_[np.setdiff1d(np.arange(n_items), [i for _, i, _ in triples])] = 0.0
         self.user_bias_ = np.zeros(n_users)
         self.item_bias_ = np.zeros(n_items)
         self.history_ = []
@@ -334,6 +340,10 @@ class FactorizationMachine(BaseEstimator):
         self.task = task
         self.random_state = random_state
 
+    @property
+    def _estimator_tags(self):
+        return {"binary_only": self.task == "classification"}
+
     def _predict_raw(self, x):
         linear = self.w0_ + self.w_ @ x
         # the O(d*k) form of the pairwise sum -- see the class docstring
@@ -456,7 +466,7 @@ class SVDpp(BaseEstimator):
         self.N_ = [[] for _ in range(n_users)]
         for u, i, _ in triples:
             self.N_[u].append(i)
-        self.N_ = [np.array(sorted(set(items))) for items in self.N_]
+        self.N_ = [np.array(sorted(set(items)), dtype=int) for items in self.N_]
 
         ratings = np.array([r for _, _, r in triples])
         if not np.isfinite(ratings).all():
@@ -464,6 +474,9 @@ class SVDpp(BaseEstimator):
         self.global_mean_ = np.mean(ratings)
         self.P_ = rng.normal(0, 0.1, size=(n_users, self.n_factors))
         self.Q_ = rng.normal(0, 0.1, size=(n_items, self.n_factors))
+        # no factor for an id with no rating: its prediction holds the known parts
+        self.P_[np.setdiff1d(np.arange(n_users), [u for u, _, _ in triples])] = 0.0
+        self.Q_[np.setdiff1d(np.arange(n_items), [i for _, i, _ in triples])] = 0.0
         self.Y_ = rng.normal(0, 0.1, size=(n_items, self.n_factors))
         self.user_bias_ = np.zeros(n_users)
         self.item_bias_ = np.zeros(n_items)
