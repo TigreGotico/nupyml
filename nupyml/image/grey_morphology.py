@@ -243,7 +243,7 @@ def area_opening(image, area, connectivity=8):
             if root == p:
                 continue
             # a part that is large enough, at a higher level, stays closed
-            if values[root] == values[p] or size[root] < area:
+            if size[root] < area:
                 size[p] += size[root]
                 parent[root] = p
             else:
