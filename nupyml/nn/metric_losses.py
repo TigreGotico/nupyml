@@ -140,6 +140,8 @@ class BatchHardTripletLoss(Module):
     For every sample, take the FURTHEST positive and the NEAREST negative in the
     batch -- the two that most violate the constraint. So instead of hoping a
     random triple is informative, every triple is the hardest one available.
+    A sample without a positive or without a negative in the batch has no triple
+    and does not count. Without any triple the loss is 0.
 
     The batch is doing double duty: it is both the training data and the mining
     pool, which is why this needs no offline mining pass and no separate index.
@@ -164,13 +166,15 @@ class BatchHardTripletLoss(Module):
         eye = np.eye(len(labels), dtype=bool)
         pos_mask = same & ~eye              # same label, not itself
         neg_mask = ~same
+        rows = np.flatnonzero(pos_mask.any(axis=1) & neg_mask.any(axis=1))
+        d, pos_mask, neg_mask = d[rows], pos_mask[rows], neg_mask[rows]
         # hardest positive: the furthest one. Mask others to -inf before max.
         hardest_pos = Tensor.where(pos_mask, d, Tensor(np.full(d.shape, -np.inf))
                                    ).max(axis=1)
         # hardest negative: the nearest one. Mask others to +inf before min.
         hardest_neg = Tensor.where(neg_mask, d, Tensor(np.full(d.shape, np.inf))
                                    ).min(axis=1)
-        return (hardest_pos - hardest_neg + self.margin).relu().mean()
+        return (hardest_pos - hardest_neg + self.margin).relu().sum() * (1.0 / max(len(rows), 1))
 
 
 class NPairsLoss(Module):

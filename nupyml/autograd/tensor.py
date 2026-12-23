@@ -577,7 +577,7 @@ class Tensor:
         def backward(g):
             if self.requires_grad:
                 self._accumulate(g * mask)
-        return Tensor._make(self.data * mask, (self,), backward, "relu")
+        return Tensor._make(np.maximum(self.data, 0), (self,), backward, "relu")
 
     def abs(self):
         sign = np.sign(self.data)

@@ -491,6 +491,22 @@ def test_batch_hard_picks_the_hardest_pair():
     assert loss.item() > 0            # 3 > 0.5: the constraint is violated
 
 
+@pytest.mark.parametrize("labels", [[0, 0, 1, 1], [0, 0, 1, 2], [0, 0, 0, 0], [0, 1, 2, 3]])
+def test_batch_hard_leaves_out_samples_without_a_triple(labels):
+    x = np.random.RandomState(0).normal(size=(4, 3))
+    losses = []
+    for i in range(4):
+        far = [np.linalg.norm(x[i] - x[j]) for j in range(4) if labels[j] == labels[i] and j != i]
+        near = [np.linalg.norm(x[i] - x[j]) for j in range(4) if labels[j] != labels[i]]
+        if far and near:
+            losses.append(max(max(far) - min(near) + 1.0, 0.0))
+    emb = Tensor(x, requires_grad=True)
+    loss = nn.BatchHardTripletLoss()(emb, np.array(labels))
+    loss.backward()
+    assert loss.item() == pytest.approx(np.mean(losses) if losses else 0.0, rel=1e-9)
+    assert np.isfinite(emb.grad).all() and emb.grad.any() == bool(losses)
+
+
 def test_infonce_temperature_sharpens():
     a = Tensor(rng.normal(size=(4, 8)))
     p = Tensor(rng.normal(size=(4, 8)))
