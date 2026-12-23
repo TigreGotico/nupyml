@@ -308,3 +308,19 @@ def test_time_dependent_auc_weights_for_censoring():
     expected = np.sum(mass[cases] * wins) / mass[cases].sum()
     assert time_dependent_auc(durations, events, risk, horizon) == pytest.approx(
         expected, abs=1e-12)
+
+
+def test_models_saved_without_the_new_state_still_work():
+    X, durations, events = tied_survival_data()
+    cox = CoxPH().fit(X, durations, events)
+    del cox.__dict__["ties"]
+    assert cox.get_params()["ties"] == "breslow"
+    np.testing.assert_allclose(cox.fit(X, durations, events).coef_,
+                               CoxPH().fit(X, durations, events).coef_)
+
+    bart = BARTRegressor(n_trees=3, n_draws=4, burn_in=1, random_state=0)
+    bart.fit(X, durations)
+    expected = bart.predict(X)
+    del bart.__dict__["_trees"]           # the earlier state kept no trees
+    np.testing.assert_allclose(bart.predict(X), expected)
+    np.testing.assert_allclose(bart.predict(X + 1e-9), expected)
