@@ -99,9 +99,11 @@ The models that fit on sparse products iterate. A sparse product adds the terms 
 - On standardised features with a weak penalty (`LogisticRegression(C=1e4)`), the loss is flat near its minimum. With `max_iter=20000` on breast_cancer, the coefficients differ by 0.45 and the probabilities by 0.0006. At the default `max_iter` the solver stops early, and the difference is larger.
 - On raw features, there is no useful limit. On wine, the coefficients of the default `LogisticRegression` differ by 0.2 and 3 of 178 labels change. On breast_cancer, the default `SGDClassifier(loss="log")` changes more than 100 of 569 labels. A change of the memory order of a dense array has an effect of the same kind.
 
+`SGDRegressor` raises a `ValueError` when a weight is not finite, as on raw wine and breast_cancer.
+
 Standardise the features before you fit an iterative model. `LogisticRegression` gives a `UserWarning` when its solver stops before convergence. `benchmarks/sparse_input_report.py` writes the measured differences to `benchmarks/results/sparse_input.json`.
 
-The sequence taggers accept sparse sentences too. Refer to [Sequence labelling](09-sequence-labelling.md).
+`LinearChainCRF`, `StructuredPerceptron`, `MEMM` and `HashedLinearTagger` accept sparse sentences too. `HMMTagger` takes int id rows only and raises a `TypeError` for sparse sentences. Refer to [Sequence labelling](09-sequence-labelling.md).
 
 ## Check your own estimator
 

@@ -13,8 +13,9 @@ most 1e-10.
 
 The ``real_data`` rows compare the two fits on iris, wine and breast_cancer
 from scikit-learn, raw and standardised. An iterative model amplifies rounding
-on raw data, so these rows have no single limit. ``null`` means that a fit
-gave NaN. The result goes to ``benchmarks/results/sparse_input.json``.
+on raw data, so these rows have no single limit. A fit that raises gives an
+``error`` in place of the differences. Each row records the warnings of its
+fits. The result goes to ``benchmarks/results/sparse_input.json``.
 """
 import json
 import platform
@@ -35,27 +36,43 @@ from test_sparse_input import (DATA_SETS, ESTIMATORS, ITERATIVE, NON_NEGATIVE,  
 OUT = ROOT / "benchmarks" / "results" / "sparse_input.json"
 
 
+def recorded(compare, *args):
+    """``compare(*args)`` or the error that it raises, and its warnings."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        try:
+            found, error = compare(*args), None
+        except ValueError as raised:
+            found, error = {}, str(raised)
+    messages = {f"{w.category.__name__}: {str(w.message).strip().splitlines()[0]}"
+                for w in caught}
+    return found, error, sorted(messages)
+
+
 def main():
-    warnings.simplefilter("ignore")
     rows = []
     for to_sparse in SPARSE_FORMATS:
         for cls in ESTIMATORS:
-            found = fit_both(cls, to_sparse)
+            found, error, messages = recorded(fit_both, cls, to_sparse)
+            assert error is None, error
             rows.append({
                 "class": cls.__name__,
                 "format": to_sparse.__name__,
                 "fit_keeps_csr": cls.__name__ in SPARSE_SOLVERS,
                 "max_abs_difference": max(found.values()),
                 "compared": sorted(found),
+                "warnings": messages,
             })
         for name in TAGGERS:
-            found = fit_tagger_both(name, to_sparse)
+            found, error, messages = recorded(fit_tagger_both, name, to_sparse)
+            assert error is None, error
             rows.append({
                 "class": name,
                 "format": to_sparse.__name__,
                 "fit_keeps_csr": True,
                 "max_abs_difference": max(found.values()),
                 "compared": sorted(found),
+                "warnings": messages,
             })
     real = []
     for name in ITERATIVE | WEAK_PENALTY | OTHER:
@@ -63,10 +80,12 @@ def main():
             for scaled in (False, True):
                 if scaled and name in NON_NEGATIVE:
                     continue
-                found = real_data_difference(name, data, scaled)
-                real.append({"class": name, "data": data, "scaled": scaled} | {
-                    key: None if np.isnan(value) else value
-                    for key, value in found.items()})
+                found, error, messages = recorded(real_data_difference,
+                                                  name, data, scaled)
+                row = {"class": name, "data": data, "scaled": scaled} | found
+                if error:
+                    row["error"] = error
+                real.append(row | {"warnings": messages})
     worst = max(row["max_abs_difference"] for row in rows)
     report = {
         "tolerance": TOL,

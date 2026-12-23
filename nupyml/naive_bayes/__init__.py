@@ -182,7 +182,13 @@ class _DiscreteNB(_BaseNB):
     def _check_non_negative(self, X):
         if not self._requires_non_negative:
             return
-        data = X.data if sp.issparse(X) else X
+        data = X
+        if sp.issparse(X):
+            if not X.has_canonical_format:
+                # entries stored twice for one cell add up to the value of the cell
+                X = X.copy()
+                X.sum_duplicates()
+            data = X.data
         if (data < 0).any():
             raise ValueError(
                 f"{type(self).__name__} requires non-negative features; "

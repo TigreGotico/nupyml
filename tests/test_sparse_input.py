@@ -285,22 +285,20 @@ def real_data_difference(name, data, scaled):
         y = y + 1.0                     # a positive numeric target
     X_sparse = sp.csr_matrix(X)
     make_model = (ITERATIVE | WEAK_PENALTY | OTHER)[name]
-    with warnings.catch_warnings():     # raw data: overflow and no convergence
-        warnings.simplefilter("ignore")
-        dense = make_model().fit(X, y)
-        sparse = make_model().fit(X_sparse, y)
-        fitted = [a for a in ("coef_", "theta_", "feature_log_prob_")
-                  if hasattr(dense, a)][0]
-        out = {"fitted": float(np.max(np.abs(getattr(sparse, fitted)
-                                             - getattr(dense, fitted))))}
-        expected, got = dense.predict(X), sparse.predict(X_sparse)
-        if name in REGRESSORS:
-            out["predict"] = float(np.max(np.abs(got - expected)))
-        else:
-            out["labels_changed"] = int((got != expected).sum())
-            if hasattr(dense, "predict_proba"):
-                out["proba"] = float(np.max(np.abs(sparse.predict_proba(X_sparse)
-                                                   - dense.predict_proba(X))))
+    dense = make_model().fit(X, y)
+    sparse = make_model().fit(X_sparse, y)
+    fitted = [a for a in ("coef_", "theta_", "feature_log_prob_")
+              if hasattr(dense, a)][0]
+    out = {"fitted": float(np.max(np.abs(getattr(sparse, fitted)
+                                         - getattr(dense, fitted))))}
+    expected, got = dense.predict(X), sparse.predict(X_sparse)
+    if name in REGRESSORS:
+        out["predict"] = float(np.max(np.abs(got - expected)))
+    else:
+        out["labels_changed"] = int((got != expected).sum())
+        if hasattr(dense, "predict_proba"):
+            out["proba"] = float(np.max(np.abs(sparse.predict_proba(X_sparse)
+                                               - dense.predict_proba(X))))
     return out
 
 
@@ -411,7 +409,6 @@ def test_hmm_tagger_refuses_sparse_sentences(to_sparse):
         model.predict([to_sparse(sentence) for sentence in X])
 
 
-@pytest.mark.xfail(strict=True, reason="review of PR 53: diverged weights are NaN")
 @pytest.mark.parametrize("method", ["fit", "partial_fit"])
 @pytest.mark.parametrize("to_input", [np.asarray] + SPARSE_FORMATS)
 def test_sgd_regressor_raises_when_it_diverges(to_input, method):

@@ -665,7 +665,13 @@ class SGDRegressor(BaseEstimator, RegressorMixin):
         self.coef_ = w
         self.intercept_ = b
         self.n_iter_ = epoch + 1
+        self._check_finite()
         return self
+
+    def _check_finite(self):
+        if not (np.isfinite(self.coef_).all() and np.isfinite(self.intercept_)):
+            raise ValueError("SGDRegressor diverged: a weight is not finite. "
+                             "Scale the features or lower learning_rate.")
 
     def partial_fit(self, X, y, sample_weight=None):
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
@@ -678,6 +684,7 @@ class SGDRegressor(BaseEstimator, RegressorMixin):
         self.coef_ -= self.learning_rate * (X.T @ err / X.shape[0]
                                             + self.alpha * self.coef_)
         self.intercept_ -= self.learning_rate * err.mean()
+        self._check_finite()
         return self
 
     def predict(self, X):
