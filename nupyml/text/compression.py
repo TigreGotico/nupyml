@@ -60,6 +60,8 @@ class GzipClassifier(BaseEstimator, ClassifierMixin):
     ``X`` is a sequence of str or bytes.
     """
 
+    _estimator_tags = {"input": "text"}
+
     def __init__(self, n_neighbors=3):
         self.n_neighbors = n_neighbors
 

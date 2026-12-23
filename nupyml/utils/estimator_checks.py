@@ -84,10 +84,6 @@ def _panel(n_series=30, n_times=32):
 def _table(estimator):
     from ..datasets import make_blobs, make_regression
     tags = get_tags(estimator)
-    if tags.get("input") == "fields":
-        documents = [{"title": ["cat"], "body": ["a", "cat", "sat"]},
-                     {"title": ["dog"], "body": ["the", "dog", "ran"]}] * 20
-        return documents, None
     kind = getattr(estimator, "_estimator_type", None)
     if kind == "regressor":
         X, y = make_regression(n_samples=80, n_features=4, noise=1.0,
@@ -118,6 +114,9 @@ def _make_data(estimator):
         if kind == "text":
             documents = [" ".join(d) for d in documents]
         return documents, topics
+    if kind == "fields":
+        documents, topics = _documents()
+        return [{"title": d[:2], "body": d[2:]} for d in documents], topics
     if kind == "ids":
         return _id_lists()
     if kind in ("graph", "edges"):
@@ -140,6 +139,15 @@ def _make_data(estimator):
                                 np.roll(base, 3)]), None
     if kind == "panel":
         return _panel()
+    rng = np.random.RandomState(0)
+    if kind == "triples":
+        return rng.randint([20, 3, 20], size=(60, 3)), None
+    if kind == "scores":
+        scores = rng.rand(90)
+        return scores, (rng.rand(90) < scores).astype(int)
+    if kind == "probabilities":
+        probabilities = rng.dirichlet([1, 1, 1], 90)
+        return probabilities, np.array([rng.choice(3, p=p) for p in probabilities])
     raise ValueError(f"unknown input kind {kind!r}")
 
 

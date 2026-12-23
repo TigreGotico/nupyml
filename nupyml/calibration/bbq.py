@@ -28,6 +28,8 @@ class BBQCalibration(BaseEstimator):
     ``edges_`` and ``bin_probs_`` (one array for each model).
     """
 
+    _estimator_tags = {"input": "scores"}
+
     def __init__(self, C=10.0):
         self.C = C
 

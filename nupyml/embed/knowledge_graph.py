@@ -24,6 +24,8 @@ class _KnowledgeGraphEmbedding(BaseEstimator):
     ``fit(triples)`` takes an integer array of ``(head, relation, tail)`` rows.
     """
 
+    _estimator_tags = {"input": "triples"}
+
     def __init__(self, n_components=50, n_epochs=100, learning_rate=0.05, n_negative=5,
                  batch_size=128, loss="margin", margin=1.0, weight_decay=0.0,
                  random_state=None):

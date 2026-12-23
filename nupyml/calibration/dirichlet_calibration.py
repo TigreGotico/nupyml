@@ -24,7 +24,7 @@ class DirichletCalibration(BaseEstimator):
     Attributes: ``classes_``, ``coef_`` (W), ``intercept_`` (c).
     """
 
-    _estimator_tags = {"requires_positive_X": True}
+    _estimator_tags = {"input": "probabilities"}
 
     def __init__(self, reg_lambda=1e-3, reg_mu=None, max_iter=1000):
         self.reg_lambda = reg_lambda
