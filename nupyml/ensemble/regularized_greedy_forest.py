@@ -57,7 +57,8 @@ class RegularizedGreedyForest(BaseEstimator, RegressorMixin):
     * WEIGHTS. After each ``opt_interval`` new leaves, and at the end, fit the weights
       of ALL leaves again. For the squared loss this is one ridge regression on the
       leaf indicators. It replaces the small step size of boosting, and the penalty
-      prevents overfitting. The paper uses 100 for forests of thousands of leaves.
+      prevents overfitting. The paper uses 100, for forests of thousands of leaves. The
+      default here is 10, because the default forest has 100 leaves.
 
     This is the regression version with the squared loss and the plain L2 penalty of
     the paper. ``max_tree_depth`` is an extra limit; None removes it.
