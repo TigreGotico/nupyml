@@ -27,8 +27,8 @@ class TBATS(BaseEstimator):
 
     So the level, the slope and the shape of each season ADAPT, at speeds that the
     data choose: ``alpha``, ``beta``, ``gamma`` and the other parameters maximise the
-    likelihood, by a local search. The model is linear in the states before the first value, so for each
-    trial of the parameters a least-squares fit gives these states.
+    likelihood, by a local search. The model is linear in the states before the first
+    value, so for each trial of the parameters a least-squares fit gives these states.
 
     ``box_cox_lambda=None`` estimates the transform, between 0 (log) and 1 (none). A
     series with a value of 0 or less is not transformed. ``aic_`` compares models of

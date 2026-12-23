@@ -9,13 +9,16 @@ import pytest
 
 import nupyml
 from nupyml.timeseries import TBATS
-from nupyml.timeseries.tbats import _boxcox, _inv_boxcox
 
 
 def series(n=60):
     t = np.arange(n)
     y = 50 + .2 * t + 6 * np.sin(2 * np.pi * t / 7) + 4 * np.cos(2 * np.pi * t / 12.5)
     return np.round(y + np.random.RandomState(0).randn(n), 2)
+
+
+def transformed(y, lam):
+    return np.log(y) if lam == 0 else (y ** lam - 1) / lam
 
 
 GAMMAS = ("gamma1_0", "gamma2_0", "gamma1_1", "gamma2_1")
@@ -35,7 +38,7 @@ def at(params, trend, arma_order, lam):
     model = TBATS((7, 12.5), (2, 1), lam, trend, arma_order)
     params = dict(zip(GAMMAS, params["gammas"])) | params
     w, F, g = model._system(params)
-    return *model._errors(_boxcox(series(), lam), w, F, g), w, F, g
+    return *model._errors(transformed(series(), lam), w, F, g), w, F, g
 
 
 @pytest.mark.parametrize("params, trend, arma_order, lam, forecasts, likelihood", SYSTEMS)
@@ -45,13 +48,13 @@ def test_likelihood_and_forecasts_equal_the_tbats_package(
     y = series()
     assert 60 * np.log(e @ e) - 2 * (lam - 1) * np.log(y).sum() == pytest.approx(likelihood)
     z = [w @ np.linalg.matrix_power(F, h) @ x for h in range(5)]
-    assert _inv_boxcox(np.array(z), lam) == pytest.approx(forecasts, abs=1e-6)
+    assert z == pytest.approx(transformed(np.array(forecasts), lam), abs=1e-6)
 
 
 @pytest.mark.parametrize("params, trend, arma_order, lam, forecasts, likelihood", SYSTEMS)
 def test_the_first_state_is_the_best_one(params, trend, arma_order, lam, forecasts, likelihood):
     e, first, _, w, F, g = at(params, trend, arma_order, lam)
-    z = _boxcox(series(), lam)
+    z = transformed(series(), lam)
 
     def errors(start):
         x, out = np.concatenate([start, np.zeros(sum(arma_order))]), []
