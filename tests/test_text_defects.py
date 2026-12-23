@@ -60,7 +60,8 @@ def test_good_turing_degenerate_counts():
 
 @pytest.mark.parametrize("counts", [
     {"gato": 5, "pato": 6}, {"кот": 1, "пёс": 2, "ёж": 2, "лось": 2},
-    {i: c for i, c in enumerate([1] + [2] * 5 + [3] * 30)}])
+    {i: c for i, c in enumerate([1] + [2] * 5 + [3] * 30)},
+    {i: c for i, c in enumerate([1] * 20 + [2] * 60)}])       # 3.2 deviations from the line
 def test_good_turing_keeps_the_order_of_the_counts(counts):
     # n_r rises with r, so there is no falling line: the seen items share by count
     p0, p = good_turing_smoothing(counts)
