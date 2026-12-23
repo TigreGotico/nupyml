@@ -21,7 +21,7 @@ print(nupyml.cluster.__doc__.splitlines()[0])
 # Clustering: finding structure without labels.
 ```
 
-![Public classes by library area: Neural networks has the most at 219, and Export and Vision have the fewest at 3. The library has 818 public classes in 78 modules. Bars add the public functions of each area.](img/library_map.png)
+![Public classes by library area: Neural networks has the most at 219, and Export and Vision have the fewest at 3. The library has 819 public classes in 78 modules. Bars add the public functions of each area.](img/library_map.png)
 
 `img/plot_library_map.py` makes this figure from `api/surface.json`.
 
@@ -42,7 +42,7 @@ Counts are public classes. A public name is an entry of `__all__`.
 | Time series and sequences | `timeseries`, `tsclass`, `sequence`, `signal` | 44 | Forecasting, series classification, sequence taggers, sequence distances and signal transforms. |
 | Text and embeddings | `text`, `topic`, `embed` | 40 | Language models, topic models and embeddings. |
 | Evaluation and tuning | `model_selection`, `metrics`, `pipeline`, `explain`, `fairness` | 33 | Splitters, searches, metrics, pipelines, explanations and fairness measures. |
-| Anomaly and drift | `anomaly`, `outlier`, `drift` | 24 | Outlier scores, out-of-distribution detection and stream drift detectors. |
+| Anomaly and drift | `anomaly`, `outlier`, `drift` | 25 | Outlier scores, out-of-distribution detection and stream drift detectors. |
 | Search and streaming | `search`, `streaming`, `patterns` | 17 | Nearest-neighbour indexes, sketches, online learners and pattern mining. |
 | Recommendation and ranking | `recommend`, `ranking` | 15 | Matrix factorisation, neural recommenders and learning to rank. |
 | Estimator contract | `base`, `utils`, `dummy`, `registry`, `persistence` | 8 | Base classes, input checks, baseline estimators, the list of public classes and save and load without pickle. |

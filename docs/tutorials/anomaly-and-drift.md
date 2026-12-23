@@ -46,8 +46,26 @@ For out-of-distribution detection, `anomaly` adds `ExtendedIsolationForest` (obl
 | `DDM`, `EDDM` | A change in the error rate, and in the gap between errors |
 | `PageHinkley` | A mean shift, by a cumulative sum |
 | `KSWIN` | A change in distribution, by a Kolmogorov-Smirnov test. It catches variance shifts |
+| `FOCuS` | A mean shift of any size, up or down, by the exact likelihood ratio over all change times |
 
 Each detector answers "has the distribution changed" for a different kind of change.
+
+`FOCuS` needs no window and no size of change. It needs the standard deviation of the noise (`std`), and it takes the mean before the change (`mean`) when you know it. `changepoint_` is the index of the first value after the change. Choose `threshold` on data with no change. The source is Romano, Eckley, Fearnhead and Rigaill, "Fast online changepoint detection via functional pruning CUSUM statistics" (arXiv 2110.08205).
+
+```python
+import numpy as np
+from nupyml.drift import FOCuS
+
+rng = np.random.default_rng(0)
+stream = rng.normal(size=600)
+stream[400:] += 1.0                      # the noise floor rises
+
+detector = FOCuS(threshold=15.0, std=1.0)
+for i, value in enumerate(stream):
+    if detector.update(value).drift_detected_:
+        print(i, detector.changepoint_)  # 428 400: the alarm, the start of the change
+        break
+```
 
 ---
 [← Probabilistic graphical models and hidden Markov models](graphical-models.md) · [Home](../index.md) · [Text, topics and language models →](text-and-topics.md)

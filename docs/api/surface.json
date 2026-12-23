@@ -229,12 +229,13 @@
   "function_names": []
  },
  "drift": {
-  "classes": 5,
+  "classes": 6,
   "functions": 0,
   "class_names": [
    "ADWIN",
    "DDM",
    "EDDM",
+   "FOCuS",
    "KSWIN",
    "PageHinkley"
   ],

@@ -1,6 +1,6 @@
 {
  "subpackages": 78,
- "classes": 818,
+ "classes": 819,
  "areas": [
   {
    "area": "Neural networks",
@@ -158,7 +158,7 @@
     "drift"
    ],
    "summary": "Outlier scores, out-of-distribution detection and stream drift detectors",
-   "classes": 24,
+   "classes": 25,
    "functions": 4
   },
   {
