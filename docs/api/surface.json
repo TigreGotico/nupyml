@@ -950,9 +950,10 @@
   "function_names": []
  },
  "neighbors": {
-  "classes": 8,
+  "classes": 9,
   "functions": 0,
   "class_names": [
+   "HyperdimensionalClassifier",
    "KDTree",
    "KNNDensity",
    "KNeighborsClassifier",

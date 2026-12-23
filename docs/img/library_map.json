@@ -1,6 +1,6 @@
 {
  "subpackages": 78,
- "classes": 818,
+ "classes": 819,
  "areas": [
   {
    "area": "Neural networks",
@@ -74,20 +74,6 @@
    "functions": 40
   },
   {
-   "area": "Data preparation",
-   "subpackages": [
-    "preprocessing",
-    "feature_extraction",
-    "impute",
-    "feature_selection",
-    "encoders",
-    "datasets"
-   ],
-   "summary": "Scalers, encoders, vectorisers, imputers, feature selectors and data sets",
-   "classes": 48,
-   "functions": 19
-  },
-  {
    "area": "Other supervised learning",
    "subpackages": [
     "neighbors",
@@ -101,8 +87,22 @@
     "meta"
    ],
    "summary": "Neighbours, naive Bayes, multi-class and multi-label wrappers, calibration, resampling, active and few-shot learning",
-   "classes": 48,
+   "classes": 49,
    "functions": 8
+  },
+  {
+   "area": "Data preparation",
+   "subpackages": [
+    "preprocessing",
+    "feature_extraction",
+    "impute",
+    "feature_selection",
+    "encoders",
+    "datasets"
+   ],
+   "summary": "Scalers, encoders, vectorisers, imputers, feature selectors and data sets",
+   "classes": 48,
+   "functions": 19
   },
   {
    "area": "Trees and ensembles",

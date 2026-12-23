@@ -7,10 +7,11 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-8 classes and 0 functions. Read the docstring of each name for its parameters.
+9 classes and 0 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
+| `HyperdimensionalClassifier` | class | `(n_components=10000, n_levels=21, random_state=None)` | Sum long random vectors into one vector per class (Rahimi et al., 2016). |
 | `KDTree` | class | `(leaf_size=16)` | K-dimensional tree for exact k-nearest-neighbour search. |
 | `KNNDensity` | class | `(k=10)` | Density estimate from the distance to the k-th nearest neighbour. |
 | `KNeighborsClassifier` | class | `(n_neighbors=5, weights='uniform')` | Classify by majority vote among the k nearest training points. |
