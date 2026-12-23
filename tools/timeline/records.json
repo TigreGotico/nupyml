@@ -14311,6 +14311,23 @@
    "year": 1997
   }
  ],
+ "on the simultaneous associativity of f x y and x y f x y|frank|1978": [
+  {
+   "authors": [
+    "M. J. Frank"
+   ],
+   "doi": "10.1007/bf01844082",
+   "issue": "1-2",
+   "pages": "266-267",
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "On the simultaneous associativity ofF(x,y) andx +y -F(x,y)",
+   "type": "journal-article",
+   "venue": "Aequationes Mathematicae",
+   "via": "crossref",
+   "volume": "18",
+   "year": 1978
+  }
+ ],
  "on the simultaneous associativity of f x y and x y f x y|frank|1979": [
   {
    "authors": [
@@ -15073,6 +15090,24 @@
    "type": "preprint",
    "venue": "arXiv",
    "via": "arxiv",
+   "year": 2013
+  }
+ ],
+ "predicting the present with bayesian structural time series|scott|2013": [
+  {
+   "authors": [
+    "Steven L. Scott",
+    "Hal R. Varian"
+   ],
+   "doi": "10.2139/ssrn.2304426",
+   "issue": "",
+   "pages": "",
+   "publisher": "Elsevier BV",
+   "title": "Predicting the Present with Bayesian Structural Time Series",
+   "type": "posted-content",
+   "venue": "",
+   "via": "crossref",
+   "volume": "",
    "year": 2013
   }
  ],
@@ -18813,6 +18848,24 @@
    "via": "crossref",
    "volume": "29",
    "year": 2015
+  }
+ ],
+ "the central role of the propensity score in observational studies for causal effects|rosenbaum|1981": [
+  {
+   "authors": [
+    "Paul R. Rosenbaum",
+    "Donald B. Rubin"
+   ],
+   "doi": "10.21236/ada114514",
+   "issue": "",
+   "pages": "",
+   "publisher": "Defense Technical Information Center",
+   "title": "The Central Role of the Propensity Score in Observational Studies for Causal Effects.",
+   "type": "report",
+   "venue": "",
+   "via": "crossref",
+   "volume": "",
+   "year": 1981
   }
  ],
  "the central role of the propensity score in observational studies for causal effects|rosenbaum|1983": [

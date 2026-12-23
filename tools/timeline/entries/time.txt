@@ -1,7 +1,8 @@
 timeseries.AutoRegressive | Autoregressive model | 1927 | Yule | On a Method of Investigating Periodicities in Disturbed Series, with Special Reference to Wolfer's Sunspot Numbers | Autoregressive model |  | Predicts the next value from the last few values. |
 timeseries.ARMA ARIMA SARIMA | ARIMA and seasonal ARIMA | 1970 | Box; Jenkins | Time Series Analysis: Forecasting and Control | Autoregressive integrated moving average |  | Predicts a series from its past values, its past errors and its season. |
 timeseries.AutoETS | Automatic exponential smoothing | 2002 | Hyndman; Koehler; Snyder; Grose | A state space framework for automatic forecasting using exponential smoothing methods | Exponential smoothing |  | Tries many kinds of exponential smoothing and picks one by its score. |
-timeseries.BayesianStructuralTimeSeries | Bayesian structural time series | 2014 | Scott; Varian | Predicting the present with Bayesian structural time series | Bayesian structural time series |  | Follows level, trend and season as hidden parts of a series. |
+timeseries.BayesianStructuralTimeSeries | Bayesian structural time series | 2013 | Scott; Varian | Predicting the present with Bayesian structural time series | Bayesian structural time series | doi:10.2139/ssrn.2304426 | Follows level, trend and season as hidden parts of a series. |
++ 2014 | Scott; Varian | Predicting the present with Bayesian structural time series | 
 + 1989 | Harvey | Forecasting, Structural Time Series Models and the Kalman Filter | 
 timeseries.BayesianVAR | Bayesian vector autoregression | 1979 | Litterman | Techniques of Forecasting Using Vector Autoregressions | Bayesian vector autoregression |  | Predicts several series together and starts from the idea that each one stays where it is. |
 + 1986 | Litterman | Forecasting With Bayesian Vector Autoregressions: Five Years of Experience | 

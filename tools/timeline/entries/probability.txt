@@ -56,4 +56,5 @@ copula.GaussianCopula StudentTCopula | Gaussian and Student-t copulas | 2002 | E
 + 1959 | Sklar | Fonctions de répartition à n dimensions et leurs marges | 
 copula.ClaytonCopula | Clayton copula | 1978 | Clayton | A model for association in bivariate life tables and its application in epidemiological studies of familial tendency in chronic disease incidence | Copula (statistics) |  | Models variables that fall together but do not rise together. |
 copula.GumbelCopula | Gumbel copula | 1960 | Gumbel | Bivariate Exponential Distributions | Copula (statistics) |  | Models variables that rise together to extreme values. |
-copula.FrankCopula | Frank copula | 1979 | Frank | On the simultaneous associativity of F(x,y) and x+y−F(x,y) | Copula (statistics) |  | Models dependence that is the same for low and high values. |
+copula.FrankCopula | Frank copula | 1978 | Frank | On the simultaneous associativity of F(x,y) and x+y−F(x,y) | Copula (statistics) | doi:10.1007/bf01844082 | Models dependence that is the same for low and high values. |
++ 1979 | Frank | On the simultaneous associativity of F(x,y) and x+y−F(x,y) | 

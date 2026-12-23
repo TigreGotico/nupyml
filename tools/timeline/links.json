@@ -1483,6 +1483,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1007/bf01844082": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1007/bf01908075": {
   "state": "ok",
   "status": 200
@@ -2659,10 +2663,6 @@
   "state": "ok",
   "status": 200
  },
- "https://doi.org/10.1134/s1064562409040115": {
-  "state": "ok",
-  "status": 200
- },
  "https://doi.org/10.1137/0111030": {
   "state": "ok",
   "status": 200
@@ -3275,6 +3275,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.21236/ada114514": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.21236/ada147454": {
   "state": "ok",
   "status": 200
@@ -3284,6 +3288,10 @@
   "status": 200
  },
  "https://doi.org/10.21236/ada241408": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.2139/ssrn.2304426": {
   "state": "ok",
   "status": 200
  },
