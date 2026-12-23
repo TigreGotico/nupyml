@@ -5,7 +5,7 @@
   "estimators": 33,
   "taggers": 6,
   "versions": {
-    "python": "3.12.13",
+    "python": "3.12.16",
     "numpy": "2.6.0rc1",
     "scipy": "2.0.0rc1"
   },
@@ -28,8 +28,8 @@
     {
       "class": "Ridge",
       "format": "csr_matrix",
-      "fit_keeps_csr": false,
-      "max_abs_difference": 8.881784197001252e-16,
+      "fit_keeps_csr": true,
+      "max_abs_difference": 1.7763568394002505e-15,
       "compared": [
         "coef_",
         "intercept_",
@@ -37,6 +37,7 @@
       ],
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
+        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -91,7 +92,7 @@
     {
       "class": "Perceptron",
       "format": "csr_matrix",
-      "fit_keeps_csr": false,
+      "fit_keeps_csr": true,
       "max_abs_difference": 1.4210854715202004e-14,
       "compared": [
         "coef_",
@@ -108,7 +109,7 @@
       "class": "SGDClassifier",
       "format": "csr_matrix",
       "fit_keeps_csr": true,
-      "max_abs_difference": 4.440892098500626e-16,
+      "max_abs_difference": 1.1368683772161603e-13,
       "compared": [
         "coef_",
         "decision_function",
@@ -117,7 +118,6 @@
       ],
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -133,7 +133,6 @@
       ],
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -236,7 +235,7 @@
       "class": "PoissonRegressor",
       "format": "csr_matrix",
       "fit_keeps_csr": true,
-      "max_abs_difference": 2.220446049250313e-16,
+      "max_abs_difference": 1.1102230246251565e-16,
       "compared": [
         "coef_",
         "intercept_",
@@ -420,8 +419,8 @@
     {
       "class": "RidgeClassifier",
       "format": "csr_matrix",
-      "fit_keeps_csr": false,
-      "max_abs_difference": 4.440892098500626e-16,
+      "fit_keeps_csr": true,
+      "max_abs_difference": 6.661338147750939e-16,
       "compared": [
         "coef_",
         "decision_function",
@@ -430,6 +429,7 @@
       ],
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
+        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -684,8 +684,8 @@
     {
       "class": "Ridge",
       "format": "csr_array",
-      "fit_keeps_csr": false,
-      "max_abs_difference": 8.881784197001252e-16,
+      "fit_keeps_csr": true,
+      "max_abs_difference": 1.7763568394002505e-15,
       "compared": [
         "coef_",
         "intercept_",
@@ -734,7 +734,7 @@
     {
       "class": "Perceptron",
       "format": "csr_array",
-      "fit_keeps_csr": false,
+      "fit_keeps_csr": true,
       "max_abs_difference": 1.4210854715202004e-14,
       "compared": [
         "coef_",
@@ -748,7 +748,7 @@
       "class": "SGDClassifier",
       "format": "csr_array",
       "fit_keeps_csr": true,
-      "max_abs_difference": 4.440892098500626e-16,
+      "max_abs_difference": 1.1368683772161603e-13,
       "compared": [
         "coef_",
         "decision_function",
@@ -850,7 +850,7 @@
       "class": "PoissonRegressor",
       "format": "csr_array",
       "fit_keeps_csr": true,
-      "max_abs_difference": 2.220446049250313e-16,
+      "max_abs_difference": 1.1102230246251565e-16,
       "compared": [
         "coef_",
         "intercept_",
@@ -996,8 +996,8 @@
     {
       "class": "RidgeClassifier",
       "format": "csr_array",
-      "fit_keeps_csr": false,
-      "max_abs_difference": 4.440892098500626e-16,
+      "fit_keeps_csr": true,
+      "max_abs_difference": 6.661338147750939e-16,
       "compared": [
         "coef_",
         "decision_function",
@@ -1390,7 +1390,6 @@
       "labels_changed": 0,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -1402,7 +1401,6 @@
       "labels_changed": 0,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -1414,7 +1412,6 @@
       "labels_changed": 0,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -1426,7 +1423,6 @@
       "labels_changed": 0,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -1434,11 +1430,10 @@
       "class": "SGDClassifier-hinge",
       "data": "breast_cancer",
       "scaled": false,
-      "fitted": 1.4210854715202004e-14,
+      "fitted": 0.0,
       "labels_changed": 0,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -1446,11 +1441,10 @@
       "class": "SGDClassifier-hinge",
       "data": "breast_cancer",
       "scaled": true,
-      "fitted": 1.1102230246251565e-16,
+      "fitted": 0.0,
       "labels_changed": 0,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -1458,11 +1452,11 @@
       "class": "SGDClassifier-log",
       "data": "iris",
       "scaled": false,
-      "fitted": 1.1102230246251565e-16,
+      "fitted": 0.0,
       "labels_changed": 0,
+      "proba": 1.787459069646502e-14,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -1470,11 +1464,11 @@
       "class": "SGDClassifier-log",
       "data": "iris",
       "scaled": true,
-      "fitted": 1.1102230246251565e-16,
+      "fitted": 0.0,
       "labels_changed": 0,
+      "proba": 1.3322676295501878e-15,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -1482,11 +1476,11 @@
       "class": "SGDClassifier-log",
       "data": "wine",
       "scaled": false,
-      "fitted": 3.692348117813178,
-      "labels_changed": 7,
+      "fitted": 0.0,
+      "labels_changed": 0,
+      "proba": 0.0,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -1494,11 +1488,11 @@
       "class": "SGDClassifier-log",
       "data": "wine",
       "scaled": true,
-      "fitted": 1.1102230246251565e-16,
+      "fitted": 0.0,
       "labels_changed": 0,
+      "proba": 6.661338147750939e-16,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -1506,11 +1500,11 @@
       "class": "SGDClassifier-log",
       "data": "breast_cancer",
       "scaled": false,
-      "fitted": 10.32110622916291,
-      "labels_changed": 107,
+      "fitted": 0.0,
+      "labels_changed": 0,
+      "proba": 0.0,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -1518,11 +1512,11 @@
       "class": "SGDClassifier-log",
       "data": "breast_cancer",
       "scaled": true,
-      "fitted": 1.1102230246251565e-16,
+      "fitted": 0.0,
       "labels_changed": 0,
+      "proba": 1.887379141862766e-15,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -1530,23 +1524,21 @@
       "class": "SGDRegressor",
       "data": "iris",
       "scaled": false,
-      "fitted": 1.1102230246251565e-16,
-      "predict": 8.881784197001252e-16,
-      "warnings": [
-        "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array."
-      ]
-    },
-    {
-      "class": "SGDRegressor",
-      "data": "iris",
-      "scaled": true,
-      "fitted": 1.3877787807814457e-17,
+      "fitted": 0.0,
       "predict": 4.440892098500626e-16,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
+        "DeprecationWarning: csr_matrix is being replaced by csr_array."
+      ]
+    },
+    {
+      "class": "SGDRegressor",
+      "data": "iris",
+      "scaled": true,
+      "fitted": 0.0,
+      "predict": 4.440892098500626e-16,
+      "warnings": [
+        "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -1554,25 +1546,20 @@
       "class": "SGDRegressor",
       "data": "wine",
       "scaled": false,
-      "error": "SGDRegressor diverged: a weight is not finite. Scale the features or lower learning_rate.",
+      "error": "SGDRegressor diverged: the weights grow without limit. Scale the features or lower learning_rate. If the kept weights are very large, call fit again.",
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array.",
-        "RuntimeWarning: invalid value encountered in scalar subtract",
-        "RuntimeWarning: invalid value encountered in subtract",
-        "RuntimeWarning: overflow encountered in matmul",
-        "RuntimeWarning: overflow encountered in square"
+        "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
     {
       "class": "SGDRegressor",
       "data": "wine",
       "scaled": true,
-      "fitted": 5.551115123125783e-17,
+      "fitted": 0.0,
       "predict": 4.440892098500626e-16,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -1580,12 +1567,11 @@
       "class": "SGDRegressor",
       "data": "breast_cancer",
       "scaled": false,
-      "error": "SGDRegressor diverged: a weight is not finite. Scale the features or lower learning_rate.",
+      "error": "SGDRegressor diverged: the weights grow without limit. Scale the features or lower learning_rate. If the kept weights are very large, call fit again.",
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array.",
         "RuntimeWarning: invalid value encountered in matmul",
-        "RuntimeWarning: invalid value encountered in scalar subtract",
         "RuntimeWarning: overflow encountered in matmul",
         "RuntimeWarning: overflow encountered in reduce",
         "RuntimeWarning: overflow encountered in square"
@@ -1595,11 +1581,10 @@
       "class": "SGDRegressor",
       "data": "breast_cancer",
       "scaled": true,
-      "fitted": 2.7755575615628914e-17,
+      "fitted": 0.0,
       "predict": 4.440892098500626e-16,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -1607,8 +1592,8 @@
       "class": "PoissonRegressor",
       "data": "iris",
       "scaled": false,
-      "fitted": 1.8318679906315083e-15,
-      "predict": 1.0658141036401503e-14,
+      "fitted": 1.2836953722228372e-16,
+      "predict": 1.7763568394002505e-15,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csc_matrix is being replaced by csc_array.",
@@ -1619,7 +1604,7 @@
       "class": "PoissonRegressor",
       "data": "iris",
       "scaled": true,
-      "fitted": 2.7755575615628914e-17,
+      "fitted": 8.326672684688674e-17,
       "predict": 8.881784197001252e-16,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
@@ -1631,23 +1616,20 @@
       "class": "PoissonRegressor",
       "data": "wine",
       "scaled": false,
-      "fitted": 0.0,
-      "predict": 0.0,
+      "fitted": 3.132513345938115e-12,
+      "predict": 2.665823117808941e-11,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csc_matrix is being replaced by csc_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array.",
-        "RuntimeWarning: divide by zero encountered in divide",
-        "RuntimeWarning: invalid value encountered in multiply",
-        "RuntimeWarning: overflow encountered in divide"
+        "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
     {
       "class": "PoissonRegressor",
       "data": "wine",
       "scaled": true,
-      "fitted": 4.163336342344337e-17,
-      "predict": 8.881784197001252e-16,
+      "fitted": 8.326672684688674e-17,
+      "predict": 1.3322676295501878e-15,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csc_matrix is being replaced by csc_array.",
@@ -1658,23 +1640,19 @@
       "class": "PoissonRegressor",
       "data": "breast_cancer",
       "scaled": false,
-      "fitted": 0.0,
-      "predict": 0.0,
+      "fitted": 2.9742088928849664e-08,
+      "predict": 4.4286217582012455e-07,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csc_matrix is being replaced by csc_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array.",
-        "RuntimeWarning: divide by zero encountered in divide",
-        "RuntimeWarning: invalid value encountered in matmul",
-        "RuntimeWarning: invalid value encountered in multiply",
-        "RuntimeWarning: overflow encountered in divide"
+        "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
     {
       "class": "PoissonRegressor",
       "data": "breast_cancer",
       "scaled": true,
-      "fitted": 1.3877787807814457e-17,
+      "fitted": 5.898059818321144e-17,
       "predict": 8.881784197001252e-16,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
@@ -1686,7 +1664,7 @@
       "class": "GammaRegressor",
       "data": "iris",
       "scaled": false,
-      "fitted": 1.6653345369377348e-16,
+      "fitted": 6.938893903907228e-17,
       "predict": 1.3322676295501878e-15,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
@@ -1698,7 +1676,7 @@
       "class": "GammaRegressor",
       "data": "iris",
       "scaled": true,
-      "fitted": 2.7755575615628914e-17,
+      "fitted": 5.551115123125783e-17,
       "predict": 4.440892098500626e-16,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
@@ -1710,25 +1688,20 @@
       "class": "GammaRegressor",
       "data": "wine",
       "scaled": false,
-      "fitted": 0.0,
-      "predict": 0.0,
+      "fitted": 1.9081958235744878e-16,
+      "predict": 1.7763568394002505e-15,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csc_matrix is being replaced by csc_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array.",
-        "RuntimeWarning: divide by zero encountered in divide",
-        "RuntimeWarning: divide by zero encountered in log",
-        "RuntimeWarning: invalid value encountered in add",
-        "RuntimeWarning: invalid value encountered in subtract",
-        "RuntimeWarning: overflow encountered in divide"
+        "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
     {
       "class": "GammaRegressor",
       "data": "wine",
       "scaled": true,
-      "fitted": 2.7755575615628914e-17,
-      "predict": 8.881784197001252e-16,
+      "fitted": 5.551115123125783e-17,
+      "predict": 1.3322676295501878e-15,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csc_matrix is being replaced by csc_array.",
@@ -1739,26 +1712,19 @@
       "class": "GammaRegressor",
       "data": "breast_cancer",
       "scaled": false,
-      "fitted": 0.0,
-      "predict": 0.0,
+      "fitted": 7.039121889540478e-13,
+      "predict": 1.816680139654636e-11,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csc_matrix is being replaced by csc_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array.",
-        "RuntimeWarning: divide by zero encountered in divide",
-        "RuntimeWarning: divide by zero encountered in log",
-        "RuntimeWarning: invalid value encountered in add",
-        "RuntimeWarning: invalid value encountered in matmul",
-        "RuntimeWarning: invalid value encountered in subtract",
-        "RuntimeWarning: overflow encountered in divide",
-        "RuntimeWarning: overflow encountered in multiply"
+        "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
     {
       "class": "GammaRegressor",
       "data": "breast_cancer",
       "scaled": true,
-      "fitted": 2.0816681711721685e-17,
+      "fitted": 1.734723475976807e-17,
       "predict": 4.440892098500626e-16,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
@@ -1770,8 +1736,8 @@
       "class": "TweedieRegressor",
       "data": "iris",
       "scaled": false,
-      "fitted": 1.3461454173580023e-15,
-      "predict": 5.773159728050814e-15,
+      "fitted": 1.249000902703301e-16,
+      "predict": 2.6645352591003757e-15,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csc_matrix is being replaced by csc_array.",
@@ -1782,7 +1748,7 @@
       "class": "TweedieRegressor",
       "data": "iris",
       "scaled": true,
-      "fitted": 1.3877787807814457e-17,
+      "fitted": 5.551115123125783e-17,
       "predict": 8.881784197001252e-16,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
@@ -1794,24 +1760,20 @@
       "class": "TweedieRegressor",
       "data": "wine",
       "scaled": false,
-      "fitted": 0.0,
-      "predict": 0.0,
+      "fitted": 1.457167719820518e-16,
+      "predict": 3.552713678800501e-15,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csc_matrix is being replaced by csc_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array.",
-        "RuntimeWarning: divide by zero encountered in power",
-        "RuntimeWarning: invalid value encountered in add",
-        "RuntimeWarning: overflow encountered in multiply",
-        "RuntimeWarning: overflow encountered in power"
+        "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
     {
       "class": "TweedieRegressor",
       "data": "wine",
       "scaled": true,
-      "fitted": 2.168404344971009e-17,
-      "predict": 8.881784197001252e-16,
+      "fitted": 6.782417683037778e-11,
+      "predict": 1.3427574607760562e-09,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csc_matrix is being replaced by csc_array.",
@@ -1822,24 +1784,20 @@
       "class": "TweedieRegressor",
       "data": "breast_cancer",
       "scaled": false,
-      "fitted": 0.0,
-      "predict": 0.0,
+      "fitted": 7.287622460355747e-09,
+      "predict": 9.788121491105528e-08,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csc_matrix is being replaced by csc_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array.",
-        "RuntimeWarning: divide by zero encountered in power",
-        "RuntimeWarning: invalid value encountered in add",
-        "RuntimeWarning: invalid value encountered in matmul",
-        "RuntimeWarning: overflow encountered in power"
+        "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
     {
       "class": "TweedieRegressor",
       "data": "breast_cancer",
       "scaled": true,
-      "fitted": 2.7755575615628914e-17,
-      "predict": 4.440892098500626e-16,
+      "fitted": 3.122502256758253e-17,
+      "predict": 1.5543122344752192e-15,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csc_matrix is being replaced by csc_array.",
@@ -2066,10 +2024,11 @@
       "class": "Ridge",
       "data": "iris",
       "scaled": false,
-      "fitted": 0.0,
-      "predict": 4.440892098500626e-16,
+      "fitted": 3.3306690738754696e-16,
+      "predict": 1.3322676295501878e-15,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
+        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -2077,43 +2036,47 @@
       "class": "Ridge",
       "data": "iris",
       "scaled": true,
-      "fitted": 0.0,
-      "predict": 4.440892098500626e-16,
-      "warnings": [
-        "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array."
-      ]
-    },
-    {
-      "class": "Ridge",
-      "data": "wine",
-      "scaled": false,
-      "fitted": 0.0,
-      "predict": 1.3322676295501878e-15,
-      "warnings": [
-        "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array."
-      ]
-    },
-    {
-      "class": "Ridge",
-      "data": "wine",
-      "scaled": true,
-      "fitted": 0.0,
-      "predict": 4.440892098500626e-16,
-      "warnings": [
-        "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array."
-      ]
-    },
-    {
-      "class": "Ridge",
-      "data": "breast_cancer",
-      "scaled": false,
-      "fitted": 0.0,
+      "fitted": 2.9976021664879227e-15,
       "predict": 2.220446049250313e-15,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
+        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
+        "DeprecationWarning: csr_matrix is being replaced by csr_array."
+      ]
+    },
+    {
+      "class": "Ridge",
+      "data": "wine",
+      "scaled": false,
+      "fitted": 2.886579864025407e-15,
+      "predict": 7.549516567451064e-15,
+      "warnings": [
+        "DeprecationWarning: coo_matrix is being replaced by coo_array.",
+        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
+        "DeprecationWarning: csr_matrix is being replaced by csr_array."
+      ]
+    },
+    {
+      "class": "Ridge",
+      "data": "wine",
+      "scaled": true,
+      "fitted": 1.3322676295501878e-15,
+      "predict": 3.774758283725532e-15,
+      "warnings": [
+        "DeprecationWarning: coo_matrix is being replaced by coo_array.",
+        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
+        "DeprecationWarning: csr_matrix is being replaced by csr_array."
+      ]
+    },
+    {
+      "class": "Ridge",
+      "data": "breast_cancer",
+      "scaled": false,
+      "fitted": 6.173395128428183e-13,
+      "predict": 3.4283687000424834e-13,
+      "warnings": [
+        "DeprecationWarning: coo_matrix is being replaced by coo_array.",
+        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -2121,10 +2084,11 @@
       "class": "Ridge",
       "data": "breast_cancer",
       "scaled": true,
-      "fitted": 0.0,
-      "predict": 7.771561172376096e-16,
+      "fitted": 7.088774012231625e-14,
+      "predict": 1.3100631690576847e-14,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
+        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -2198,10 +2162,11 @@
       "class": "RidgeClassifier",
       "data": "iris",
       "scaled": false,
-      "fitted": 0.0,
+      "fitted": 2.3314683517128287e-14,
       "labels_changed": 0,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
+        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -2209,10 +2174,11 @@
       "class": "RidgeClassifier",
       "data": "iris",
       "scaled": true,
-      "fitted": 0.0,
+      "fitted": 1.4654943925052066e-14,
       "labels_changed": 0,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
+        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -2220,10 +2186,11 @@
       "class": "RidgeClassifier",
       "data": "wine",
       "scaled": false,
-      "fitted": 0.0,
+      "fitted": 3.552713678800501e-15,
       "labels_changed": 0,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
+        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -2231,10 +2198,11 @@
       "class": "RidgeClassifier",
       "data": "wine",
       "scaled": true,
-      "fitted": 0.0,
+      "fitted": 1.7208456881689926e-15,
       "labels_changed": 0,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
+        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -2242,10 +2210,11 @@
       "class": "RidgeClassifier",
       "data": "breast_cancer",
       "scaled": false,
-      "fitted": 0.0,
+      "fitted": 1.2346790256856366e-12,
       "labels_changed": 0,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
+        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -2253,10 +2222,11 @@
       "class": "RidgeClassifier",
       "data": "breast_cancer",
       "scaled": true,
-      "fitted": 0.0,
+      "fitted": 1.417754802446325e-13,
       "labels_changed": 0,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
+        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
