@@ -3,15 +3,18 @@
 The ``indexed_*`` functions gather patches with index arrays, multiply them with
 ``np.einsum`` and scatter gradients with ``np.add.at``. ``nupyml`` uses strided views,
 ``np.tensordot``, sliced additions and a sparse product. The script checks that values
-and gradients are equal. The times are CPU times of one forward and one backward pass on
-one BLAS thread, the best of ``RUNS`` alternating runs, so that other load on the machine
-counts less. The script writes ``benchmarks/results/conv_windows.json``.
+and gradients are equal. A speedup is the ratio of the median CPU times of one forward
+and one backward pass on one BLAS thread, over ``ROUNDS`` alternating rounds. The script
+measures in ``RUNS`` separate processes and writes the lowest and the highest speedup to
+``benchmarks/results/conv_windows.json``.
 
     python benchmarks/conv_windows.py
 """
 import json
 import os
 import platform
+import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -24,7 +27,7 @@ from nupyml.autograd import Tensor  # noqa: E402
 from nupyml.autograd import functional as F  # noqa: E402
 
 RESULT = Path(__file__).parent / "results" / "conv_windows.json"
-RUNS = 15
+ROUNDS, RUNS = 15, 3
 # image, weight, stride, padding
 CONVOLUTIONS = [((8, 16, 32, 32), (16, 16, 3, 3), 1, 1), ((8, 64, 16, 16), (64, 64, 3, 3), 1, 1),
                 ((8, 64, 16, 16), (64, 64, 1, 1), 1, 0), ((4, 3, 96, 96), (32, 3, 7, 7), 2, 3)]
@@ -96,22 +99,18 @@ def one_pass(function, arrays, g):
 def compare(name, dtype, functions, arrays, rng):
     arrays = [a.astype(dtype) for a in arrays]
     g = rng.normal(size=functions["windows"](*map(Tensor, arrays)).shape).astype(dtype)
-    best, results = {}, {}
-    for _ in range(RUNS):
+    times, results = {side: [] for side in functions}, {}
+    for _ in range(ROUNDS):
         for side, function in functions.items():
             seconds, results[side] = one_pass(function, arrays, g)
-            best[side] = min(best.get(side, np.inf), seconds)
+            times[side].append(seconds)
     error = max(float(np.abs(a - b).max() / np.abs(a).max()) for a, b in zip(*results.values()))
     assert error < (1e-5 if dtype == "float32" else 1e-13), error
-    case = {"case": name, "dtype": dtype, "indexed_cpu_ms": round(1e3 * best["indexed"], 2),
-            "windows_cpu_ms": round(1e3 * best["windows"], 2),
-            "speedup": round(best["indexed"] / best["windows"], 1),
-            "largest_relative_difference": float(f"{error:.1e}")}
-    print(case, flush=True)
-    return case
+    return {"case": name, "dtype": dtype, "largest_relative_difference": float(f"{error:.1e}"),
+            "speedup": round(np.median(times["indexed"]) / np.median(times["windows"]), 1)}
 
 
-def main():
+def one_run():
     rng = np.random.default_rng(0)
     cases = []
     for dtype in ("float32", "float64"):
@@ -135,8 +134,19 @@ def main():
                 {"indexed": lambda w: indexed_embedding(tokens, w),
                  "windows": lambda w: F.embedding(tokens, w)},
                 [rng.normal(size=shape)], rng))
+    return cases
+
+
+def main():
+    runs = [json.loads(subprocess.run([sys.executable, __file__, "--one-run"], check=True,
+                                      stdout=subprocess.PIPE).stdout) for _ in range(RUNS)]
+    cases = []
+    for same_case in zip(*runs):
+        speedups = [case.pop("speedup") for case in same_case]
+        cases.append(same_case[0] | {"speedup": [min(speedups), max(speedups)]})
+        print(cases[-1], flush=True)
     RESULT.write_text(json.dumps(
-        {"runs": RUNS, "blas_threads": 1,
+        {"runs": RUNS, "rounds": ROUNDS, "blas_threads": 1,
          "environment": {"python": platform.python_version(), "numpy": np.__version__},
          "cases": cases}, indent=2) + "\n", encoding="utf-8")
     expected = 2 * (len(CONVOLUTIONS) + len(POOLS) + len(EMBEDDINGS))
@@ -144,4 +154,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--one-run" in sys.argv:
+        print(json.dumps(one_run()))
+    else:
+        main()
