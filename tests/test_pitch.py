@@ -98,7 +98,7 @@ def test_long_signal_needs_little_memory():
 
 
 def test_blocks_give_the_result_of_each_part():
-    x = np.random.RandomState(0).randn(16000 * 3)
+    x = np.random.RandomState(0).randn(16000 * 10)
     whole = yin(x)[1]
     hop = 100
     assert len(whole) > 2 * 512

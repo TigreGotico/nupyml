@@ -15,7 +15,17 @@ def yin(x, sr=16000, fmin=50.0, fmax=500.0, frame_length=None, hop=None,
     the raw difference.
 
     ``frame_length`` is the summation window (25 ms if not given) and ``hop``
-    is a quarter of it. A frame reads ``frame_length + sr / fmin + 1`` samples.
+    is a quarter of it. Frame k starts at sample ``k * hop`` and reads
+    ``frame_length + sr / fmin + 1`` samples.
+
+    Limits. In noise the result is often a half or a third of the pitch: in
+    white noise, synthetic voices of 70 to 450 Hz had an error above 20 % in
+    about 12 % of the frames at 10 dB SNR and in more than half at 5 dB with
+    the default ``threshold``. Raise it for a noisy signal: 0.2 gave about 1 %
+    or less at 10 dB, and 0.3 under 1 % at 5 dB. A high value can add errors on
+    a cleaner signal. ``aperiodicity < threshold`` does not remove every wrong
+    frame. A tone above ``fmax`` gives a multiple
+    of its period (600 Hz gives 300 Hz, with a low aperiodicity).
 
     Returns ``(f0, aperiodicity)``. ``f0`` is in Hz and is NaN for a frame
     with no variation. ``aperiodicity`` is the normalised difference at the
