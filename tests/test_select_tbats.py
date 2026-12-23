@@ -4,6 +4,8 @@
 seasonal=False)`` of pmdarima. Two of the 15 series that were tried are left out: there
 the exact likelihood and the plain AIC of pmdarima give another order.
 """
+import importlib
+
 import numpy as np
 import pytest
 from scipy.signal import lfilter
@@ -129,3 +131,48 @@ def test_the_aicc_of_an_ar_model_has_a_closed_form():
     squares = x[0] ** 2 + np.sum((x[1:] - phi * x[:-1]) ** 2)
     expected = 200 * np.log(squares / 200) + 2 * 2 * 200 / (200 - 3)
     assert _arma_aicc(x, 1, 0) == pytest.approx(expected, abs=1e-5)
+
+
+@pytest.mark.parametrize("n", [4, 6, 8, 10, 14])
+def test_a_short_series_gets_no_model_that_fits_everything(n):
+    """With as many states as values, the errors are 0 and the forecast is far away."""
+    for seed in range(3):
+        model = select_tbats(100 + noise(seed, n))
+        assert model.sigma2_ > 1e-6
+        assert np.all(np.abs(model.forecast(4) - 100) < 20)
+
+
+@pytest.mark.parametrize("y", [[1.0, 2, 3], [1.0, 2, np.nan, 4, 5], [1.0, 2, np.inf, 4, 5]])
+def test_a_series_that_cannot_be_compared_is_an_error(y):
+    with pytest.raises(ValueError, match="finite"):
+        select_tbats(y)
+
+
+def test_no_model_is_fitted_twice(monkeypatch):
+    seen, fit = [], TBATS.fit
+    monkeypatch.setattr(TBATS, "fit",
+                        lambda self, y: seen.append(str(self.get_params())) or fit(self, y))
+    select_tbats(100 + 5 * wave(1, 12)[:60] + noise(0, 60))
+    assert len(seen) == len(set(seen)) > 12
+
+
+def test_a_season_without_its_second_wave():
+    """``tbats`` 1.2.1 finds 5 waves too. A square season has only the odd ones."""
+    y = 100 + 5 * np.sign(wave(1, 12, T + .5)) + noise(0)
+    assert select_tbats(y, arma=False).n_harmonics == (5,)
+
+
+def test_noise_can_have_no_trend():
+    assert select_tbats(100 + noise(1, 80), arma=False).trend is None
+
+
+def test_the_second_season_gets_more_waves_than_the_f_tests_find():
+    y = 100 + 6 * wave(1, 20) + 4 * wave(1, 7) + .25 * wave(2, 7) + noise(0)
+    assert _significant_waves(np.log(y), (20, 7))[1] == 1
+    assert select_tbats(y, (20, 7), arma=False).n_harmonics[1] == 2
+
+
+def test_arma_errors_with_a_higher_aic_are_left_out(monkeypatch):
+    module = importlib.import_module("nupyml.timeseries.select_tbats")
+    monkeypatch.setattr(module, "arma_order", lambda e: (2, 2))
+    assert select_tbats(100 + noise(1, 80)).arma_order == (0, 0)
