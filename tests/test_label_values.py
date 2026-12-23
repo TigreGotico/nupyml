@@ -256,17 +256,17 @@ def test_equal_opportunity_takes_the_second_class_as_positive(labels):
 
 
 @pytest.mark.parametrize("constraint", ["demographic_parity", "equal_opportunity"])
-@pytest.mark.parametrize("labels", [(3, 7), ("a", "b"), (0, 1, 2), ("a", "b", "c")], ids=str)
+@pytest.mark.parametrize("labels", [(3, 7), ("a", "b")], ids=str)
 def test_threshold_optimizer_gives_the_label_that_it_scores(labels, constraint):
-    """The scores are the probability of the second class, also with three classes."""
+    """The scores are the probability of the second class."""
     from nupyml.fairness import ThresholdOptimizer
     from nupyml.linear_model import LogisticRegression
-    X, y = make_blobs(n_samples=600, n_features=4, centers=len(labels), cluster_std=8.0,
+    X, y = make_blobs(n_samples=600, n_features=4, centers=2, cluster_std=8.0,
                       random_state=1)
     y, group = np.array(labels)[y], np.arange(600) % 2
     model = ThresholdOptimizer(LogisticRegression(), constraint=constraint)
     got = model.fit(X, y, group).predict(X, group)
-    assert set(got) == set(labels[:2])
+    assert set(got) == set(labels)
     # the rate that each group must reach: the rate of the scores above the median
     scores = model.estimator_.predict_proba(X)[:, 1]
     counted = np.full(600, True) if constraint == "demographic_parity" else y == labels[1]
@@ -274,6 +274,42 @@ def test_threshold_optimizer_gives_the_label_that_it_scores(labels, constraint):
     for g in (0, 1):
         rate = (got == labels[1])[counted & (group == g)].mean()
         assert abs(rate - target) < 0.03
+
+
+def two_class_fairness():
+    from nupyml.fairness import ExponentiatedGradientReduction, ThresholdOptimizer
+    from nupyml.linear_model import LogisticRegression
+    return [ExponentiatedGradientReduction(LogisticRegression(), n_iter=2),
+            ThresholdOptimizer(LogisticRegression()),
+            ThresholdOptimizer(LogisticRegression(), constraint="equal_opportunity")]
+
+
+@pytest.mark.parametrize("labels", LABELS[3] + [(0, 1, 2)], ids=str)
+@pytest.mark.parametrize("model", two_class_fairness(), ids=repr)
+def test_a_fairness_method_of_two_classes_refuses_three(model, labels):
+    X, y = table(3)
+    with pytest.raises(ValueError, match=f"{type(model).__name__} is defined for two "
+                                         "classes, got 3"):
+        clone(model).fit(X, np.array(labels)[y], SENSITIVE)
+
+
+@pytest.mark.parametrize("labels", [(0, 1, 2), ("x", "y", "z")], ids=str)
+def test_fairness_models_saved_with_three_classes_predict(labels):
+    """Only ``fit`` refuses three classes: ``dev`` saved such models."""
+    from nupyml.fairness import ExponentiatedGradientReduction, ThresholdOptimizer
+    from nupyml.linear_model import LogisticRegression
+    labels = np.array(labels)
+    X, y = table(3)
+    inner = LogisticRegression().fit(X, labels[y])
+    optimizer = ThresholdOptimizer(LogisticRegression())
+    optimizer.estimator_, optimizer.classes_ = inner, labels
+    optimizer.thresholds_ = {0: 0.2, 1: 0.4}
+    high = inner.predict_proba(X)[:, 1] >= np.where(SENSITIVE, 0.4, 0.2)
+    np.testing.assert_array_equal(optimizer.predict(X, SENSITIVE), labels[high.astype(int)])
+    reduction = ExponentiatedGradientReduction(LogisticRegression())
+    reduction.predictors_, reduction.classes_ = [inner], labels
+    last = inner.predict(X) == labels[2]
+    np.testing.assert_array_equal(reduction.predict(X), labels[2 * last])
 
 
 @pytest.mark.parametrize("labels", [(0, 1), (0.0, 1.0)])
