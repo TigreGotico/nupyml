@@ -49,7 +49,7 @@ The `nn` package holds 66 classes whose names end in `Loss`, and several loss fu
 
 `BoxRegressionLoss` covers the IoU, GIoU, DIoU, CIoU, EIoU and SIoU losses. `BoxRegressionLoss2` is the same class with EIoU as the default.
 
-`SSIMLoss` compares images through an 11 by 11 Gaussian window. The last two axes are the image.
+`SSIMLoss` compares images through an 11 by 11 Gaussian window. The two images have one shape, and its last two axes are the image.
 
 ## Optimizers
 

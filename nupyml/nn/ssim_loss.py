@@ -2,8 +2,18 @@
 import numpy as np
 
 from ..autograd import Tensor
-from ..autograd.functional import conv2d
 from .module import Module
+
+
+def _gaussian_windows(side, dtype):
+    """One row for each position of the window on ``side`` pixels, with its weights."""
+    width = min(11, side)
+    at = np.arange(width) - (width - 1) / 2
+    g = np.exp(-at ** 2 / (2 * 1.5 ** 2))
+    windows = np.zeros((side - width + 1, side), dtype)
+    for k, row in enumerate(windows):
+        row[k:k + width] = g / g.sum()
+    return windows
 
 
 class SSIMLoss(Module):
@@ -18,8 +28,8 @@ class SSIMLoss(Module):
 
     The statistics are LOCAL: one set for each position of an 11 x 11 Gaussian
     window (sigma 1.5) that lies inside the image, then the mean over all
-    positions. The last two axes are the image; batch and channel axes come before
-    them. A side below 11 pixels makes the window smaller. The default constants
+    positions. The two images have one shape. Its last two axes are the image; batch
+    and channel axes come before them. A side below 11 pixels makes the window smaller. The default constants
     are for images in [0, 1].
     """
 
@@ -29,19 +39,15 @@ class SSIMLoss(Module):
 
     def forward(self, pred, target):
         x = Tensor._wrap(pred); y = Tensor._wrap(target)
-        *_, H, W = x.shape
-        x = x.reshape(-1, 1, H, W); y = y.reshape(-1, 1, H, W)
-
-        def gaussian(side):
-            at = np.arange(side) - (side - 1) / 2
-            g = np.exp(-at ** 2 / (2 * 1.5 ** 2))
-            return (g / g.sum()).astype(x.dtype)
-
-        column = gaussian(min(11, H)).reshape(1, 1, -1, 1)
-        row = gaussian(min(11, W)).reshape(1, 1, 1, -1)
+        if x.shape != y.shape:
+            raise ValueError(f"SSIM compares images of one shape, got {x.shape} and {y.shape}")
+        H, W = x.shape[-2:]
+        # the Gaussian is separable: one matrix for the rows, one for the columns
+        down = Tensor(_gaussian_windows(H, x.dtype))
+        across = Tensor(_gaussian_windows(W, x.dtype).T)
 
         def local_mean(image):
-            return conv2d(conv2d(image, column), row)
+            return down @ image @ across
 
         mx, my = local_mean(x), local_mean(y)
         vx = local_mean(x * x) - mx * mx

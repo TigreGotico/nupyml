@@ -34,11 +34,16 @@ class BoxRegressionLoss(Module):
       still get pulled together.
     * ``diou`` -- penalises the distance between box CENTRES: faster, and it
       converges even when one box contains the other.
-    * ``ciou`` -- diou plus an ASPECT-RATIO term.
+    * ``ciou`` -- diou plus an ASPECT-RATIO term ``alpha * v``. The gradient passes
+      through the weight ``alpha`` too, so it is the exact gradient of the loss. Zheng
+      et al. hold ``alpha`` constant, which gives the same loss and other gradients.
     * ``eiou`` -- diou plus the errors of WIDTH and HEIGHT, each on its own. The
       aspect-ratio term of ciou couples them and can push one the wrong way.
     * ``siou`` -- a centre distance that first pulls the boxes onto a common axis
       (the ANGLE cost), plus a SHAPE cost on width and height.
+
+    A predicted box with ``x2 <= x1`` or ``y2 <= y1`` has area 0. ``eiou`` and
+    ``siou`` still give its size a gradient, and so it can open again.
 
     Boxes are ``(x1, y1, x2, y2)``. Returns the mean loss.
     """
@@ -60,6 +65,8 @@ class BoxRegressionLoss(Module):
         iou = inter / union
         if self.mode == "iou":
             return (1.0 - iou).mean()
+        # signed errors: relu would hide the size of a box that is inverted
+        dw, dh = px2 - px1 - tw, py2 - py1 - th
         # width and height of the smallest enclosing box
         cw = _maximum(px2, tx2) - _minimum(px1, tx1)
         ch = _maximum(py2, ty2) - _minimum(py1, ty1)
@@ -75,8 +82,8 @@ class BoxRegressionLoss(Module):
             gamma = 2.0 - angle
             distance = (2.0 - (-gamma * (dx / (cw + EPS)) ** 2).exp()
                         - (-gamma * (dy / (ch + EPS)) ** 2).exp())
-            wdiff = (pw - tw).abs() / (_maximum(pw, tw) + EPS)
-            hdiff = (ph - th).abs() / (_maximum(ph, th) + EPS)
+            wdiff = dw.abs() / (_maximum(pw, tw) + EPS)
+            hdiff = dh.abs() / (_maximum(ph, th) + EPS)
             shape = (1.0 - (-wdiff).exp()) ** 4 + (1.0 - (-hdiff).exp()) ** 4
             return (1.0 - iou + (distance + shape) / 2).mean()
         loss = 1.0 - iou + (dx ** 2 + dy ** 2) / (cw ** 2 + ch ** 2 + EPS)
@@ -84,8 +91,8 @@ class BoxRegressionLoss(Module):
             v = (4 / np.pi ** 2) * (_arctan(tw / (th + EPS)) - _arctan(pw / (ph + EPS))) ** 2
             loss = loss + v * v / (1.0 - iou + v + EPS)
         elif self.mode == "eiou":
-            loss = (loss + (pw - tw) ** 2 / (cw ** 2 + EPS)
-                    + (ph - th) ** 2 / (ch ** 2 + EPS))
+            loss = (loss + dw ** 2 / (cw ** 2 + EPS)
+                    + dh ** 2 / (ch ** 2 + EPS))
         return loss.mean()
 
 

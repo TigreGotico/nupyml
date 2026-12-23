@@ -76,19 +76,33 @@ def test_siou_counts_a_wrong_shape():
     assert float(loss.data) == pytest.approx(0.5 + (1 - math.exp(-0.5)) ** 4 / 2, abs=1e-7)
 
 
-@pytest.mark.parametrize("mode", MODES[1:])
-def test_box_loss_trains_a_disjoint_box_onto_its_target(mode):
+def trained_box(mode, start):
+    """The box after 600 steps from ``start`` towards the target (5, 4, 9, 9)."""
     from nupyml.nn import Adam, Parameter
-    box = Parameter(np.array([[0.0, 0.0, 3.0, 2.0]]))
+    box = Parameter(np.array([start]))
     target = np.array([[5.0, 4.0, 9.0, 9.0]])
     loss = BoxRegressionLoss(mode)
-    optimizer = Adam([box], lr=0.05)
-    for step in range(1500):
-        optimizer.lr = 0.05 * (1 - step / 1500)
+    optimizer = Adam([box], lr=0.1)
+    for step in range(600):
+        optimizer.lr = 0.1 * (1 - step / 600)
         optimizer.zero_grad()
         loss(box, target).backward()
         optimizer.step()
-    assert np.allclose(box.data, target, atol=0.1)
+    return box.data
+
+
+@pytest.mark.parametrize("mode", MODES[1:])
+def test_box_loss_trains_a_disjoint_box_onto_its_target(mode):
+    assert np.allclose(trained_box(mode, [0.0, 0.0, 3.0, 2.0]), [[5.0, 4.0, 9.0, 9.0]],
+                       atol=0.1)
+
+
+@pytest.mark.parametrize("mode", ["eiou", "siou"])
+@pytest.mark.parametrize("start", [[4.0, 3.0, 4.0, 6.0], [7.0, 3.0, 5.0, 6.0],
+                                   [6.0, 7.0, 4.0, 5.0], [2.0, 2.0, 2.0, 2.0]],
+                         ids=["no width", "negative width", "both negative", "a point"])
+def test_box_loss_opens_a_box_without_area(mode, start):
+    assert np.allclose(trained_box(mode, start), [[5.0, 4.0, 9.0, 9.0]], atol=0.1)
 
 
 # --- SSIM -------------------------------------------------------------------
@@ -119,6 +133,12 @@ def test_ssim_of_flat_images_is_the_luminance_term():
     c1 = 0.01 ** 2
     assert float(loss.data) == pytest.approx(
         1 - (2 * 0.4 * 0.6 + c1) / (0.4 ** 2 + 0.6 ** 2 + c1), abs=1e-9)
+
+
+@pytest.mark.parametrize("other", [(28, 24), (11, 11), (1, 24, 28)])
+def test_ssim_refuses_images_of_other_shapes(other):
+    with pytest.raises(ValueError, match="one shape"):
+        SSIMLoss()(np.zeros((24, 28)), np.zeros(other))
 
 
 def test_ssim_gradient():
