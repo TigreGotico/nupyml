@@ -36,9 +36,6 @@ from ..utils import _hstack
 SKIPPED = (None, "passthrough")     # a step with one of these values does nothing
 
 
-SKIPPED = (None, "passthrough")     # a step with one of these values does nothing
-
-
 class Pipeline(BaseEstimator):
     def __init__(self, steps):
         self.steps = steps
