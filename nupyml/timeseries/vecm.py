@@ -16,6 +16,8 @@ class VECM(BaseEstimator):
     Cointegration vector by Engle-Granger; the rest by OLS.
     """
 
+    _estimator_tags = {"input": "multiseries"}
+
     def __init__(self):
         pass
 

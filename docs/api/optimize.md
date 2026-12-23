@@ -24,7 +24,7 @@ see: index.md
 | `lasso_fista` | function | `(X, y, alpha, n_iter=500)` | Solve the lasso ``0.5\|\|Xw - y\|\|^2 + alpha\|\|w\|\|_1`` with FISTA. |
 | `lbfgs` | function | `(f, grad, x0, m=10, max_iter=200, tol=1e-06, c1=0.0001, c2=0.9)` | Newton-like steps from a LIMITED MEMORY of past gradients (Nocedal, 1980). |
 | `levenberg_marquardt` | function | `(residuals, jacobian, x0, max_iter=100, tol=1e-08, lam0=0.001)` | Interpolate between gradient descent and Gauss-Newton (Levenberg 1944; ...). |
-| `linprog_simplex` | function | `(c, A_ub, b_ub, max_iter=1000)` | Minimise ``c·x`` subject to ``A_ub x <= b_ub`` and ``x >= 0`` (b_ub >= 0). |
+| `linprog_simplex` | function | `(c, A_ub, b_ub, max_iter=1000)` | Minimise ``c·x`` subject to ``A_ub x <= b_ub`` and ``x >= 0``. |
 | `mirror_descent` | function | `(grad, x0, eta=0.1, max_iter=500, tol=1e-09)` | Gradient descent in the RIGHT geometry -- here the simplex (Nemirovski, 1983). |
 | `nelder_mead` | function | `(f, x0, step=0.5, max_iter=1000, tol=1e-08)` | Nelder-Mead: minimise using only function VALUES, no gradient. |
 | `nonlinear_conjugate_gradient` | function | `(f, grad, x0, method='polak-ribiere', max_iter=500, tol=1e-06)` | Minimise a smooth function along CONJUGATE directions (Fletcher & Reeves, 1964). |

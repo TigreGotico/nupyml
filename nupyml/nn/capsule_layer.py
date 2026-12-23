@@ -1,6 +1,7 @@
 """Vector neurons routed by AGREEMENT, not by pooling (Sabour et al., 2017)."""
 import numpy as np
 from ..autograd import Tensor
+from ..autograd import functional as F
 from ..utils import check_random_state
 from .module import Module, Parameter
 
@@ -9,7 +10,7 @@ def _squash(s, axis=-1, eps=1e-8):
     """Squash a capsule vector to length in [0, 1) keeping its direction."""
     sq = (s * s).sum(axis=axis, keepdims=True)
     scale = sq / (1.0 + sq)
-    return s * (scale / (sq ** 0.5 + eps))
+    return s * (scale / (F._root(sq) + eps))
 
 
 def _softmax_np(x, axis):

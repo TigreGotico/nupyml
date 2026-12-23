@@ -16,6 +16,8 @@ class Theta(BaseEstimator):
     accurate method in the M3 forecasting competition.
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, alpha=0.5):
         self.alpha = alpha
 

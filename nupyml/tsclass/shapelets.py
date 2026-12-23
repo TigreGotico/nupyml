@@ -56,6 +56,8 @@ class ShapeletTransform(BaseEstimator, TransformerMixin):
     to every shapelet.
     """
 
+    _estimator_tags = {"input": "panel"}
+
     def __init__(self, n_shapelets=100, min_length=5, max_length=None,
                  random_state=None):
         self.n_shapelets = n_shapelets
@@ -88,6 +90,8 @@ class ShapeletTransform(BaseEstimator, TransformerMixin):
 
 class ShapeletTransformClassifier(BaseEstimator, ClassifierMixin):
     """Shapelet-distance features + a random forest."""
+
+    _estimator_tags = {"input": "panel"}
 
     def __init__(self, n_shapelets=100, min_length=5, max_length=None,
                  n_estimators=100, random_state=None):

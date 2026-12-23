@@ -45,7 +45,7 @@ see: index.md
 | `RandomSubspaceClassifier` | class | `(estimator=None, n_estimators=25, max_features=0.5, random_state=None)` | Decorrelate members by giving each a FEATURE subset (Ho, 1998). |
 | `RandomTreesEmbedding` | class | `(n_estimators=10, max_depth=5, min_samples_leaf=1, sparse_output=True, random_state=None)` | Use a forest of totally random trees as a feature map. |
 | `RegressionViaClassification` | class | `(classifier=None, n_bins=10, strategy='quantile')` | Turn regression into classification over BINS (Torgo & Gama, 1997). |
-| `RegularizedGreedyForest` | class | `(max_leaves=100, learning_rate=0.5, l2=0.1, max_tree_depth=4, random_state=None)` | Grow ONE forest structure under an explicit penalty (Johnson & Zhang, 2014). |
+| `RegularizedGreedyForest` | class | `(max_leaves=100, learning_rate=0.5, l2=0.1, max_tree_depth=4, random_state=None, opt_interval=10, method='rgf')` | Grow ONE forest structure under an explicit penalty (Johnson & Zhang, 2014). |
 | `RotationForestClassifier` | class | `(n_estimators=25, n_subsets=3, max_depth=None, random_state=None)` | Decorrelate trees by ROTATING each one's feature space (Rodriguez, 2006). |
 | `SnapshotEnsemble` | class | `(n_snapshots=5, hidden=32, cycle_epochs=80, lr_max=0.05, random_state=None)` | Many models for the price of ONE training run (Huang et al., 2017). |
 | `StackingClassifier` | class | `(estimators, final_estimator=None, cv=5, passthrough=False)` |  |

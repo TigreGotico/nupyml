@@ -64,25 +64,20 @@ class RotaryPositionalEmbedding:
         return np.outer(pos, self.inv_freq)         # (seq_len, dim/2)
 
     def rotate(self, x):
-        """Apply the rotation to a (..., seq_len, dim) array of q or k."""
-        x = np.asarray(x.data if isinstance(x, Tensor) else x)
-        seq_len = x.shape[-2]
-        angles = self._angles(seq_len)
-        cos = np.cos(angles)
-        sin = np.sin(angles)
-        # broadcast cos/sin over any leading (batch, head) axes
-        for _ in range(x.ndim - 2):
-            cos = cos[None]
-            sin = sin[None]
-        # split into the even/odd halves of each pair and apply the 2D rotation
-        x1 = x[..., 0::2]
-        x2 = x[..., 1::2]
-        rot1 = x1 * cos - x2 * sin
-        rot2 = x1 * sin + x2 * cos
-        out = np.empty_like(x)
-        out[..., 0::2] = rot1
-        out[..., 1::2] = rot2
-        return out
+        """Apply the rotation to a (..., seq_len, dim) Tensor or array of q or k.
+
+        A Tensor gives a Tensor, and the gradient flows back to ``x``. An array
+        gives an array.
+        """
+        q = Tensor._wrap(x)
+        angles = np.repeat(self._angles(q.shape[-2]), 2, axis=-1)
+        cos, sin = (Tensor(f(angles).astype(q.dtype)) for f in (np.cos, np.sin))
+        # each pair (a, b) becomes (a cos - b sin, b cos + a sin)
+        pairs = q.reshape(*q.shape[:-1], -1, 2)
+        swapped = pairs[(slice(None),) * q.ndim + (slice(None, None, -1),)]
+        turned = (swapped * np.array([-1.0, 1.0], dtype=q.dtype)).reshape(q.shape)
+        out = q * cos + turned * sin
+        return out if isinstance(x, Tensor) else out.data
 
 
 class ALiBi:

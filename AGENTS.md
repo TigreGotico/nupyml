@@ -22,6 +22,7 @@ and scipy. The code is written to be read.
 | `bench/` | Benchmark tasks and scoreboard; `tests/test_bench.py` runs it |
 | `docs/` | Documentation, starting at `docs/index.md` |
 | `examples/` | Runnable example scripts |
+| `site/`, `tools/timeline/` | The timeline page, and its entries and scripts |
 
 ## Setup and tests
 
@@ -37,11 +38,15 @@ Run only the test files that your change touches. The full suite takes 10 to
 
 - Runtime code imports only numpy, scipy and the standard library. scikit-learn
   is for tests only. pandas is imported only inside `set_output`, when the
-  caller asks for pandas output. onnx is imported only inside `nupyml.export`.
+  caller asks for pandas output. onnx is imported only inside `nupyml.export`,
+  and torch only inside `to_torch`.
 - Each estimator subclasses `BaseEstimator`. Parameters go in `__init__`.
   Learned attributes end in an underscore.
 - Each test compares with an independent source: scikit-learn, scipy or a
   closed form. A test never reads its expected value from the code under test.
+- A new algorithm needs a timeline entry with its source, in
+  `tools/timeline/entries/<family>.txt`. Run `python tools/timeline/verify.py`
+  to look up the source, and commit `records.json` with the entry.
 - Use conventional commits. Mark a breaking change with `!`.
 - Never edit `nupyml/version.py` by hand. The release workflow sets it.
 - Open pull requests against `dev`.

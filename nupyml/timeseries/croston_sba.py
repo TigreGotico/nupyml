@@ -14,6 +14,8 @@ class CrostonSBA(BaseEstimator):
     demand sizes and the gaps between them.
     """
 
+    _estimator_tags = {"input": "demand"}
+
     def __init__(self, alpha=0.1):
         self.alpha = alpha
 
@@ -36,6 +38,8 @@ class CrostonSBA(BaseEstimator):
 
     def predict(self, steps=1):
         return np.full(steps, self.rate_)
+
+    forecast = predict
 
 
 __all__ = ["CrostonSBA"]

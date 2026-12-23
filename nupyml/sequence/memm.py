@@ -28,6 +28,8 @@ class MEMM(ChainTagger):
     uses one weight per token.
     """
 
+    _estimator_tags = {"input": "sequence"}
+
     local = True
 
     def __init__(self, l2=1.0, max_iter=100, tol=1e-5, n_features=None,

@@ -17,6 +17,8 @@ class LanguageDetector(BaseEstimator):
     ``n`` is the character n-gram order.
     """
 
+    _estimator_tags = {"input": "text"}
+
     def __init__(self, n=3):
         self.n = n
 

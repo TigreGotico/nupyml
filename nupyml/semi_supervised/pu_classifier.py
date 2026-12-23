@@ -1,7 +1,7 @@
 """Positive-Unlabeled learning by the Elkan-Noto method (2008)."""
 import numpy as np
 from ..base import BaseEstimator, ClassifierMixin, clone, check_is_fitted
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import check_X_y, check_array, check_random_state, _positive_proba
 
 
 class PUClassifier(BaseEstimator, ClassifierMixin):
@@ -55,7 +55,7 @@ class PUClassifier(BaseEstimator, ClassifierMixin):
         train_mask = np.ones(len(s), bool); train_mask[hold] = False
         self.g_ = clone(base).fit(X[train_mask], s[train_mask])
         # c = average g on held-out positives = P(labeled | positive)
-        self.c_ = float(self.g_.predict_proba(X[hold])[:, 1].mean())
+        self.c_ = float(_positive_proba(self.g_, X[hold]).mean())
         self.c_ = max(self.c_, 1e-3)
         return self
 
@@ -65,7 +65,7 @@ class PUClassifier(BaseEstimator, ClassifierMixin):
 
     def predict_proba(self, X):
         check_is_fitted(self, "g_")
-        p = self.g_.predict_proba(check_array(X))[:, 1] / self.c_   # divide out c
+        p = _positive_proba(self.g_, check_array(X)) / self.c_   # divide out c
         p = np.clip(p, 0, 1)
         return np.column_stack([1 - p, p] if self._positive() else [p, 1 - p])
 

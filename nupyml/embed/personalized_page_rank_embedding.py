@@ -16,6 +16,8 @@ class PersonalizedPageRankEmbedding(BaseEstimator):
     by the restart-controlled diffusion. ``alpha`` is the restart probability.
     """
 
+    _estimator_tags = {"input": "graph"}
+
     def __init__(self, dim=16, alpha=0.15):
         self.dim = dim
         self.alpha = alpha
