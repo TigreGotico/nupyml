@@ -346,7 +346,7 @@ print([labels[i] for i in out])
 
 A pickled NLTK model runs code when it loads, so nupyml never reads a pickle. For a pickle that you trust, run `python tools/brill_pickle_to_json.py model.pkl model.json` with NLTK installed, then read the JSON file.
 
-`vocabulary` is an `NltkVocabulary`: the ids of the words, and the ids of the suffixes for a tagger with an `AffixTagger`. `vocabulary.encode(sentences)` makes `X` from lists of words. It is a dataclass of plain values, so save it with your own JSON code next to the tagger.
+`vocabulary` is an `NltkVocabulary`: the ids of the words, and the ids of the suffixes for a tagger with an `AffixTagger`. `vocabulary.encode(sentences)` makes `X` from lists of words. Save it with `nupyml.save`, in a file next to the tagger.
 
 These parts convert: `DefaultTagger`, `UnigramTagger`, `BigramTagger`, `TrigramTagger`, `NgramTagger` with `n` up to 3, one `AffixTagger`, and rules on `Word` and `Pos`. The converted tagger holds them in `chain_` and `default_label_`.
 
