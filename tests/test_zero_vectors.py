@@ -60,9 +60,41 @@ def test_a_row_of_zeros_has_a_finite_gradient(name):
     assert abs(x.grad).max() < 100
 
 
-def test_a_constant_feature_has_a_finite_gradient():
+@pytest.mark.parametrize("name, loss", [
+    ("InfoNCELoss", lambda x: InfoNCELoss(0.5)(Tensor(rows(1)), x)),
+    ("AngularLoss positive", lambda x: AngularLoss()(Tensor(rows(1)), x, Tensor(rows(2)))),
+    ("AngularLoss negative", lambda x: AngularLoss()(Tensor(rows(1)), Tensor(rows(2)), x)),
+    ("MatchingNetwork support", lambda x: MatchingNetwork()._attention_logits(
+        Tensor(rows(1)), x, np.eye(2)[LABELS]).sum()),
+    ("NeuralTuringMachine memory", lambda x: NeuralTuringMachine(4, 5, 5, 6, rng=0)._address(
+        x.reshape(1, 4, 5), Tensor(rows(1)[:1]))[0, 1]),
+])
+def test_a_row_of_zeros_in_the_other_argument(name, loss):
+    x = Tensor(with_zeros(), requires_grad=True)
+    loss(x).backward()
+    assert np.isfinite(x.grad).all()
+    assert abs(x.grad).max() < 100
+
+
+@pytest.mark.parametrize("make", [lambda: CosFaceLoss(5, 2, rng=0), lambda: ArcFaceLoss(5, 2, rng=0)])
+def test_a_class_weight_of_zeros_has_a_finite_gradient(make):
+    model = make()
+    model.weight.data[:, 0] = 0
+    model(Tensor(rows()), LABELS).backward()
+    assert np.isfinite(model.weight.grad).all()
+
+
+def test_a_proxy_of_zeros_has_a_finite_gradient():
+    model = ProxyAnchorLoss(2, 5, alpha=2.0, rng=0)
+    model.proxies.data[0] = 0
+    model(Tensor(rows()), LABELS).backward()
+    assert np.isfinite(model.proxies.grad).all()
+
+
+@pytest.mark.parametrize("views", [(np.ones((4, 5)), rows()), (rows(), np.ones((4, 5)))])
+def test_a_constant_feature_has_a_finite_gradient(views):
     model = BarlowTwins(5, hidden=(6,), embed_dim=4, rng=0)
-    model.loss(Tensor(np.ones((4, 5))), Tensor(rows())).backward()
+    model.loss(*map(Tensor, views)).backward()
     assert all(np.isfinite(p.grad).all() for p in model.parameters())
 
 
@@ -113,3 +145,16 @@ def test_pairwise_cosine_equals_numpy():
 def test_normalize_keeps_float32():
     x = Tensor(with_zeros().astype(np.float32))
     assert functional.normalize(x, axis=0).dtype == np.float32
+
+
+def test_sup_con_compares_the_directions_of_the_rows():
+    """The loss is the mean, over anchors and their positives, of -log(softmax)."""
+    X, terms = rows(6) * [[1], [10], [.1], [3]], []
+    unit = X / np.linalg.norm(X, axis=1, keepdims=True)
+    for a in range(4):
+        others = [i for i in range(4) if i != a]
+        scores = {i: np.exp(unit[a] @ unit[i] / 0.5) for i in others}
+        positives = [i for i in others if LABELS[i] == LABELS[a]]
+        terms.append(np.mean([-np.log(scores[i] / sum(scores.values())) for i in positives]))
+    loss = SupConLoss(0.5)(Tensor(X), LABELS)
+    assert float(loss.data) == pytest.approx(np.mean(terms))
