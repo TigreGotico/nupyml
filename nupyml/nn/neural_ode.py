@@ -1,5 +1,6 @@
 """Continuous-depth network: the hidden state evolves by an ODE (Chen, 2018)."""
 from ..autograd import Tensor
+from ..utils import check_random_state
 from .module import Module, Sequential
 from .layers import Linear, LayerNorm, ReLU, GELU
 
@@ -24,6 +25,7 @@ class NeuralODE(Module):
 
     def __init__(self, dim, hidden=32, n_steps=10, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         self.func = Sequential(*_mlp([dim, hidden, dim], rng))
         self.n_steps = n_steps
 

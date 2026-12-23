@@ -1,5 +1,6 @@
 """A stack of dilated causal convolutions with residuals (Bai et al., 2018)."""
 from ..autograd import Tensor
+from ..utils import check_random_state
 from .module import Module, Parameter
 from .layers import Linear, ReLU
 from .causal_conv1d import CausalConv1d
@@ -19,6 +20,7 @@ class TemporalConvNet(Module):
 
     def __init__(self, in_ch, channels=16, n_layers=3, kernel_size=2, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         self.blocks = []
         c = in_ch
         for i in range(n_layers):

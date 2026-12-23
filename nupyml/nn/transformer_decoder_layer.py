@@ -1,4 +1,5 @@
 """One decoder-only (GPT-style) block: causal self-attention + feed-forward."""
+from ..utils import check_random_state
 from .module import Module
 from .layers import Linear, LayerNorm, Embedding, Dropout, ReLU, GELU
 from .attention import MultiHeadAttention, causal_mask
@@ -15,6 +16,7 @@ class TransformerDecoderLayer(Module):
 
     def __init__(self, embed_dim, num_heads, ff_dim=None, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         ff_dim = ff_dim or 4 * embed_dim
         self.norm1 = LayerNorm(embed_dim)
         self.attn = MultiHeadAttention(embed_dim, num_heads, rng=rng)
