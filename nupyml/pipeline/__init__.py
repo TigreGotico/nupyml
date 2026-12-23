@@ -47,6 +47,11 @@ class Pipeline(BaseEstimator):
         return self.steps[-1][1]
 
     @property
+    def classes_(self):
+        """The labels of a fitted final classifier."""
+        return self._final.classes_
+
+    @property
     def _estimator_type(self):
         return getattr(self._final, "_estimator_type", None)
 

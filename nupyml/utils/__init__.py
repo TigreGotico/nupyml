@@ -140,8 +140,8 @@ def _proba_for(estimator, X, classes):
 
     ``classes`` is sorted. A model that saw some of them only gives a zero
     column for each other label. A model that saw one gives one column, or two
-    for some kinds, and its prediction says which column is 1. A pipeline or a
-    search has no ``classes_``: only its number of columns is known.
+    for some kinds, and its prediction says which column is 1. Of a model
+    without ``classes_``, only the number of columns is known.
     """
     proba = estimator.predict_proba(X)
     seen = getattr(estimator, "classes_", classes)

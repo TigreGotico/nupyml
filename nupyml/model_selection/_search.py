@@ -135,6 +135,11 @@ class _BaseSearchCV(BaseEstimator):
         check_is_fitted(self, "best_estimator_")
         return self.best_estimator_
 
+    @property
+    def classes_(self):
+        """The labels of the refitted classifier."""
+        return self.best_estimator_.classes_
+
     def predict(self, X):
         return self._refitted().predict(X)
 
