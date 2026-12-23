@@ -429,7 +429,7 @@
  },
  "export": {
   "classes": 4,
-  "functions": 11,
+  "functions": 12,
   "class_names": [
    "Graph",
    "GraphBuilder",
@@ -446,6 +446,7 @@
    "to_linear_table",
    "to_nltk",
    "to_onnx",
+   "to_torch",
    "trace",
    "write_linear_table"
   ]

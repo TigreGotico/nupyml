@@ -213,7 +213,7 @@
    ],
    "summary": "ONNX files for modules, taggers and estimators, the int16 weight table of a tagger and the NLTK converter",
    "classes": 4,
-   "functions": 11
+   "functions": 12
   },
   {
    "area": "Vision",

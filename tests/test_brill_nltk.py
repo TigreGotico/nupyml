@@ -56,8 +56,11 @@ def test_a_converted_tagger_gives_the_tags_of_nltk(path, tmp_path):
     same_model((tagger, vocabulary, labels), again)
 
     nupyml.save(tagger, tmp_path / "brill.npz")
+    nupyml.save(vocabulary, tmp_path / "vocabulary.npz")
     loaded = nupyml.load(tmp_path / "brill.npz")
-    assert tags_of(loaded, vocabulary, labels, case["sentences"]) == case["tags"]
+    words = nupyml.load(tmp_path / "vocabulary.npz")
+    assert words == vocabulary
+    assert tags_of(loaded, words, labels, case["sentences"]) == case["tags"]
     assert loaded.format_rules(labels) == tagger.format_rules(labels)
 
 
