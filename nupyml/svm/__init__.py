@@ -49,12 +49,14 @@ Note also that the margin is a distance, not a probability -- see
 import warnings
 
 import numpy as np
+import scipy.sparse as sp
 from scipy.linalg import cho_factor, cho_solve
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
 from ..utils import check_X_y, check_array, check_random_state
+from ..utils._sparse import BLOCK_ENTRIES, squared_norms, used_columns
 
 
 def _kernel_fn(kernel, gamma, degree, coef0):
@@ -604,57 +606,231 @@ def _hinge_svm(Z, C, tol, max_iter):
     return best_w, it, (best - lower) / best
 
 
+def _squared_hinge_svm(Z, C, tol, max_iter):
+    """The L2-loss linear SVM by Newton steps on the primal problem.
+
+    ``Z`` holds the rows ``t_i * x_i``. The problem and its dual are::
+
+        min_w  0.5 ||w||^2 + C sum max(0, 1 - Z w)^2
+        max_a  sum(a) - 0.5 ||Z' a||^2 - ||a||^2 / (4 C),   0 <= a
+
+    The rows with a margin below 1 define a ridge regression. A step solves
+    it, and then looks which rows are below 1 (Keerthi & DeCoste 2005).
+
+    Returns ``(w, steps, gap)`` as ``_hinge_svm`` does.
+    """
+    n, d = Z.shape
+    w = np.zeros(d)
+
+    def objective(w):
+        return 0.5 * w @ w + C * (np.maximum(0.0, 1.0 - Z @ w) ** 2).sum()
+
+    best, lower = objective(w), -np.inf
+    for it in range(max_iter + 1):
+        short = np.maximum(0.0, 1.0 - Z @ w)
+        a = 2.0 * C * short
+        v = Z.T @ a
+        lower = max(lower, a.sum() - 0.5 * v @ v - a @ a / (4.0 * C))
+        if best - lower <= 0.01 * tol * best or it == max_iter:
+            break
+        R = Z[short > 0]
+        primal = d <= len(R)                # one unknown for each column, or row
+        factor = _factor(np.eye(d) + 2.0 * C * R.T @ R if primal
+                         else R @ R.T + np.eye(len(R)) / (2.0 * C))
+        if factor is None:
+            break
+        scale, chol = factor
+        rhs = 2.0 * C * R.sum(axis=0) if primal else np.ones(len(R))
+        target = scale * cho_solve(chol, scale * rhs, check_finite=False)
+        step = (target if primal else R.T @ target) - w
+        slope = (w - v) @ step
+        size = 1.0
+        while not (value := objective(w + size * step)) <= best + 1e-4 * size * slope:
+            size *= 0.5
+            if size < 1e-12:                # only rounding is left
+                return w, it, (best - lower) / best
+        w, best = w + size * step, value
+    return w, it, (best - lower) / best
+
+
+def _sparse_linear_svm(X, y, signs, C, squared, tol, max_iter):
+    """All one-vs-rest linear SVMs of a CSR ``X``, by dual coordinate descent.
+
+    ``signs[y[i], c]`` is the label, -1 or 1, of row i in problem c. The dual
+    of each problem has one variable for each row (Hsieh et al. 2008)::
+
+        max_b  sum |b| - 0.5 ||X' b||^2 - 0.5 r ||b||^2,   w = X' b
+
+    ``b_i`` has the sign of the label. For the hinge loss, ``|b_i| <= C`` and
+    ``r = 0``. For the squared hinge, ``b_i`` has no bound and ``r = 1 / 2C``.
+    With all other variables fixed, the best ``b_i`` has a closed form, and it
+    needs only the weights of the features in row i. One visit of a row
+    updates all the problems together, as a vector over the classes.
+
+    The visits find quickly which variables are at a bound, and then come
+    slowly to the values of the others. When the bounded ones are known, the
+    others solve a linear system. ``_solve_free`` does that after some passes.
+
+    Returns ``(W, passes, gap)``: a row of weights for each problem, with the
+    intercept at the end, and the relative duality gap of each problem.
+    """
+    n, k = X.shape[0], signs.shape[1]
+    X = sp.csr_array(sp.hstack([X, np.ones((n, 1))]))
+    upper, ridge = (np.inf, 0.5 / C) if squared else (C, 0.0)
+    size = squared_norms(X) + ridge
+    W, B = np.zeros((X.shape[1], k)), np.zeros((n, k))
+    weights, gaps = np.empty((k, X.shape[1])), np.empty(k)
+    live = np.arange(k)                     # the problems that are not solved
+    start, rows = X.indptr.tolist(), np.arange(n)
+    first_solve = 30 if squared else 10
+    rng = np.random.RandomState(0)
+    for it in range(1, max_iter + 1):
+        low, high = np.where(signs > 0, 0.0, -upper), np.where(signs > 0, upper, 0.0)
+        for i in rng.permutation(rows):
+            values = slice(start[i], start[i + 1])
+            idx, x, b, label = X.indices[values], X.data[values], B[i], y[i]
+            step = signs[label] - x @ W[idx]
+            if ridge:
+                step -= ridge * b
+            step /= size[i]
+            step += b
+            np.maximum(step, low[label], out=step)
+            np.minimum(step, high[label], out=step)
+            change = step - b
+            if change.any():
+                B[i] = step
+                W[idx] += x[:, None] * change
+        if it >= first_solve and it % 2 == 0:
+            for c in range(len(live)):
+                _solve_free(X, signs[y, c], low[y, c], high[y, c], ridge, size,
+                            B[:, c], W[:, c])
+        T, scores = signs[y], X @ W
+        short = np.maximum(0.0, 1.0 - T * scores)
+        half = 0.5 * (W ** 2).sum(axis=0)
+        primal = half + C * (short ** 2 if squared else short).sum(axis=0)
+        dual = np.abs(B).sum(axis=0) - half - 0.5 * ridge * (B ** 2).sum(axis=0)
+        gap = (primal - dual) / primal
+        solved = gap <= 0.01 * tol
+        # a row counts in the next pass if a problem can still move it
+        ascent = T - scores - ridge * B
+        moves = ((ascent > 1e-9) & (B < high[y])) | ((ascent < -1e-9) & (B > low[y]))
+        rows = np.flatnonzero(moves[:, ~solved].any(axis=1))
+        if it == max_iter or len(rows) == 0:
+            solved[:] = True
+        weights[live[solved]], gaps[live[solved]] = W.T[solved], gap[solved]
+        live = live[~solved]
+        if len(live) == 0:
+            break
+        if solved.any():
+            W, B, signs = (np.ascontiguousarray(M[:, ~solved]) for M in (W, B, signs))
+    return weights, it, gaps
+
+
+def _solve_free(X, t, low, high, ridge, size, b, w):
+    """Move the variables between their bounds to the solution of one system.
+
+    A solution outside the bounds is clipped, and the step along the clipped
+    direction has the length that is best for the dual. Changes ``b`` and
+    ``w`` in place.
+    """
+    free = np.flatnonzero((b > low) & (b < high))
+    if len(free) == 0 or len(free) ** 2 > BLOCK_ENTRIES:
+        return
+    Z = X[free]
+    ascent = t[free] - Z @ w - ridge * b[free]
+    Q = (Z @ Z.T).toarray()
+    Q[np.diag_indices(len(free))] += ridge + 1e-10 * size[free]     # equal rows
+    best = b[free] + cho_solve(cho_factor(Q), ascent)
+    np.clip(best, low[free], high[free], out=best)
+    step = best - b[free]
+    change = Z.T @ step
+    slope = ascent @ step
+    if slope <= 0:
+        return
+    curvature = change @ change + ridge * step @ step
+    if slope < curvature:
+        length = slope / curvature
+        b[free] += length * step
+        w += length * change
+    else:
+        b[free] = best
+        w += change
+
+
 class LinearSVC(BaseEstimator, ClassifierMixin):
-    """Linear SVM with the hinge loss, one-vs-rest for multiclass.
+    """Linear SVM, one-vs-rest for multiclass.
+
+    ``loss`` is "hinge" or "squared_hinge". The squared hinge punishes a large
+    violation more and a small one less, and it keeps more support vectors. It
+    is the default of ``sklearn.svm.LinearSVC``.
 
     The intercept is the weight of a constant column, so it is penalised too.
-    The solver is deterministic: ``random_state`` has no effect. ``max_iter``
-    counts interior point steps. The solver aims for a duality gap of
-    ``tol / 100`` of the objective, and warns when the gap stays above ``tol``.
+    The solver is deterministic: ``random_state`` has no effect. The solver
+    aims for a duality gap of ``tol / 100`` of the objective, and warns when
+    the gap stays above ``tol``. ``max_iter`` counts the steps of the solver.
+
+    A dense ``X`` is solved by Newton steps on the whole problem. A sparse
+    ``X`` stays sparse: the solver visits one row at a time, for all classes
+    together. The two agree to the duality gap, not to the last digit.
     """
 
     n_iter_ = None          # a saved model can lack it
+    loss = "hinge"
 
-    def __init__(self, C=1.0, max_iter=1000, tol=1e-4, random_state=None):
+    def __init__(self, C=1.0, max_iter=1000, tol=1e-4, random_state=None,
+                 loss="hinge"):
         self.C = C
         self.max_iter = max_iter
         self.tol = tol
         self.random_state = random_state
+        self.loss = loss
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y)
+        X, y = check_X_y(X, y, accept_sparse=True)
+        if self.loss not in ("hinge", "squared_hinge"):
+            raise ValueError(f"loss must be 'hinge' or 'squared_hinge', got {self.loss!r}")
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
-        Xb = np.hstack([X, np.ones((len(X), 1))])
         # two classes need one problem, more need one against the rest each
-        positive = [1] if len(self.classes_) == 2 else range(len(self.classes_))
-        W, self.n_iter_ = [], 0
-        for c in positive:
-            w, n_iter, gap = _hinge_svm(
-                np.where(y_idx == c, 1.0, -1.0)[:, None] * Xb, self.C,
-                self.tol, self.max_iter)
+        k = len(self.classes_)
+        positive = [1] if k == 2 else range(k)
+        squared = self.loss == "squared_hinge"
+        if sp.issparse(X):
+            signs = np.where(np.arange(k)[:, None] == positive, 1.0, -1.0)
+            W, self.n_iter_, gaps = _sparse_linear_svm(
+                X, y_idx, signs, self.C, squared, self.tol, self.max_iter)
+        else:
+            Xb = np.hstack([X, np.ones((len(X), 1))])
+            solve = _squared_hinge_svm if squared else _hinge_svm
+            found = [solve(np.where(y_idx == c, 1.0, -1.0)[:, None] * Xb, self.C,
+                           self.tol, self.max_iter) for c in positive]
+            W, steps, gaps = (np.array(part) for part in zip(*found))
+            self.n_iter_ = int(steps.max())
+        for c, gap in zip(positive, gaps):
             if gap > self.tol:
                 warnings.warn(
                     f"LinearSVC, class {self.classes_[c]}: the solver stopped "
-                    f"after {n_iter} steps with a relative duality gap of "
+                    f"after {self.n_iter_} steps with a relative duality gap of "
                     f"{gap:.2g}, above tol={self.tol:.2g}. Scale the features "
                     "or raise max_iter.", stacklevel=2)
-            W.append(w)
-            self.n_iter_ = max(self.n_iter_, n_iter)
-        W = np.array(W)
         self.coef_, self.intercept_ = W[:, :-1], W[:, -1]
         return self
 
     def decision_function(self, X):
         check_is_fitted(self, "coef_")
-        scores = check_array(X) @ self.coef_.T + self.intercept_
+        X = check_array(X, accept_sparse=True)
+        if sp.issparse(X):
+            x, coef_T = used_columns(X, self.coef_)
+            scores = x @ coef_T + self.intercept_
+        else:
+            scores = X @ self.coef_.T + self.intercept_
         return scores.ravel() if scores.shape[1] == 1 else scores
 
     def predict(self, X):
         scores = self.decision_function(X)
-        if scores.ndim == 1:
-            return self.classes_[(scores > 0).astype(int)]
+        if scores.ndim == 1:        # two classes, or one
+            return self.classes_[(scores > 0) * (len(self.classes_) - 1)]
         return self.classes_[np.argmax(scores, axis=1)]
 
 

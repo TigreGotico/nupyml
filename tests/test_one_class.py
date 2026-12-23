@@ -102,12 +102,8 @@ OTHER_DATA = {
     "fairness.ThresholdOptimizer", "multiclass.ClassifierChain",
     "multiclass.MultiOutputClassifier", "tsclass.BOSS", "tsclass.ShapeletTransformClassifier",
 }
-# Open defects, in a folder that another change rewrites.
-NOT_YET = {"svm.LinearSVC"}
 CLASSIFIERS = [
-    pytest.param(cls, ARGUMENTS.get(name, {}), id=name,
-                 marks=pytest.mark.xfail(reason="#44", raises=IndexError, strict=True)
-                 if name in NOT_YET else ())
+    pytest.param(cls, ARGUMENTS.get(name, {}), id=name)
     for name, cls in registry.all_estimators()
     if getattr(cls, "_estimator_type", None) == "classifier" and name not in OTHER_DATA
 ]

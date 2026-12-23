@@ -113,36 +113,65 @@ def _prf_counts(y_true, y_pred, labels, sample_weight=None):
     return tp, fp, fn, support
 
 
-def _average_prf(num, den, average, support):
+def _average_prf(num, den, average, support, zero_division):
+    """One score, or one for each class, from the counts ``num / den``.
+
+    A class with ``den == 0`` gets ``zero_division``. NaN leaves the class out
+    of the mean.
+    """
     with np.errstate(divide="ignore", invalid="ignore"):
-        per_class = np.where(den > 0, num / den, 0.0)
+        per_class = np.where(den > 0, num / den, zero_division)
     if average is None:
         return per_class
+    if average == "micro":
+        return float(num.sum() / den.sum()) if den.sum() > 0 else float(zero_division)
+    if average not in ("macro", "weighted"):
+        raise ValueError(f"Unknown average: {average!r}")
+    known = ~np.isnan(per_class)
+    per_class, support = per_class[known], support[known]
+    if len(known) and not known.any():
+        return float("nan")
     if average == "macro":
         return float(per_class.mean())
-    if average == "micro":
-        return float(num.sum() / den.sum()) if den.sum() > 0 else 0.0
-    if average == "weighted":
-        total = support.sum()
-        return float((per_class * support).sum() / total) if total > 0 else 0.0
-    raise ValueError(f"Unknown average: {average!r}")
+    total = support.sum()
+    return (float((per_class * support).sum() / total) if total > 0
+            else float(zero_division))
 
 
 def precision_score(y_true, y_pred, average="binary", labels=None,
-                    sample_weight=None):
-    return _prf(y_true, y_pred, average, labels, "precision", sample_weight)
+                    sample_weight=None, zero_division=0.0):
+    """The fraction of the predictions of a class that are right.
+
+    ``zero_division`` (0, 1 or NaN) is the score of a class that is never
+    predicted. NaN leaves the class out of a macro or weighted mean.
+    """
+    return _prf(y_true, y_pred, average, labels, "precision", sample_weight,
+                zero_division)
 
 
 def recall_score(y_true, y_pred, average="binary", labels=None,
-                 sample_weight=None):
-    return _prf(y_true, y_pred, average, labels, "recall", sample_weight)
+                 sample_weight=None, zero_division=0.0):
+    """The fraction of the samples of a class that are found.
+
+    ``zero_division`` (0, 1 or NaN) is the score of a class with no sample.
+    NaN leaves the class out of a macro or weighted mean.
+    """
+    return _prf(y_true, y_pred, average, labels, "recall", sample_weight,
+                zero_division)
 
 
-def f1_score(y_true, y_pred, average="binary", labels=None, sample_weight=None):
-    return _prf(y_true, y_pred, average, labels, "f1", sample_weight)
+def f1_score(y_true, y_pred, average="binary", labels=None, sample_weight=None,
+             zero_division=0.0):
+    """The harmonic mean of precision and recall.
+
+    ``zero_division`` (0, 1 or NaN) is the score of a class with no sample and
+    no prediction. NaN leaves the class out of a macro or weighted mean.
+    """
+    return _prf(y_true, y_pred, average, labels, "f1", sample_weight,
+                zero_division)
 
 
-def _prf(y_true, y_pred, average, labels, which, sample_weight=None):
+def _prf(y_true, y_pred, average, labels, which, sample_weight, zero_division):
     y_true, y_pred = column_or_1d(y_true), column_or_1d(y_pred)
     if labels is None:
         labels = np.unique(np.concatenate([y_true, y_pred]))
@@ -151,19 +180,21 @@ def _prf(y_true, y_pred, average, labels, which, sample_weight=None):
         if len(labels) != 2:
             raise ValueError("average='binary' requires binary targets")
         i = 1  # positive class = greater label
-        p = tp[i] / (tp[i] + fp[i]) if tp[i] + fp[i] > 0 else 0.0
-        r = tp[i] / (tp[i] + fn[i]) if tp[i] + fn[i] > 0 else 0.0
+        p = tp[i] / (tp[i] + fp[i]) if tp[i] + fp[i] > 0 else zero_division
+        r = tp[i] / (tp[i] + fn[i]) if tp[i] + fn[i] > 0 else zero_division
         if which == "precision":
             return float(p)
         if which == "recall":
             return float(r)
-        return float(2 * p * r / (p + r)) if p + r > 0 else 0.0
+        if tp[i] > 0:
+            return float(2 * p * r / (p + r))
+        return 0.0 if fp[i] + fn[i] > 0 else float(zero_division)
     if which == "precision":
-        return _average_prf(tp, tp + fp, average, support)
+        return _average_prf(tp, tp + fp, average, support, zero_division)
     if which == "recall":
-        return _average_prf(tp, tp + fn, average, support)
+        return _average_prf(tp, tp + fn, average, support, zero_division)
     # f1 = 2tp / (2tp + fp + fn), averaged
-    return _average_prf(2 * tp, 2 * tp + fp + fn, average, support)
+    return _average_prf(2 * tp, 2 * tp + fp + fn, average, support, zero_division)
 
 
 def log_loss(y_true, y_proba, labels=None, eps=1e-15, sample_weight=None):
@@ -220,14 +251,18 @@ def roc_auc_score(y_true, y_score):
     return float(trapezoid(tpr, fpr))
 
 
-def classification_report(y_true, y_pred, labels=None, digits=2):
+def classification_report(y_true, y_pred, labels=None, digits=2, zero_division=0.0):
+    """Precision, recall, F1 and support of each class, as text.
+
+    ``zero_division`` has the same meaning as in ``f1_score``.
+    """
     y_true, y_pred = column_or_1d(y_true), column_or_1d(y_pred)
     if labels is None:
         labels = np.unique(np.concatenate([y_true, y_pred]))
     tp, fp, fn, support = _prf_counts(y_true, y_pred, labels)
-    p = _average_prf(tp, tp + fp, None, support)
-    r = _average_prf(tp, tp + fn, None, support)
-    f = _average_prf(2 * tp, 2 * tp + fp + fn, None, support)
+    p = _average_prf(tp, tp + fp, None, support, zero_division)
+    r = _average_prf(tp, tp + fn, None, support, zero_division)
+    f = _average_prf(2 * tp, 2 * tp + fp + fn, None, support, zero_division)
     width = max(len(str(l)) for l in labels)
     width = max(width, len("weighted avg"))
     head = f"{'':>{width}}  {'precision':>9} {'recall':>9} {'f1-score':>9} {'support':>9}\n\n"
@@ -240,9 +275,9 @@ def classification_report(y_true, y_pred, labels=None, digits=2):
     rows.append(f"{'accuracy':>{width}}  {'':>9} {'':>9} "
                 f"{accuracy_score(y_true, y_pred):>9.{digits}f} {total:>9d}")
     for name, avg in (("macro avg", "macro"), ("weighted avg", "weighted")):
-        pp = _average_prf(tp, tp + fp, avg, support)
-        rr = _average_prf(tp, tp + fn, avg, support)
-        ff = _average_prf(2 * tp, 2 * tp + fp + fn, avg, support)
+        pp = _average_prf(tp, tp + fp, avg, support, zero_division)
+        rr = _average_prf(tp, tp + fn, avg, support, zero_division)
+        ff = _average_prf(2 * tp, 2 * tp + fp + fn, avg, support, zero_division)
         rows.append(f"{name:>{width}}  {pp:>9.{digits}f} {rr:>9.{digits}f} "
                     f"{ff:>9.{digits}f} {total:>9d}")
     return head + "\n".join(rows) + "\n"
