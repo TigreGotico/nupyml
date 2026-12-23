@@ -11,6 +11,7 @@ import pytest
 
 from sklearn.datasets import load_digits
 
+from nupyml import nn
 from nupyml.autograd import Tensor
 from nupyml.autograd import functional as F
 from nupyml.nn import Adam, DDPM
@@ -55,7 +56,39 @@ def test_ntm_learns_copy_task():
            + [Tensor(np.zeros((16, 4))) for _ in range(3)])
     outs = ntm(inp)
     recon = np.stack([(outs[3 + i].data > 0.5).astype(float) for i in range(3)], 1)
-    assert (recon == seq).mean() > 0.75            # recalls the stored sequence
+    assert (recon == seq).mean() > 0.9             # equal slots reach 0.80 to 0.85
+
+
+def test_ntm_addresses_by_the_key():
+    ntm, x = NeuralTuringMachine(4, 3, 2, 5, rng=0), [np.ones((2, 2)), np.zeros((2, 2))]
+    before = ntm(x)[-1].data
+    loss = sum((out ** 2).sum() for out in ntm(x))
+    loss.backward()
+    assert np.abs(ntm.key.weight.grad).max() > 1e-4 and np.abs(ntm.memory.grad).max() > 1e-4
+    ntm.key.bias.data[:] = [3.0, -2.0, 1.0]
+    assert np.abs(ntm(x)[-1].data - before).max() > 1e-4
+
+
+def test_ntm_loads_files_without_the_start_of_the_memory():
+    ntm, x = NeuralTuringMachine(4, 3, 2, 5, rng=0), [np.ones((2, 2)), np.zeros((2, 2))]
+    state = ntm.state_dict()
+    del state["memory"]
+    old = NeuralTuringMachine(4, 3, 2, 5, rng=0)
+    del old.__dict__["memory"]                      # as in a pickle of the older class
+    new = NeuralTuringMachine(4, 3, 2, 5, rng=1)
+    new.load_state_dict(state)
+    old.load_state_dict(state)
+    # the first step by hand: equal slots of 1e-3 have equal weights 1/4
+    h = np.tanh(x[0] @ state["controller.weight"][:2] + state["controller.bias"])
+    erase = 1 / (1 + np.exp(-h @ state["erase.weight"] - state["erase.bias"]))
+    read = 1e-3 * (1 - erase / 4) + np.tanh(h @ state["add.weight"] + state["add.bias"]) / 4
+    expected = np.hstack([h, read]) @ state["out.weight"] + state["out.bias"]
+    for model in (old, new):
+        np.testing.assert_allclose(model(x)[0].data, expected, rtol=1e-12)
+    np.testing.assert_array_equal(old(x)[1].data, new(x)[1].data)
+    nested = nn.ModuleList([NeuralTuringMachine(4, 3, 2, 5, rng=1)])
+    nested.load_state_dict({f"layers.0.{name}": v for name, v in state.items()})
+    np.testing.assert_array_equal(nested[0](x)[1].data, new(x)[1].data)
 
 
 def test_glow_is_invertible_and_fits_density():

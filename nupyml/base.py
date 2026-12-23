@@ -190,6 +190,7 @@ def get_tags(estimator):
     * ``"table"``: a 2-D float array, one row for each sample (the default).
     * ``"text"``: a list of documents, each one a string.
     * ``"tokens"``: a list of documents, each one a list of word strings.
+    * ``"records"``: a list of dicts, each one a feature name to a number or a string.
     * ``"ids"``: a list of baskets or sessions, each one a list of int ids.
     * ``"graph"``: a square 0/1 adjacency matrix, one row for each node.
     * ``"edges"``: an int array of node pairs, shape ``(n_edges, 2)``.

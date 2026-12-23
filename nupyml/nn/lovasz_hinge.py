@@ -28,7 +28,7 @@ def lovasz_hinge(logits, labels):
     hinge form here (``labels`` in {0,1}, ``logits`` real).
     """
     logits = Tensor._wrap(logits).reshape(-1)
-    labels = np.asarray(labels, float).ravel()
+    labels = Tensor._wrap(labels, logits.dtype).data.ravel()
     signs = 2.0 * labels - 1.0                            # {-1, +1}
     errors = 1.0 - logits * Tensor(signs)                 # hinge margins
     order = np.argsort(-errors.data)                      # descending
