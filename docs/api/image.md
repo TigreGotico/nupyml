@@ -7,11 +7,12 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-3 classes and 46 functions. Read the docstring of each name for its parameters.
+4 classes and 46 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
 | `BagOfVisualWords` | class | `(vocab_size=32, patch=8, stride=8, random_state=None)` | Represent an image as a HISTOGRAM of quantised local features (Sivic, 2003). |
+| `MOSSETracker` | class | `(sigma=2.0, learning_rate=0.125, regularization=0.1, n_perturbations=8, perturbation=0.1, psr_threshold=7.0, random_state=None)` | Track one object with a MOSSE correlation filter (Bolme et al., 2010). |
 | `MeanShiftSegmentation` | class | `(spatial_radius=2.0, color_radius=0.3, max_iter=20)` | Segment by finding MODES in colour+position space (Comaniciu & Meer, 2002). |
 | `ViolaJones` | class | `(window=24, n_rounds=30, step=4)` | Detect objects with a boosted cascade of Haar features (Viola & Jones, 2001). |
 | `active_contour` | function | `(image, init_snake, alpha=0.1, beta=0.1, gamma=0.1, w_edge=1.0, balloon=0.0, n_iter=200)` | A contour that RELAXES onto an edge (Kass, Witkin & Terzopoulos, 1988). |

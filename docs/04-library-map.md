@@ -21,7 +21,7 @@ print(nupyml.cluster.__doc__.splitlines()[0])
 # Clustering: finding structure without labels.
 ```
 
-![Public classes by library area: Neural networks has the most at 219, and Export and Vision have the fewest at 3. The library has 818 public classes in 78 modules. Bars add the public functions of each area.](img/library_map.png)
+![Public classes by library area: Neural networks has the most at 219, and Export has the fewest at 3. The library has 819 public classes in 78 modules. Bars add the public functions of each area.](img/library_map.png)
 
 `img/plot_library_map.py` makes this figure from `api/surface.json`.
 
@@ -47,8 +47,8 @@ Counts are public classes. A public name is an entry of `__all__`.
 | Recommendation and ranking | `recommend`, `ranking` | 15 | Matrix factorisation, neural recommenders and learning to rank. |
 | Estimator contract | `base`, `utils`, `dummy`, `registry`, `persistence` | 8 | Base classes, input checks, baseline estimators, the list of public classes and save and load without pickle. |
 | Graphs and transport | `graph`, `optimal_transport`, `metric_learning` | 8 | Graph algorithms, optimal transport and learned distances. |
+| Vision | `image` | 4 | Descriptors, filters, segmentation and geometry. |
 | Export | `export` | 3 | ONNX files for modules, taggers and estimators, and the int16 weight table of a tagger. |
-| Vision | `image` | 3 | Descriptors, filters, segmentation and geometry. |
 
 ## How to find a class
 

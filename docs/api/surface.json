@@ -584,10 +584,11 @@
   "function_names": []
  },
  "image": {
-  "classes": 3,
+  "classes": 4,
   "functions": 46,
   "class_names": [
    "BagOfVisualWords",
+   "MOSSETracker",
    "MeanShiftSegmentation",
    "ViolaJones"
   ],

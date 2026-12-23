@@ -40,7 +40,7 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.gnn](gnn.md) | 6 | 0 |
 | [nupyml.graph](graph.md) | 3 | 19 |
 | [nupyml.hmm](hmm.md) | 3 | 0 |
-| [nupyml.image](image.md) | 3 | 46 |
+| [nupyml.image](image.md) | 4 | 46 |
 | [nupyml.imbalance](imbalance.md) | 10 | 0 |
 | [nupyml.impute](impute.md) | 4 | 0 |
 | [nupyml.inference](inference.md) | 34 | 0 |

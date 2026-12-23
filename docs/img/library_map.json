@@ -1,6 +1,6 @@
 {
  "subpackages": 78,
- "classes": 818,
+ "classes": 819,
  "areas": [
   {
    "area": "Neural networks",
@@ -207,6 +207,15 @@
    "functions": 29
   },
   {
+   "area": "Vision",
+   "subpackages": [
+    "image"
+   ],
+   "summary": "Descriptors, filters, segmentation and geometry",
+   "classes": 4,
+   "functions": 46
+  },
+  {
    "area": "Export",
    "subpackages": [
     "export"
@@ -214,15 +223,6 @@
    "summary": "ONNX files for modules, taggers and estimators, and the int16 weight table of a tagger",
    "classes": 3,
    "functions": 10
-  },
-  {
-   "area": "Vision",
-   "subpackages": [
-    "image"
-   ],
-   "summary": "Descriptors, filters, segmentation and geometry",
-   "classes": 3,
-   "functions": 46
   }
  ]
 }
