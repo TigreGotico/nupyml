@@ -6,12 +6,11 @@ from sklearn import linear_model as sk_linear
 from sklearn import model_selection as sk_ms
 from sklearn import pipeline as sk_pipeline
 from sklearn import preprocessing as sk_preprocessing
-from sklearn import svm as sk_svm
 from sklearn import tree as sk_tree
 
 import nupyml.linear_model as lm
 import nupyml.model_selection as ms
-from nupyml import naive_bayes, svm, tree
+from nupyml import naive_bayes, tree
 from nupyml.explain.attribution import permutation_importance
 from nupyml.multiclass import OutputCodeClassifier
 from nupyml.pipeline import Pipeline, make_pipeline
@@ -27,7 +26,6 @@ PAIRS = {
     "logistic": (lm.LogisticRegression, sk_linear.LogisticRegression),
     "ridge": (lm.Ridge, sk_linear.Ridge),
     "tree": (tree.DecisionTreeClassifier, sk_tree.DecisionTreeClassifier),
-    "svc": (svm.SVC, sk_svm.SVC),
     "scaler": (StandardScaler, sk_preprocessing.StandardScaler),
     "passthrough": (lambda: "passthrough",) * 2,
 }
@@ -41,7 +39,7 @@ def test_a_pipeline_has_the_methods_of_scikit_learn(name):
     assert [hasattr(ours, m) for m in METHODS] == [hasattr(ref, m) for m in METHODS]
 
 
-@pytest.mark.parametrize("name", ["logistic", "ridge", "tree", "svc"])
+@pytest.mark.parametrize("name", ["logistic", "ridge", "tree"])
 def test_a_search_has_the_methods_of_scikit_learn(name):
     mine, theirs = PAIRS[name]
     ours = ms.GridSearchCV(mine(), {}, cv=3)

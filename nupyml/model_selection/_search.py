@@ -2,7 +2,7 @@
 import numpy as np
 import scipy.sparse as sp
 
-from ..base import BaseEstimator, check_is_fitted, clone
+from ..base import BaseEstimator, available_if, check_is_fitted, clone
 from ..utils import check_random_state, num_samples
 from ._scoring import check_scoring
 
@@ -41,6 +41,11 @@ class ParameterSampler:
 
     def __len__(self):
         return self.n_iter
+
+
+def _estimator_has(name):
+    return available_if(lambda self: hasattr(
+        getattr(self, "best_estimator_", self.estimator), name))
 
 
 class _BaseSearchCV(BaseEstimator):
@@ -144,9 +149,11 @@ class _BaseSearchCV(BaseEstimator):
             raise AttributeError("classes_ needs refit=True")
         return self.best_estimator_.classes_
 
+    @_estimator_has("predict")
     def predict(self, X):
         return self._refitted().predict(X)
 
+    @_estimator_has("predict_proba")
     def predict_proba(self, X):
         return self._refitted().predict_proba(X)
 

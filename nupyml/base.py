@@ -144,6 +144,24 @@ class BaseEstimator:
         return np.array([f"{prefix}{i}" for i in range(n_out)])
 
 
+class available_if:
+    """A method that an object has only when ``check(object)`` is true."""
+
+    def __init__(self, check):
+        self.check = check
+
+    def __call__(self, method):
+        self.method = method
+        return self
+
+    def __get__(self, obj, owner=None):
+        if obj is None:
+            return self.method
+        if not self.check(obj):
+            raise AttributeError(f"this {owner.__name__} has no {self.method.__name__!r}")
+        return self.method.__get__(obj, owner)
+
+
 def clone(estimator):
     """Return an unfitted copy of ``estimator`` with the same parameters.
 
