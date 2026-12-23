@@ -26,17 +26,36 @@ print(x.round(3), round(float(fx), 6))
 | :--- | :--- |
 | `timeseries` | `KalmanFilter`, `ExtendedKalmanFilter`, `UnscentedKalmanFilter`, `ParticleFilter`, `ARIMA`, `SARIMA`, `VECM`, `DynamicFactorModel`, `HoltWinters`, `STL`, `Croston`, `CrostonSBA`, `CrostonTSB`, `Theta`, `SSA`, `sax`, `GARCH`, `VAR`, `AutoETS`, `ProphetForecaster`, `MSTL`, `TBATS`, `BayesianStructuralTimeSeries`, `KalmanEM`, `reconcile_forecasts` (MinT), `NBeats`, `DeepAR`, `KShape`, `SPOT`, `BayesianVAR` |
 | `tsclass` | `Rocket`, `BOSS`, `ShapeletTransform`, `KNeighborsTimeSeriesClassifier`, `matrix_profile` with `motif` and `discord` |
-| `sequence` | `dtw_distance`, `dtw_path`, edit distances, and the taggers of [Sequence labelling](../09-sequence-labelling.md) |
+| `sequence` | `dtw_distance`, `dtw_path`, `SPRING` (a template in a stream), edit distances, and the taggers of [Sequence labelling](../09-sequence-labelling.md) |
 | `causal` | `InversePropensityWeighting`, `DoublyRobust`, `InstrumentalVariables`, `DoubleML`, `TLearner`, `XLearner`, `RLearner`, `CausalForest`, `RegressionDiscontinuity`, `SyntheticControl`, `difference_in_differences`, `notears_linear` |
 | `explain` | `KernelSHAP`, `TreeSHAP`, `LIME`, `partial_dependence`, `ice`, `integrated_gradients`, `accumulated_local_effects`, `h_statistic`, `Anchors`, `counterfactual`, `surrogate_tree`, `ExplainableBoostingClassifier` |
 | `fairness` | Group metrics (demographic parity, equal opportunity, equalised odds, predictive parity), `Reweighing`, `CorrelationRemover`, `ExponentiatedGradientReduction`, `ThresholdOptimizer` |
 | `rl` | Bandits (`EpsilonGreedy`, `UCB1`, `ThompsonSampling`, `LinUCB`, `EXP3`), tabular RL (`QLearning`, `SARSA`), `DQN`, `PPO`, `DDPG`, `TD3`, `SAC`, `MCTS`, `DynaQ` |
 | `evolutionary` | `CMAES`, `EvolutionStrategy`, `DifferentialEvolution`, `SHADE`, `ParticleSwarm`, `GeneticProgram`, `CartesianGP`, `SymbolicRegressor`, `NSGA2`, `SPEA2`, `MOEAD`, `NEAT`, `MAPElites`, `NoveltySearch`, `IslandModelGA`, `AntColonyOptimization`, `HarmonySearch`, `MemeticAlgorithm`, `UMDA`, `CompactGA`, `GreyWolfOptimizer` |
 | `optimize` | `linprog_simplex`, `quadratic_program`, `conjugate_gradient`, `fista`, `admm_lasso`, `nelder_mead`, `lbfgs`, `levenberg_marquardt`, `frank_wolfe`, `powell`, `cross_entropy_method`, `trust_region_newton_cg`, `interior_point_qp`, `slsqp`, `augmented_lagrangian`, `spsa`, `svrg`, `saga`, `mirror_descent`, `owlqn`, `proximal_newton`, `basin_hopping`, `simulated_annealing`, `particle_swarm` |
-| `signal` | `dwt`, `idwt`, `wavelet_denoise`, `stft`, `spectrogram`, `mel_spectrogram`, `mfcc`, `emd`, `find_peaks`, `envelope`, `zero_crossing_rate` |
+| `signal` | `dwt`, `idwt`, `wavelet_denoise`, `stft`, `spectrogram`, `mel_spectrogram`, `mfcc`, `emd`, `find_peaks`, `envelope`, `zero_crossing_rate`. Speech: `delta`, `shifted_delta_cepstra`, `cmvn`, `PCEN`, `levinson_durbin`, `lpc`, `lpc_to_cepstrum`, `real_cepstrum`, `lpc_to_lsf`, `lsf_to_lpc`, `preemphasis`, `rasta_filter`, `plp`, `detect_endpoints`, `StatisticalVAD`, `yin` |
 | `tensor`, `matrix` | `cp_decomposition`, `tucker_decomposition`, `tensor_train`, `non_negative_cp`, `RobustPCA`, `SoftImpute`, `singular_value_threshold` |
 | `ordinal`, `nonparametric` | `OrdinalLogistic`, `OrdinalRidge`, `GAM`, `LOESS`, `MARS`, `RuleFit`, `KernelRidge`, `NadarayaWatson`, `ConditionalKDE`, `SplineTransformer` |
 | `search`, `streaming`, `patterns` | `LSHForest`, `IVFIndex`, `ProductQuantizer`, `BloomFilter`, `CountMinSketch`, `HyperLogLog`, `TDigest`, `FTRLProximal`, `Hedge`, `HoeffdingTree`, `OnlineCovariance`, `OnlineQuantile`, `apriori`, `fpgrowth`, `eclat`, `prefixspan`, `gsp` |
+
+## Speech
+
+`signal` turns audio into features (`delta` and `cmvn` after `mfcc`, `PCEN`, `plp`), finds speech (`detect_endpoints` for a quiet recording, `StatisticalVAD` with some frames of the noise) and estimates pitch (`yin`). `sequence.SPRING` finds a template in a stream. The example gets the pitch of a tone and finds a short word of three values in a stream.
+
+```python
+import numpy as np
+from nupyml.sequence import SPRING
+from nupyml.signal import yin
+
+sr = 16000
+f0, aperiodicity = yin(np.sin(2 * np.pi * 220 * np.arange(sr) / sr), sr)
+print(round(float(np.median(f0))), bool(aperiodicity.max() < 0.1))
+# 220 True
+
+stream = np.array([9.0, 9, 1, 5, 2, 9, 9])
+print(SPRING(threshold=1.0).fit([1.0, 5, 2]).find(stream))
+# [(0.0, 2, 5)]
+```
 
 ---
 [← AutoML searchers and meta-learning](automl-and-meta.md) · [Home](../index.md)
