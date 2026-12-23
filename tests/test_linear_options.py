@@ -551,7 +551,7 @@ def closed_form(X, Y, alpha, weight, fit_intercept):
 def test_ridge_equals_the_closed_form(monkeypatch, direct_side, shape, weighted, fit_intercept):
     monkeypatch.setattr(_ridge, "_DIRECT_SIDE", direct_side)
     rng = np.random.RandomState(0)
-    X = (rng.randn(*shape) + 1) * (rng.rand(*shape) < 0.4)
+    X = (rng.randn(*shape) + 1) * (rng.rand(*shape) < 0.25)
     Y = rng.randn(shape[0], 3) + 5
     weight = rng.rand(shape[0]) * 3 if weighted else np.ones(shape[0])
     coef, intercept = closed_form(X, Y, 0.7, weight, fit_intercept)
@@ -595,9 +595,18 @@ def test_a_large_ridge_system_is_solved_without_its_gram_matrix():
 
 def test_ridge_without_a_penalty_fits_wide_sparse_data_exactly():
     rng = np.random.RandomState(0)
-    X, y = sp.csr_matrix(rng.randn(20, 50) * (rng.rand(20, 50) < 0.5)), rng.randn(20)
+    X, y = sp.csr_matrix(rng.randn(20, 50) * (rng.rand(20, 50) < 0.25)), rng.randn(20)
     model = lm.Ridge(alpha=0.0).fit(X, y)
     np.testing.assert_allclose(model.predict(X), y, atol=1e-7)
+
+
+def test_ridge_on_a_filled_csr_matrix_with_a_large_offset():
+    rng = np.random.RandomState(0)
+    X, y = np.round(rng.randn(40, 5) * 64) / 64, rng.randn(40)
+    offset = X + 2.0 ** 30          # exact, and far above the spread of a column
+    expected = lm.Ridge().fit(X, y)
+    model = lm.Ridge().fit(sp.csr_matrix(offset), y)
+    np.testing.assert_allclose(model.coef_, expected.coef_, rtol=1e-6)
 
 
 def test_ridge_warns_when_the_solver_does_not_converge(monkeypatch):

@@ -87,7 +87,7 @@ print(MultinomialNB().fit(X, y).predict(X))
 
 A prediction of a linear model is a product with `X`, so `X` stays sparse. `BayesianRidge`, `RANSACRegressor`, `GaussianNB` and `CategoricalNB` make a dense copy to predict. `BernoulliNB` makes a dense copy when `binarize` is below 0, because each zero then becomes 1. A sparse `X` that contains NaN or infinity raises the same `ValueError` as a dense `X`. A 1-D sparse array given to one of these models raises the same `ValueError` as a 1-D dense array.
 
-`Ridge` and `RidgeClassifier` solve the smaller of the two ridge systems, one equation for each row or one for each column. A side of at most 1000 goes to a direct solver. A larger side goes to conjugate gradients, which stop at a relative residual of 1e-10. They give a `UserWarning` when they do not get there in 2000 iterations.
+`Ridge` and `RidgeClassifier` solve the smaller of the two ridge systems, one equation for each row or one for each column. A side of at most 1000 goes to a direct solver. A larger side goes to conjugate gradients, which stop at a relative residual of 1e-10. They give a `UserWarning` when they do not get there in 2000 iterations. A CSR matrix with more than a third of its cells filled takes about the memory of an array, and these two classes make it one.
 
 The splitters of `nupyml.model_selection` accept CSR input. The folds are equal to the folds of the dense copy.
 

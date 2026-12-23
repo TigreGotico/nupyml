@@ -17,6 +17,10 @@ the column means ``m`` and a vector ``r`` of ones (or of root sample weights).
 A small system goes to a direct solver. A large one goes to conjugate gradients
 (Hestenes and Stiefel, 1952), which need only products with ``A``, for all the
 targets at once.
+
+The formula subtracts large numbers when the mean of a column is far above its
+spread. A CSR matrix with more than a third of its cells filled takes about the
+memory of an array, so it becomes one and the centring is exact.
 """
 import warnings
 
@@ -35,6 +39,8 @@ def solve_ridge(X, Y, alpha, mean, sample_weight=None):
     the same number of dimensions. ``sample_weight`` multiplies the squared
     error of each row.
     """
+    if sp.issparse(X) and 3 * X.nnz > X.shape[0] * X.shape[1]:
+        X = X.toarray()
     root = np.ones(X.shape[0])
     if sample_weight is not None:
         root = np.sqrt(np.asarray(sample_weight, dtype=np.float64))
