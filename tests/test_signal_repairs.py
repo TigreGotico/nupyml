@@ -16,6 +16,7 @@ from nupyml.nn import soft_dtw
 from nupyml.sequence import dtw_distance, dtw_path
 from nupyml.signal.spectral import _mel_filterbank
 from nupyml.timeseries import dtw_barycenter_averaging
+from nupyml.tsclass import KNeighborsTimeSeriesClassifier
 
 
 def noise(*shape, seed=0):
@@ -254,6 +255,30 @@ def test_soft_dtw_takes_tensors_of_frames():
     assert x.grad.shape == (4, 2)
 
 
+@pytest.mark.parametrize("n,m,window", [(10, 4, 5), (4, 10, 0)])
+def test_dtw_window_smaller_than_the_length_difference_raises(n, m, window):
+    with pytest.raises(ValueError, match=f"window={window} .* difference 6"):
+        dtw_distance(noise(n), noise(m), window=window)
+
+
+def test_dtw_window_equal_to_the_length_difference_has_a_path():
+    a, b = noise(7), noise(4, seed=1)
+    C = np.abs(a[:, None] - b[None])
+    got = dtw_distance(a, b, window=3)
+    assert np.isfinite(got) and got >= path_costs(C).min() - 1e-12
+
+
+def test_classifier_takes_frames_with_several_features():
+    train, test = noise(6, 4, 2), noise(5, 4, 2, seed=1)
+    y = np.arange(6)                                  # the label names the series
+    want = [np.argmin([path_costs(np.linalg.norm(t[:, None] - r[None], axis=2)).min()
+                       for r in train]) for t in test]
+    clf = KNeighborsTimeSeriesClassifier().fit(train, y)
+    assert clf.predict(test).tolist() == want
+    with pytest.raises(ValueError, match="inconsistent"):
+        clf.fit(train, y[:5])
+
+
 # --- peaks ----------------------------------------------------------------
 
 @pytest.mark.parametrize("x", [
@@ -272,3 +297,22 @@ def test_find_peaks_is_scipy_on_random_steps():
         x = rng.randint(0, 3, size=rng.randint(1, 30)).astype(float)
         assert sg.find_peaks(x).tolist() == ss.find_peaks(x)[0].tolist()
         assert sg.find_peaks(x, height=2).tolist() == ss.find_peaks(x, height=2)[0].tolist()
+
+
+def test_find_peaks_distance_is_scipy():
+    rng = np.random.RandomState(1)
+    for trial in range(600):
+        n = rng.randint(1, 200)
+        x = (rng.randn(n) if trial % 3 == 0 else       # distinct heights
+             rng.randint(0, 3, size=n).astype(float) if trial % 3 == 1 else   # ties
+             np.repeat(rng.randint(0, 4, size=n), rng.randint(1, 4)).astype(float))
+        for distance in (1, 2, 3, 7):
+            assert (sg.find_peaks(x, distance=distance).tolist()
+                    == ss.find_peaks(x, distance=distance)[0].tolist())
+            assert (sg.find_peaks(x, height=1, distance=distance).tolist()
+                    == ss.find_peaks(x, height=1, distance=distance)[0].tolist())
+
+
+def test_find_peaks_keeps_a_peak_exactly_distance_away():
+    assert sg.find_peaks([0, 2, 0, 1, 0], distance=2).tolist() == [1, 3]
+    assert sg.find_peaks([0, 2, 0, 1, 0], distance=3).tolist() == [1]

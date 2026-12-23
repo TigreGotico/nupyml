@@ -75,8 +75,11 @@ def find_peaks(x, height=None, distance=1):
 
     A minimal peak picker: a sample, or a run of equal samples, with a lower
     neighbour on each side is a candidate, given by its middle index (the lower of
-    two). A run that touches an end of ``x`` is not a peak. The height filter drops small bumps, and the distance filter keeps only the
-    tallest peak within any window (so one broad peak is not reported many times).
+    two). A run that touches an end of ``x`` is not a peak. The height filter
+    drops small bumps. The distance filter then goes from the tallest peak down and
+    drops each peak closer than ``distance`` samples to a kept one, so two kept
+    peaks are at least ``distance`` apart. The result, equal heights included, is
+    that of ``scipy.signal.find_peaks``.
     """
     x = np.asarray(x, float)
     last = np.flatnonzero(x[1:] != x[:-1])           # last index of each run but one
@@ -86,11 +89,11 @@ def find_peaks(x, height=None, distance=1):
     if height is not None:
         cand = cand[x[cand] >= height]
     if distance > 1 and len(cand):
-        order = cand[np.argsort(-x[cand])]           # tallest first
+        order = cand[np.argsort(x[cand])[::-1]]      # tallest first, ties as scipy
         kept = []
         taken = np.zeros(len(x), bool)
         for p in order:
-            if not taken[max(0, p - distance):p + distance + 1].any():
+            if not taken[max(0, p - distance + 1):p + distance].any():
                 kept.append(p); taken[p] = True
         cand = np.sort(kept)
     return np.asarray(cand, dtype=int)

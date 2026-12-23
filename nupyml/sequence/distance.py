@@ -59,10 +59,15 @@ def dtw_distance(a, b, window=None):
     ``window`` (Sakoe-Chiba band) forbids matching elements more than ``window``
     apart. It cuts cost to ``O(n * window)`` AND improves quality -- an unbounded
     warp can align the start of one series to the end of the other, a
-    "pathological warp" that is cheap on paper and meaningless in fact.
+    "pathological warp" that is cheap on paper and meaningless in fact. A path
+    must move at least the length difference away from the diagonal, so a smaller
+    ``window`` raises ``ValueError``.
     """
     a, b, dist = _frames(a, b)
     n, m = len(a), len(b)
+    if window is not None and window < abs(n - m):
+        raise ValueError(f"window={window} is smaller than the length difference "
+                         f"{abs(n - m)}, so no warping path fits")
     D = np.full((n + 1, m + 1), np.inf)
     D[0, 0] = 0.0
 

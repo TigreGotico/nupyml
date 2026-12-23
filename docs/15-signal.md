@@ -61,11 +61,13 @@ A band that is narrower than the bin spacing contains no bin with either rule. T
 
 ## Peaks
 
-`find_peaks` accepts a flat top: a run of equal samples with a lower neighbour on each side. It gives the middle index, and the lower one of two middle indices. A run at an end of the signal is not a peak.
+`find_peaks` accepts a flat top: a run of equal samples with a lower neighbour on each side. It gives the middle index, and the lower one of two middle indices. A run at an end of the signal is not a peak. With `distance`, two kept peaks are at least `distance` samples apart, and the result is that of `scipy.signal.find_peaks`.
 
 ## DTW on frames
 
-`dtw_distance`, `dtw_path`, `soft_dtw` and `dtw_barycenter_averaging` accept `(time,)` and `(time, features)` arrays, such as MFCC frames. `dtw_distance` and `dtw_path` use the Euclidean norm of the difference of two frames. `soft_dtw` uses the squared Euclidean distance.
+`dtw_distance`, `dtw_path`, `soft_dtw` and `dtw_barycenter_averaging` accept `(time,)` and `(time, features)` arrays, such as MFCC frames. `dtw_distance` and `dtw_path` use the Euclidean norm of the difference of two frames. `soft_dtw` uses the squared Euclidean distance. `KNeighborsTimeSeriesClassifier` accepts `(n_series, time, features)`.
+
+The `window` of `dtw_distance` must be at least the difference of the two lengths. A smaller one raises `ValueError`, because no warping path fits.
 
 ---
 [← Save and load](13-save-load.md) · [Home](index.md)
