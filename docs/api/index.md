@@ -61,7 +61,7 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.nn](nn.md) | 212 | 23 |
 | [nupyml.nonparametric](nonparametric.md) | 16 | 1 |
 | [nupyml.optimal_transport](optimal_transport.md) | 0 | 10 |
-| [nupyml.optimize](optimize.md) | 0 | 31 |
+| [nupyml.optimize](optimize.md) | 0 | 32 |
 | [nupyml.ordinal](ordinal.md) | 2 | 0 |
 | [nupyml.outlier](outlier.md) | 5 | 0 |
 | [nupyml.patterns](patterns.md) | 0 | 8 |

@@ -1251,7 +1251,7 @@
  },
  "optimize": {
   "classes": 0,
-  "functions": 31,
+  "functions": 32,
   "class_names": [],
   "function_names": [
    "admm_lasso",
@@ -1263,6 +1263,7 @@
    "douglas_rachford",
    "fista",
    "frank_wolfe",
+   "greedy_set_cover",
    "interior_point_qp",
    "lasso_fista",
    "lbfgs",
