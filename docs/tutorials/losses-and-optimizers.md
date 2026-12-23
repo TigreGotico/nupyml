@@ -47,7 +47,9 @@ The `nn` package holds 66 classes whose names end in `Loss`, and several loss fu
 | Self-supervised | `DINOLoss`, `VICRegLoss`, `DistillationLoss` |
 | Other | `SSIMLoss`, `soft_dtw`, `HingeEmbeddingLoss`, `VAELoss`, `gradient_penalty` |
 
-`BoxRegressionLoss` covers the IoU, GIoU, DIoU and CIoU losses. `BoxRegressionLoss2` covers EIoU and SIoU.
+`BoxRegressionLoss` covers the IoU, GIoU, DIoU, CIoU, EIoU and SIoU losses. `BoxRegressionLoss2` is the same class with EIoU as the default.
+
+`SSIMLoss` compares images through an 11 by 11 Gaussian window. The last two axes are the image.
 
 ## Optimizers
 
