@@ -34,9 +34,7 @@ class NeuralTuringMachine(Module):
     def _address(self, memory, key):
         # content addressing: cosine similarity between the key and every slot,
         # PER EXAMPLE (memory is (B, n_slots, slot_dim), key is (B, slot_dim))
-        k = key / ((key * key).sum(axis=1, keepdims=True) ** 0.5 + 1e-8)
-        m = memory / ((memory * memory).sum(axis=2, keepdims=True) ** 0.5 + 1e-8)
-        sims = (k.reshape(-1, 1, self.slot_dim) @ m.transpose(0, 2, 1)).reshape(
+        sims = F.pairwise_cosine(key.reshape(-1, 1, self.slot_dim), memory).reshape(
             -1, self.n_slots)                             # (B, n_slots)
         return F.softmax(sims, axis=1)
 

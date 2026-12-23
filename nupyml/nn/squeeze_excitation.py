@@ -1,5 +1,6 @@
 """Channel attention: recalibrate features by their global importance"""
 from ..autograd import Tensor
+from ..utils import check_random_state
 from .module import Module, Parameter
 from .layers import Linear, ReLU
 
@@ -18,6 +19,7 @@ class SqueezeExcitation(Module):
 
     def __init__(self, channels, reduction=4, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         hidden = max(1, channels // reduction)
         self.fc1 = Linear(channels, hidden, rng=rng)
         self.fc2 = Linear(hidden, channels, rng=rng)

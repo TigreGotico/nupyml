@@ -7,6 +7,7 @@ NEGATIVE examples -- the reason SimCLR needs huge batches.
 import numpy as np
 
 from ..autograd import Tensor
+from ..autograd import functional as F
 from .module import Module, Sequential
 from .layers import Linear, ReLU
 
@@ -56,8 +57,8 @@ class BarlowTwins(Module):
         za, zb = self.encode(view_a), self.encode(view_b)
         n = za.shape[0]
         # batch-normalise each embedding dimension (mean 0, std 1 over the batch)
-        za = (za - za.mean(axis=0)) / (za.var(axis=0).sqrt() + 1e-5)
-        zb = (zb - zb.mean(axis=0)) / (zb.var(axis=0).sqrt() + 1e-5)
+        za = (za - za.mean(axis=0)) / (F._root(za.var(axis=0)) + 1e-5)
+        zb = (zb - zb.mean(axis=0)) / (F._root(zb.var(axis=0)) + 1e-5)
         C = (za.T @ zb) * (1.0 / n)                   # cross-correlation matrix
         eye = np.eye(self.embed_dim)
         # diagonal entries pushed to 1 (invariance), off-diagonal to 0 (decorrelation)
@@ -123,7 +124,7 @@ class BYOL(Module):
 
     @staticmethod
     def _norm(z):
-        return z / ((z * z).sum(axis=1).sqrt().reshape(-1, 1) + 1e-8)
+        return F.normalize(z, eps=1e-8)
 
     def _loss_dir(self, view_online, view_target):
         p = self.predictor(self.online_proj(self.online_encoder(Tensor._wrap(view_online))))

@@ -690,14 +690,14 @@ class _BaseStacking(BaseEstimator):
         self.passthrough = passthrough
 
     def _meta_features(self, X, y):
-        from ..model_selection import _check_cv
+        from ..model_selection import _check_cv, _partition_folds
         is_clf = self._estimator_type == "classifier"
         cv = _check_cv(self.cv, y, classifier=is_clf)
         blocks = []
         for _, est in self.estimators:
             width = self._block_width(est, y)
             oof = np.zeros((len(X), width))
-            for train, test in cv.split(X, y):
+            for train, test in _partition_folds(cv, X, y):
                 fitted = clone(est).fit(X[train], y[train])
                 oof[test] = self._transform_one(fitted, X[test])
             blocks.append(oof)
