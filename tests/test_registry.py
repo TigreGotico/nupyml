@@ -8,23 +8,18 @@ from nupyml.base import get_tags
 from nupyml.registry import all_estimators, all_modules, public_classes
 from nupyml.utils.estimator_checks import _fit, _make_data
 
-from registry_cases import ARGUMENTS, first_failure
+from registry_cases import ARGUMENTS, NAMES, first_failure, registry_lines
 
 XFAIL = json.loads((Path(__file__).parent / "conformance_xfail.json").read_text())
 
-# tools/regenerate.py writes this file
-COUNTS = json.loads((Path(__file__).parent.parent / "benchmarks" / "results" / "registry_count.json").read_text())
-
-
-def test_every_public_class_is_in_a_group_or_other():
-    classes = public_classes()
-    assert len(classes) == COUNTS["registry_count"]
-    estimators = {n for n, _ in all_estimators()}
-    modules = {n for n, _ in all_modules()}
-    assert len(estimators) == COUNTS["estimator_count"]
-    assert len(modules) == COUNTS["module_count"]
-    assert len(estimators & modules) == COUNTS["estimator_and_module_count"]
-    assert len([n for n, _ in classes if n not in estimators | modules]) == COUNTS["other_count"]
+def test_the_registry_is_the_listed_one():
+    listed = NAMES.read_text(encoding="utf-8").splitlines()
+    live = registry_lines()
+    new, gone = sorted(set(live) - set(listed)), sorted(set(listed) - set(live))
+    assert not new and not gone, (f"not in registry_names.txt: {new}; listed but not in the registry: {gone}; "
+                                  "run PYTHONPATH=. python tools/regenerate.py")
+    assert listed == sorted(set(listed)), ("registry_names.txt is not sorted or has a line twice; "
+                                           "run PYTHONPATH=. python tools/regenerate.py")
 
 
 def test_a_second_class_with_one_name_is_an_error(monkeypatch):

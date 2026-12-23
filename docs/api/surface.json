@@ -1,7 +1,5 @@
 {
  "active": {
-  "classes": 0,
-  "functions": 6,
   "class_names": [],
   "function_names": [
    "core_set",
@@ -13,8 +11,6 @@
   ]
  },
  "anomaly": {
-  "classes": 14,
-  "functions": 4,
   "class_names": [
    "ABOD",
    "CBLOF",
@@ -39,8 +35,6 @@
   ]
  },
  "autograd": {
-  "classes": 1,
-  "functions": 3,
   "class_names": [
    "Tensor"
   ],
@@ -51,8 +45,6 @@
   ]
  },
  "base": {
-  "classes": 6,
-  "functions": 4,
   "class_names": [
    "BaseEstimator",
    "ClassifierMixin",
@@ -69,8 +61,6 @@
   ]
  },
  "calibration": {
-  "classes": 4,
-  "functions": 1,
   "class_names": [
    "BetaCalibration",
    "CalibratedClassifierCV",
@@ -82,8 +72,6 @@
   ]
  },
  "causal": {
-  "classes": 11,
-  "functions": 4,
   "class_names": [
    "CausalForest",
    "DoubleML",
@@ -105,8 +93,6 @@
   ]
  },
  "changepoint": {
-  "classes": 0,
-  "functions": 4,
   "class_names": [],
   "function_names": [
    "binary_segmentation",
@@ -116,8 +102,6 @@
   ]
  },
  "cluster": {
-  "classes": 21,
-  "functions": 0,
   "class_names": [
    "AffinityPropagation",
    "AgglomerativeClustering",
@@ -144,8 +128,6 @@
   "function_names": []
  },
  "copula": {
-  "classes": 5,
-  "functions": 0,
   "class_names": [
    "ClaytonCopula",
    "FrankCopula",
@@ -156,8 +138,6 @@
   "function_names": []
  },
  "covariance": {
-  "classes": 6,
-  "functions": 0,
   "class_names": [
    "EmpiricalCovariance",
    "GraphicalLasso",
@@ -169,8 +149,6 @@
   "function_names": []
  },
  "cross_decomposition": {
-  "classes": 3,
-  "functions": 0,
   "class_names": [
    "CCA",
    "PLSCanonical",
@@ -179,8 +157,6 @@
   "function_names": []
  },
  "datasets": {
-  "classes": 1,
-  "functions": 12,
   "class_names": [
    "Bunch"
   ],
@@ -200,8 +176,6 @@
   ]
  },
  "decomposition": {
-  "classes": 13,
-  "functions": 0,
   "class_names": [
    "DictionaryLearning",
    "FactorAnalysis",
@@ -220,8 +194,6 @@
   "function_names": []
  },
  "discriminant": {
-  "classes": 2,
-  "functions": 0,
   "class_names": [
    "LinearDiscriminantAnalysis",
    "QuadraticDiscriminantAnalysis"
@@ -229,8 +201,6 @@
   "function_names": []
  },
  "drift": {
-  "classes": 5,
-  "functions": 0,
   "class_names": [
    "ADWIN",
    "DDM",
@@ -241,8 +211,6 @@
   "function_names": []
  },
  "dummy": {
-  "classes": 2,
-  "functions": 0,
   "class_names": [
    "DummyClassifier",
    "DummyRegressor"
@@ -250,8 +218,6 @@
   "function_names": []
  },
  "embed": {
-  "classes": 26,
-  "functions": 2,
   "class_names": [
    "BPETokenizer",
    "CategoricalVectorizer",
@@ -286,8 +252,6 @@
   ]
  },
  "encoders": {
-  "classes": 11,
-  "functions": 0,
   "class_names": [
    "BinaryEncoder",
    "CountEncoder",
@@ -304,8 +268,6 @@
   "function_names": []
  },
  "ensemble": {
-  "classes": 42,
-  "functions": 4,
   "class_names": [
    "AdaBoostClassifier",
    "AdaBoostRegressor",
@@ -358,8 +320,6 @@
   ]
  },
  "evolutionary": {
-  "classes": 34,
-  "functions": 6,
   "class_names": [
    "AgeFitnessParetoOptimization",
    "AntColonyOptimization",
@@ -406,8 +366,6 @@
   ]
  },
  "explain": {
-  "classes": 6,
-  "functions": 8,
   "class_names": [
    "Anchors",
    "ExplainableBoostingClassifier",
@@ -428,8 +386,6 @@
   ]
  },
  "export": {
-  "classes": 4,
-  "functions": 12,
   "class_names": [
    "Graph",
    "GraphBuilder",
@@ -452,8 +408,6 @@
   ]
  },
  "fairness": {
-  "classes": 4,
-  "functions": 6,
   "class_names": [
    "CorrelationRemover",
    "ExponentiatedGradientReduction",
@@ -470,8 +424,6 @@
   ]
  },
  "feature_extraction": {
-  "classes": 6,
-  "functions": 0,
   "class_names": [
    "CountVectorizer",
    "DeepFeatureSynthesis",
@@ -483,8 +435,6 @@
   "function_names": []
  },
  "feature_selection": {
-  "classes": 10,
-  "functions": 7,
   "class_names": [
    "Boruta",
    "RFE",
@@ -508,8 +458,6 @@
   ]
  },
  "gaussian_process": {
-  "classes": 17,
-  "functions": 1,
   "class_names": [
    "ConstantKernel",
    "DeepKernelGP",
@@ -534,8 +482,6 @@
   ]
  },
  "gnn": {
-  "classes": 6,
-  "functions": 0,
   "class_names": [
    "GAT",
    "GATLayer",
@@ -547,8 +493,6 @@
   "function_names": []
  },
  "graph": {
-  "classes": 3,
-  "functions": 19,
   "class_names": [
    "DeepWalk",
    "LINE",
@@ -577,8 +521,6 @@
   ]
  },
  "hmm": {
-  "classes": 3,
-  "functions": 0,
   "class_names": [
    "GaussianHMM",
    "HiddenSemiMarkovModel",
@@ -587,8 +529,6 @@
   "function_names": []
  },
  "image": {
-  "classes": 3,
-  "functions": 46,
   "class_names": [
    "BagOfVisualWords",
    "MeanShiftSegmentation",
@@ -644,8 +584,6 @@
   ]
  },
  "imbalance": {
-  "classes": 10,
-  "functions": 0,
   "class_names": [
    "ADASYN",
    "BalancedRandomForest",
@@ -661,8 +599,6 @@
   "function_names": []
  },
  "impute": {
-  "classes": 4,
-  "functions": 0,
   "class_names": [
    "IterativeImputer",
    "KNNImputer",
@@ -672,8 +608,6 @@
   "function_names": []
  },
  "inference": {
-  "classes": 34,
-  "functions": 0,
   "class_names": [
    "ABC",
    "APS",
@@ -713,8 +647,6 @@
   "function_names": []
  },
  "isotonic": {
-  "classes": 1,
-  "functions": 1,
   "class_names": [
    "IsotonicRegression"
   ],
@@ -723,8 +655,6 @@
   ]
  },
  "kernel_approximation": {
-  "classes": 4,
-  "functions": 0,
   "class_names": [
    "AdditiveChi2Sampler",
    "Nystroem",
@@ -734,8 +664,6 @@
   "function_names": []
  },
  "linear_model": {
-  "classes": 28,
-  "functions": 0,
   "class_names": [
    "ARDRegression",
    "BayesianRidge",
@@ -769,8 +697,6 @@
   "function_names": []
  },
  "manifold": {
-  "classes": 10,
-  "functions": 0,
   "class_names": [
    "DiffusionMap",
    "Isomap",
@@ -786,8 +712,6 @@
   "function_names": []
  },
  "matrix": {
-  "classes": 2,
-  "functions": 1,
   "class_names": [
    "RobustPCA",
    "SoftImpute"
@@ -797,8 +721,6 @@
   ]
  },
  "meta": {
-  "classes": 4,
-  "functions": 1,
   "class_names": [
    "MAML",
    "MatchingNetwork",
@@ -810,8 +732,6 @@
   ]
  },
  "metric_learning": {
-  "classes": 5,
-  "functions": 0,
   "class_names": [
    "ITML",
    "LFDA",
@@ -822,8 +742,6 @@
   "function_names": []
  },
  "metrics": {
-  "classes": 0,
-  "functions": 41,
   "class_names": [],
   "function_names": [
    "accuracy_score",
@@ -870,8 +788,6 @@
   ]
  },
  "mixture": {
-  "classes": 2,
-  "functions": 0,
   "class_names": [
    "BayesianGaussianMixture",
    "GaussianMixture"
@@ -879,8 +795,6 @@
   "function_names": []
  },
  "model_selection": {
-  "classes": 20,
-  "functions": 9,
   "class_names": [
    "BOHBSearchCV",
    "GridSearchCV",
@@ -916,8 +830,6 @@
   ]
  },
  "multiclass": {
-  "classes": 6,
-  "functions": 0,
   "class_names": [
    "ClassifierChain",
    "MultiOutputClassifier",
@@ -929,8 +841,6 @@
   "function_names": []
  },
  "multilabel": {
-  "classes": 5,
-  "functions": 0,
   "class_names": [
    "BinaryRelevance",
    "ClassifierChain",
@@ -941,8 +851,6 @@
   "function_names": []
  },
  "naive_bayes": {
-  "classes": 5,
-  "functions": 0,
   "class_names": [
    "BernoulliNB",
    "CategoricalNB",
@@ -953,8 +861,6 @@
   "function_names": []
  },
  "neighbors": {
-  "classes": 8,
-  "functions": 0,
   "class_names": [
    "KDTree",
    "KNNDensity",
@@ -968,8 +874,6 @@
   "function_names": []
  },
  "nn": {
-  "classes": 212,
-  "functions": 23,
   "class_names": [
    "ALiBi",
    "AMSGrad",
@@ -1211,8 +1115,6 @@
   ]
  },
  "nonparametric": {
-  "classes": 16,
-  "functions": 1,
   "class_names": [
    "BARTRegressor",
    "ConditionalKDE",
@@ -1236,8 +1138,6 @@
   ]
  },
  "optimal_transport": {
-  "classes": 0,
-  "functions": 10,
   "class_names": [],
   "function_names": [
    "barycenter",
@@ -1253,8 +1153,6 @@
   ]
  },
  "optimize": {
-  "classes": 0,
-  "functions": 31,
   "class_names": [],
   "function_names": [
    "admm_lasso",
@@ -1291,8 +1189,6 @@
   ]
  },
  "ordinal": {
-  "classes": 2,
-  "functions": 0,
   "class_names": [
    "OrdinalLogistic",
    "OrdinalRidge"
@@ -1300,8 +1196,6 @@
   "function_names": []
  },
  "outlier": {
-  "classes": 5,
-  "functions": 0,
   "class_names": [
    "EllipticEnvelope",
    "IsolationForest",
@@ -1312,8 +1206,6 @@
   "function_names": []
  },
  "patterns": {
-  "classes": 0,
-  "functions": 8,
   "class_names": [],
   "function_names": [
    "apriori",
@@ -1327,8 +1219,6 @@
   ]
  },
  "persistence": {
-  "classes": 0,
-  "functions": 2,
   "class_names": [],
   "function_names": [
    "load",
@@ -1336,8 +1226,6 @@
   ]
  },
  "pgm": {
-  "classes": 6,
-  "functions": 5,
   "class_names": [
    "BayesianNetwork",
    "DiscreteCPD",
@@ -1355,8 +1243,6 @@
   ]
  },
  "pipeline": {
-  "classes": 3,
-  "functions": 1,
   "class_names": [
    "ColumnTransformer",
    "FeatureUnion",
@@ -1367,8 +1253,6 @@
   ]
  },
  "preprocessing": {
-  "classes": 16,
-  "functions": 0,
   "class_names": [
    "Binarizer",
    "FunctionTransformer",
@@ -1390,8 +1274,6 @@
   "function_names": []
  },
  "random_projection": {
-  "classes": 2,
-  "functions": 1,
   "class_names": [
    "GaussianRandomProjection",
    "SparseRandomProjection"
@@ -1401,8 +1283,6 @@
   ]
  },
  "ranking": {
-  "classes": 2,
-  "functions": 7,
   "class_names": [
    "LambdaMART",
    "RankNet"
@@ -1418,8 +1298,6 @@
   ]
  },
  "recommend": {
-  "classes": 13,
-  "functions": 0,
   "class_names": [
    "ALS",
    "BPR",
@@ -1438,8 +1316,6 @@
   "function_names": []
  },
  "registry": {
-  "classes": 0,
-  "functions": 3,
   "class_names": [],
   "function_names": [
    "all_estimators",
@@ -1448,8 +1324,6 @@
   ]
  },
  "rl": {
-  "classes": 20,
-  "functions": 3,
   "class_names": [
    "ActorCritic",
    "CombinatorialBandit",
@@ -1479,8 +1353,6 @@
   ]
  },
  "search": {
-  "classes": 11,
-  "functions": 0,
   "class_names": [
    "BloomFilter",
    "CountMinSketch",
@@ -1497,8 +1369,6 @@
   "function_names": []
  },
  "semi_supervised": {
-  "classes": 6,
-  "functions": 0,
   "class_names": [
    "CoTraining",
    "LabelPropagation",
@@ -1510,8 +1380,6 @@
   "function_names": []
  },
  "sequence": {
-  "classes": 6,
-  "functions": 10,
   "class_names": [
    "BrillTagger",
    "HMMTagger",
@@ -1534,8 +1402,6 @@
   ]
  },
  "signal": {
-  "classes": 0,
-  "functions": 12,
   "class_names": [],
   "function_names": [
    "dwt",
@@ -1553,8 +1419,6 @@
   ]
  },
  "stats": {
-  "classes": 6,
-  "functions": 9,
   "class_names": [
    "GLM",
    "Logit",
@@ -1576,8 +1440,6 @@
   ]
  },
  "streaming": {
-  "classes": 6,
-  "functions": 0,
   "class_names": [
    "FTRLProximal",
    "Hedge",
@@ -1589,8 +1451,6 @@
   "function_names": []
  },
  "survival": {
-  "classes": 8,
-  "functions": 4,
   "class_names": [
    "AFT",
    "AalenAdditiveHazards",
@@ -1609,8 +1469,6 @@
   ]
  },
  "svm": {
-  "classes": 5,
-  "functions": 0,
   "class_names": [
    "LinearSVC",
    "NuSVC",
@@ -1621,8 +1479,6 @@
   "function_names": []
  },
  "tensor": {
-  "classes": 0,
-  "functions": 11,
   "class_names": [],
   "function_names": [
    "cp_decomposition",
@@ -1639,8 +1495,6 @@
   ]
  },
  "text": {
-  "classes": 8,
-  "functions": 14,
   "class_names": [
    "AhoCorasick",
    "KneserNeyLM",
@@ -1669,8 +1523,6 @@
   ]
  },
  "timeseries": {
-  "classes": 32,
-  "functions": 7,
   "class_names": [
    "ARIMA",
    "ARMA",
@@ -1716,8 +1568,6 @@
   ]
  },
  "topic": {
-  "classes": 6,
-  "functions": 3,
   "class_names": [
    "BM25",
    "Doc2Vec",
@@ -1733,8 +1583,6 @@
   ]
  },
  "tree": {
-  "classes": 5,
-  "functions": 0,
   "class_names": [
    "DecisionTreeClassifier",
    "DecisionTreeRegressor",
@@ -1745,8 +1593,6 @@
   "function_names": []
  },
  "tsclass": {
-  "classes": 7,
-  "functions": 3,
   "class_names": [
    "BOSS",
    "KNeighborsTimeSeriesClassifier",
@@ -1763,8 +1609,6 @@
   ]
  },
  "utils": {
-  "classes": 0,
-  "functions": 9,
   "class_names": [],
   "function_names": [
    "check_X_y",

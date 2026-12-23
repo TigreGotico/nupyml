@@ -1,12 +1,18 @@
-"""Rebuild every generated file of the repository with one command.
+"""Rebuild the generated files of the repository with one command.
 
-    PYTHONPATH=. python tools/regenerate.py          # write, and list the files that changed
-    PYTHONPATH=. python tools/regenerate.py --check  # change nothing, exit 1 when a file is stale
+    PYTHONPATH=. python tools/regenerate.py               # write, and list the files that changed
+    PYTHONPATH=. python tools/regenerate.py --check       # change nothing, exit 1 when a file is stale
+    PYTHONPATH=. python tools/regenerate.py --aggregates  # also the aggregates
 
-It writes the API reference, the class counts, the figure data and pictures, the
-generated table rows and alt texts of the documentation pages, the list of
-loadable functions and the timeline data. It joins two lines of
-tools/timeline/helpers.txt that have the same reason. It needs the ``test`` extra.
+A pull request that adds a name runs it with no option. It writes the API
+reference, tests/registry_names.txt, the list of loadable functions and the
+timeline data, and joins two lines of tools/timeline/helpers.txt that have the
+same reason. It needs the ``test`` extra.
+
+The aggregates count the whole library, so each new class changes them:
+the figure data and pictures, their alt texts, tables and sentence on the
+documentation pages, and benchmarks/results/registry_count.json. Only
+--aggregates writes them, in a ``chore:`` pull request of their own.
 
 A picture is drawn again only when its data file differs from the data that the
 picture holds. After a change of the drawing code only, delete the picture.
@@ -87,7 +93,8 @@ def pages(root):
                 if f"](img/{picture})" in text and header in text.split("\n"):
                     text = replace_table(text, header, rows)
             for start, sentence in lines.items():
-                text = re.sub(rf"{re.escape(start)}.*", lambda _: sentence, text)
+                if f"](img/{picture})" in text:
+                    text = re.sub(rf"{re.escape(start)}.*", lambda _: sentence, text)
             texts[path] = text
         for header in tables:
             if not any(header in text.split("\n") for text in texts.values()):
@@ -165,8 +172,27 @@ def run(root, *command, **env):
     return done.returncode == 0
 
 
-def build(root):
-    """Write every generated file under ``root``. Return False when a generator failed."""
+def build_aggregates(root):
+    """Write the files that change with each new class. A feature pull request leaves them alone."""
+    ok = [run(root, root / "benchmarks" / "registry_count.py")]
+    drawing = importlib.util.find_spec("matplotlib") is not None
+    for script in plot_scripts(root):
+        written = run(root, script, DOCS_FIGURES_DATA_ONLY="1")
+        if written and not picture_is_current(script):
+            if drawing:
+                written = run(root, script, DOCS_FIGURES_DATA_ONLY="")
+            else:
+                name = figure_of(script)[1].relative_to(root)
+                print(f"skipped: {name} is stale and was not drawn, because matplotlib is not installed")
+        ok.append(written)
+    if all(ok):  # the pages come from the data files above
+        for path, text in pages(root).items():
+            path.write_text(text, encoding="utf-8")
+    return all(ok)
+
+
+def build(root, aggregates):
+    """Write the generated files under ``root``. Return False when a generator failed."""
     ok = []
     api = root / "docs" / "api"
     with tempfile.TemporaryDirectory() as tmp:
@@ -178,32 +204,22 @@ def build(root):
                 shutil.copyfile(new, api / new.name)
         else:
             ok.append(False)
-    ok.append(run(root, root / "benchmarks" / "registry_count.py"))
-    drawing = importlib.util.find_spec("matplotlib") is not None
-    for script in plot_scripts(root):
-        written = run(root, script, DOCS_FIGURES_DATA_ONLY="1")
-        if written and not picture_is_current(script):
-            if drawing:
-                written = run(root, script, DOCS_FIGURES_DATA_ONLY="")
-            else:
-                name = figure_of(script)[1].relative_to(root)
-                print(f"skipped: {name} is stale and was not drawn, because matplotlib is not installed")
-        ok.append(written)
     helpers = root / HELPERS
     helpers.write_text(merged_helpers(helpers.read_text(encoding="utf-8")), encoding="utf-8")
-    if all(ok):  # the pages come from the data files above
-        for path, text in pages(root).items():
-            path.write_text(text, encoding="utf-8")
+    ok.append(run(root, root / "tests" / "registry_cases.py"))
     ok.append(run(root, root / "tests" / "test_persistence.py"))
     ok.append(run(root, root / "tools" / "timeline" / "inventory.py"))
     if ok[-1]:
         ok.append(run(root, root / "tools" / "timeline" / "build_site.py"))
+    if aggregates and all(ok):  # they come from the files above
+        ok.append(build_aggregates(root))
     return all(ok)
 
 
 def snapshot(root):
     """Return the content of each file that the command can write and git holds."""
     files = [root / "README.md", root / HELPERS, root / "tests" / "loadable_functions.json",
+             root / "tests" / "registry_names.txt",
              *(root / "docs").rglob("*"), *(root / "benchmarks" / "results").rglob("*")]
     return {str(p.relative_to(root)): p.read_bytes() for p in files
             if p.is_file() and "__pycache__" not in p.parts}
@@ -222,7 +238,12 @@ def copy_tree(to):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="change nothing; exit 1 when a file is stale")
+    parser.add_argument("--aggregates", action="store_true",
+                        help="also the pictures, their data and page parts, and registry_count.json")
     args = parser.parse_args()
+    if not args.aggregates:
+        print("aggregates (pictures, their data and page parts, registry_count.json) not touched; "
+              "--aggregates writes them")
     before = snapshot(ROOT)
     conflicted = [name for name, content in before.items()
                   if name.endswith((".md", ".txt")) and re.search(rb"^<{7} ", content, re.M)]
@@ -234,7 +255,7 @@ def main():
         if args.check:
             root = Path(tmp)
             copy_tree(root)
-        ok = build(root)
+        ok = build(root, args.aggregates)
         after = snapshot(root)
     changed = sorted(n for n in before.keys() | after.keys() if before.get(n) != after.get(n))
     lost = misplaced_sources(ROOT)

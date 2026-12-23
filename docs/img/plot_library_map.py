@@ -50,8 +50,8 @@ def build():
     areas = []
     for name, (subs, summary) in AREAS.items():
         areas.append({"area": name, "subpackages": subs, "summary": summary,
-                      "classes": sum(surface[s]["classes"] for s in subs),
-                      "functions": sum(surface[s]["functions"] for s in subs)})
+                      "classes": sum(len(surface[s]["class_names"]) for s in subs),
+                      "functions": sum(len(surface[s]["function_names"]) for s in subs)})
     areas.sort(key=lambda a: (-a["classes"], a["area"]))
     return {"subpackages": len(surface), "classes": sum(a["classes"] for a in areas), "areas": areas}
 

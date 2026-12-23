@@ -2,7 +2,7 @@
 <!-- agent-hint
 covers: what each area of nupyml holds, with the subpackages and a figure of the public classes
 source: docs/api/surface.json, docs/img/plot_library_map.py
-generated: tools/regenerate.py (figure, alt text and table rows)
+generated: tools/regenerate.py --aggregates (figure, alt text and table rows)
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
 see: 05-benchmarks.md
 -->
@@ -61,7 +61,7 @@ The figure shows the number of public classes of each area. A public name is an 
 
 | File | Content |
 | :--- | :--- |
-| `api/surface.json` | Subpackage to class and function names, with counts |
+| `api/surface.json` | Subpackage to class and function names |
 | `api/generate.py` | Builds `api/` from the installed package |
 | `img/library_map.json` | The data of the figure above |
 

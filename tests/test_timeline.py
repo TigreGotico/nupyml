@@ -1,4 +1,5 @@
 """The timeline page: each public name has an entry with a source, and the page needs no other host."""
+import json
 import re
 import sys
 from pathlib import Path
@@ -31,6 +32,15 @@ def test_each_public_name_has_one_place_with_a_source():
     found = inventory.problems(inventory.public_names(), entries.read_entries(), entries.read_helpers())
     if found:
         pytest.fail("\n".join([*found, "", inventory.HOW]), pytrace=False)
+
+
+def test_each_source_has_a_record():
+    """verify.py cannot make a record with "via" "read" or "reference" again, so a merge must keep it."""
+    records = json.loads(verify.RECORDS.read_text(encoding="utf-8"))
+    lost = [f"{e['where']}: {s['title']}" for e in entries.read_entries() for s in (e["source"], *e["also"])
+            if not records.get(verify.key(s))]
+    assert not lost, ("no record in tools/timeline/records.json: keep the records of both sides of a merge, "
+                      f"then run python tools/timeline/verify.py: {lost}")
 
 
 def test_the_check_reports_each_kind_of_defect():

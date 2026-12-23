@@ -5,9 +5,9 @@ Standard library, numpy and matplotlib only.
 import contextlib
 import hashlib
 import io
-import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -72,19 +72,18 @@ def test_api_pages_match_generator():
     assert not stale, f"stale API pages: {stale[:5]}"
 
 
+@pytest.mark.skipif(not os.environ.get("NUPYML_CHECK_AGGREGATES"),
+                    reason="the aggregates are refreshed after a group of merges; set NUPYML_CHECK_AGGREGATES=1")
+def test_the_aggregates_are_current():
+    done = subprocess.run([sys.executable, str(ROOT / "tools" / "regenerate.py"), "--check", "--aggregates"],
+                          cwd=ROOT, env={**os.environ, "PYTHONPATH": str(ROOT)}, capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
 @pytest.mark.parametrize("script", plot_scripts(), ids=lambda p: p.stem)
-def test_figure_data_matches_committed_json(script):
-    stem = DOCS / "img" / script.stem.removeprefix("plot_")
-    target = stem.with_suffix(".json")
-    committed = json.loads(target.read_text(encoding="utf-8"))
-    original = target.read_bytes()
-    try:
-        env = {**os.environ, "DOCS_FIGURES_DATA_ONLY": "1", "PYTHONPATH": str(ROOT)}
-        subprocess.run([sys.executable, str(script)], check=True, cwd=ROOT, env=env, capture_output=True)
-        fresh = json.loads(target.read_text(encoding="utf-8"))
-    finally:
-        target.write_bytes(original)
-    assert fresh == committed
+def test_each_plot_script_builds_its_data(script):
+    """The build of the library map also asks that each subpackage has an area."""
+    assert load_plot_module(script).build()
 
 
 @pytest.mark.parametrize("page", example_pages(), ids=lambda p: str(p.relative_to(ROOT)))
@@ -125,17 +124,11 @@ def test_footers_follow_the_order_of_the_index(index, before_first, home):
 
 
 def regenerate():
-    """tools/regenerate.py. The other tests of this file and of test_persistence.py check what it
-    writes; these check the pictures, the generated parts of the pages and helpers.txt."""
+    """tools/regenerate.py, the command that writes the generated files."""
     script = ROOT / "tools" / "regenerate.py"
     if not script.exists():
         pytest.skip("the source distribution has no tools/")
     return load_plot_module(script)
-
-
-@pytest.mark.parametrize("script", plot_scripts(), ids=lambda p: p.stem)
-def test_each_picture_was_drawn_from_the_committed_data(script):
-    assert regenerate().picture_is_current(script), "run PYTHONPATH=. python tools/regenerate.py"
 
 
 def test_a_picture_of_other_data_is_not_current(tmp_path):
@@ -148,15 +141,55 @@ def test_a_picture_of_other_data_is_not_current(tmp_path):
     assert not regenerate().picture_is_current(script)
 
 
-def test_the_generated_parts_of_the_pages_are_as_the_command_writes_them():
-    stale = [str(p.relative_to(ROOT)) for p, text in regenerate().pages(ROOT).items()
-             if text != p.read_text(encoding="utf-8")]
-    assert not stale, "run PYTHONPATH=. python tools/regenerate.py"
-
-
 def test_a_table_gets_the_rows_of_the_data_and_loses_the_others():
     page = "text\n\n| A |\n| :-- |\n| old |\n| gone |\n\nmore\n"
     assert regenerate().replace_table(page, "| A |", ["| new |"]) == "text\n\n| A |\n| :-- |\n| new |\n\nmore\n"
+
+
+def test_a_page_without_the_picture_keeps_its_own_table_and_sentence(tmp_path):
+    shutil.copytree(DOCS, tmp_path / "docs", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copyfile(ROOT / "README.md", tmp_path / "README.md")
+    page = tmp_path / "docs" / "02-estimators.md"
+    text = page.read_text(encoding="utf-8") + (
+        "\n| Class | Reason |\n| :--- | :--- |\n| `A` | b |\n\n`nupyml.nn` has layers and losses. Read them.\n")
+    page.write_text(text, encoding="utf-8")
+    assert regenerate().pages(tmp_path)[page] == text
+
+
+def test_a_table_that_no_page_holds_stops_the_command(tmp_path):
+    shutil.copytree(DOCS, tmp_path / "docs", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copyfile(ROOT / "README.md", tmp_path / "README.md")
+    page = tmp_path / "docs" / "04-library-map.md"
+    page.write_text(page.read_text(encoding="utf-8").replace("| Area | Subpackages |", "| Area | Old |"), encoding="utf-8")
+    with pytest.raises(SystemExit, match="no page has the table"):
+        regenerate().pages(tmp_path)
+
+
+def test_a_plus_line_that_a_merge_moves_or_drops_is_reported(tmp_path):
+    entries = tmp_path / "tools" / "timeline" / "entries"
+    entries.mkdir(parents=True)
+    file = entries / "text.txt"
+
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args],
+                       cwd=tmp_path, check=True, capture_output=True)
+
+    def commit(text):
+        file.write_text(text, encoding="utf-8")
+        git("add", "-A")
+        git("commit", "-qm", "x")
+
+    git("init", "-q", "-b", "a")
+    commit("a | x\n")
+    git("checkout", "-qb", "b")
+    commit("a | x\nb | y\n")
+    git("checkout", "-q", "a")
+    commit("a | x\n+ 1990 | S\n")
+    git("merge", "-q", "--no-commit", "-s", "ours", "b")
+    file.write_text("a | x\n+ 1990 | S\nb | y\n", encoding="utf-8")
+    assert regenerate().misplaced_sources(tmp_path) == []
+    file.write_text("a | x\nb | y\n+ 1990 | S\n", encoding="utf-8")
+    assert regenerate().misplaced_sources(tmp_path) == ["text.txt: a: + 1990 | S"]
 
 
 def test_the_helper_lines_of_one_reason_are_joined():
@@ -187,15 +220,3 @@ def load_plot_module(script):
     finally:
         sys.path.pop(0)
     return module
-
-
-@pytest.mark.parametrize("script", plot_scripts(), ids=lambda p: p.stem)
-def test_figure_alt_text_and_tables_follow_the_data(script):
-    module = load_plot_module(script)
-    data = json.loads(script.with_name(script.stem.removeprefix("plot_") + ".json").read_text(encoding="utf-8"))
-    text = "\n".join(p.read_text(encoding="utf-8") for p in markdown_files())
-    png = script.stem.removeprefix("plot_") + ".png"
-    assert f"![{module.alt(data)}](img/{png})" in text
-    if hasattr(module, "rows"):
-        missing = [row for row in module.rows(data) if row not in text]
-        assert not missing, missing[:3]

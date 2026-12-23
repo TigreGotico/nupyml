@@ -41,6 +41,9 @@ a merge of `dev`, rebuild the generated files. Do not edit them by hand.
 PYTHONPATH=. python tools/regenerate.py
 ```
 
+Do not change the pictures, their data or `registry_count.json` in a feature
+pull request. See "Refresh the aggregates" in `docs/07-contributing.md`.
+
 ## Rules
 
 - Runtime code imports only numpy, scipy and the standard library. scikit-learn
