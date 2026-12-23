@@ -7388,6 +7388,40 @@
    "year": 1994
   }
  ],
+ "estimating means of bounded random variables by betting|waudby smith|2020": [
+  {
+   "arxiv": "2010.09686",
+   "authors": [
+    "Ian Waudby-Smith",
+    "Aaditya Ramdas"
+   ],
+   "journal_ref": "",
+   "title": "Estimating means of bounded random variables by betting",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2020
+  }
+ ],
+ "estimating means of bounded random variables by betting|waudby smith|2023": [
+  {
+   "authors": [
+    "Ian Waudby-Smith",
+    "Aaditya Ramdas"
+   ],
+   "doi": "10.1093/jrsssb/qkad009",
+   "issue": "1",
+   "online": 2023,
+   "pages": "1-27",
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Estimating means of bounded random variables by betting",
+   "type": "journal-article",
+   "venue": "Journal of the Royal Statistical Society Series B: Statistical Methodology",
+   "via": "crossref",
+   "volume": "86",
+   "year": 2024
+  }
+ ],
  "estimating mutual information|kraskov|2004": [
   {
    "arxiv": "cond-mat/0305641",
@@ -17079,6 +17113,23 @@
    "via": "crossref",
    "volume": "13",
    "year": 1966
+  }
+ ],
+ "sequential tests of statistical hypotheses|wald|1945": [
+  {
+   "authors": [
+    "A. Wald"
+   ],
+   "doi": "10.1214/aoms/1177731118",
+   "issue": "2",
+   "pages": "117-186",
+   "publisher": "Institute of Mathematical Statistics",
+   "title": "Sequential Tests of Statistical Hypotheses",
+   "type": "journal-article",
+   "venue": "The Annals of Mathematical Statistics",
+   "via": "crossref",
+   "volume": "16",
+   "year": 1945
   }
  ],
  "session based recommendations with recurrent neural networks|hidasi|2015": [

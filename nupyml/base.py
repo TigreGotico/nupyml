@@ -196,6 +196,7 @@ def get_tags(estimator):
     * ``"sequence"``: a list of sentences for ``nupyml.sequence``, each one an
       int64 ``(n_tokens, n_slots)`` matrix of feature ids.
     * ``"series"``: one series, a 1-D float array in time order.
+    * ``"unit_series"``: one series with values in [0, 1].
     * ``"demand"``: one series with zeros between the demands.
     * ``"multiseries"``: several series, a ``(n_times, n_series)`` array.
     * ``"panel"``: one series for each row, a ``(n_series, n_times)`` array.

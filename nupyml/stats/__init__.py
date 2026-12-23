@@ -38,6 +38,8 @@ THE MODULES
   stationarity (ADF, KPSS), autocorrelation (Durbin-Watson, Ljung-Box),
   heteroskedasticity (Breusch-Pagan, White), normality (Jarque-Bera), and
   Granger causality.
+* ``sequential.py`` -- tests and intervals for data that arrives one value at a
+  time: ``SPRT`` and ``BettingConfidenceSequence``.
 
 A WARNING
 ---------
@@ -49,9 +51,11 @@ then check the assumptions, then believe the p-values, in that order.
 from .regression import OLS, WLS, GLM, Logit, Probit, Poisson, anova_lm
 from .diagnostics import (durbin_watson, ljung_box, breusch_pagan, white_test,
                           jarque_bera, adf_test, kpss_test, granger_causality)
+from .sequential import SPRT, BettingConfidenceSequence
 
 __all__ = [
     "OLS", "WLS", "GLM", "Logit", "Probit", "Poisson", "anova_lm",
     "durbin_watson", "ljung_box", "breusch_pagan", "white_test", "jarque_bera",
     "adf_test", "kpss_test", "granger_causality",
+    "SPRT", "BettingConfidenceSequence",
 ]
