@@ -196,7 +196,6 @@ def test_box_cox_model_without_the_method_record_stays_yeo_johnson():
                                PowerTransformer().fit(X).transform(X))
 
 
-@dev
 def test_aalen_hazard_is_zero_before_the_first_event():
     X = np.random.RandomState(0).normal(size=(20, 1))
     durations = np.arange(2.0, 22.0)
