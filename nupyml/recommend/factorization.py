@@ -279,7 +279,8 @@ class FactorizationMachine(BaseEstimator):
     bridge from recommendation to general sparse prediction.
 
     With ``task="classification"`` the target takes two labels of any kind, or
-    numbers from 0 to 1: the probability of class 1. The columns of ``predict_proba`` follow ``classes_``.
+    numbers from 0 to 1: the probability of class 1. The columns of
+    ``predict_proba`` follow ``classes_``.
 
     Rendle (2010).
     """

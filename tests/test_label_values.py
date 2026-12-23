@@ -17,7 +17,8 @@ from nupyml.registry import all_estimators
 
 from registry_cases import ARGUMENTS
 
-LABELS = {2: [(3, 7), (-1, 1), ("a", "b")], 3: [(10, 20, 30), ("x", "y", "z")]}
+LABELS = {2: [(3, 7), (-1, 1), (2.5, 7.5), ("a", "b")],
+          3: [(10, 20, 30), ("x", "y", "z")]}
 # As in scikit-learn, -1 marks an unlabeled row for these, so it is not a class name.
 UNLABELED_IS_MINUS_ONE = {"semi_supervised.CoTraining", "semi_supervised.LabelPropagation",
                           "semi_supervised.LabelSpreading",
@@ -43,8 +44,17 @@ def make(name, cls):
     return model
 
 
+def table(k, n_features=4):
+    """Blobs. The first row is of the last class, so the first labels are not sorted."""
+    X, y = make_blobs(n_samples=90, n_features=n_features, centers=k, cluster_std=4.0,
+                      random_state=0)
+    first = np.argsort(y != k - 1, kind="stable")[:1]
+    order = np.append(first, np.delete(np.arange(90), first))
+    return X[order], y[order]
+
+
 def data(model, k):
-    X, y = make_blobs(n_samples=90, n_features=4, centers=k, cluster_std=4.0, random_state=0)
+    X, y = table(k)
     return (np.abs(X) if get_tags(model)["requires_positive_X"] else X), y
 
 
@@ -116,12 +126,14 @@ def test_partial_fit_two_classes(name, cls, labels):
     check(name, cls, labels, "partial_fit")
 
 
+@pytest.mark.parametrize("name,cls,labels", [
+    pytest.param(name, cls, labels, id=f"{name}-{','.join(map(str, labels))}")
+    for name, cls in MULTICLASS if takes_classes(cls) for labels in LABELS[3]])
+def test_partial_fit_three_classes(name, cls, labels):
+    check(name, cls, labels, "partial_fit")
+
+
 # -- classifiers whose fit takes other data ----------------------------------
-
-def table(k, n_features=4):
-    return make_blobs(n_samples=90, n_features=n_features, centers=k, cluster_std=4.0,
-                      random_state=0)
-
 
 def counts(k):
     X, y = table(k)
@@ -182,7 +194,7 @@ def test_multi_output_classifier(labels):
     np.testing.assert_allclose(fitted.predict_proba(X), reference.predict_proba(X))
 
 
-@pytest.mark.parametrize("labels", LABELS[2], ids=str)
+@pytest.mark.parametrize("labels", LABELS[2] + [(0.0, 1.0), (False, True)], ids=str)
 def test_factorization_machine_classification(labels):
     """``task`` makes it a classifier, so the registry does not mark it as one."""
     from nupyml.recommend import FactorizationMachine
@@ -196,6 +208,37 @@ def test_factorization_machine_classification(labels):
     assert got.dtype.kind == labels.dtype.kind, (got.dtype, labels.dtype)
     np.testing.assert_array_equal(got, labels[reference.predict(X)])
     np.testing.assert_allclose(fitted.predict_proba(X), reference.predict_proba(X))
+
+
+@pytest.mark.parametrize("labels", [(0, 1)] + LABELS[2], ids=str)
+def test_exponentiated_gradient_predicts_the_majority_of_its_rounds(labels):
+    from nupyml.fairness import ExponentiatedGradientReduction
+    from nupyml.linear_model import LogisticRegression
+    labels = np.array(labels)
+    X, y = table(2)
+    model = ExponentiatedGradientReduction(LogisticRegression(), n_iter=1)
+    model.fit(X, labels[y], SENSITIVE)
+    one = LogisticRegression().fit(X, labels[y])
+    other = LogisticRegression().fit(X, labels[1 - y])
+    for pair, winner in (((one, one, other), one), ((one, other, other), other)):
+        model.predictors_ = list(pair)
+        np.testing.assert_array_equal(model.predict(X), winner.predict(X))
+
+
+@pytest.mark.parametrize("labels", LABELS[2], ids=str)
+def test_exponentiated_gradient_reweighs_the_same_for_all_labels(labels):
+    from nupyml.fairness import ExponentiatedGradientReduction
+    from nupyml.linear_model import LogisticRegression
+    labels = np.array(labels)
+    X, y = table(2)
+    group = X[:, 0] > np.median(X[:, 0])                 # it predicts the class
+    model = ExponentiatedGradientReduction(LogisticRegression(), eta=5.0)
+    reference = clone(model).fit(X, y, group)
+    fitted = clone(model).fit(X, labels[y], group)
+    first, last = (reference.predictors_[i].coef_ for i in (0, -1))
+    assert np.abs(first - last).max() > 0.01             # the weights moved
+    for a, b in zip(fitted.predictors_, reference.predictors_):
+        np.testing.assert_allclose(a.coef_, b.coef_)
 
 
 @pytest.mark.parametrize("labels", LABELS[2], ids=str)
@@ -253,6 +296,15 @@ def test_woe_takes_the_second_label_as_the_event(labels):
     got = WOEEncoder().fit(X, y).transform([["p"], ["q"]]).ravel()
     # 4 events and 4 others; smoothing 0.5 is added to each count of a category
     np.testing.assert_allclose(got, [np.log(3.5 / 1.5), np.log(1.5 / 3.5)])
+
+
+def test_woe_takes_a_target_with_only_0_or_only_1():
+    from nupyml.encoders import WOEEncoder
+    X = np.ones((4, 1))
+    # 4.5 smoothed rows of 4 for the class of ``y``, 0.5 of at least 1 for the other
+    for label, sign in ((1, 1), (0, -1)):
+        got = WOEEncoder().fit(X, np.full(4, label)).transform(X)
+        np.testing.assert_allclose(got, np.full((4, 1), sign * np.log(4.5 / 4 / 0.5)))
 
 
 @pytest.mark.parametrize("y", [[0, 1, 2, 1], [3, 3, 3, 3], [0.2, 0.4, 0.6, 0.8]])
