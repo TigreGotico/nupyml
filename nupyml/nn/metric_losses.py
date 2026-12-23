@@ -166,15 +166,17 @@ class BatchHardTripletLoss(Module):
         eye = np.eye(len(labels), dtype=bool)
         pos_mask = same & ~eye              # same label, not itself
         neg_mask = ~same
-        rows = np.flatnonzero(pos_mask.any(axis=1) & neg_mask.any(axis=1))
-        d, pos_mask, neg_mask = d[rows], pos_mask[rows], neg_mask[rows]
+        counts = pos_mask.any(axis=1) & neg_mask.any(axis=1)
+        # a finite value for the rows that do not count: their weight of 0 removes it
+        pos_mask, neg_mask = pos_mask | ~counts[:, None], neg_mask | ~counts[:, None]
         # hardest positive: the furthest one. Mask others to -inf before max.
         hardest_pos = Tensor.where(pos_mask, d, Tensor(np.full(d.shape, -np.inf))
                                    ).max(axis=1)
         # hardest negative: the nearest one. Mask others to +inf before min.
         hardest_neg = Tensor.where(neg_mask, d, Tensor(np.full(d.shape, np.inf))
                                    ).min(axis=1)
-        return (hardest_pos - hardest_neg + self.margin).relu().sum() * (1.0 / max(len(rows), 1))
+        weight = Tensor(counts.astype(d.dtype) / max(counts.sum(), 1))
+        return ((hardest_pos - hardest_neg + self.margin).relu() * weight).sum()
 
 
 class NPairsLoss(Module):

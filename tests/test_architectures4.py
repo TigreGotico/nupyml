@@ -27,6 +27,10 @@ def test_wavenet_loads_files_with_the_unused_last_layer(tmp_path):
     np.testing.assert_array_equal(other(x).data, new(x).data)
     with pytest.raises(KeyError, match="res.3"):               # only this layer is left out
         other.load_state_dict({**old, "res.3.weight": np.ones((4, 4))})
+    # also inside another model
+    nested = nn.Sequential(WaveNet(2, 4, 4, n_layers=3, rng=1), nn.Tanh())
+    nested.load_state_dict({f"layers.0.{name}": v for name, v in old.items()})
+    np.testing.assert_array_equal(nested(x).data, np.tanh(new(x).data))
     # a pickle of the older class has the layer as an attribute
     other.res.append(nn.Linear(4, 4, rng=5))
     np.testing.assert_array_equal(other(x).data, new(x).data)

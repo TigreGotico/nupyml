@@ -11,6 +11,7 @@ import pytest
 
 from sklearn.datasets import load_digits
 
+from nupyml import nn
 from nupyml.autograd import Tensor
 from nupyml.autograd import functional as F
 from nupyml.nn import Adam, DDPM
@@ -85,6 +86,9 @@ def test_ntm_loads_files_without_the_start_of_the_memory():
     for model in (old, new):
         np.testing.assert_allclose(model(x)[0].data, expected, rtol=1e-12)
     np.testing.assert_array_equal(old(x)[1].data, new(x)[1].data)
+    nested = nn.ModuleList([NeuralTuringMachine(4, 3, 2, 5, rng=1)])
+    nested.load_state_dict({f"layers.0.{name}": v for name, v in state.items()})
+    np.testing.assert_array_equal(nested[0](x)[1].data, new(x)[1].data)
 
 
 def test_glow_is_invertible_and_fits_density():

@@ -166,6 +166,37 @@ def test_data_of_other_calls_can_be_a_tensor():
     np.testing.assert_array_equal(model.reconstruct(Tensor(x), mask), model.reconstruct(x, mask))
 
 
+def test_simsiam_keeps_the_projection_of_the_other_view_constant():
+    """The gradient is the slope of the loss with the projections of the start as targets."""
+    rng = np.random.RandomState(0)
+    model, (x, y) = nn.SimSiam(4, 12, 6, rng=0), rng.normal(size=(2, 5, 4))
+    for p in model.parameters():        # biases of 0 put a ReLU on its kink
+        p.data = p.data + 0.05 * rng.normal(size=p.shape)
+    targets = [model._proj(v).data for v in (y, x)]
+
+    def value():
+        total = 0
+        for v, target in zip((x, y), targets):
+            h = model._proj(v).data
+            for i, layer in enumerate(model.predictor):
+                h = h @ layer.weight.data + layer.bias.data
+                h = np.maximum(h, 0) if i == 0 else h
+            cosine = (h * target).sum(1) / np.linalg.norm(h, axis=1) / np.linalg.norm(target, axis=1)
+            total -= cosine.mean() / 2
+        return total
+
+    model.loss(x, y).backward()
+    for name, p in model.named_parameters():
+        old, direction = p.data, rng.normal(size=p.shape)
+        sides = []
+        for h in (-1e-6, 1e-6):
+            p.data = old + h * direction
+            sides.append(value())
+        p.data = old
+        assert (p.grad * direction).sum() == pytest.approx(
+            (sides[1] - sides[0]) / 2e-6, rel=1e-5, abs=1e-7), name
+
+
 def test_every_public_name_has_a_case():
     public = {name for name, _ in all_modules()}
     for prefix, package, module, names in [

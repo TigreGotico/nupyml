@@ -39,11 +39,11 @@ class NeuralTuringMachine(Module):
         self.out = Linear(controller_dim + slot_dim, input_dim, rng=r)
         self.memory = Parameter(r.normal(size=(n_slots, slot_dim)))
 
-    def load_state_dict(self, state):
+    def _older_state(self, state, prefix):
         """Older files hold no ``memory``. Their slots all start at 1e-3."""
-        if self.memory is not None and "memory" not in state:
-            state = {**state, "memory": np.full(self.memory.shape, 1e-3)}
-        super().load_state_dict(state)
+        if self.memory is not None and f"{prefix}memory" not in state:
+            state = {**state, f"{prefix}memory": np.full(self.memory.shape, 1e-3)}
+        return state
 
     def _address(self, memory, key):
         # content addressing: cosine similarity between the key and every slot,

@@ -77,6 +77,17 @@ def test_multi_similarity_against_the_formula():
         assert value == pytest.approx(np.log1p(np.exp(sign * scale * 0.1)) / scale, rel=1e-12)
 
 
+def test_multi_similarity_of_a_matrix_is_the_mean_over_the_anchors():
+    s, r = np.random.RandomState(0).uniform(-1, 1, (3, 5)), np.random.RandomState(1)
+    positive = r.uniform(size=(3, 5)) > 0.5
+    value, slope = value_and_slopes(nn.MultiSimilarityLoss(), s, positive)
+    rows = [value_and_slopes(nn.MultiSimilarityLoss(), *row) for row in zip(s, positive)]
+    assert value == pytest.approx(np.mean([v for v, _ in rows]), rel=1e-12)
+    np.testing.assert_allclose(slope, np.array([g for _, g in rows]) / 3, rtol=1e-12)
+    with pytest.raises(ValueError, match="shape"):
+        nn.MultiSimilarityLoss()(s, positive[:, 0])
+
+
 SCALE, ALPHA = 1.0507009873554805, 1.6732632423543772
 
 

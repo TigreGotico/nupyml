@@ -241,7 +241,8 @@ CASES = {
     # regression losses
     **{f"nn.{cls.__name__}": _loss(cls, X, Y) for cls in (
         nn.MSELoss, nn.MAELoss, nn.HuberLoss, nn.SmoothL1Loss, nn.LogCoshLoss, nn.QuantileLoss,
-        nn.CharbonnierLoss, nn.WingLoss)},
+        nn.CharbonnierLoss)},
+    "nn.WingLoss": _loss(nn.WingLoss, X, Y, w=1.0),
     "nn.TukeyBiweightLoss": _loss(nn.TukeyBiweightLoss, X, Y),
     "nn.BarronLoss": _loss(nn.BarronLoss, X, Y),
     "nn.BarronLoss/Cauchy": _loss(nn.BarronLoss, X, Y, alpha=0.0),
@@ -264,7 +265,8 @@ CASES = {
     # metric and ranking losses
     "nn.HingeEmbeddingLoss": _loss(nn.HingeEmbeddingLoss, V, Fixed(2 * BIT_ROW.value - 1)),
     "nn.MarginRankingLoss": _loss(nn.MarginRankingLoss, V, W, Fixed(2 * BIT_ROW.value - 1)),
-    "nn.ContrastiveLoss": _loss(nn.ContrastiveLoss, X, Y, Fixed(BIT_ROW.value[:5])),
+    "nn.ContrastiveLoss": _loss(
+        nn.ContrastiveLoss, X, Y, Fixed(BIT_ROW.value[:5]), margin=4.0),
     "nn.TripletLoss": _loss(nn.TripletLoss, X, Y, Z),
     "nn.BatchHardTripletLoss": _loss(
         nn.BatchHardTripletLoss, X, Fixed(np.array([0, 1, 1, 0, 0]))),
@@ -275,6 +277,7 @@ CASES = {
     "nn.AngularLoss": _loss(nn.AngularLoss, X, Y, Z),
     "nn.CircleLoss": _loss(nn.CircleLoss, P[0], Q[0], gamma=4.0),
     "nn.MultiSimilarityLoss": _loss(nn.MultiSimilarityLoss, V, BIT_ROW, beta=4.0),
+    "nn.MultiSimilarityLoss/matrix": _loss(nn.MultiSimilarityLoss, X, BITS, beta=4.0),
     "nn.CosFaceLoss": case(X, LABELS),
     "nn.ArcFaceLoss": case(X, LABELS),
     "nn.CenterLoss": case(X, LABELS),

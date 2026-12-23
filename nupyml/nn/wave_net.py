@@ -39,12 +39,12 @@ class WaveNet(Module):
         self.out1 = Linear(skip_ch, skip_ch, rng=r)
         self.out2 = Linear(skip_ch, out_ch, rng=r)
 
-    def load_state_dict(self, state):
+    def _older_state(self, state, prefix):
         """Older files hold a residual layer after the last block. It has no effect."""
-        last = f"res.{len(self.filters) - 1}."
+        last = f"{prefix}res.{len(self.filters) - 1}."
         if len(self.res) < len(self.filters):
             state = {name: v for name, v in state.items() if not name.startswith(last)}
-        super().load_state_dict(state)
+        return state
 
     def forward(self, x):
         h = self.start(Tensor._wrap(x))
