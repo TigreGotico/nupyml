@@ -4,7 +4,8 @@ Both are models of categorical features. A column of whole numbers is a column
 of category codes: two equal numbers are the same category, and a category
 that ``fit`` did not see carries no evidence. A column with any other number is
 continuous: it is cut into ``n_bins`` bins of equal frequency, as the papers
-discretise continuous data before they learn.
+discretise continuous data before they learn. A value that fills more than
+one bin, such as the zeros of a sparse column, gets a bin of its own.
 """
 import numpy as np
 from scipy.special import logsumexp
@@ -20,9 +21,8 @@ class _CategoricalModel(BaseEstimator, ClassifierMixin):
         if self.n_bins < 2:
             raise ValueError("n_bins must be at least 2")
         self.classes_, y_idx = np.unique(y, return_inverse=True)
-        cuts = np.arange(1, self.n_bins) / self.n_bins
         self.bin_edges_ = [None if (column == np.round(column)).all()
-                           else np.unique(np.quantile(column, cuts)) for column in X.T]
+                           else self._cut(column) for column in X.T]
         binned = self._bin(X)
         self.categories_ = [np.unique(column) for column in binned.T]
         for j, known in enumerate(self.categories_):
@@ -32,6 +32,13 @@ class _CategoricalModel(BaseEstimator, ClassifierMixin):
                     f"max_categories={self.max_categories}: this model takes "
                     "categorical input, so bin a numeric column first")
         return self._encode(binned), y_idx
+
+    def _cut(self, column):
+        """Lower limits of the bins above the first one."""
+        edges = np.quantile(column, np.arange(1, self.n_bins) / self.n_bins)
+        # a repeated edge is a very frequent value: close its bin just above it
+        repeated = edges[1:][edges[1:] == edges[:-1]]
+        return np.unique(np.r_[edges, np.nextafter(repeated, np.inf)])
 
     def _bin(self, X):
         """Continuous columns as bin numbers; categorical columns unchanged."""
@@ -95,6 +102,11 @@ class TreeAugmentedNB(_CategoricalModel):
     Each probability is smoothed as in the paper: ``smoothing`` pseudo samples
     spread as the frequency of the feature over all data. ``parents_`` holds the
     parent feature of each feature, -1 for the root.
+
+    A column of up to ``max_categories`` (100) different whole numbers is taken
+    as category codes; ``fit`` refuses a column with more. Cut a numeric column
+    of whole numbers, such as an age or a price, into bins first, also when it
+    has fewer: as codes its values have no order.
     """
 
     def __init__(self, smoothing=5.0, n_bins=5, max_categories=100):
@@ -179,6 +191,11 @@ class AODE(_CategoricalModel):
     The memory is the number of classes times the square of the number of
     categories over all features; ``fit`` refuses a table above 50 million
     cells (400 MB).
+
+    A column of up to ``max_categories`` (100) different whole numbers is taken
+    as category codes; ``fit`` refuses a column with more. Cut a numeric column
+    of whole numbers, such as an age or a price, into bins first, also when it
+    has fewer: as codes its values have no order.
     """
 
     def __init__(self, alpha=1.0, min_parent_count=30, n_bins=5, max_categories=100):

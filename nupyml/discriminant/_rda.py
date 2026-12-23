@@ -34,6 +34,11 @@ class RegularizedDiscriminantAnalysis(BaseEstimator, ClassifierMixin):
         self.priors_ = counts / n
         self.means_ = np.array([X[y_idx == c].mean(axis=0)
                                 for c in range(len(counts))])
+        # the mean of equal values can differ from them by rounding, and a
+        # constant feature would then get a tiny variance
+        for c, mean in enumerate(self.means_):
+            low, high = X[y_idx == c].min(axis=0), X[y_idx == c].max(axis=0)
+            mean[low == high] = low[low == high]
         centred = X - self.means_[y_idx]
         pooled = centred.T @ centred
         self.covariances_, self._cholesky = [], []
