@@ -149,7 +149,6 @@ def _run_lengths(x, hazard):
     return np.array(best)
 
 
-@pytest.mark.xfail(strict=True, reason="bocpd has no pruning, so a step costs the run length")
 def test_bocpd_pruning_keeps_the_run_lengths():
     rng = np.random.RandomState(0)
     x = np.concatenate([rng.normal(0, 1, 60), rng.normal(6, 1, 60)])
@@ -158,7 +157,6 @@ def test_bocpd_pruning_keeps_the_run_lengths():
     np.testing.assert_array_equal(bocpd(x, prune=1e-4), expected)
 
 
-@pytest.mark.xfail(strict=True, reason="bocpd has no pruning, so a step costs the run length")
 def test_bocpd_pruning_bounds_the_work_of_a_step(monkeypatch):
     from scipy.stats import t as student
     sizes, pdf = [], student.pdf
