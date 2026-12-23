@@ -15,7 +15,7 @@ def select_tbats(y, periods=(12,), arma=True):
 
     1. WAVES. A linear regression on the first seasons, without their trend, gives a
        start: waves are added until an F-test finds two in a row not significant (p >=
-       0.001). The paper stops at the first one, but a symmetric season has no wave 2.
+       0.001). The paper stops at the first one, but a square season has no wave 2.
        Then models with a damped trend and the transform are fitted, one season at a
        time and with one more wave each time, until the AIC stops falling.
     2. TREND and TRANSFORM. With these waves: no trend, a linear or a damped one, each
@@ -25,8 +25,9 @@ def select_tbats(y, periods=(12,), arma=True):
        model. The model is fitted again with them, and kept if its AIC is lower.
 
     The result is a fitted ``TBATS``. Its parameters show the choice, and they fit the
-    same model on another series. It takes 13 fits or more. ``arma=False`` leaves
-    out the third step.
+    same model on another series. Most positive series take 12 to 20 fits. A series
+    with a value of 0 or less has no transform, so it takes about half as many.
+    ``arma=False`` leaves out the third step.
 
     The AIC counts each parameter and each first state. The paper counts one less when
     a parameter is on its limit, for example a damping of 1; this function does not. A
