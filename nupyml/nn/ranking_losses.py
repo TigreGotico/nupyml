@@ -4,6 +4,7 @@ from scipy.optimize import linear_sum_assignment
 
 from ..autograd import Tensor
 from ..autograd import functional as F
+from ..autograd.tensor import _array
 from ..utils import check_random_state
 from .module import Module, Parameter
 
@@ -103,10 +104,10 @@ class WARPLoss(Module):
         self.rng = check_random_state(rng)
 
     def forward(self, scores, target):
-        target = np.asarray(target)
+        target = _array(target)
         n, n_labels = scores.shape
         if target.ndim == 1:
-            target = np.eye(n_labels, dtype=bool)[target]
+            target = np.eye(n_labels, dtype=bool)[target.astype(np.int64)]
         harmonic = _harmonic(n_labels)
         rows, positives, negatives, weights = [], [], [], []
         for i, row in enumerate(target.astype(bool)):
@@ -191,7 +192,7 @@ class LDAMLoss(Module):
         self.weight = None if weight is None else np.asarray(weight, float)
 
     def forward(self, logits, target):
-        target = np.asarray(target, dtype=np.int64)
+        target = _array(target, np.int64)
         rows = np.arange(len(target))
         margin = np.zeros(logits.shape, dtype=logits.dtype)
         margin[rows, target] = self.margins[target]

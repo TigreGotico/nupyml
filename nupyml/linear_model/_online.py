@@ -14,7 +14,7 @@ from ..utils import check_X_y, check_array, check_random_state
 
 
 def _csr(X):
-    X = sp.csr_matrix(X, copy=True)
+    X = sp.csr_array(X, copy=True)
     X.sum_duplicates()
     return X
 

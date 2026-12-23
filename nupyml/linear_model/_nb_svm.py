@@ -77,7 +77,7 @@ class NBSVMClassifier(BaseEstimator, ClassifierMixin):
             p = self.alpha + np.asarray(X[inside].sum(axis=0)).ravel()
             q = self.alpha + total - (p - self.alpha)
             r = np.log(p / p.sum()) - np.log(q / q.sum())
-            scaled = X @ sp.diags(r) if sp.issparse(X) else X * r
+            scaled = X @ sp.diags_array(r) if sp.issparse(X) else X * r
             w, b = self._fit_svm(scaled, np.where(inside, 1.0, -1.0))
             self.ratio_[row] = r
             self.coef_[row] = (1 - self.beta) * np.abs(w).mean() + self.beta * w

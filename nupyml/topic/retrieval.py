@@ -22,7 +22,7 @@ def _count_matrix(documents, vocabulary):
             rows.append(i)
             cols.append(vocabulary.setdefault(term, len(vocabulary)))
     shape = (len(documents), len(vocabulary))
-    return sp.csc_matrix((np.ones(len(rows)), (rows, cols)), shape=shape)
+    return sp.csc_array((np.ones(len(rows)), (rows, cols)), shape=shape)
 
 
 def _column(matrix, j):
@@ -192,7 +192,7 @@ class BM25F(_Ranker):
         counts = [_count_matrix([d.get(f, ()) for d in documents], self.vocabulary_)
                   for f in fields]
         shape = (len(documents), len(self.vocabulary_))
-        combined, present = sp.csr_matrix(shape), sp.csr_matrix(shape)
+        combined, present = sp.csr_array(shape), sp.csr_array(shape)
         for field, tf in zip(fields, counts):
             tf.resize(shape)
             length = np.asarray(tf.sum(axis=1)).ravel()
@@ -200,7 +200,7 @@ class BM25F(_Ranker):
             norm = 1 - b + b * length / max(length.mean(), 1e-12)
             weight = (self.weights or {}).get(field, 1.0)
             scale = np.divide(weight, norm, out=np.zeros_like(norm), where=norm > 0)
-            combined += sp.diags(scale) @ tf
+            combined += sp.diags_array(scale) @ tf
             present += tf
         self.frequencies_ = combined.tocsc()
         df = np.diff(present.tocsc().indptr)

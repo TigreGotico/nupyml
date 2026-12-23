@@ -7,6 +7,7 @@ from scipy.special import xlogy
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
 from ..naive_bayes import MultinomialNB
+from ..utils._index32 import narrow_indices
 
 
 def _ngrams(text, max_order):
@@ -113,8 +114,8 @@ class LangID(BaseEstimator, ClassifierMixin):
             cols += found.keys()
             counts += found.values()
             ends.append(len(cols))
-        return sp.csr_matrix((np.array(counts, dtype=float), cols, ends),
-                             shape=(len(texts), len(index)))
+        return narrow_indices(sp.csr_array((np.array(counts, dtype=float), cols, ends),
+                                           shape=(len(texts), len(index))))
 
     def _features_of(self, X):
         check_is_fitted(self, "features_")

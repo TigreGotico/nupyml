@@ -28,8 +28,8 @@ class SGC(Module):
         self.linear = Linear(in_features, out_features, rng=rng)
 
     def forward(self, X, A):
-        S = Tensor(normalize_adjacency(A))
         h = Tensor._wrap(X)
+        S = Tensor(normalize_adjacency(A), dtype=h.dtype)
         for _ in range(self.k):
             h = S @ h
         return self.linear(h)
@@ -56,8 +56,8 @@ class APPNP(Module):
         self.second = Linear(hidden, n_classes, rng=rng)
 
     def forward(self, X, A):
-        S = Tensor(normalize_adjacency(A))
         local = self.second(self.first(X).relu())
+        S = Tensor(normalize_adjacency(A), dtype=local.dtype)
         z = local
         for _ in range(self.k):
             z = (S @ z) * (1 - self.alpha) + local * self.alpha
@@ -99,8 +99,8 @@ class ChebConv(Module):
         return 2 * laplacian / largest - np.eye(len(A))
 
     def forward(self, X, A):
-        L = Tensor(self.scaled_laplacian(A))
         previous = Tensor._wrap(X)
+        L = Tensor(self.scaled_laplacian(A), dtype=previous.dtype)
         out = previous @ self.weight[0] + self.bias
         for k in range(1, len(self.weight.data)):
             current = L @ previous if k == 1 else (L @ previous) * 2.0 - older
@@ -150,7 +150,7 @@ class RGCNLayer(Module):
         A = (A != 0).astype(float)
         normalised = A / np.maximum(A.sum(axis=2, keepdims=True), 1)
         X = Tensor._wrap(X)
-        messages = (Tensor(normalised) @ X) @ self.relation_weights()
+        messages = (Tensor(normalised, dtype=X.dtype) @ X) @ self.relation_weights()
         return self.self_loop(X) + messages.sum(axis=0)
 
 
