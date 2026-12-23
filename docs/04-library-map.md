@@ -21,7 +21,7 @@ print(nupyml.cluster.__doc__.splitlines()[0])
 # Clustering: finding structure without labels.
 ```
 
-![Public classes by library area: Neural networks has the most at 217, and Export and Vision have the fewest at 3. The library has 816 public classes in 78 modules. Bars add the public functions of each area.](img/library_map.png)
+![Public classes by library area: Neural networks has the most at 219, and Export and Vision have the fewest at 3. The library has 818 public classes in 78 modules. Bars add the public functions of each area.](img/library_map.png)
 
 `img/plot_library_map.py` makes this figure from `api/surface.json`.
 
@@ -31,7 +31,7 @@ Counts are public classes. A public name is an entry of `__all__`.
 
 | Area | Subpackages | Public classes | What it holds |
 | :--- | :--- | ---: | :--- |
-| Neural networks | `nn`, `autograd`, `gnn` | 217 | The autograd engine, layers, losses, optimizers, architectures and graph networks. |
+| Neural networks | `nn`, `autograd`, `gnn` | 219 | The autograd engine, layers, losses, optimizers, architectures and graph networks. |
 | Linear, kernel and nonparametric models | `linear_model`, `svm`, `discriminant`, `kernel_approximation`, `random_projection`, `gaussian_process`, `nonparametric`, `ordinal`, `isotonic` | 77 | Regularised, outlier-resistant and Bayesian linear models, margins, kernels, Gaussian processes, GAMs. |
 | Statistics and probabilistic models | `stats`, `inference`, `pgm`, `hmm`, `causal`, `survival`, `changepoint`, `copula` | 73 | Regression with inference, MCMC, conformal prediction, graphical models, causal and survival methods. |
 | Unsupervised learning | `cluster`, `mixture`, `decomposition`, `manifold`, `cross_decomposition`, `covariance`, `matrix`, `tensor` | 57 | Clustering, mixtures, factorisation, embeddings, covariance estimates and low-rank recovery. |
