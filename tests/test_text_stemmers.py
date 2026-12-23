@@ -20,7 +20,7 @@ beber:beb partir:part grande:grand gangue:gangu bebê:bebe árvores:arvor paíse
 anéis:anel canções:cancao
 """
 
-# NLTK 3.10.4, PorterStemmer(mode="ORIGINAL_ALGORITHM"), on the words of the paper
+# NLTK 3.10.4, PorterStemmer(mode="ORIGINAL_ALGORITHM"), mostly on words of the paper
 PORTER = """
 caresses:caress ponies:poni ties:ti caress:caress cats:cat feed:feed agreed:agre
 plastered:plaster bled:bled motoring:motor sing:sing conflated:conflat

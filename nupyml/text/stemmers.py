@@ -29,7 +29,8 @@ def rslp_stem(word):
     from. A stem need not be a word. The word is read in lower case, and it must
     have its accents: the rules look for "ões", not "oes".
 
-    The rules and their order are those of Apache Lucene's ``PortugueseStemmer``.
+    The rules (file ``portuguese.rslp``) and their order are those of the
+    ``PortugueseStemmer`` of Apache Lucene, under the Apache License 2.0.
     NLTK's ``RSLPStemmer`` applies the steps in another order, keeps the accents
     and differs on some words.
     """

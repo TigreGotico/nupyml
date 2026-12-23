@@ -137,13 +137,14 @@ def test_reciprocal_rank_fusion():
 
 def test_rocchio_worked_example():
     # Manning, Raghavan and Schuetze, "Introduction to Information Retrieval",
-    # exercise 9.3: "cheap CDs cheap DVDs extremely cheap CDs", one relevant and
-    # one non-relevant document, alpha 1, beta 0.75, gamma 0.25
+    # exercise 9.3: the query "cheap CDs cheap DVDs extremely cheap CDs", relevant
+    # "CDs cheap software cheap CDs", non-relevant "cheap thrills DVDs", raw counts,
+    # alpha 1, beta 0.75, gamma 0.25
     # terms: cds, cheap, dvds, extremely, software, thrills
     query = [2, 3, 1, 1, 0, 0]
-    relevant = [[2, 2, 0, 0, 0, 0]]
-    nonrelevant = [[0, 1, 0, 0, 1, 1]]
-    expected = [3.5, 4.25, 1.0, 1.0, 0.0, 0.0]
+    relevant = [[2, 2, 0, 0, 1, 0]]
+    nonrelevant = [[0, 1, 1, 0, 0, 1]]
+    expected = [3.5, 4.25, 0.75, 1.0, 0.75, 0.0]        # "thrills" was -0.25
     got = rocchio(query, relevant, nonrelevant, alpha=1, beta=0.75, gamma=0.25)
     assert np.allclose(got, expected)
     got = rocchio(sp.csr_matrix([query]), sp.csr_matrix(relevant),

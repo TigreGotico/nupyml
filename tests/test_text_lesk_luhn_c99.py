@@ -9,8 +9,8 @@ STOP = "a the of and or that it in into at on he my they up sat will can".split(
 
 
 def test_lesk_on_the_textbook_example():
-    # Jurafsky and Martin, "Speech and Language Processing", the two senses of
-    # "bank" for simplified Lesk; the first shares "deposits" and "mortgage"
+    # the "bank" example of Jurafsky and Martin, as given in lecture 2 of the
+    # Cambridge course L98 (2021-22); sense one shares "deposits" and "mortgage"
     senses = {
         "slope": ["sloping land (especially the slope beside a body of water)",
                   "they pulled the canoe up on the bank",

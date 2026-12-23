@@ -85,9 +85,10 @@ def rm3(model, query, n_docs=10, n_terms=10, original_weight=0.5):
 
     Lavrenko and Croft, "Relevance based language models" (2001), give the
     relevance model: the word distribution of the ``n_docs`` best documents, each
-    weighted by the probability it gives to the query. RM3 (Abdul-Jaleel et al.,
-    "UMass at TREC 2004") keeps the ``n_terms`` likeliest words of it and mixes
-    them with the query, which has the share ``original_weight``. Use it when
+    weighted by the probability it gives to the query. As Abdul-Jaleel et al. do
+    ("UMass at TREC 2004"), and as is now called RM3, the ``n_terms`` likeliest
+    words of it are kept and mixed with the query, which has the share
+    ``original_weight``. Use it when
     queries are short and relevant documents use other words than the query does.
 
     ``model`` is a fitted ``QueryLikelihood``. The result is ``{term: weight}``

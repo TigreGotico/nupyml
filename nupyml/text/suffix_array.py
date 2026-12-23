@@ -8,7 +8,7 @@ def suffix_array(sequence):
     """Start positions of the suffixes of ``sequence``, in sorted order.
 
     Manber and Myers, "Suffix arrays: a new method for on-line string searches"
-    (1990). The array finds any substring by binary search and takes one integer
+    (SODA 1990; SIAM Journal on Computing, 1993). The array finds any substring by binary search and takes one integer
     per position. Use it, with ``find_ngram``, to count n-grams of any length in a
     corpus without a table for each length.
 

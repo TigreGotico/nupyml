@@ -46,6 +46,18 @@ def test_log_odds_matches_the_formula(prior):
         assert np.isclose(scores[word], delta / np.sqrt(1 / (a + p) + 1 / (b + p)))
 
 
+def test_c_value_matches_another_implementation():
+    # the example of the paper as run by ncnc (github.com/jun-harashima/ncnc, README)
+    stored = {"basal cell carcinoma": (984, 1551.361296),
+              "ulcerated basal cell carcinoma": (7, 14.0),
+              "cystic basal cell carcinoma": (11, 12.0),
+              "adenoid cystic basal cell carcinoma": (5, 11.609640),
+              "recurrent basal cell carcinoma": (5, 10.0),
+              "circumscribed basal cell carcinoma": (3, 6.0)}
+    scores = c_value({term: f for term, (f, _) in stored.items()})
+    assert all(np.isclose(scores[term], value) for term, (_, value) in stored.items())
+
+
 def test_c_value_counts_each_occurrence_once():
     frequencies = {"adenoid cystic basal cell carcinoma": 5,
                    "cystic basal cell carcinoma": 11,
