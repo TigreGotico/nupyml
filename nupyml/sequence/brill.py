@@ -215,13 +215,50 @@ class _Template:
         return key, to, tuple(conditions[::-1])
 
 
-def _sites(rule, ids, tags, start, end):
-    """The positions where ``rule`` applies to ``tags``."""
-    sites = np.flatnonzero(tags == rule[0])
-    for feature, offsets, value in rule[2]:
-        column = tags if feature == "tag" else ids[:, feature]
-        sites = sites[(_values(column, sites, offsets, start, end) == value).any(axis=1)]
-    return sites
+class _Padded:
+    """Tokens with -1 before and after each sentence, so a rule needs no bounds.
+
+    ``at[i]`` is the place of token ``i``. A -1 matches no label and no value,
+    and an offset longer than every sentence never matches.
+    """
+
+    def __init__(self, rules_or_templates, ids, tags, lengths, slots):
+        longest = int(lengths.max(initial=0))
+        widest = max((abs(o) for conditions in rules_or_templates
+                      for c in conditions for o in c[1]), default=0)
+        self.reach = min(widest, longest)
+        self.at = (np.arange(len(tags))
+                   + self.reach * (1 + np.repeat(np.arange(len(lengths)), lengths)))
+        size = len(tags) + self.reach * (len(lengths) + 1)
+
+        def pad(column):
+            out = np.full(size, -1, dtype=np.int64)
+            out[self.at] = column
+            return out
+
+        self.tags = pad(tags)
+        self.columns = {slot: pad(ids[:, slot]) for slot in slots}
+        self.present = {slot: set(ids[:, slot].tolist()) for slot in slots}
+
+    def apply(self, source, target, conditions):
+        """Apply one rule; returns the places that changed."""
+        for feature, _, value in conditions:
+            if feature != "tag" and value not in self.present[feature]:
+                return np.empty(0, np.intp)
+        sites = np.flatnonzero(self.tags == source)
+        for feature, offsets, value in conditions:
+            column = self.tags if feature == "tag" else self.columns[feature]
+            hit = np.zeros(len(sites), dtype=bool)
+            for offset in offsets:
+                if abs(offset) <= self.reach:
+                    hit |= column[sites + offset] == value
+            sites = sites[hit]
+        self.tags[sites] = target
+        return sites
+
+
+def _slots(rules_or_templates):
+    return {c[0] for conditions in rules_or_templates for c in conditions} - {"tag"}
 
 
 def _learn(ids, gold, weight, lengths, tags, templates, n_labels, max_rules,
@@ -232,8 +269,10 @@ def _learn(ids, gold, weight, lengths, tags, templates, n_labels, max_rules,
     weight = np.rint(weight * scale)
     start, end = _bounds(lengths)
 
+    slots = _slots(templates)
+    padded = _Padded(templates, ids, tags, lengths, slots)
     codes = {}
-    for feature in {f for template in templates for f, _ in template} - {"tag"}:
+    for feature in slots:
         column = ids[:, feature]
         values = np.unique(column[column >= 0])
         coded = np.where(column >= 0, np.searchsorted(values, column), -1)
@@ -253,7 +292,7 @@ def _learn(ids, gold, weight, lengths, tags, templates, n_labels, max_rules,
         if best_state is None or best_gain / scale < min_gain:
             break
         source, to, conditions = best_state.decode(best_key)
-        changed = _sites((source, to, conditions), ids, tags, start, end)
+        changed = np.searchsorted(padded.at, padded.apply(source, to, conditions))
 
         affected = []
         for state in states:
@@ -451,10 +490,11 @@ class BrillTagger(BaseEstimator):
                                 ids, lengths)
         else:
             tags = np.concatenate(self.base_.predict(X)).astype(np.int64)
-        start, end = _bounds(lengths)
-        for rule in self.rules_:
-            tags[_sites(rule, ids, tags, start, end)] = rule[1]
-        return np.split(tags, np.cumsum(lengths)[:-1])
+        conditions = [rule[2] for rule in self.rules_]
+        padded = _Padded(conditions, ids, tags, lengths, _slots(conditions))
+        for source, target, parts, _ in self.rules_:
+            padded.apply(source, target, parts)
+        return np.split(padded.tags[padded.at], np.cumsum(lengths)[:-1])
 
     def score(self, X, y):
         """Token accuracy."""

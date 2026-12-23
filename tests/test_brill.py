@@ -204,6 +204,15 @@ def test_a_rule_reads_the_labels_from_before_its_own_changes():
     assert model.predict(X)[0].tolist() == [0, 1, 1, 1, 1]
 
 
+def test_an_offset_past_the_sentence_never_matches():
+    X = [np.zeros((3, 1), np.int64), np.zeros((2, 1), np.int64)]
+    model = BrillTagger(max_rules=0).fit(X, [np.zeros(3, np.int64), np.zeros(2, np.int64)])
+    model.n_labels_ = 2
+    model.rules_ = [(0, 1, (("tag", (-10 ** 9, -3), 0),), 1.0),
+                    (0, 1, ((0, (2, 10 ** 9), 0),), 1.0)]
+    assert [p.tolist() for p in model.predict(X)] == [[1, 0, 0], [0, 0]]
+
+
 def test_training_accuracy_goes_up_with_each_rule():
     X, y = corpus(7, n_sentences=200, n_words=8)
     model = BrillTagger(min_gain=2).fit(X, y)
