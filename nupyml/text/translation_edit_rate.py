@@ -23,10 +23,11 @@ def translation_edit_rate(reference, hypothesis, max_shift_words=10):
     by the reference length (it can be above 1).
 
     Shifts are chosen greedily, as in the paper: take the shift that lowers the
-    edit distance most, until none does. A block may move if its words occur in
-    that order in the reference. This is less strict than the extra limits of
-    the ``tercom`` program, so a score can differ from it and from
-    ``sacrebleu``. One reference only.
+    edit distance most, until none does. A block of at most
+    ``max_shift_words`` words may move anywhere if it occurs in the reference.
+    The paper also limits shifts (the words must match the reference where they
+    land, and both places must hold an error); those limits are not applied, so
+    a score can differ from ``tercom`` and ``sacrebleu``. One reference only.
 
     Arguments are strings, split at spaces, or lists of words. Words are
     compared as given: lower-case and tokenise first if you want that. An empty

@@ -184,3 +184,19 @@ def test_no_information():
     assert ns.wilcoxon([1.0, 2.0], [1.0, 2.0]) == (0.0, 1.0)
     assert ns.mann_whitney_u([1, 1], [1, 1])[1] == 1.0
     assert ns.friedman([[1, 1], [2, 2]]) == (0.0, 1.0)
+
+
+@pytest.mark.parametrize("k, q_alpha", [(2, 1.960), (3, 2.343), (5, 2.728),
+                                        (10, 3.164)])
+def test_nemenyi_gives_the_critical_values_of_demsar(k, q_alpha):
+    # Demsar (2006), table 5(a): two treatments differ at 0.05 when their mean
+    # ranks differ by q_alpha * sqrt(k (k + 1) / (6 n))
+    # m rows rank column 0 before column 1, the others are split evenly, so
+    # the mean ranks of the two columns differ by m / n
+    n = 10_000
+    m = 2 * int(round(q_alpha * np.sqrt(k * (k + 1) / (6 * n)) * n / 2))
+    table = np.tile(np.arange(k, dtype=float), (n, 1))
+    table[m:m + (n - m) // 2, :2] = [1, 0]
+    ranks, p = ns.nemenyi(table)
+    assert ranks[1] - ranks[0] == pytest.approx(m / n)
+    assert p[0, 1] == pytest.approx(0.05, abs=0.001)

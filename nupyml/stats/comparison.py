@@ -28,7 +28,7 @@ def mcnemar(y_true, pred_a, pred_b, method="exact"):
     ``(statistic, p_value)``.
 
     ``method="exact"``: the binomial law with probability 1/2; the statistic is
-    min(n10, n01). ``method="corrected"``: Edwards' continuity correction,
+    min(n10, n01). ``method="corrected"``: the continuity correction of Edwards, 1948,
     (|n10 - n01| - 1)^2 / (n10 + n01), chi-square with 1 degree of freedom. If
     no item separates the models the p-value is 1.
     """
@@ -95,11 +95,12 @@ def paired_bootstrap_interval(y_true, pred_a, pred_b, metric, confidence=0.95,
                               n_resamples=2000, random_state=None):
     """Percentile bootstrap interval for the metric of A minus the metric of B.
 
-    Efron, 1979, "Bootstrap methods: another look at the jackknife"; used for
-    paired system comparison by Koehn, 2004, "Statistical significance tests for
-    machine translation evaluation". Items are drawn with replacement, the same
-    ones for both systems. Returns ``(difference, low, high)``. The percentile
-    interval can be too narrow for small test sets.
+    Efron, 1979, "Bootstrap methods: another look at the jackknife". Items are
+    drawn with replacement, the same ones for both systems, as in the paired
+    bootstrap of Koehn, 2004, "Statistical significance tests for machine
+    translation evaluation" (which reports how often one system wins, not an
+    interval). Returns ``(difference, low, high)``. The percentile interval can
+    be too narrow for small test sets.
     """
     y, a, b = _paired(y_true, pred_a, pred_b)
     rng = check_random_state(random_state)
@@ -124,7 +125,8 @@ def five_by_two_cv(estimator_a, estimator_b, X, y, scoring=None,
     variance, with 5 degrees of freedom. Unlike a t test over k folds, it does
     not reject far too often. Returns ``(t, p_value)``.
 
-    Splits are stratified for classifiers. ``scoring`` is a scorer name or a
+    Splits are stratified for classifiers (the paper splits at random).
+    ``scoring`` is a scorer name or a
     callable ``scoring(fitted_estimator, X, y)``; the default is
     ``estimator.score``.
     """

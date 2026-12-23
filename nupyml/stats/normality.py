@@ -19,9 +19,10 @@ def anderson_darling(x):
     Anderson and Darling, 1954, "A test of goodness of fit", with the mean and
     variance estimated from the data. It gives more weight to the tails than
     the Kolmogorov-Smirnov distance. Returns ``(A2, p_value)``. The p-value is
-    the approximation of D'Agostino and Stephens, 1986, "Goodness-of-fit
-    techniques" (table 4.9), with the small-sample factor
-    1 + 0.75/n + 2.25/n^2; it is not exact. A constant sample gives (nan, nan).
+    an approximation with the small-sample factor 1 + 0.75/n + 2.25/n^2; it is
+    not exact. Its coefficients are those of ``normal_ad`` in statsmodels
+    0.15.0, attributed to D'Agostino and Stephens, 1986, "Goodness-of-fit
+    techniques" (the book was not checked). A constant sample gives (nan, nan).
     """
     x = sample(x, minimum=8)
     n = len(x)
@@ -58,8 +59,9 @@ def lilliefors(x, n_resamples=9999, random_state=None):
     Lilliefors, 1967, "On the Kolmogorov-Smirnov test for normality with mean
     and variance unknown". The statistic is the Kolmogorov-Smirnov distance to
     the normal law with the sample mean and variance. The usual
-    Kolmogorov-Smirnov p-value is wrong then, so the null law is simulated, as
-    in the paper: the distance does not depend on the true mean and variance.
+    Kolmogorov-Smirnov p-value is wrong then, so the null law is simulated (no
+    table of critical values is used): the distance does not depend on the true
+    mean and variance.
     The p-value is (1 + hits) / (1 + n_resamples), with Monte Carlo error.
     A constant sample gives (nan, nan).
     """
