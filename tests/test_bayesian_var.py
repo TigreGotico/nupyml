@@ -44,10 +44,28 @@ def test_coefficients_equal_the_posterior_mean(p, lam, theta):
     assert model.coef_ == pytest.approx(posterior_mean(Y, p, lam, theta), abs=1e-9)
 
 
-def test_forecasts_do_not_depend_on_the_units():
-    Y, units = series(), np.array([1.0, 1000.0, 0.01])
+@pytest.mark.parametrize("units", [(1, 1000, 0.01), (1e13, 1, 1), (1, 1e-13, 1e6)])
+def test_forecasts_do_not_depend_on_the_units(units):
+    Y = series()
     forecast = BayesianVAR(p=2).fit(Y).forecast(4)
     assert BayesianVAR(p=2).fit(Y * units).forecast(4) / units == pytest.approx(forecast)
+
+
+@pytest.mark.parametrize("unit", [1e13, 1e-13])
+def test_ridge_forecasts_with_one_other_unit(unit):
+    Y = series()
+    forecast = BayesianVAR(p=2, prior="ridge").fit(Y).forecast(4)
+    scaled = BayesianVAR(p=2, lam=0.1 / unit, prior="ridge").fit(Y * unit)
+    assert scaled.forecast(4) / unit == pytest.approx(forecast)
+
+
+def test_too_few_rows_for_the_residual_variance():
+    """An AR(3) has 4 coefficients, so it needs 5 equations, which are 8 rows."""
+    Y = series(T=8)
+    assert BayesianVAR(p=3).fit(Y).coef_ == pytest.approx(posterior_mean(Y, 3, 0.1, 0.5))
+    with pytest.raises(ValueError, match="at least 8 rows"):
+        BayesianVAR(p=3).fit(Y[1:])
+    assert np.isfinite(BayesianVAR(p=3, prior="ridge").fit(Y[1:]).forecast(2)).all()
 
 
 def test_limits_of_the_tightness():

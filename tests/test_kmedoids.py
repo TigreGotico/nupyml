@@ -2,6 +2,10 @@
 
 The constants come from the Rust package ``kmedoids`` 0.5.5 of the authors of FastPAM:
 ``pam(D, k, init="build")`` and ``alternating(D, start)``, on ``randn(60, 3)``.
+
+``alternating`` is not compared where a cluster has two equally central points, as with
+seed 1 and 5 medoids. There the package keeps the current medoid, and KMedoids takes the
+point with the lower index, so the two searches take different paths.
 """
 import itertools
 
