@@ -425,7 +425,7 @@ def snowball_stem(word, language):
     if stemmer is None:
         raise ValueError(f"language must be one of {', '.join(sorted(_LANGUAGES))}, "
                          f"not {language!r}")
-    return stemmer(unicodedata.normalize("NFC", word.lower()))
+    return stemmer(unicodedata.normalize("NFC", word.lower()).replace("’", "'"))
 
 
 __all__ = ["snowball_stem"]

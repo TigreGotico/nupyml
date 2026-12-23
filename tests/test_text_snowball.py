@@ -84,3 +84,10 @@ def test_short_and_empty_words(language):
 def test_unknown_language():
     with pytest.raises(ValueError, match="language"):
         snowball_stem("word", "galician")
+
+
+@pytest.mark.parametrize("language, word", [
+    ("english", "dog's"), ("french", "l'équation"), ("italian", "dell'arte")])
+def test_a_typographic_apostrophe_is_an_apostrophe(language, word):
+    assert snowball_stem(word.replace("'", "’"), language) == snowball_stem(word, language)
+    assert snowball_stem(word, language) in ("dog", "équat", "arte")

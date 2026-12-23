@@ -99,3 +99,13 @@ def test_edges(model):
         HeLI().fit(["a"], ["x", "y"])
     with pytest.raises(ValueError, match="at least one"):
         HeLI().fit([], [])
+
+
+def test_case_does_not_count_and_labels_may_be_objects(model):
+    np.testing.assert_array_equal(model.scores("AB Cdx"), model.scores("ab cdx"))
+    assert model.label_words("AB") == [("ab", "x")]
+    objects = HeLI(n_max=3).fit(TEXTS, np.array(LABELS, dtype=object))
+    assert objects.label_words("CD ef") == [("cd", "x"), ("ef", "y")]
+    assert objects.spans("CD ef") == [("CD", "x"), ("ef", "y")]
+    with pytest.raises(RuntimeError, match="not fitted"):
+        HeLI().predict("ab")

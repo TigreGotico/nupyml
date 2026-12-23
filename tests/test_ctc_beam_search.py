@@ -178,3 +178,72 @@ def test_subword_labels():
     pieces = ["_", "kit", "chen", " "]
     log_probs = np.log(np.eye(4)[[1, 1, 2, 0, 3]] * 0.97 + 0.0075)
     assert CTCBeamSearch(alphabet=pieces, phrases=["kitchen"]).decode(log_probs) == "kitchen "
+
+
+def test_an_open_phrase_keeps_its_place_in_a_narrow_beam():
+    alphabet = "_abn"
+    rows = [[.01, .02, .95, .02], [.01, .02, .02, .95]]
+    # "bn" is clear; then "a" .30 against the end .69: "bna" is the phrase
+    log_probs = np.log(rows + [[.69, .30, .005, .005]])
+    first = CTCBeamSearch(beam_width=1, alphabet=alphabet, phrases=["bna"], phrase_score=1.0)
+    assert first.decode(log_probs) == "bna"
+    assert CTCBeamSearch(beam_width=1, alphabet=alphabet).decode(log_probs) == "bn"
+    # the first letter: "a" .55, "b" .44, and only "bn" is a phrase
+    log_probs = np.log([[.005, .55, .44, .005], [.005, .005, .005, .985]])
+    narrow = CTCBeamSearch(beam_width=1, alphabet=alphabet, phrases=["bn"], phrase_score=1.0)
+    assert narrow.decode(log_probs) == "bn"
+    # "a" and "an a" both match at the end of "an a": the longer one counts
+    text = CTCBeamSearch(beam_width=1, alphabet="_an ", phrases=["an an", "an"], phrase_score=1.0)
+    text.partial_decode(peaked("an a", "_an "))
+    assert text._open_bonus(text.states_[0]) == 4
+
+
+@pytest.mark.parametrize("blank", range(4))
+def test_the_blank_at_any_index(blank):
+    log_probs = random_log_probs(1, n_frames=5)
+    moved = np.insert(log_probs[:, 1:], blank, log_probs[:, 0], axis=1)
+    labels = [k for k in range(4) if k != blank]
+    decoder = CTCBeamSearch(beam_width=10000, blank=blank)
+    decoder.decode(moved)
+    got = {tuple(labels.index(k) + 1 for k in y): s for y, s in decoder.hypotheses()}
+    assert got == pytest.approx(dict(labellings(log_probs)))
+
+
+def test_the_language_model_reads_the_word_before():
+    class Pairs:
+        def prob(self, previous, word):
+            return {("<s>", "a"): .5, ("a", "b"): .5, ("b", "a"): .5}.get((previous, word), 0)
+    decoder = CTCBeamSearch(alphabet=ALPHABET, language_model=Pairs(), lm_weight=1.0)
+    decoder.decode(peaked("a b a", ALPHABET))
+    plain = CTCBeamSearch(alphabet=ALPHABET)
+    plain.decode(peaked("a b a", ALPHABET))
+    gain = dict(decoder.hypotheses())["a b a"] - dict(plain.hypotheses())["a b a"]
+    assert gain == pytest.approx(3 * np.log(.5))
+    decoder.decode(peaked("b", ALPHABET))
+    plain.decode(peaked("b", ALPHABET))
+    lost = dict(decoder.hypotheses())["b"] - dict(plain.hypotheses())["b"]
+    assert lost == pytest.approx(np.log(1e-10))
+
+
+def test_bad_phrases_blank_and_blocks():
+    with pytest.raises(ValueError, match="list of strings"):
+        CTCBeamSearch(alphabet="_ab", phrases="ab").reset()
+    with pytest.raises(ValueError, match="not in the alphabet"):
+        CTCBeamSearch(alphabet="_ab", phrases=["Ab"]).reset()
+    with pytest.raises(ValueError, match="blank"):
+        CTCBeamSearch(blank=3).decode(np.zeros((1, 3)))
+    stream = CTCBeamSearch()
+    stream.partial_decode(np.zeros((1, 3)))
+    with pytest.raises(ValueError, match="stream has 3"):
+        stream.partial_decode(np.zeros((1, 5)))
+
+
+def test_the_default_bonus_keeps_a_clear_word():
+    alphabet = "_ abcdefghijklmnopqrstuvwxyz"
+    log_probs = peaked("marta", alphabet)
+    assert CTCBeamSearch(alphabet=alphabet, phrases=["maria"]).decode(log_probs) == "marta"
+    log_probs[6] = np.log(np.where(np.isin(list(alphabet), list("ti")), .47, .06 / 26))
+    log_probs[6, alphabet.index("t")] = np.log(.60)
+    log_probs[6, alphabet.index("i")] = np.log(.34)
+    assert CTCBeamSearch(alphabet=alphabet).decode(log_probs) == "marta"
+    assert CTCBeamSearch(alphabet=alphabet, phrases=["maria"]).decode(log_probs) == "maria"

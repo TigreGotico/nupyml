@@ -110,3 +110,28 @@ def test_bad_arguments():
         number_to_words(1.5, "en")
     with pytest.raises(ValueError, match="gender"):
         number_to_words(1, "es", gender="n")
+
+
+@pytest.mark.parametrize("language, n, words", [
+    ("pt-PT", 1234500, "um milhão duzentos e trinta e quatro mil e quinhentos"),
+    ("pt-PT", 9030, "nove mil e trinta"),
+    ("pt-BR", 378027312, "trezentos e setenta e oito milhões vinte e sete mil "
+                         "trezentos e doze"),
+    ("en", 1100, "one thousand one hundred")])
+def test_the_joint_of_large_numbers(language, n, words):
+    assert number_to_words(n, language) == words
+
+
+@pytest.mark.parametrize("language, text, n", [
+    ("pt-PT", "tres", 3), ("pt-PT", "dois milhoes", 2000000), ("es", "dieciseis", 16),
+    ("es", "un millon", 1000000), ("pt-PT", "um milhão e mil", 1001000)])
+def test_reads_words_without_accents(language, text, n):
+    assert words_to_number(text, language) == n
+
+
+@pytest.mark.parametrize("language, text", [
+    ("pt-PT", "vinte e mil"), ("pt-PT", "dois e mil"), ("es", "veinte y mil"),
+    ("en", "twenty and two hundred"), ("en", "two and thousand"), ("en", "-twenty")])
+def test_two_numbers_or_a_lost_sign_are_not_one_number(language, text):
+    with pytest.raises(ValueError, match="not a number"):
+        words_to_number(text, language)

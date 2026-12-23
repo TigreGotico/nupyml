@@ -7,12 +7,16 @@ is an error and not 33.
 
 Sources of the grammar:
 
-* Portuguese: Cunha and Cintra, "Nova Gramática do Português Contemporâneo"
-  (1984, p. 372), as quoted by Ciberdúvidas: "e" stands between hundreds, tens
-  and units, and after the thousands only before a number below 100 or a round
-  hundred ("mil e cem", "mil cento e um"). "um", "dois" and the hundreds from
-  "duzentos" have a feminine form. In Portugal "bilião" is 10**12 (long scale);
-  in Brazil "bilhão" is 10**9 (short scale).
+* Portuguese: Ciberdúvidas, "A obrigatoriedade da conjunção e na escrita dos
+  numerais", quotes Cunha and Cintra, "Nova Gramática do Português
+  Contemporâneo" (1984, p. 372): "e" stands between hundreds, tens and units,
+  and between thousands and hundreds only before a round hundred ("mil e cem",
+  "mil cento e um"). Dicio, "Como escrever números por extenso", shows the "e"
+  before a number below 100 ("nove mil e trinta"). Dicio, "Catorze ou
+  quatorze": Brazil uses both forms, and in Portugal "quatorze" is in disuse.
+  "um", "dois" and the hundreds from "duzentos" have a feminine form. In
+  Portugal "bilião" is 10**12 (long scale); in Brazil "bilhão" is 10**9 (short
+  scale).
 * Spanish: Real Academia Española, "Diccionario panhispánico de dudas",
   answer "Veintiuna mil personas o veintiún mil personas": before "mil" and a
   feminine noun both "veintiún mil" and "veintiuna mil" are right. "billón" is
@@ -204,8 +208,14 @@ def number_to_words(n, language, gender="m"):
     return _say(n, table, language, gender == "f")
 
 
+def _fold(text):
+    """Lower case without accents, as many speech recognisers write."""
+    return "".join(c for c in unicodedata.normalize("NFD", text.lower())
+                   if not unicodedata.combining(c))
+
+
 def _words(text):
-    return [w for w in re.split(r"[\s,\-]+", unicodedata.normalize("NFC", text).lower()) if w]
+    return [w for w in re.split(r"[\s,\-]+", _fold(text)) if w]
 
 
 def _values(table):
@@ -221,7 +231,8 @@ def _values(table):
     else:
         add.update({word: 100 * (i + 1) for i, word in enumerate(table["hundreds"])})
         add[table["exact_hundred"]] = 100
-    return add, multiply
+    return ({_fold(w): v for w, v in add.items()},
+            {_fold(w): v for w, v in multiply.items()})
 
 
 def _value(words, add, multiply):
@@ -241,27 +252,35 @@ def _value(words, add, multiply):
 def words_to_number(text, language):
     """The integer that ``text`` says, or ``ValueError`` if it says none.
 
-    ``language`` is as for ``number_to_words``. Case, hyphens, commas and the
-    words "and", "e" or "y" between two words of the number are free. Both genders
-    are read, and both the European and the Brazilian spellings, in the scale of
+    ``language`` is as for ``number_to_words``. Case, accents, hyphens and
+    commas are free, and "and", "e" or "y" can be left out where it is written.
+    Both genders are read, and both the European and the Brazilian spellings, in the scale of
     ``language``. Also read: "a hundred", "a thousand", "twelve hundred",
     "um mil", and in Spanish "un" and "veintiún".
     """
     table = _table(language)
+    if re.match(r"\s*[-\u2212]", text):
+        raise ValueError(f"not a number in {language}: {text!r}")
     words = _words(text)
     sign = 1
     if words[:1] == [table["minus"]]:
         sign, words = -1, words[1:]
     add, multiply = _values(table)
 
-    male = {female: word for word, female in table.get("feminine", {}).items()}
-    male.update({short: word for word, short in table.get("apocope", {}).items()})
+    male = {_fold(female): _fold(word) for word, female in table.get("feminine", {}).items()}
+    male.update({_fold(short): _fold(word)
+                 for word, short in table.get("apocope", {}).items()})
+    variants = {_fold(a): _fold(b) for a, b in table["variants"].items()}
     plain = []
     for i, word in enumerate(words):
-        if word == table["and"] and 0 < i < len(words) - 1 \
-                and words[i - 1] != table["and"]:
-            continue
-        word = table["variants"].get(word, word)
+        if word == table["and"] and 0 < i < len(words) - 1:
+            before, after = (variants.get(w, w) for w in (words[i - 1], words[i + 1]))
+            # "two hundred and ten", but not "ten and two hundred"; "vinte e tres",
+            # but not "vinte e mil"
+            if before in multiply or ("hundred" not in table and before in {*add, *male}
+                                      and after not in multiply):
+                continue
+        word = variants.get(word, word)
         word = male.get(word, word)
         if (i == 0 and word == "a" and "hundred" in table and len(words) > 1
                 and words[1] in multiply):

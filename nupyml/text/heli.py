@@ -117,7 +117,8 @@ class HeLI(BaseEstimator, ClassifierMixin):
         return np.array(rows).reshape(-1, len(self.classes_))
 
     def predict(self, X):
-        labels = self.classes_[self.scores(X).argmin(axis=1)]
+        best = self.scores(X).argmin(axis=1)
+        labels = self.classes_[best]
         return labels[0] if isinstance(X, str) else labels
 
     def _path(self, scores):
@@ -140,7 +141,8 @@ class HeLI(BaseEstimator, ClassifierMixin):
         check_is_fitted(self, "word_index_")
         words = self._split(text)
         path = self._path(self._score_words(words))
-        return [(w, self.classes_[j].item()) for w, j in zip(words, path)]
+        names = self.classes_.tolist()
+        return [(w, names[j]) for w, j in zip(words, path)]
 
     def spans(self, text):
         """``(piece_of_text, language)`` for each run of words of one language."""
@@ -154,7 +156,8 @@ class HeLI(BaseEstimator, ClassifierMixin):
                 runs[-1][1] = match.end()
             else:
                 runs.append([match.start(), match.end(), j])
-        return [(text[a:b], self.classes_[j].item()) for a, b, j in runs]
+        names = self.classes_.tolist()
+        return [(text[a:b], names[j]) for a, b, j in runs]
 
 
 __all__ = ["HeLI"]

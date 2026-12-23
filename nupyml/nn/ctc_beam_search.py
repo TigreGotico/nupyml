@@ -46,6 +46,13 @@ class CTCBeamSearch(BaseEstimator):
     does not complete (the idea of Zhao et al., 2019, "Shallow-fusion end-to-end
     contextual biasing", without its transducers).
 
+    A phrase of ``n`` characters can replace another word that the network finds
+    up to ``n * phrase_score`` more probable (natural logarithm), also when
+    nobody said the phrase. A higher score finds more names and invents more of
+    them: at 2, a name of six letters wins over a clear word that differs in one
+    letter. The default was measured on synthetic frames, not on the output of a
+    speech network, so tune it on your own recordings.
+
     Deviations from Hannun et al.: the word bonus is added per word, not as
     ``|words| ** beta``, which is 0 with no word. The last word counts at the end
     even with no separator. The misprints of algorithm 1 in the update of a
@@ -55,14 +62,17 @@ class CTCBeamSearch(BaseEstimator):
     greedy decoder takes one path. ``min_log_prob`` skips labels below it in a
     frame, which is faster and no longer exact.
 
-    ``decode`` reads one utterance. ``partial_decode`` reads the next frames of a
-    stream and ``reset`` starts a new one; ``nupyml.save`` keeps the stream.
-    ``fit`` learns nothing but the number of labels, and starts a new stream.
+    ``decode`` reads one utterance and ends a running stream. ``partial_decode``
+    reads the next frames of a stream and ``reset`` starts a new one.
+    ``nupyml.save`` keeps the stream only if it can store the parameters: it
+    refuses a language model that is a ``KneserNeyLM`` or a function of your own
+    (``pickle`` keeps a ``KneserNeyLM``). ``fit`` learns nothing but the
+    number of labels, and starts a new stream.
     """
 
     def __init__(self, beam_width=100, blank=0, alphabet=None, separator=" ",
                  language_model=None, lm_weight=0.5, word_score=0.0, phrases=None,
-                 phrase_score=2.0, min_log_prob=-np.inf):
+                 phrase_score=0.5, min_log_prob=-np.inf):
         self.beam_width = beam_width
         self.blank = blank
         self.alphabet = alphabet
@@ -86,6 +96,15 @@ class CTCBeamSearch(BaseEstimator):
         uses_text = self.language_model is not None or self.phrases is not None
         if uses_text and self.alphabet is None:
             raise ValueError("a language model and phrases need an alphabet")
+        if isinstance(self.phrases, str):
+            raise ValueError("phrases must be a list of strings")
+        letters = set() if self.phrases is None else set().union(
+            *(label for k, label in enumerate(self.alphabet) if k != self.blank))
+        for phrase in self.phrases or ():
+            if not set(phrase) <= letters:
+                raise ValueError(f"the phrase {phrase!r} has a character that is "
+                                 "not in the alphabet")
+        self.n_labels_ = None
         self.prefixes_ = [()]
         self.blank_ends_ = np.zeros(1)
         self.label_ends_ = np.full(1, -np.inf)
@@ -129,10 +148,16 @@ class CTCBeamSearch(BaseEstimator):
         if self.alphabet is not None and len(self.alphabet) != data.shape[1]:
             raise ValueError(f"the alphabet has {len(self.alphabet)} labels, "
                              f"log_probs has {data.shape[1]}")
+        if not 0 <= self.blank < data.shape[1]:
+            raise ValueError(f"blank must be a label from 0 to {data.shape[1] - 1}")
         return data
 
     def _advance(self, log_probs):
         data = self._check(log_probs)
+        if self.n_labels_ not in (None, data.shape[1]):
+            raise ValueError(f"the stream has {self.n_labels_} labels, "
+                             f"this block has {data.shape[1]}")
+        self.n_labels_ = data.shape[1]
         phrases = frozenset(self.phrases or ())
         starts = frozenset(p[:i] for p in phrases for i in range(len(p) + 1))
         for frame in data:
