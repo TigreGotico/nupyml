@@ -320,6 +320,16 @@ CASES = {
     "functional.dropout": function(F.dropout, X, rng=1),
 }
 
+# Losses that are not finite at inputs of 1e3 and 1e30, with the reason.
+_OVERFLOW = "the true value is larger than the largest float"
+NOT_FINITE_WHEN_LARGE = {
+    "nn.VAELoss": _OVERFLOW, "nn.VAELoss/mse": _OVERFLOW, "nn.kl_divergence_normal": _OVERFLOW,
+    "nn.PoissonNLLLoss": _OVERFLOW, "nn.TweedieLoss": _OVERFLOW,
+    "nn.PoissonNLLLoss/rate": "a rate is not negative",
+    "nn.MSLELoss": "a target is not below -1",
+    "nn.region_mutual_information": "a prediction is a probability",
+}
+
 # Models whose fixed input is a graph or a table of indices, which stay arrays.
 ARRAYS_ONLY = {
     "gnn.GCN", "nn.GIN", "nn.GraphTransformer", "nn.VGAE", "nn.CRF", "nn.SequenceTagger",

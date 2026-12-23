@@ -10,7 +10,7 @@ from nupyml import nn
 from nupyml.autograd import Tensor, functional
 from nupyml.registry import all_modules
 
-from gradient_cases import ARRAYS_ONLY, CASES, NO_GRADIENT, Fixed
+from gradient_cases import ARRAYS_ONLY, CASES, NO_GRADIENT, NOT_FINITE_WHEN_LARGE, Fixed
 from test_seeding import build
 
 
@@ -115,6 +115,30 @@ def test_gradient_at_zero_input(name):
             if np.ptp(sides) < 1e-3 * (1 + abs(mean)) < abs(tape - mean) or np.isnan(tape):
                 wrong[leaf, int(i)] = (tape, mean)
     assert np.isfinite(value) and not wrong, f"value {value}, (tape, difference): {wrong}"
+
+
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+@pytest.mark.parametrize("name", sorted(CASES))
+def test_large_inputs(name):
+    """Activations, losses and functions stay finite, and so do their gradients.
+
+    A case runs with all inputs large and with the first one large, which is the prediction.
+    """
+    if Run(name).model.parameters() and "Loss" not in name:
+        return
+    bad = []
+    for scale in (1e3, -1e3, 1e30, -1e30):
+        for only_first in (False, True):
+            run = Run(name)
+            large = [i for i, x in enumerate(run.inputs) if not isinstance(x, Fixed)]
+            for i in large[:1] if only_first else large:
+                run.inputs[i] = run.inputs[i] * scale
+            total, leaves = run()
+            total.backward()
+            if not all(np.isfinite(x).all() for x in (total.data, *(
+                    t.grad for t in leaves.values() if t.grad is not None))):
+                bad.append((scale, "first input" if only_first else "all inputs"))
+    assert bool(bad) == (name in NOT_FINITE_WHEN_LARGE), bad
 
 
 @pytest.mark.parametrize("name", sorted(
