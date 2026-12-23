@@ -24,7 +24,7 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.cross_decomposition](cross_decomposition.md) | 3 | 0 |
 | [nupyml.datasets](datasets.md) | 1 | 12 |
 | [nupyml.decomposition](decomposition.md) | 13 | 0 |
-| [nupyml.discriminant](discriminant.md) | 2 | 0 |
+| [nupyml.discriminant](discriminant.md) | 3 | 0 |
 | [nupyml.drift](drift.md) | 5 | 0 |
 | [nupyml.dummy](dummy.md) | 2 | 0 |
 | [nupyml.embed](embed.md) | 26 | 2 |

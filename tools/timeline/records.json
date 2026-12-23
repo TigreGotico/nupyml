@@ -11801,6 +11801,21 @@
    "year": 2004
   }
  ],
+ "lifelong machine learning with deep streaming linear discriminant analysis|hayes|2019": [
+  {
+   "arxiv": "1909.01520",
+   "authors": [
+    "Tyler L. Hayes",
+    "Christopher Kanan"
+   ],
+   "journal_ref": "",
+   "title": "Lifelong Machine Learning with Deep Streaming Linear Discriminant Analysis",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2019
+  }
+ ],
  "lightgbm a highly efficient gradient boosting decision tree|ke|2017": [
   {
    "authors": [

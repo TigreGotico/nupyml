@@ -220,11 +220,12 @@
   "function_names": []
  },
  "discriminant": {
-  "classes": 2,
+  "classes": 3,
   "functions": 0,
   "class_names": [
    "LinearDiscriminantAnalysis",
-   "QuadraticDiscriminantAnalysis"
+   "QuadraticDiscriminantAnalysis",
+   "StreamingLinearDiscriminantAnalysis"
   ],
   "function_names": []
  },
