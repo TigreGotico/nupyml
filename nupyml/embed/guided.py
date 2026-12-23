@@ -89,9 +89,10 @@ class LabelGuidedEmbeddings(BaseEstimator, ClassifierMixin, TransformerMixin):
         dims = [Xoh.shape[1]] + list(self.hidden) + [self.embedding_size]
         layers = []
         for a, b in zip(dims, dims[1:]):
-            layers += [nn.Linear(a, b), nn.ReLU()]
+            layers += [nn.Linear(a, b, rng=rng), nn.ReLU()]
         self.encoder_ = nn.Sequential(*layers)       # ends at the embedding, ReLU'd
-        self.head_ = nn.Linear(self.embedding_size, len(self.classes_))
+        self.head_ = nn.Linear(self.embedding_size, len(self.classes_),
+                               rng=rng)
 
         params = list(self.encoder_.parameters()) + list(self.head_.parameters())
         opt = nn.Adam(params, lr=self.lr)
@@ -165,13 +166,13 @@ class EntityEmbeddingEncoder(BaseEstimator, TransformerMixin):
         self.classes_ = self._le.classes_
         yi = self._le.transform(y)
 
-        self.tables_ = [nn.Embedding(len(e.classes_), self.embedding_dim)
+        self.tables_ = [nn.Embedding(len(e.classes_), self.embedding_dim, rng=rng)
                         for e in self._encoders]
         cat_dim = self.embedding_dim * X.shape[1]
         dims = [cat_dim] + list(self.hidden) + [len(self.classes_)]
         layers = []
         for a, b in zip(dims[:-1], dims[1:]):
-            layers += [nn.Linear(a, b), nn.ReLU()]
+            layers += [nn.Linear(a, b, rng=rng), nn.ReLU()]
         self.mlp_ = nn.Sequential(*layers[:-1])      # drop the trailing ReLU
 
         params = [p for t in self.tables_ for p in t.parameters()]
