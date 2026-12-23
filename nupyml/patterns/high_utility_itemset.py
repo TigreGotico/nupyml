@@ -22,7 +22,8 @@ def high_utility_itemsets(transactions, external_utility, min_utility):
 
     ``transactions`` map item -> quantity; ``external_utility`` maps item -> unit profit,
     and an item that is not in it has profit 0. Returns ``(itemset, utility)`` pairs for
-    each itemset whose total utility reaches ``min_utility``, the largest utility first.
+    each itemset that at least one transaction holds and whose total utility reaches
+    ``min_utility``, the largest utility first.
     A float or Decimal total below ``min_utility`` by a relative 1e-9 or less reaches it,
     because of the rounding of a sum. Integers and fractions are compared exactly.
     A float16 or float32 ``min_utility`` gets no such slack.
@@ -53,7 +54,8 @@ def high_utility_itemsets(transactions, external_utility, min_utility):
         for k in range(start, len(items)):
             it = items[k]
             held = {i: u + rows[i][it] for i, u in partial.items() if it in rows[i]}
-            if sum(row_bound[i] for i in held) < limit:
+            # no transaction holds it, so none holds a larger set
+            if not held or sum(row_bound[i] for i in held) < limit:
                 continue
             larger = itemset + (it,)
             utility = sum(held.values())
