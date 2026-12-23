@@ -1,4 +1,6 @@
 """One decoder-only (GPT-style) block: causal self-attention + feed-forward."""
+import numpy as np
+
 from ..utils import check_random_state
 from .module import Module
 from .layers import Linear, LayerNorm, Embedding, Dropout, ReLU, GELU
@@ -11,7 +13,8 @@ class TransformerDecoderLayer(Module):
     Unlike the encoder layer, the self-attention is MASKED so position ``t`` can
     only attend to positions ``<= t`` -- the model must predict each token from
     the past alone, never peeking ahead. Pre-norm residual around both the
-    attention and the feed-forward sublayers.
+    attention and the feed-forward sublayers. ``mask`` is True where a position may
+    be seen. It hides more positions, for example padding, and never shows the future.
     """
 
     def __init__(self, embed_dim, num_heads, ff_dim=None, rng=None):
@@ -26,8 +29,11 @@ class TransformerDecoderLayer(Module):
         self.fc2 = Linear(ff_dim, embed_dim, rng=rng)
 
     def forward(self, x, mask=None):
+        visible = causal_mask(x.shape[1])
+        if mask is not None:
+            visible = visible & np.asarray(mask, dtype=bool)
         h = self.norm1(x)
-        x = x + self.attn(h, h, h, mask=mask)         # masked self-attention
+        x = x + self.attn(h, h, h, mask=visible)      # masked self-attention
         h = self.norm2(x)
         return x + self.fc2(self.act(self.fc1(h)))    # feed-forward
 

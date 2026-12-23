@@ -15,27 +15,33 @@ class SeesawLoss(Module):
     frequent class exerts on a rarer one by a MITIGATION factor (the ratio of their
     cumulative sample counts), while a COMPENSATION factor keeps punishing genuine
     misclassifications -- balancing the two so tail classes survive training.
-    ``class_counts`` are the seen sample counts per class.
+    ``class_counts`` are the seen sample counts per class. ``p`` is the exponent of
+    the mitigation and ``q`` the exponent of the compensation, which is the ratio of
+    the two probabilities where a wrong class is ahead of the true one. The gradient
+    takes both factors as constants.
     """
 
-    def __init__(self, class_counts, p=0.8):
+    q = 0.0                     # for objects saved without the compensation
+
+    def __init__(self, class_counts, p=0.8, q=2.0):
         super().__init__()
         self.counts = np.asarray(class_counts, float) + 1.0
         self.p = p
+        self.q = q
 
     def forward(self, logits, target):
         logits = Tensor._wrap(logits)
         target = np.asarray(target)
         n, K = logits.shape
-        # mitigation: for sample of class t, softly reduce the logit of any class j
-        # that is MORE frequent than t (ratio < 1), raised to power p
-        ratio = self.counts[None, :] / self.counts[target][:, None]
-        mitig = np.where(ratio < 1.0, ratio ** self.p, 1.0)   # (n, K)
-        onehot = np.eye(K)[target]
-        mitig = mitig * (1 - onehot) + onehot                 # never touch the true class
-        adjusted = logits + Tensor(np.log(mitig + 1e-12))     # reweight in log space
-        logp = F.log_softmax(adjusted, axis=1)
-        return -(logp * Tensor(onehot)).sum(axis=1).mean()
+        true = np.arange(n), target
+        # mitigation: a smaller logit for a class j that is LESS frequent than the true class
+        log_counts = np.log(self.counts)
+        mitigation = self.p * np.minimum(log_counts - log_counts[target][:, None], 0.0)
+        # compensation: a larger logit for a class j that is MORE probable than the true class
+        ahead = logits.data - logits.data[true][:, None]
+        compensation = self.q * np.maximum(ahead, 0.0)
+        logp = F.log_softmax(logits + Tensor(mitigation + compensation), axis=1)
+        return -logp[true].mean()
 
 
 __all__ = ["SeesawLoss"]

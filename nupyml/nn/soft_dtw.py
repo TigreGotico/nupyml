@@ -5,7 +5,8 @@ from ..autograd import Tensor
 def _soft_min(a, b, c, gamma):
     # soft-min(v) = -gamma * log( sum_i exp(-v_i / gamma) )
     stacked = Tensor.stack([a.reshape(()), b.reshape(()), c.reshape(())])
-    return -gamma * ((stacked * (-1.0 / gamma)).exp().sum().log())
+    least = stacked.data.min()             # without it, exp gives 0 for large costs
+    return least - gamma * (((stacked - least) * (-1.0 / gamma)).exp().sum().log())
 
 
 def soft_dtw(x, y, gamma=1.0):

@@ -20,7 +20,7 @@ helps optimisation and turns out to work better in transformers. ``GLU`` and
 actually use. Each is a targeted repair of the last one's flaw.
 """
 from ..autograd import Tensor
-from ..autograd.functional import softmax
+from ..autograd.functional import _softplus, softmax
 from ..utils import check_random_state
 from .module import Module, Parameter
 
@@ -53,8 +53,7 @@ class Mish(Module):
 
     def forward(self, x):
         x = Tensor._wrap(x)
-        softplus = ((x.exp() + 1.0).log())
-        return x * softplus.tanh()
+        return x * _softplus(x).tanh()
 
 
 class ELU(Module):
@@ -117,8 +116,7 @@ class Softplus(Module):
 
     def forward(self, x):
         x = Tensor._wrap(x)
-        # via the stable identity max(x,0) + log(1 + e^-|x|) to avoid overflow
-        return x.relu() + ((-x.abs()).exp() + 1.0).log()
+        return _softplus(x)
 
 
 class GLU(Module):

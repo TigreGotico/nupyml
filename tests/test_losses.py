@@ -243,14 +243,51 @@ def test_gradient_penalty_is_zero_for_a_unit_gradient_critic():
     critic = lambda x: x.sum(axis=1)
     real = np.ones((8, 1))
     fake = np.zeros((8, 1))
-    assert nn.gradient_penalty(critic, real, fake, rng=0) == pytest.approx(0.0, abs=1e-6)
+    assert nn.gradient_penalty(critic, real, fake, rng=0).item() == pytest.approx(0.0, abs=1e-6)
 
 
 def test_gradient_penalty_punishes_a_steep_critic():
     steep = lambda x: (x * 10.0).sum(axis=1)
     real = np.ones((8, 1))
     fake = np.zeros((8, 1))
-    assert nn.gradient_penalty(steep, real, fake, rng=0) == pytest.approx(81.0, rel=1e-4)
+    assert nn.gradient_penalty(steep, real, fake, rng=0).item() == pytest.approx(81.0, rel=1e-4)
+
+
+def test_gradient_penalty_trains_a_linear_critic():
+    critic = nn.Linear(3, 1, rng=0)
+    w = critic.weight.data[:, 0]
+    size = np.linalg.norm(w)
+    penalty = nn.gradient_penalty(critic, np.ones((5, 3)), np.zeros((5, 3)), rng=0)
+    assert critic.weight.grad is None and critic.bias.grad is None
+    (10 * penalty).backward()
+    assert penalty.item() == pytest.approx((size - 1) ** 2, rel=1e-9)
+    np.testing.assert_allclose(critic.weight.grad[:, 0], 20 * (size - 1) * w / size, rtol=1e-6)
+    np.testing.assert_allclose(critic.bias.grad, 0, atol=1e-9)
+
+
+@pytest.mark.parametrize("shape", [(6, 4), (6, 2, 2)])
+def test_gradient_penalty_against_differences_of_its_value(shape):
+    layers = nn.Sequential(nn.Linear(4, 5, rng=0), nn.Tanh(), nn.Linear(5, 1, rng=1))
+    critic = lambda x: layers(x.reshape(6, 4))
+    r = np.random.RandomState(0)
+    real, fake = r.normal(size=shape), r.normal(size=shape) + 1
+    nn.gradient_penalty(critic, real, fake, rng=0).backward()
+    for p in layers.parameters():
+        for i in np.ndindex(p.shape):
+            value, old = [], p.data[i]
+            for h in (1e-5, -1e-5):
+                p.data[i] = old + h
+                value.append(nn.gradient_penalty(critic, real, fake, rng=0).item())
+            p.data[i] = old
+            assert p.grad[i] == pytest.approx((value[0] - value[1]) / 2e-5, abs=1e-7)
+
+
+def test_gradient_penalty_refuses_a_critic_with_dropout():
+    critic = nn.Sequential(nn.Linear(3, 8, rng=0), nn.Dropout(0.5, rng=0), nn.Linear(8, 1, rng=0))
+    data = np.ones((5, 3)), np.zeros((5, 3))
+    with pytest.raises(ValueError, match="dropout"):
+        nn.gradient_penalty(critic, *data, rng=0)
+    assert np.isfinite(nn.gradient_penalty(critic.eval(), *data, rng=0).item())
 
 
 # ---------------------------------------------------------------------------

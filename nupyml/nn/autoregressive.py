@@ -53,6 +53,7 @@ Germain, Gregor, Larochelle & Murray (2015).
 import numpy as np
 
 from ..autograd import Tensor
+from ..autograd.functional import _softplus
 from ..utils import check_random_state
 from .module import Module, ModuleList, Parameter
 from .layers import Linear
@@ -184,17 +185,6 @@ class MADE(Module):
             x[:, i] = (rng.uniform(size=n) < p).astype(np.float64)
         self.train(was_training)
         return x
-
-
-def _softplus(t):
-    """log(1 + exp(t)) on the tape, without overflowing.
-
-    ``exp(t)`` overflows for t around 700, so the identity
-    ``softplus(t) = max(t, 0) + log(1 + exp(-|t|))`` is used instead: the
-    exponent is never positive, and the ``max(t, 0)`` term carries the linear
-    growth exactly.
-    """
-    return t.relu() + ((-t.abs()).exp() + 1.0).log()
 
 
 def _sigmoid_np(x):

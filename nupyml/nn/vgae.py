@@ -2,6 +2,7 @@
 import numpy as np
 
 from ..autograd import Tensor
+from ..autograd.functional import _softplus
 from ..utils import check_random_state
 from .module import Module, Parameter
 from .layers import Linear
@@ -65,7 +66,7 @@ class VGAE(Module):
         logits = z @ z.transpose()                         # inner-product decoder
         At = Tensor(np.asarray(A, float))
         # edge reconstruction (BCE with logits) + KL to N(0, I)
-        recon = ((1.0 + logits.exp()).log() - At * logits).mean()
+        recon = (_softplus(logits) - At * logits).mean()
         kl = (-0.5 * (1.0 + logvar - mu * mu - logvar.exp()).mean())
         return recon + kl * (1.0 / len(np.asarray(A)))
 

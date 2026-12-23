@@ -2,6 +2,7 @@
 import numpy as np
 
 from ..autograd import Tensor
+from ..autograd.tensor import _input_gradient
 from ..utils import check_random_state
 from .module import Module, Parameter
 from .layers import Linear
@@ -48,9 +49,8 @@ class EnergyBasedModel(Module):
         x = rng.randn(n, self.dim) if init is None else np.array(init, float)
         for _ in range(self.langevin_steps):
             xt = Tensor(x, requires_grad=True)
-            e = self.energy(xt).sum()
-            e.backward()
-            x = x - 0.5 * self.langevin_lr * xt.grad \
+            slope = _input_gradient(self.energy(xt).sum(), xt)
+            x = x - 0.5 * self.langevin_lr * slope \
                 + np.sqrt(self.langevin_lr) * rng.randn(*x.shape)   # Langevin step
             x = np.clip(x, -5, 5)
         return x

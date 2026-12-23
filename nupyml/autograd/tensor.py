@@ -771,4 +771,21 @@ class Tensor:
         return Tensor._make(np.where(chosen, a.data, b.data), (cond, a, b), backward, "where")
 
 
+def _input_gradient(output, x):
+    """The gradient of the scalar ``output`` for ``x``. Every other gradient stays as it is."""
+    nodes, stack = {}, [output]
+    while stack:
+        node = stack.pop()
+        if id(node) not in nodes:
+            nodes[id(node)] = node, node.grad
+            stack.extend(node._prev)
+    for node, _ in nodes.values():
+        node.grad = None
+    output.backward()
+    gradient = x.grad
+    for node, saved in nodes.values():
+        node.grad = saved
+    return gradient
+
+
 __all__ = ["Tensor", "no_grad", "is_grad_enabled"]

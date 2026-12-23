@@ -135,6 +135,17 @@ def leaky_relu(x, negative_slope=0.01):
     return Tensor._make(x.data * scale, (x,), backward, "leaky_relu", {"slope": negative_slope})
 
 
+def _softplus(t):
+    """log(1 + exp(t)), without overflow and with the slope sigmoid(t) also at 0.
+
+    With ``m = max(t, 0)`` it is ``m + log(exp(-m) + exp(t - m))``: no exponent is
+    positive. The form ``m + log(1 + exp(-|t|))`` has the same value, but its two
+    kinks at 0 give the slope 0 there, not 1/2.
+    """
+    m = t.relu()
+    return m + ((-m).exp() + (t - m).exp()).log()
+
+
 def gelu(x):
     """Gaussian Error Linear Unit, the transformer's activation.
 

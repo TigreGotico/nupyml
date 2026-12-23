@@ -23,8 +23,9 @@ number is never formed.
 """
 import numpy as np
 
-from ..autograd import Tensor
+from ..autograd import Tensor, no_grad
 from ..autograd import functional as F
+from ..autograd.tensor import _input_gradient
 from .module import Module
 
 
@@ -151,9 +152,7 @@ class BCEWithLogitsLoss(Module):
 
     def forward(self, logits, target):
         target = Tensor._wrap(target).detach()
-        relu_x = logits.relu()
-        softplus = ((-logits.abs()).exp() + 1.0).log()
-        return (relu_x - logits * target + softplus).mean()
+        return (F._softplus(logits) - logits * target).mean()
 
 
 
@@ -559,10 +558,11 @@ def gradient_penalty(critic, real, fake, rng=None):
     deviation from it -- sampled on random interpolations between real and fake
     points, which is where the constraint actually binds.
 
-    Returns a float: it MEASURES the penalty and cannot train the critic, because
-    that needs the derivative of a gradient and the tape records first derivatives
-    only. The call also adds to the gradients of the critic's parameters, so call
-    ``zero_grad`` before the backward pass of the critic loss.
+    Returns a scalar Tensor: add it, times a factor, to the critic loss. The
+    training needs the derivative of a gradient, and the tape records first
+    derivatives only. So the backward pass takes that second derivative as a central
+    difference of the critic's first derivatives. For this ``critic`` is called four
+    times, and it must give the same output for the same input: no dropout.
 
     Gulrajani et al. (2017).
     """
@@ -572,11 +572,24 @@ def gradient_penalty(critic, real, fake, rng=None):
     fake_d = fake.data if isinstance(fake, Tensor) else np.asarray(fake)
     eps = rng.uniform(size=(len(real_d),) + (1,) * (real_d.ndim - 1))
     mixed = Tensor(eps * real_d + (1 - eps) * fake_d, requires_grad=True)
-    score = critic(mixed).sum()
-    score.backward()
-    grad = mixed.grad.reshape(len(real_d), -1)
-    norm = np.sqrt((grad ** 2).sum(axis=1) + 1e-12)
-    return float(np.mean((norm - 1.0) ** 2))
+    score = critic(mixed)
+    grad = _input_gradient(score.sum(), mixed)
+    norm = np.sqrt((grad ** 2).reshape(len(grad), -1).sum(axis=1) + 1e-12)
+    penalty = np.mean((norm - 1.0) ** 2)
+    with no_grad():
+        if not np.array_equal(critic(mixed).data, score.data, equal_nan=True):
+            raise ValueError("the critic gives different outputs for the same input; "
+                             "switch its dropout off")
+    # d penalty / d parameters is the derivative of `grad` along d penalty / d grad
+    direction = (2 * (norm - 1.0) / norm / len(norm)).reshape(eps.shape) * grad
+    longest = np.abs(direction).max()
+    if longest == 0:
+        return Tensor(penalty)
+    step = np.finfo(score.dtype).eps ** (1 / 3) * max(1.0, np.abs(mixed.data).max())
+    shift = direction * (step / longest)
+    slope = (critic(Tensor(mixed.data + shift)).sum()
+             - critic(Tensor(mixed.data - shift)).sum()) * (longest / (2 * step))
+    return slope - slope.data + penalty
 
 
 __all__ = ["MSELoss", "MAELoss", "HuberLoss", "CrossEntropyLoss", "NLLLoss",

@@ -7,7 +7,7 @@ the class prior; MMCE is ~0 for a calibrated model and large for a miscalibrated
 """
 import numpy as np
 
-from nupyml.autograd import Tensor
+from nupyml.autograd import Tensor, gradcheck
 from nupyml.nn import (SoftTripleLoss, ActiveContourLoss, ApproxNDCGLoss,
                       LogitAdjustmentLoss, MMCELoss)
 
@@ -56,6 +56,11 @@ def _binary_logits(confs, corrects):
         g = np.log(c / (1 - c))                 # class-0 prob = c
         rows.append([g, 0.0]); tgt.append(0 if ok else 1)
     return Tensor(np.array(rows)), np.array(tgt)
+
+
+def test_mmce_gradient_goes_through_the_kernel():
+    logits = Tensor(np.random.RandomState(0).normal(size=(8, 3)), requires_grad=True)
+    gradcheck(lambda z: MMCELoss()(z, np.arange(8) % 3), [logits])
 
 
 def test_mmce_detects_miscalibration():
