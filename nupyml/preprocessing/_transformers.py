@@ -146,8 +146,12 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
         return Xt
 
     def inverse_transform(self, X):
-        """The data that ``transform`` maps to ``X``. A value that no input can
-        give becomes NaN."""
+        """The data that ``transform`` maps to ``X``.
+
+        A value outside the range of the transform becomes NaN. A value at the
+        limit of the range becomes 0 or infinite, and so does a large input that
+        ``transform`` rounded to the limit. numpy warns in these cases.
+        """
         check_is_fitted(self, "lambdas_")
         X = check_array(X)
         if self.standardize:

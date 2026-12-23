@@ -640,3 +640,17 @@ def test_box_cox_inverse_in_a_large_unit_and_of_a_saved_model():
                          if k in ("lambdas_", "_mean", "_std")})
     np.testing.assert_allclose(old.inverse_transform(old.transform(X)), X,
                                rtol=0, atol=1e-10)
+
+
+@pytest.mark.parametrize("method, lam, y, x", [
+    ("box-cox", -1.0, [0.9, 1.0, 1.5], [10, np.inf, np.nan]),
+    ("box-cox", 2.0, [-0.48, -0.5, -0.9], [0.2, 0, np.nan]),
+    ("yeo-johnson", -1.0, [0.9, 1.0, 1.5], [9, np.inf, np.nan]),
+    ("yeo-johnson", 3.0, [-0.9, -1.0, -1.5], [-9, -np.inf, np.nan]),
+])
+def test_power_transformer_inverse_outside_the_range(method, lam, y, x):
+    model = PowerTransformer(method=method, standardize=False).fit([[1.0], [2.0]])
+    model.lambdas_[:] = lam
+    with pytest.warns(RuntimeWarning):
+        got = model.inverse_transform(np.array(y)[:, None])
+    np.testing.assert_allclose(got[:, 0], x, atol=1e-12)
