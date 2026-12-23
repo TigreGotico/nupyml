@@ -443,7 +443,7 @@ def test_the_path_gets_no_suffix_and_a_failed_save_leaves_nothing(tmp_path):
 def test_save_names_the_attribute_path(path):
     scaler = StandardScaler()
     scaler.bad_ = lambda x: x
-    with pytest.raises(TypeError, match=r"cannot save StandardScaler\.bad_: function"):
+    with pytest.raises(TypeError, match=r"cannot save StandardScaler\.bad_: \S+<lambda> is not a function"):
         nupyml.save(scaler, path)
     scaler.bad_ = np.array([object()], dtype=object)
     with pytest.raises(TypeError, match=r"cannot save StandardScaler\.bad_: ndarray"):
@@ -772,7 +772,7 @@ def test_load_refuses_a_nupyml_name_of_another_package(path):
     state = {"f_": {"__function__": "cdist", "module": "nupyml.cluster.dp_means"}}
     write_header(path, crafted([{"__estimator__": "preprocessing.StandardScaler",
                                  "params": {}, "state": state}]))
-    with pytest.raises(ValueError, match="not a function or class of a trusted package"):
+    with pytest.raises(ValueError, match="not a function or class that a file can name"):
         nupyml.load(path)
 
 
@@ -859,7 +859,8 @@ def accepted_functions():
 def test_the_nupyml_functions_that_load_accepts_are_the_listed_ones():
     listed = json.loads((Path(__file__).parent / "loadable_functions.json").read_text())
     got = [f"{m}.{n}" for m, n, _ in accepted_functions() if m.startswith("nupyml")]
-    assert got == listed
+    assert got == listed, ("a file can name these functions: check that a new one reads and "
+                           "writes no file, then update tests/loadable_functions.json")
 
 
 def test_no_function_that_load_accepts_reads_or_writes_a_file():
@@ -907,3 +908,17 @@ def test_a_sparse_matrix_with_a_bad_index_is_refused(path, kind, index, indptr):
                          capture_output=True, text=True, timeout=600,
                          env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)})
     assert (run.returncode, run.stdout.strip()) == (0, "ValueError"), run.stderr[-800:]
+
+
+def test_load_says_what_to_read_for_a_refused_function(path):
+    node = {"__function__": "gradient", "module": "numpy"}
+    write_header(path, crafted([scaler_entry(f_=node)]))
+    with pytest.raises(ValueError, match=r"numpy\.gradient, which is not a function or class that "
+                                         r"a file can name, see docs/13-save-load\.md"):
+        nupyml.load(path)
+
+
+def test_save_names_a_refused_function(path):
+    with pytest.raises(TypeError, match=r"cannot save StandardScaler\.f_: numpy\.gradient is not a "
+                                        r"function that a file can name, see docs/13-save-load\.md"):
+        holding(path, f_=np.gradient)

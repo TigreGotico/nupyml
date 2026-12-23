@@ -47,8 +47,9 @@ NUMPY_FUNCTIONS = frozenset("""
     percentile prod ptp quantile ravel real reshape roll round searchsorted sinc sort squeeze
     stack std sum take tensordot trace transpose tril triu unique var vdot vstack where
     zeros_like""".split())
-# nupyml modules whose functions a file may name: the ones that a parameter of an
-# estimator can hold. The packages include their submodules.
+# nupyml modules whose functions a file may name: feature scores, metrics, string
+# and series distances and array utilities. A function of another module is
+# refused. The packages include their submodules.
 FUNCTION_PACKAGES = ("nupyml.feature_selection", "nupyml.metrics", "nupyml.ranking.metrics",
                      "nupyml.sequence.distance")
 FUNCTION_MODULES = ("nupyml.utils",)
@@ -106,7 +107,8 @@ def _function(module_name, name):
         allowed = False
     if not allowed or owner != module_name:
         raise ValueError(f"the file names {module_name}.{name}, "
-                         "which is not a function or class of a trusted package")
+                         "which is not a function or class that a file can name, "
+                         "see docs/13-save-load.md")
     return found
 
 
@@ -241,6 +243,11 @@ class _Writer:
             node = self.function(value)
             if node is not None:
                 return node
+            if type(value) in FUNCTION_TYPES:
+                name = getattr(value, "__qualname__", value.__name__)
+                module = getattr(value, "__module__", "numpy" if isinstance(value, np.ufunc) else None)
+                raise TypeError(f"cannot save {path}: {f'{module}.' if module else ''}{name} is not "
+                                "a function that a file can name, see docs/13-save-load.md")
         return self.object(value, path)
 
     def refuse(self, path, value):
