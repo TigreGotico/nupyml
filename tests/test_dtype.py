@@ -267,7 +267,37 @@ def test_booleans_do_not_promote(loss):
     double = loss(Tensor(p), target)
     assert double.dtype == np.float64 and double.item() == loss(Tensor(p), target.astype(float)).item()
     assert single.item() == pytest.approx(double.item(), rel=1e-5, abs=1e-6)
-    assert (Tensor(p.astype(np.float32)) * target).dtype == np.float32
+    x = Tensor(p.astype(np.float32))
+    for out in (x * target, x @ target, target @ x, Tensor.where(target, x, target),
+                Tensor.where(target, target, x)):
+        assert out.dtype == np.float32
+
+
+def test_a_probability_of_0_or_1_has_a_finite_loss_in_float32():
+    p, target = Tensor(np.array([1, 0, 1, 0], np.float32), requires_grad=True), [1, 0, 0, 1]
+    loss = nn.BCELoss()(p, np.array(target, np.float32))
+    loss.backward()
+    eps = np.finfo(np.float32).eps
+    assert loss.item() == pytest.approx(-(np.log(eps) + np.log(1e-12)) / 4, rel=1e-5)
+    np.testing.assert_array_equal(p.grad, 0)
+
+
+@pytest.mark.parametrize("dtype, z", [(np.float32, -200.0), (np.float64, -1500.0)])
+def test_tweedie_of_a_target_of_zero_at_a_small_mean(dtype, z):
+    log_mean = Tensor(np.array([z], dtype), requires_grad=True)
+    loss = nn.TweedieLoss(1.5)(log_mean, np.zeros(1, dtype))
+    loss.backward()
+    assert loss.dtype == dtype
+    np.testing.assert_allclose([loss.item(), log_mean.grad[0]], np.exp(z / 2) * np.array([4, 2]),
+                               rtol=1e-4, atol=1e-40)
+
+
+@pytest.mark.parametrize("augment", [nn.GaussianNoiseAugment, nn.MaskingAugment])
+def test_an_augmentation_keeps_the_dtype(augment):
+    x = np.random.RandomState(0).normal(size=(3, 4))
+    single, double = augment(rng=0)(x.astype(np.float32)), augment(rng=0)(x)
+    assert single.dtype == np.float32 and double.dtype == np.float64
+    np.testing.assert_allclose(single, double, rtol=1e-5)
 
 
 def test_tensor_takes_a_dtype():

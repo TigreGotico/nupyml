@@ -8,6 +8,7 @@ import pytest
 
 from nupyml import nn
 from nupyml.autograd import Tensor, functional
+from nupyml.autograd.tensor import _graph
 from nupyml.registry import all_modules
 
 from gradient_cases import ARRAYS_ONLY, CASES, NO_GRADIENT, NOT_FINITE_WHEN_LARGE, Fixed
@@ -164,6 +165,8 @@ def _in_dtype(name, dtype):
     inputs = [cast(x.value) if isinstance(x, Fixed) else Tensor(cast(x), requires_grad=True)
               for x in run.inputs]
     outputs = _flat(run.call(model, *inputs))
+    # an intermediate float32 value inside a float64 model loses digits without a trace in the output
+    assert dtype == np.float32 or {t.dtype for out in outputs for t in _graph(out)} == {np.dtype(dtype)}
     sum(out.sum() for out in outputs).backward()
     leaves = dict(model.named_parameters())
     leaves |= {f"input {i}": x for i, x in enumerate(inputs) if isinstance(x, Tensor)}

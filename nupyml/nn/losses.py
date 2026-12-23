@@ -123,7 +123,8 @@ class BCELoss(Module):
 
     def forward(self, pred, target):
         target = Tensor._wrap(target, pred.dtype).detach()
-        p = pred.clip(self.eps, 1 - self.eps)
+        # in float32, 1 - 1e-12 is 1, and log(1 - p) is infinite there
+        p = pred.clip(self.eps, 1 - max(self.eps, np.finfo(pred.dtype).eps))
         return -(target * p.log() + (1.0 - target) * (1.0 - p).log()).mean()
 
 
@@ -509,8 +510,9 @@ class TweedieLoss(Module):
         p = self.power
         # powers of the mean from its log: the mean itself overflows or is 0 much earlier
         exponent = log_pred * (1.0 - p)
+        largest = np.log(np.finfo(exponent.dtype).max) - 1
         # a target of 0 has no first term, even where the power is infinite
-        exponent = Tensor.where((t.data == 0) & (exponent.data > 700), 0.0, exponent)
+        exponent = Tensor.where((t.data == 0) & (exponent.data > largest), 0.0, exponent)
         a = t * exponent.exp() * (1.0 / (1.0 - p))
         b = (log_pred * (2.0 - p)).exp() * (1.0 / (2.0 - p))
         return (-a + b).mean() * 2.0

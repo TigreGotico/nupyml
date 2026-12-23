@@ -432,7 +432,7 @@ class Tensor:
         Jacobian here is a four-dimensional object, while the gradient is two
         ordinary matmuls.
         """
-        other = self._wrap(other)
+        other = self._wrap(other, self.data.dtype)
         a, b = self.data, other.data
         def backward(g):
             # numpy reads a 1-D left operand as a row and a 1-D right one as a column.
@@ -455,7 +455,7 @@ class Tensor:
         return Tensor._make(a @ b, (self, other), backward, "matmul")
 
     def __rmatmul__(self, other):
-        return self._wrap(other) @ self
+        return self._wrap(other, self.data.dtype) @ self
 
     # ------------------------------------------------------------------
     # comparisons and masks
@@ -763,7 +763,9 @@ class Tensor:
 
         A Python scalar takes the dtype of the other operand.
         """
-        if isinstance(a, (int, float, np.number)):
+        if not isinstance(a, Tensor) and isinstance(b, Tensor):
+            a = Tensor._wrap(a, b.dtype)
+        elif isinstance(a, (int, float, np.number)):
             b = Tensor._wrap(b)
             a = Tensor._wrap(a, b.dtype)
         else:
