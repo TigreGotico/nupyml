@@ -15,19 +15,26 @@ _JOINERS = "\u200c\u200d"                       # inside words of Persian and Hi
 _NUMERALS = {i: " " for i in range(0x80, 0x1F200)
              if chr(i).isnumeric() and not chr(i).isalpha()}
 
+_REPLACE = {**_NUMERALS, 0x2019: "'"}           # the typographic apostrophe
+
 # the lookahead spares ASCII text the test against the long class of marks
 LETTERS = rf"[^\W\d_]+(?:(?=[^\x00-\x7f])[{_MARK}{_JOINERS}]+)?"
-_WORD = re.compile(rf"(?:{LETTERS}|')+")
-_ASCII_WORD = re.compile(r"[a-z']+")            # the same words in ASCII text, faster
+_WORD = re.compile(rf"{LETTERS}(?:'*{LETTERS})*")       # apostrophes only inside
+_ASCII_WORD = re.compile(r"[a-z]+(?:'+[a-z]+)*")        # the same in ASCII text, faster
 
 
 def normalize(text):
-    """Give both spellings of an accented letter one form (NFC), and drop numerals."""
-    return unicodedata.normalize("NFC", text).translate(_NUMERALS)
+    """NFC for accented letters, "'" for the typographic apostrophe, no numerals."""
+    return unicodedata.normalize("NFC", text).translate(_REPLACE)
 
 
 def tokenize(text):
-    """The words of ``text`` in lower case: runs of letters and apostrophes."""
+    """The words of ``text`` in lower case: letters, with apostrophes between them.
+
+    "'" and the typographic "’" join letters, as in "don't" and "d’água", and both
+    come out as "'". A mark at the start or the end of a word is taken for a
+    quotation mark and dropped, so "'tis" gives "tis" and "dogs'" gives "dogs".
+    """
     text = text.lower()
     if text.isascii():
         return _ASCII_WORD.findall(text)

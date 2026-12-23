@@ -20,10 +20,10 @@ see: index.md
 | `SpellCorrector` | class | `()` | Fix typos with a noisy-channel edit model (Norvig, 2007). |
 | `TextRank` | class | `()` | Summarise by PageRank over a sentence-similarity graph (Mihalcea, 2004). |
 | `UnigramTokenizer` | class | `(vocab_size=100, max_piece_len=6, n_iter=8, seed_size=400)` | Learn a subword vocabulary by EM over a lattice (Kudo, 2018). |
-| `beam_search` | function | `(score_fn, start, vocab, max_len, beam_width=3, eos=None)` | Decode a high-probability sequence without a full search (classic). |
-| `bleu` | function | `(reference, candidate, max_n=4)` | Modified n-gram PRECISION with a brevity penalty (Papineni, 2002). |
+| `beam_search` | function | `(score_fn, start, vocab, max_len, beam_width=3, eos=None, length_penalty=0.0)` | Decode a high-probability sequence without a full search (classic). |
+| `bleu` | function | `(reference, candidate, max_n=4, smoothing=None)` | Modified n-gram PRECISION with a brevity penalty (Papineni, 2002). |
 | `chrf` | function | `(reference, candidate, max_n=6, beta=2.0)` | Character n-gram F-score, which tolerates inflected forms (Popović, 2015). |
-| `good_turing_smoothing` | function | `(counts)` | Estimate probability of the UNSEEN from the count of singletons (Good, 1953). |
+| `good_turing_smoothing` | function | `(counts)` | Simple Good-Turing estimate of the unseen mass and of each seen item. |
 | `metaphone` | function | `(word)` | Phonetic code that handles English spelling rules (Philips, 1990). |
 | `meteor` | function | `(reference, candidate, alpha=0.9, gamma=0.5, beta=3.0)` | Score with a RECALL bias and a fragmentation penalty (Banerjee & Lavie, 2005). |
 | `pmi_collocations` | function | `(corpus, min_count=2, top_k=10)` | Find word pairs that go together MORE than chance (Church & Hanks, 1990). |

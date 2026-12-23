@@ -140,7 +140,7 @@ class Isomap(BaseEstimator, TransformerMixin):
         n = len(X)
         tree = cKDTree(X)
         dist, idx = tree.query(X, k=self.n_neighbors + 1)
-        graph = sp.lil_matrix((n, n))
+        graph = sp.lil_array((n, n))
         for i in range(n):
             for d, j in zip(dist[i, 1:], idx[i, 1:]):
                 graph[i, j] = d
