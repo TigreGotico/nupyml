@@ -24,6 +24,8 @@ from .plp import preemphasis, rasta_filter, plp
 from .endpoint import detect_endpoints
 from .vad import StatisticalVAD
 from .pitch import yin
+from .filters import butterworth, sos_filter, SOSFilter, filtfilt_sos, kaiser_fir
+from .resample import resample_poly, Resampler
 
 __all__ = ["dwt", "idwt", "wavelet_denoise",
            "stft", "spectrogram", "mel_spectrogram", "mfcc",
@@ -32,4 +34,6 @@ __all__ = ["dwt", "idwt", "wavelet_denoise",
            "PCEN", "levinson_durbin", "lpc", "lpc_to_cepstrum", "real_cepstrum",
            "lpc_to_lsf", "lsf_to_lpc",
            "preemphasis", "rasta_filter", "plp",
-           "detect_endpoints", "StatisticalVAD", "yin"]
+           "detect_endpoints", "StatisticalVAD", "yin",
+           "butterworth", "sos_filter", "SOSFilter", "filtfilt_sos", "kaiser_fir",
+           "resample_poly", "Resampler"]
