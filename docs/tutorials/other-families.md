@@ -50,10 +50,9 @@ from nupyml.signal import yin
 sr = 16000
 f0, aperiodicity = yin(np.sin(2 * np.pi * 220 * np.arange(sr) / sr), sr)
 print(round(float(np.median(f0))), bool(aperiodicity.max() < 0.1))
-# 220 True
-
 stream = np.array([9.0, 9, 1, 5, 2, 9, 9])
 print(SPRING(threshold=1.0).fit([1.0, 5, 2]).find(stream))
+# 220 True
 # [(0.0, 2, 5)]
 ```
 

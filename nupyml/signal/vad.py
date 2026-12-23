@@ -87,12 +87,14 @@ class StatisticalVAD(BaseEstimator):
     def decision_function(self, X, noise_power=None):
         """Scores of a signal. ``noise_power``, ``(n_bins,)`` or one row for
         each frame, is a noise variance from outside, for example from a noise
-        tracker; it replaces the estimate of this class for these frames."""
+        tracker; it replaces the estimate of this class for these frames. It
+        must be positive."""
         check_is_fitted(self, "noise_power_")
         return self._run(self._check(X), self._start(), noise_power)[0]
 
     def partial_decision_function(self, X, noise_power=None):
-        """Scores of the next frames of the stream."""
+        """Scores of the next frames of the stream. After frames with a
+        ``noise_power``, the estimate of this class goes on from its last row."""
         check_is_fitted(self, "noise_power_")
         scores, self.state_ = self._run(self._check(X), self.state_, noise_power)
         return scores
@@ -105,10 +107,13 @@ class StatisticalVAD(BaseEstimator):
             raise ValueError(f"X has {X.shape[1]} bins, not {self.n_features_in_}")
         noise, clean, odds = state
         if given is not None:
-            given = np.broadcast_to(np.asarray(given, float), X.shape)
-            if not np.all(given >= 0):
-                raise ValueError("noise_power is a variance, which is not negative")
-            given = np.maximum(given, 1e-12)
+            given = np.asarray(given, float)
+            if given.shape not in (X.shape[1:], X.shape):
+                raise ValueError(f"noise_power has shape {given.shape}, "
+                                 f"not {X.shape[1:]} or {X.shape}")
+            if not np.all((given > 0) & np.isfinite(given)):
+                raise ValueError("noise_power must be positive and finite")
+            given = np.broadcast_to(np.maximum(given, 1e-12), X.shape)
         prior = np.log(self.a01 / self.a10)
         scores = np.empty(len(X))
         for t, power in enumerate(X):

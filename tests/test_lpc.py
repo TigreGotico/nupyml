@@ -98,7 +98,7 @@ def test_lsf_of_an_unstable_filter_is_an_error():
         lpc_to_lsf([1.0, -2.5, 1.0])
 
 
-@pytest.mark.parametrize("radius,angle", [(1.2, 1.0), (1.05, 0.4), (1.5, 2.0)])
+@pytest.mark.parametrize("radius,angle", [(1.2, 1.0), (1.05, 0.4), (1.05, 1.0), (1.5, 2.0)])
 def test_lsf_refuses_complex_roots_outside_the_circle(radius, angle):
     with pytest.raises(ValueError, match="minimum phase"):
         lpc_to_lsf([1.0, -2 * radius * np.cos(angle), radius ** 2])

@@ -147,3 +147,47 @@ def test_default_threshold():
                   for s in (0.25, 0.15)])[:, None]
     vad = StatisticalVAD(a01=0.5, a10=0.5, alpha=0.0).fit(np.ones((1, 1)))
     assert vad.predict(X).tolist() == [True, False]
+
+
+@pytest.mark.parametrize("bad", [np.zeros(3), np.full(3, np.inf), np.r_[0.0, 1, 1],
+                                 np.ones(1), np.ones((2, 1)), 1.0])
+def test_noise_power_must_be_positive_finite_and_of_the_shape_of_the_frames(bad):
+    with pytest.raises(ValueError, match="noise_power"):
+        StatisticalVAD().fit(np.ones((2, 3))).predict(np.ones((2, 3)), noise_power=bad)
+
+
+def test_the_stream_goes_on_from_the_last_given_noise_power():
+    rng = np.random.RandomState(0)
+    X, noise = rng.exponential(1.0, (5, 3)), rng.uniform(0.5, 2.0, (4, 3))
+    vad = StatisticalVAD(a01=0.5, a10=0.5, alpha=0.0, noise_smoothing=0.5)
+    vad.fit(np.ones((2, 3))).partial_decision_function(X[:4], noise)
+    xi = np.maximum(X[4] / noise[3] - 1, 10 ** -2.5)
+    expected = np.log(frames_ratio(X[4], noise[3], xi))
+    assert np.allclose(vad.partial_decision_function(X[4:]), expected)
+
+
+def test_a_tiny_noise_power_is_floored():
+    X = np.full((2, 3), 2.0)
+    vad = StatisticalVAD().fit(np.ones((2, 3)))
+    assert np.array_equal(vad.decision_function(X, np.full(3, 1e-30)),
+                          vad.decision_function(X, np.full(3, 1e-12)))
+
+
+def test_default_transition_probabilities():
+    # odds(1) = a01/a10 * L1, odds(2) = (a01 + a11 odds) / (a00 + a10 odds) * L2
+    X = np.array([[2.0], [3.0]])
+    L1, L2 = (frames_ratio(x, 1.0, x - 1) for x in X)
+    first = 0.2 / 0.1 * L1
+    second = (0.2 + 0.9 * first) / (0.8 + 0.1 * first) * L2
+    vad = StatisticalVAD(alpha=0.0, noise_smoothing=1.0).fit(np.ones((1, 1)))
+    assert np.allclose(vad.decision_function(X), np.log([first / 2, second / 2]))
+
+
+def test_default_noise_smoothing():
+    X = np.array([[2.0], [3.0]])
+    L1 = frames_ratio(X[0], 1.0, 1.0)
+    absent = 1 / (1 + L1)
+    noise = 0.98 * 1.0 + 0.02 * (absent * 2.0 + (1 - absent) * 1.0)
+    L2 = frames_ratio(X[1], noise, X[1] / noise - 1)
+    vad = StatisticalVAD(a01=0.5, a10=0.5, alpha=0.0).fit(np.ones((1, 1)))
+    assert np.allclose(vad.decision_function(X), np.log([L1, L2]), rtol=1e-12)
