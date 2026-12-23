@@ -1,8 +1,24 @@
 # Changelog
 
+## [3.10.8a1](https://github.com/TigreGotico/nupyml/tree/3.10.8a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.7a1...3.10.8a1)
+
+**Merged pull requests:**
+
+- fix: grow and correct the whole forest in RegularizedGreedyForest [\#93](https://github.com/TigreGotico/nupyml/pull/93) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.10.7a1](https://github.com/TigreGotico/nupyml/tree/3.10.7a1) (2026-12-23)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.4a1...3.10.7a1)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.6a1...3.10.7a1)
+
+## [3.10.6a1](https://github.com/TigreGotico/nupyml/tree/3.10.6a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.5a1...3.10.6a1)
+
+## [3.10.5a1](https://github.com/TigreGotico/nupyml/tree/3.10.5a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.4a1...3.10.5a1)
 
 **Merged pull requests:**
 
