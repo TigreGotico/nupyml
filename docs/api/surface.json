@@ -731,10 +731,11 @@
   "function_names": []
  },
  "linear_model": {
-  "classes": 28,
+  "classes": 29,
   "functions": 0,
   "class_names": [
    "ARDRegression",
+   "AnalyticIncrementalClassifier",
    "BayesianRidge",
    "ElasticNet",
    "ElasticNetCV",

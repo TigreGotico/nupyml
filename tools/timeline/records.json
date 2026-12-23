@@ -520,6 +520,26 @@
    "year": 1999
   }
  ],
+ "a fast and accurate online sequential learning algorithm for feedforward networks|liang|2006": [
+  {
+   "authors": [
+    "Nan-Ying Liang",
+    "Guang-Bin Huang",
+    "P. Saratchandran",
+    "N. Sundararajan"
+   ],
+   "doi": "10.1109/tnn.2006.880583",
+   "issue": "6",
+   "pages": "1411-1423",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "A Fast and Accurate Online Sequential Learning Algorithm for Feedforward Networks",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Neural Networks",
+   "via": "crossref",
+   "volume": "17",
+   "year": 2006
+  }
+ ],
  "a fast and elitist multiobjective genetic algorithm nsga ii|deb|2002": [
   {
    "authors": [
@@ -2352,6 +2372,25 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2017
+  }
+ ],
+ "acil analytic class incremental learning with absolute memorization and privacy protection|zhuang|2022": [
+  {
+   "arxiv": "2205.14922",
+   "authors": [
+    "Huiping Zhuang",
+    "Zhenyu Weng",
+    "Hongxin Wei",
+    "Renchunzi Xie",
+    "Kar-Ann Toh",
+    "Zhiping Lin"
+   ],
+   "journal_ref": "",
+   "title": "ACIL: Analytic Class-Incremental Learning with Absolute Memorization and Privacy Protection",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2022
   }
  ],
  "active hidden markov models for information extraction|scheffer|2001": [

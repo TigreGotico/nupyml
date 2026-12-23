@@ -46,7 +46,7 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.inference](inference.md) | 34 | 0 |
 | [nupyml.isotonic](isotonic.md) | 1 | 1 |
 | [nupyml.kernel_approximation](kernel_approximation.md) | 4 | 0 |
-| [nupyml.linear_model](linear_model.md) | 28 | 0 |
+| [nupyml.linear_model](linear_model.md) | 29 | 0 |
 | [nupyml.manifold](manifold.md) | 10 | 0 |
 | [nupyml.matrix](matrix.md) | 2 | 1 |
 | [nupyml.meta](meta.md) | 4 | 1 |
