@@ -1,7 +1,7 @@
 """A GP on features learned by a NEURAL NET (deep kernel learning, Wilson 2016)."""
 from .kernels import Kernel, RBF
 from ..base import BaseEstimator, RegressorMixin, check_is_fitted
-from ..utils import check_X_y, check_array
+from ..utils import check_X_y, check_array, check_random_state
 
 
 class DeepKernelGP(BaseEstimator, RegressorMixin):
@@ -30,12 +30,13 @@ class DeepKernelGP(BaseEstimator, RegressorMixin):
         from ..autograd import Tensor
         from . import GaussianProcessRegressor
         X, y = check_X_y(X, y, y_numeric=True)
+        rng = check_random_state(self.random_state)
         dims = [X.shape[1], *self.hidden, self.feature_dim]
         layers = []
         for a, b in zip(dims[:-1], dims[1:]):
-            layers += [nn.Linear(a, b), nn.ReLU()]
+            layers += [nn.Linear(a, b, rng=rng), nn.ReLU()]
         self.net_ = nn.Sequential(*layers[:-1])       # feature extractor
-        head = nn.Linear(self.feature_dim, 1)
+        head = nn.Linear(self.feature_dim, 1, rng=rng)
         opt = nn.Adam(list(self.net_.parameters()) + list(head.parameters()),
                       lr=self.lr)
         yt = Tensor(y.reshape(-1, 1))

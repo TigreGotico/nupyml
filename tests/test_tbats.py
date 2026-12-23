@@ -97,9 +97,56 @@ def test_fit_is_at_least_as_likely_as_the_tbats_package():
         for i, p in enumerate((7, 30.5)):
             c, s = np.cos(2 * np.pi / p), np.sin(2 * np.pi / p)
             waves[i] = np.array([[c, s], [-s, c]]) @ waves[i] + .05 * d
-    model = TBATS((7, 30.5), 2).fit(np.round(y, 3))
+    y = np.round(y, 3)
+    model = TBATS((7, 30.5), 2).fit(y)
     assert model.aic_ < 1272.885
     assert model.sigma2_ == pytest.approx(np.mean(model.resid_ ** 2))
+    # 17 parameters: alpha, beta, 2 gammas for each season, lambda, and 10 first states
+    lam, errors = model.lambda_, model.resid_
+    assert 0 < lam < 1
+    assert model.aic_ == pytest.approx(
+        200 * np.log(errors @ errors) - 2 * (lam - 1) * np.log(y).sum() + 2 * 17)
+
+
+def test_the_search_leaves_a_poor_optimum_of_an_arma_model():
+    """A search from ``ar = 0`` alone ends 6.7 above the AIC of this fit.
+
+    The likelihood has several optima here. The fit must not lose to the parameters
+    below, which are near the best one.
+    """
+    r, d, y = np.random.RandomState(9), [0.0, 0.0], []
+    ar = r.uniform(-.8, .8), r.uniform(-.2, .2)
+    level, slope, waves = 100., .1 * r.randn(), r.randn(2) * 5
+    for t in range(5, 155):
+        d.append(ar[0] * d[-1] + ar[1] * d[-2] + r.randn() * 1.5)
+        season = waves @ [np.cos(2 * np.pi * t / 12), np.sin(2 * np.pi * t / 12)]
+        y.append(level + slope + season + d[-1])
+        level += slope + .15 * d[-1]
+    y = np.array(y)
+    model = TBATS((12,), 1, box_cox_lambda=1, arma_order=(2, 0)).fit(y)
+    near = dict(alpha=.145, beta=0, gamma1_0=.002, gamma2_0=.015, ar_0=-.841, ar_1=-.022)
+    e, *_ = model._errors(y - 1, *model._system(near))
+    assert model.aic_ < 150 * np.log(e @ e) + 2 * 10 + .1
+
+
+@pytest.mark.parametrize("method", ["innovations", "regression", "a file without the parameter"])
+def test_a_falling_line_goes_below_zero(method):
+    y = 63.0 - np.arange(60)
+    model = TBATS((7,), 1, 1, method=method if method == "innovations" else "regression").fit(y)
+    if method.startswith("a file"):
+        for name in ("method", "trend", "arma_order", "lambda_"):
+            del model.__dict__[name]
+    assert model.forecast(8) == pytest.approx(3.0 - np.arange(8), abs=1e-3)
+
+
+@pytest.mark.parametrize("z, lam, y", [
+    (-4, .5, -1), (1, .5, 2.25), (0, 0, 1), (-3, 1, -2), (.5, -1, 2), (2, -1, np.inf)])
+def test_back_to_the_original_scale(z, lam, y):
+    """``sign(x) |x| ** (1 / lam)`` with ``x = lam z + 1``, as in ``tbats`` and R."""
+    model = TBATS((7,), 0, lam, method="regression").fit(series())
+    model.coef_ = np.array([z, 0.0])
+    with np.errstate(divide="ignore"):
+        assert model.forecast(1) == pytest.approx([y])
 
 
 def test_a_change_of_level_moves_the_forecast():
