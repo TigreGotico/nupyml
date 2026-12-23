@@ -12,6 +12,8 @@ def dtw_barycenter_averaging(series, n_iter=10):
     The result preserves the shared SHAPE rather than smearing it -- the correct
     centroid for DTW-based clustering (k-means with DTW). Returns the barycenter
     series.
+
+    Each series is ``(time,)`` or ``(time, features)``.
     """
     from ..sequence import dtw_path
     series = [np.asarray(s, float) for s in series]
@@ -22,7 +24,7 @@ def dtw_barycenter_averaging(series, n_iter=10):
             path, _ = dtw_path(avg, s)
             for i, j in path:
                 assoc[i].append(s[j])                  # points aligned to avg[i]
-        avg = np.array([np.mean(a) if a else avg[k] for k, a in enumerate(assoc)])
+        avg = np.array([np.mean(a, axis=0) if a else avg[k] for k, a in enumerate(assoc)])
     return avg
 
 

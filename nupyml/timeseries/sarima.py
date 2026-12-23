@@ -1,6 +1,7 @@
 """Seasonal ARIMA: ARIMA that also models the SEASONAL rhythm (Box & Jenkins)."""
 import numpy as np
 from ..base import BaseEstimator
+from .arima import integrate
 
 
 def _difference(x, lag):
@@ -74,23 +75,7 @@ class SARIMA(BaseEstimator):
             val = float(np.dot(self.coef_, feat))
             preds.append(val); zc.append(val); resid.append(0.0)
         z_fore = np.array(preds) + self._z_mean
-        # invert seasonal then regular differencing
-        hist = self.y_.copy()
-        return self._integrate(hist, z_fore, d, D, m)
-
-    def _integrate(self, y, dfore, d, D, m):
-        # rebuild levels by cumulatively undoing the differences using tail history
-        series = list(y)
-        out = []
-        for step, val in enumerate(dfore):
-            base = 0.0
-            if D:
-                base += series[-m]
-            if d:
-                base += series[-1] - (series[-1 - m] if D else 0.0)
-            level = val + base if (d or D) else val
-            series.append(level); out.append(level)
-        return np.array(out)
+        return integrate(z_fore, self.y_, d, D, m)
 
 
 __all__ = ["SARIMA"]

@@ -3,7 +3,7 @@
 * ``wavelet`` -- the discrete wavelet transform (Haar, db2) and wavelet
   denoising: a time-frequency decomposition for transient, non-stationary signals
   where Fourier is blind to WHEN.
-* ``spectral`` -- STFT, spectrogram, mel-spectrogram, and MFCC: the short-time
+* ``spectral`` -- STFT and its inverse, spectrogram, mel-spectrogram, and MFCC: the short-time
   Fourier features underlying essentially all audio recognition.
 * ``decompose`` -- Empirical Mode Decomposition (a data-adaptive basis), plus
   peak finding, the Hilbert amplitude envelope, and the zero-crossing rate.
@@ -14,7 +14,7 @@
 Only numpy and scipy are used.
 """
 from .wavelet import dwt, idwt, wavelet_denoise
-from .spectral import stft, spectrogram, mel_spectrogram, mfcc
+from .spectral import stft, istft, spectrogram, mel_spectrogram, mfcc
 from .decompose import emd, find_peaks, envelope, zero_crossing_rate
 from .features import delta, shifted_delta_cepstra, cmvn
 from .pcen import PCEN
@@ -31,7 +31,7 @@ from .noise import (UnbiasedMMSENoiseTracker, MCRANoiseTracker, log_mmse_gain,
                     OMLSAEnhancer)
 
 __all__ = ["dwt", "idwt", "wavelet_denoise",
-           "stft", "spectrogram", "mel_spectrogram", "mfcc",
+           "stft", "istft", "spectrogram", "mel_spectrogram", "mfcc",
            "emd", "find_peaks", "envelope", "zero_crossing_rate",
            "delta", "shifted_delta_cepstra", "cmvn",
            "PCEN", "levinson_durbin", "lpc", "lpc_to_cepstrum", "real_cepstrum",

@@ -1,8 +1,8 @@
 """Constrain the ANGLE at the negative, not a distance (Wang et al., 2017)."""
 import numpy as np
 from ..autograd import Tensor
+from ..autograd import functional as F
 from .module import Module
-from .metric_losses import _l2_normalize
 
 
 class AngularLoss(Module):
@@ -22,9 +22,9 @@ class AngularLoss(Module):
         self.tan_sq = np.tan(np.radians(alpha_deg)) ** 2
 
     def forward(self, anchor, positive, negative):
-        a = _l2_normalize(Tensor._wrap(anchor))
-        p = _l2_normalize(Tensor._wrap(positive))
-        n = _l2_normalize(Tensor._wrap(negative))
+        a = F.normalize(Tensor._wrap(anchor))
+        p = F.normalize(Tensor._wrap(positive))
+        n = F.normalize(Tensor._wrap(negative))
         center = (a + p) * 0.5
         # f = 4 tan^2(alpha) (a+p).n  -  2(1+tan^2(alpha)) a.p
         term1 = 4.0 * self.tan_sq * ((a + p) * n).sum(axis=-1)

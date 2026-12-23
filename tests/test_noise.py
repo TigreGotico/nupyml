@@ -8,7 +8,7 @@ from scipy.special import i0e
 from nupyml.persistence import load, save
 from nupyml.signal import (MCRANoiseTracker, OMLSAEnhancer,
                            StatisticalVAD, UnbiasedMMSENoiseTracker, log_mmse_gain,
-                           spectrogram, stft)
+                           istft, spectrogram, stft)
 from nupyml.utils.estimator_checks import check_estimator
 
 TRACKERS = [UnbiasedMMSENoiseTracker, MCRANoiseTracker]
@@ -133,21 +133,12 @@ def spectra(n=16000 * 3, noise=0.1, seed=0):
     return clean, mixed, stft(mixed, frame_length=512, hop=128)
 
 
-def resynthesise(frames, n):
-    """Weighted overlap-add for a periodic Hann window of 512 and a hop of 128."""
-    window = np.hanning(513)[:-1]
-    out, weight = np.zeros(n), np.zeros(n)
-    for start, frame in zip(range(0, n, 128), np.fft.irfft(frames, 512, axis=1)):
-        out[start:start + 512] += frame * window
-        weight[start:start + 512] += window ** 2
-    return out / np.maximum(weight, 1e-3)
-
-
 @pytest.mark.parametrize("params", [dict(), dict(tracker=UnbiasedMMSENoiseTracker()),
                                     dict(presence_uncertainty=False)])
 def test_enhancement_raises_the_snr(params):
     clean, mixed, Y = spectra()
-    out = resynthesise(OMLSAEnhancer(**params).process(Y), len(clean))
+    out = istft(OMLSAEnhancer(**params).process(Y), 512, 128)
+    clean, mixed = clean[:len(out)], mixed[:len(out)]
 
     def snr(x):
         return db(np.sum(clean[8000:-512] ** 2) / np.sum((x - clean)[8000:-512] ** 2))

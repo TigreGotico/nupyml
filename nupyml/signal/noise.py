@@ -212,7 +212,7 @@ class OMLSAEnhancer(BaseEstimator):
     Use it to lower the noise under speech before a recogniser or a listener.
     ``process`` takes the next complex frames of ``stft``, ``(n_frames,
     n_bins)``, and returns them with a real gain on each bin. It does not go
-    back to samples; use an inverse STFT for that. ``fit`` learns nothing; it
+    back to samples; use ``istft`` for that. ``fit`` learns nothing; it
     starts a new signal.
 
     ``tracker`` estimates the noise: ``MCRANoiseTracker()`` by default, as in

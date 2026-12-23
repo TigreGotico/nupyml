@@ -14,6 +14,7 @@ one, and hands the arithmetic to BLAS.
 """
 import numpy as np
 
+from ..utils import check_random_state
 from .tensor import Tensor
 
 
@@ -89,6 +90,37 @@ def log_softmax(x, axis=-1):
         if x.requires_grad:
             x._accumulate(g - s * g.sum(axis=axis, keepdims=True))
     return Tensor._make(out_data, (x,), backward, "log_softmax", {"axis": axis})
+
+
+def _root(square):
+    """The root of a sum of squares, but 1 where the sum is 0.
+
+    A length is a divisor. The slope of the root at 0 is infinite, and the zero in the
+    numerator turns it into NaN in the backward pass. The 1 changes no result: a vector
+    of zeros divided by any length is 0.
+    """
+    square = Tensor._wrap(square)
+    return Tensor.where(square > 0, square, 1.0) ** 0.5
+
+
+def normalize(x, axis=-1, eps=1e-12):
+    """``x / (length + eps)``: each vector along ``axis`` gets the length 1.
+
+    A vector of zeros has no direction. It stays 0, and its gradient is the incoming
+    gradient divided by ``1 + eps``, as if its length were 1. The slope of the formula at
+    0 is ``1 / eps``: finite, but one step along it would throw the parameters away.
+    """
+    x = Tensor._wrap(x)
+    return x / (_root((x * x).sum(axis=axis, keepdims=True)) + eps)
+
+
+def pairwise_cosine(a, b, eps=1e-8):
+    """The cosine of each row of ``a`` (..., n, d) with each row of ``b`` (..., m, d).
+
+    A row of zeros has the cosine 0 with every row, and the gradient of ``normalize``.
+    """
+    b = normalize(b, eps=eps)
+    return normalize(a, eps=eps) @ b.transpose(*range(b.ndim - 2), b.ndim - 1, b.ndim - 2)
 
 
 def leaky_relu(x, negative_slope=0.01):
@@ -364,7 +396,7 @@ def dropout(x, p=0.5, training=True, rng=None):
     x = Tensor._wrap(x)
     if not training or p == 0.0:
         return x
-    rng = rng or np.random
+    rng = check_random_state(rng)
     mask = (rng.uniform(size=x.data.shape) >= p) / (1.0 - p)
     def backward(g):
         if x.requires_grad:
@@ -372,5 +404,5 @@ def dropout(x, p=0.5, training=True, rng=None):
     return Tensor._make(x.data * mask, (x,), backward, "dropout", {"p": p})
 
 
-__all__ = ["softmax", "log_softmax", "leaky_relu", "gelu", "conv2d",
-           "max_pool2d", "avg_pool2d", "embedding", "dropout"]
+__all__ = ["softmax", "log_softmax", "normalize", "pairwise_cosine", "leaky_relu", "gelu",
+           "conv2d", "max_pool2d", "avg_pool2d", "embedding", "dropout"]

@@ -9,6 +9,19 @@ two prefixes.
 import numpy as np
 
 
+def _frames(a, b):
+    """Both sequences and the distance between one element of each."""
+    a = np.asarray(a, float)
+    b = np.asarray(b, float)
+    if a.ndim == 1 and b.ndim == 1:
+        return a, b, abs
+    a, b = (v[:, None] if v.ndim == 1 else v for v in (a, b))
+    if a.ndim != 2 or b.ndim != 2 or a.shape[1] != b.shape[1]:
+        raise ValueError(f"need (time,) or (time, features) sequences with equal "
+                         f"features, got {a.shape} and {b.shape}")
+    return a, b, np.linalg.norm
+
+
 def dtw_distance(a, b, window=None):
     """Dynamic time warping: the cost of the best NONLINEAR alignment.
 
@@ -30,7 +43,7 @@ def dtw_distance(a, b, window=None):
     Each cell ``D[i,j]`` is the cheapest alignment of the first ``i`` of ``a`` with
     the first ``j`` of ``b``::
 
-        D[i,j] = |a_i - b_j| + min(D[i-1,j],     # b pauses (a advances)
+        D[i,j] = d(a_i, b_j) + min(D[i-1,j],     # b pauses (a advances)
                                    D[i,j-1],     # a pauses (b advances)
                                    D[i-1,j-1])   # both advance together
 
@@ -39,14 +52,22 @@ def dtw_distance(a, b, window=None):
     the best alignment of two prefixes only ever extends the best alignment of
     shorter prefixes.
 
+    ``a`` and ``b`` are ``(time,)`` or ``(time, features)`` arrays, such as MFCC
+    frames. ``d`` is the absolute difference for one feature and the Euclidean
+    norm of the difference for several.
+
     ``window`` (Sakoe-Chiba band) forbids matching elements more than ``window``
     apart. It cuts cost to ``O(n * window)`` AND improves quality -- an unbounded
     warp can align the start of one series to the end of the other, a
-    "pathological warp" that is cheap on paper and meaningless in fact.
+    "pathological warp" that is cheap on paper and meaningless in fact. A path
+    must move at least the length difference away from the diagonal, so a smaller
+    ``window`` raises ``ValueError``.
     """
-    a = np.asarray(a, float)
-    b = np.asarray(b, float)
+    a, b, dist = _frames(a, b)
     n, m = len(a), len(b)
+    if window is not None and window < abs(n - m):
+        raise ValueError(f"window={window} is smaller than the length difference "
+                         f"{abs(n - m)}, so no warping path fits")
     D = np.full((n + 1, m + 1), np.inf)
     D[0, 0] = 0.0
 
@@ -58,7 +79,7 @@ def dtw_distance(a, b, window=None):
         else:
             lo, hi = 1, m
         for j in range(lo, hi + 1):
-            cost = abs(a[i - 1] - b[j - 1])
+            cost = dist(a[i - 1] - b[j - 1])
             D[i, j] = cost + min(D[i - 1, j],      # a advances, b waits
                                  D[i, j - 1],      # b advances, a waits
                                  D[i - 1, j - 1])  # both advance
@@ -72,14 +93,13 @@ def dtw_path(a, b):
     whichever way was cheapest to arrive. The path is the alignment -- plot it and
     you see exactly where one series was stretched to fit the other.
     """
-    a = np.asarray(a, float)
-    b = np.asarray(b, float)
+    a, b, dist = _frames(a, b)
     n, m = len(a), len(b)
     D = np.full((n + 1, m + 1), np.inf)
     D[0, 0] = 0.0
     for i in range(1, n + 1):
         for j in range(1, m + 1):
-            cost = abs(a[i - 1] - b[j - 1])
+            cost = dist(a[i - 1] - b[j - 1])
             D[i, j] = cost + min(D[i - 1, j], D[i, j - 1], D[i - 1, j - 1])
 
     # backtrack: from the end, always retreat toward the cheapest predecessor

@@ -1,13 +1,9 @@
 """TextRank with TF-IDF cosine and a threshold graph (Erkan & Radev, 2004)."""
-import re
 import numpy as np
 from ..base import BaseEstimator
 from ..graph import pagerank
 from .text_rank import TextRank
-
-
-def _tokenize(text):
-    return _WORD.findall(text.lower())
+from ._words import tokenize
 
 
 class _GraphSummarizer(BaseEstimator):
@@ -21,9 +17,6 @@ class _GraphSummarizer(BaseEstimator):
         self.fit(sentences)
         order = np.argsort(self.scores_)[::-1][:k]
         return [sentences[i] for i in sorted(order)]
-
-
-_WORD = re.compile(r"[A-Za-z']+")
 
 
 class LexRank(_GraphSummarizer):
@@ -40,7 +33,7 @@ class LexRank(_GraphSummarizer):
         self.threshold = threshold
 
     def fit(self, sentences):
-        docs = [_tokenize(s) for s in sentences]
+        docs = [tokenize(s) for s in sentences]
         vocab = sorted({w for d in docs for w in d})
         idx = {w: i for i, w in enumerate(vocab)}
         n, V = len(sentences), len(vocab)

@@ -1,5 +1,6 @@
 """A layer that LEARNS how much to transform vs pass through (Srivastava, 2015)."""
 from ..autograd import Tensor
+from ..utils import check_random_state
 from .module import Module, Parameter
 from .layers import Linear, ReLU
 
@@ -22,6 +23,7 @@ class HighwayNetwork(Module):
 
     def __init__(self, dim, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         self.H = Linear(dim, dim, rng=rng)
         self.T = Linear(dim, dim, rng=rng)
         # bias the gate toward CARRYING at init (negative gate bias) so deep stacks

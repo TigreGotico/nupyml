@@ -1,5 +1,11 @@
 """Phonetic encoders: map words to how they SOUND so spellings collide."""
 import re
+import unicodedata
+
+
+def _english_letters(word):
+    """The word in A to Z: an accented letter gives its base letter, "ß" gives SS."""
+    return re.sub(r"[^A-Z]", "", unicodedata.normalize("NFD", word.upper()))
 
 
 def soundex(word):
@@ -10,8 +16,12 @@ def soundex(word):
     gutturals together...), dropping vowels and repeats. Similar-sounding names get the
     same four-character code, which is why it has been the standard for phonetic name
     matching in census and record linkage for a century. Returns the 4-character code.
+
+    The code is defined on the English alphabet only. An accented letter counts as its
+    base letter, and a letter that has none (Greek, Cyrillic, "ø") is skipped, so a
+    word with no English letter gives "0000".
     """
-    word = re.sub(r"[^A-Za-z]", "", word).upper()
+    word = _english_letters(word)
     if not word:
         return "0000"
     codes = {**dict.fromkeys("BFPV", "1"), **dict.fromkeys("CGJKQSXZ", "2"),
@@ -37,8 +47,11 @@ def metaphone(word):
     consonant key that captures sound far better, so it matches homophones Soundex
     misses. This is a compact version of the core transformations. Returns the phonetic
     key (a consonant string).
+
+    The rules are for English spelling only. An accented letter counts as its base
+    letter, and a letter that has none is skipped.
     """
-    w = re.sub(r"[^A-Za-z]", "", word).upper()
+    w = _english_letters(word)
     if not w:
         return ""
     w = re.sub(r"([^C])\1", r"\1", w)                       # drop doubled letters
