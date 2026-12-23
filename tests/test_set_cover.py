@@ -1,4 +1,5 @@
 """Greedy set cover against hand-worked cases and an exhaustive search."""
+import signal
 from itertools import combinations
 
 import numpy as np
@@ -7,6 +8,18 @@ import pytest
 from nupyml.optimize import greedy_set_cover
 
 BOTH = pytest.mark.parametrize("lazy", [True, False])
+
+
+@pytest.fixture(autouse=True)
+def _time_limit():
+    """A cover loop that does not end fails its test and does not hang."""
+    def stop(signum, frame):
+        raise AssertionError("the test did not end in 20 s")
+    previous = signal.signal(signal.SIGALRM, stop)
+    signal.alarm(20)
+    yield
+    signal.alarm(0)
+    signal.signal(signal.SIGALRM, previous)
 
 
 def _random_instance(seed):
@@ -117,6 +130,17 @@ def test_an_array_of_items_is_not_taken_for_an_incidence_matrix():
     assert greedy_set_cover(np.array([[0], [1]])).tolist() == [0, 1]
     assert greedy_set_cover(np.zeros((3, 0), dtype=int)).tolist() == []
     assert greedy_set_cover(np.array([["a", "b"], ["b", "c"]])).tolist() == [0, 1]
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"sets": [[float("nan")], [float("nan")]]},
+    {"sets": [[1, np.float32("nan")]], "universe": [1]},
+    {"sets": [np.array([1.0, np.nan])]},
+    {"sets": [[1]], "universe": [float("nan")]},
+])
+def test_nan_is_not_an_item(kwargs):
+    with pytest.raises(ValueError, match="NaN"):
+        greedy_set_cover(**kwargs)
 
 
 def test_inputs_are_not_changed_and_generators_work():

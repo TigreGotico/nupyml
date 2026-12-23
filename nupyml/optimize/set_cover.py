@@ -34,9 +34,9 @@ def greedy_set_cover(sets, *, weights=None, universe=None, lazy=True):
         One collection of items for each set. A repeated item counts once. An
         incidence matrix is not accepted; pass ``np.flatnonzero(row)`` for
         each row. The function refuses boolean rows and a 2-D array of the
-        numbers 0 and 1 with two or more columns. It cannot tell nested lists
-        of the integers 0 and 1 from sets, and reads them as sets of the
-        items 0 and 1.
+        numbers 0 and 1 with two or more columns. It cannot tell other rows
+        of the numbers 0 and 1, such as nested lists of integers, from sets,
+        and reads them as sets of the items 0 and 1. A NaN is not an item.
     weights : array-like of shape (n_sets,), optional
         Finite cost of each set, zero or more. By default each set costs 1.
     universe : iterable of hashable items, optional
@@ -69,6 +69,10 @@ def greedy_set_cover(sets, *, weights=None, universe=None, lazy=True):
     except TypeError as error:
         raise ValueError("sets must be an iterable of iterables of hashable "
                          f"items: {error}") from None
+    # a NaN is not equal to itself, so it cannot name an item
+    if any(isinstance(x, (float, np.floating)) and x != x
+           for x in uncovered.union(*members)):
+        raise ValueError("a NaN is not an item")
     # a row of booleans gives a set that holds only booleans
     if any(isinstance(next(iter(s)), (bool, np.bool_)) for s in members if s):
         raise matrix
