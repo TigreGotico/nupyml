@@ -100,6 +100,24 @@ Each row lists what a package adds to the packages above.
 | `evolutionary/neat.py` | NEAT: why growing a network needs a forward pass in topological order, because a new hidden node can outrank the output that it feeds |
 | `utils/estimator_checks.py` | The estimator contract as a specification. See [Estimators](02-estimators.md) |
 
+## An audio front end
+
+A recording goes through `nupyml.signal` in blocks. `Resampler` brings it to 16 kHz, `KalmanEchoCanceller` or `MultidelayEchoCanceller` removes what the loudspeaker plays, `SOSFilter` with a `butterworth` design limits the band, and `OMLSAEnhancer` lowers the noise in the frames of `stft`. Each object keeps its state between calls, and `nupyml.save` writes it. `nupyml.text.nearest_names` then matches the sounds of a heard name against a list.
+
+```python
+import numpy as np
+from nupyml.signal import Resampler
+from nupyml.text import nearest_names
+
+stream = Resampler(up=1, down=3)        # 48 kHz to 16 kHz
+audio = np.zeros(4800)
+blocks = [stream.process(audio[i:i + 480]) for i in range(0, 4800, 480)]
+print(len(np.concatenate(blocks + [stream.flush()])))
+print(nearest_names("ˈbiːtə", {"Peter": "ˈpiːtə", "Bob": "bɒb"})[0][0])
+# 1600
+# Peter
+```
+
 ## Speed
 
 Pure numpy and scipy means CPU only and no Cython. nupyml starts no threads and no processes. The BLAS library of numpy can use more than one thread for matrix products. scikit-learn runs compiled code, and nupyml does not aim at its speed. The algorithms are complete implementations, and the code explains each optimisation where it lives. The [benchmarks page](05-benchmarks.md) shows the task suite.
