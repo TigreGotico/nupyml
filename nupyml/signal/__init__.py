@@ -13,7 +13,9 @@ Only numpy and scipy are used.
 from .wavelet import dwt, idwt, wavelet_denoise
 from .spectral import stft, spectrogram, mel_spectrogram, mfcc
 from .decompose import emd, find_peaks, envelope, zero_crossing_rate
+from .features import delta, shifted_delta_cepstra, cmvn
 
 __all__ = ["dwt", "idwt", "wavelet_denoise",
            "stft", "spectrogram", "mel_spectrogram", "mfcc",
-           "emd", "find_peaks", "envelope", "zero_crossing_rate"]
+           "emd", "find_peaks", "envelope", "zero_crossing_rate",
+           "delta", "shifted_delta_cepstra", "cmvn"]
