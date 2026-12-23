@@ -207,7 +207,8 @@ def test_independent_of_the_blocks_and_saved(make, key, tmp_path):
 @pytest.mark.parametrize("make", TRACKERS + [OMLSAEnhancer])
 def test_edges(make):
     zero = np.zeros((300, 33))
-    np.testing.assert_array_equal(make().process(zero), zero)
+    silent = 0 if make is OMLSAEnhancer else 1e-12      # a tracker never gives 0
+    np.testing.assert_array_equal(make().process(zero), silent)
     assert make().process(np.ones((1, 1))).shape == (1, 1)
     stream = make()
     stream.process(np.ones((2, 33)))
@@ -241,3 +242,15 @@ def test_tracker_ends_the_false_speech_of_the_vad_after_a_noise_step(step_db):
     assert alone[step:].mean() > 0.9                  # 10 s later, still "speech"
     assert tracked[:step - 2].mean() < 0.01
     assert not tracked[step + int(2.5 * rate / hop):].any()     # over in 2.5 s
+
+
+@pytest.mark.parametrize("tracker", TRACKERS)
+def test_digital_silence_at_the_start(tracker):
+    frames = noise_frames(1000, 129, power=0.01)
+    frames[:250] = 0.0                                  # 2 s of zeros
+    noise = tracker().process(frames)
+    assert (noise >= 1e-12).all() and np.isfinite(noise).all()
+    StatisticalVAD().fit(frames[250:290]).predict(frames, noise_power=noise)
+    assert abs(db(noise[-300:].mean() / 0.01)) < 1.5    # found the noise again
+    enhanced = OMLSAEnhancer(tracker()).process(np.sqrt(frames) + 0j)
+    assert np.isfinite(enhanced).all()

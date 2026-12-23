@@ -82,6 +82,41 @@ def test_nlms_equals_the_recursion():
     np.testing.assert_allclose(canceller.impulse_response_, h, atol=1e-12)
 
 
+@pytest.mark.parametrize("canceller", small()[1:], ids=lambda c: type(c).__name__)
+def test_a_block_is_filtered_by_the_reported_response(canceller):
+    far, mic, _ = scene(64 * 40, 128, noise=0.05)
+    canceller.fit().process(far[:-64], mic[:-64])
+    learned = canceller.impulse_response_.copy()
+    error = canceller.process(far[-64:], mic[-64:])
+    np.testing.assert_allclose(error, (mic - lfilter(learned, [1.0], far))[-64:],
+                               atol=1e-12)
+
+
+def test_kalman_equals_the_equations():
+    size, partitions, a = 16, 2, 0.99
+    far, mic, _ = scene(size * 30, 32, noise=0.02)
+    X, W = np.zeros((2, partitions, size + 1), complex)
+    P, psi = np.full((partitions, size + 1), 0.5), np.zeros(size + 1)
+    padded, want = np.r_[np.zeros(size), far], []
+    for t in range(30):
+        X = np.vstack([np.fft.rfft(padded[t * size:(t + 2) * size]), X[:-1]])
+        e = mic[t * size:(t + 1) * size] - np.fft.irfft((X * W).sum(0))[size:]
+        want.append(e)
+        E = np.fft.rfft(np.r_[np.zeros(size), e])
+        psi = 0.5 * psi + 0.5 * np.abs(E) ** 2
+        # frame shift over transform length, R / K = 1 / 2
+        K = 0.5 * P * X.conj() / (0.5 * (np.abs(X) ** 2 * P).sum(0) + psi)
+        step = np.fft.irfft(K * E, axis=1)
+        step[:, size:] = 0
+        noise = (1 - a ** 2) * (P + np.abs(W) ** 2)
+        P = a ** 2 * P * (1 - 0.5 * (X * K).real) + noise
+        W = a * (W + np.fft.rfft(step, axis=1))
+    canceller = KalmanEchoCanceller(size, partitions, transition=a,
+                                    initial_uncertainty=0.5)
+    np.testing.assert_allclose(canceller.process(far, mic), np.concatenate(want),
+                               atol=1e-10)
+
+
 @pytest.mark.parametrize("canceller", [
     NLMSEchoCanceller(n_taps=32, double_talk=0.5),
     MultidelayEchoCanceller(block_size=32, n_partitions=3, double_talk=0.5),

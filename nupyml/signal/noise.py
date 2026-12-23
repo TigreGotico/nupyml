@@ -9,6 +9,10 @@ from scipy.special import exp1, expit
 from ..base import BaseEstimator, clone
 from ..utils import check_array
 
+# No estimate is below this, so that a division by it, or StatisticalVAD, which
+# takes only a positive noise power, works after digital silence.
+_FLOOR = 1e-12
+
 
 def _power(X):
     X = check_array(X)
@@ -46,8 +50,8 @@ class UnbiasedMMSENoiseTracker(BaseEstimator):
     ``init_frames`` frames, which should hold noise only.
 
     ``process(power)`` takes the next frames of a power spectrogram and returns
-    the noise power of each, the frame itself included. ``fit`` learns nothing;
-    it starts a new signal.
+    the noise power of each, the frame itself included, never below 1e-12.
+    ``fit`` learns nothing; it starts a new signal.
     """
 
     def __init__(self, prior_snr_db=15.0, smoothing=0.8, presence_smoothing=0.9,
@@ -93,6 +97,7 @@ class UnbiasedMMSENoiseTracker(BaseEstimator):
                 expected = (1 - present) * frame + present * noise
                 self.noise_power_ = (self.smoothing * noise
                                      + (1 - self.smoothing) * expected)
+            self.noise_power_ = np.maximum(self.noise_power_, _FLOOR)
             self.n_frames_ += 1
             out[t] = self.noise_power_
         return out
@@ -127,7 +132,9 @@ class MCRANoiseTracker(BaseEstimator):
     ``process(power)`` takes the next frames of a power spectrogram and returns
     for each the estimate after that frame (``lambda(l + 1)`` of the paper), in
     the shape of the input. That is what ``StatisticalVAD`` takes as
-    ``noise_power``; raise its ``threshold`` to about 1 then.
+    ``noise_power``; raise its ``threshold`` to about 1 then. No estimate is
+    below 1e-12. After digital silence the noise is found again within two
+    windows.
     ``fit`` learns nothing; it starts a new signal.
     """
 
@@ -176,6 +183,7 @@ class MCRANoiseTracker(BaseEstimator):
                                   + (1 - self.alpha_p) * speech)
                 keep = self.alpha_d + (1 - self.alpha_d) * self.presence_
                 self.noise_power_ = keep * self.noise_power_ + (1 - keep) * frame
+            self.noise_power_ = np.maximum(self.noise_power_, _FLOOR)
             self.n_frames_ += 1
             out[t] = self.noise_power_
         return out
@@ -265,7 +273,7 @@ class OMLSAEnhancer(BaseEstimator):
         noise = self.tracker_.process(power)
         out = np.empty_like(spectra)
         for t, frame in enumerate(spectra):
-            out[t] = frame * self._gain(power[t] / np.maximum(noise[t], 1e-30))
+            out[t] = frame * self._gain(power[t] / noise[t])
         return out
 
     def _gain(self, gamma):
