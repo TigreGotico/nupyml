@@ -138,12 +138,19 @@ def _positive_proba(estimator, X, positive=1):
 def _proba_for(estimator, X, classes):
     """``predict_proba`` with one column for each label in ``classes``.
 
-    A classifier that saw one class of them gives one column, or two for some
-    kinds. Its prediction then says which column is 1.
+    ``classes`` is sorted. A model that saw some of them only gives a zero
+    column for each other label. A model that saw one gives one column, or two
+    for some kinds, and its prediction says which column is 1. A pipeline or a
+    search has no ``classes_``: only its number of columns is known.
     """
     proba = estimator.predict_proba(X)
-    if proba.shape[1] != len(classes) and 1 in (proba.shape[1], len(classes)):
+    seen = getattr(estimator, "classes_", classes)
+    if len(seen) == 1 or (proba.shape[1] != len(classes) and 1 in (proba.shape[1], len(classes))):
         return (estimator.predict(X)[:, None] == classes).astype(float)
+    if len(seen) < len(classes):
+        full = np.zeros((len(proba), len(classes)))
+        full[:, np.searchsorted(classes, seen)] = proba
+        return full
     return proba
 
 
