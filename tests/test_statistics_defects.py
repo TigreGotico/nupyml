@@ -599,3 +599,47 @@ def test_nested_sampling_of_a_step():
     z = [NestedSampling(lambda x: 0.0 if x[0] < 0.5 else -1.0, ([0.0], [1.0]),
                         random_state=s).run().log_evidence_ for s in range(20)]
     assert np.mean(z) == pytest.approx(np.log(0.5 + 0.5 * np.exp(-1)), abs=0.05)
+
+
+@pytest.mark.xfail(strict=True, reason="PowerTransformer has no inverse_transform")
+@pytest.mark.parametrize("standardize", [True, False])
+@pytest.mark.parametrize("method", ["box-cox", "yeo-johnson"])
+def test_power_transformer_inverse(method, standardize):
+    sk = pytest.importorskip("sklearn.preprocessing")
+    rng = np.random.RandomState(0)
+    X = np.column_stack([rng.lognormal(size=200), rng.gamma(2.0, size=200),
+                         rng.uniform(1, 2, 200)])
+    if method == "yeo-johnson":
+        X = X - 1.5                       # both signs
+    ours = PowerTransformer(method=method, standardize=standardize).fit(X)
+    np.testing.assert_allclose(ours.inverse_transform(ours.transform(X)), X,
+                               rtol=0, atol=1e-10)
+    theirs = sk.PowerTransformer(method=method, standardize=standardize).fit(X)
+    Z = theirs.transform(X)[:20]
+    np.testing.assert_allclose(ours.inverse_transform(Z),
+                               theirs.inverse_transform(Z), atol=1e-3)
+
+
+@pytest.mark.xfail(strict=True, reason="PowerTransformer has no inverse_transform")
+@pytest.mark.parametrize("lam", [0.0, 0.5, 2.0, -1.0])
+def test_power_transformer_inverse_at_the_special_lambdas(lam):
+    X = np.linspace(-0.7, 0.9, 17)[:, None]
+    model = PowerTransformer(standardize=False).fit(X)
+    model.lambdas_[:] = lam
+    np.testing.assert_allclose(model.inverse_transform(model.transform(X)), X,
+                               rtol=0, atol=1e-10)
+
+
+@pytest.mark.xfail(strict=True, reason="PowerTransformer has no inverse_transform")
+def test_box_cox_inverse_in_a_large_unit_and_of_a_saved_model():
+    X = 1e12 * np.random.RandomState(0).lognormal(size=(100, 1))
+    model = PowerTransformer(method="box-cox").fit(X)
+    np.testing.assert_allclose(model.inverse_transform(model.transform(X)), X,
+                               rtol=1e-10)
+    # a model saved as "box-cox" without the method record holds Yeo-Johnson
+    X = X / 1e12
+    old = PowerTransformer(method="box-cox")
+    old.__dict__.update({k: v for k, v in vars(PowerTransformer().fit(X)).items()
+                         if k in ("lambdas_", "_mean", "_std")})
+    np.testing.assert_allclose(old.inverse_transform(old.transform(X)), X,
+                               rtol=0, atol=1e-10)
