@@ -259,7 +259,19 @@ The word "can" is most often an AUX, so the initial tagger labels it AUX. The on
 | You want to correct the errors of a tagger that you have | You need probabilities: `BrillTagger` has no `predict_scores` or `emissions` |
 | You move a model to or from NLTK | You have hashed feature ids: a rule on a hashed id is not readable |
 
-`benchmarks/results/brill_tagger.json` compares accuracy and time on one treebank.
+The table gives test accuracy on the UD English EWT treebank: 204,578 training tokens, 17 labels, 300 rules.
+
+| Tagger | All words | Unknown words |
+| :--- | ---: | ---: |
+| Most frequent label of each word | 86.2% | 30.8% |
+| `BrillTagger`, default templates | 89.1% | 32.8% |
+| `BrillTagger`, default templates, `cv=5` | 89.9% | 42.9% |
+| `BrillTagger` with suffix and shape templates, `cv=5` | 92.1% | 59.8% |
+| `HMMTagger` with suffix and shape slots | 91.7% | 64.5% |
+| `BrillTagger` on that `HMMTagger`, `cv=5` | 93.0% | 67.0% |
+| `LinearChainCRF` | 93.5% | 75.2% |
+
+`benchmarks/brill_tagger.py` makes these figures, and `benchmarks/results/brill_tagger.json` holds them with the times.
 
 ### Initial tagger
 

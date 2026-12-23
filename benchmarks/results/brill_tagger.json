@@ -1,0 +1,135 @@
+{
+ "models": {
+  "lexicon": {
+   "test": {
+    "all": 0.8617,
+    "known_words": 0.9173,
+    "unknown_words": 0.308
+   },
+   "fit_cpu_seconds": 1.7,
+   "predict_tokens_per_second": 3433236,
+   "predict_tokens_per_second_one_sentence_a_call": 64931,
+   "rules": 0,
+   "first_rules": []
+  },
+  "nupyml_brill24": {
+   "test": {
+    "all": 0.8908,
+    "known_words": 0.9474,
+    "unknown_words": 0.3277
+   },
+   "fit_cpu_seconds": 12.9,
+   "predict_tokens_per_second": 396869,
+   "predict_tokens_per_second_one_sentence_a_call": 913,
+   "rules": 300,
+   "first_rules": [
+    "  1. PART -> ADP if tag[+1]=DET  (gain 546)",
+    "  2. ADP -> SCONJ if tag[+1]=VERB  (gain 302)",
+    "  3. PART -> ADP if tag[+1]=PROPN  (gain 279)",
+    "  4. PART -> ADP if tag[+1]=PRON  (gain 276)",
+    "  5. SCONJ -> PRON if tag[+1]=AUX  (gain 240)",
+    "  6. VERB -> AUX if word[+1,+2]=been  (gain 195)",
+    "  7. AUX -> VERB if word[-2,-1]=there  (gain 140)",
+    "  8. VERB -> AUX if tag[-1]=PRON and tag[+1]=VERB  (gain 151)",
+    "  9. DET -> PRON if tag[+1]=AUX  (gain 139)",
+    " 10. NOUN -> VERB if word[-1]=to  (gain 125)"
+   ]
+  },
+  "nupyml_brill24_cv5": {
+   "test": {
+    "all": 0.8991,
+    "known_words": 0.9464,
+    "unknown_words": 0.4289
+   },
+   "fit_cpu_seconds": 13.7,
+   "predict_tokens_per_second": 428290,
+   "predict_tokens_per_second_one_sentence_a_call": 1010,
+   "rules": 300,
+   "first_rules": [
+    "  1. PART -> ADP if tag[+1]=DET  (gain 546)",
+    "  2. NOUN -> VERB if tag[+1]=DET  (gain 335)",
+    "  3. PART -> ADP if tag[+1]=PRON  (gain 274)",
+    "  4. NOUN -> VERB if tag[-1]=AUX  (gain 254)",
+    "  5. SCONJ -> PRON if tag[+1]=AUX  (gain 240)",
+    "  6. PART -> ADP if tag[+1]=PROPN  (gain 227)",
+    "  7. ADP -> SCONJ if tag[+1]=VERB  (gain 198)",
+    "  8. NOUN -> VERB if word[-1]=to  (gain 195)",
+    "  9. VERB -> AUX if word[+1,+2]=been  (gain 195)",
+    " 10. DET -> PRON if tag[+1]=AUX  (gain 168)"
+   ]
+  },
+  "nupyml_suffix_cv5": {
+   "test": {
+    "all": 0.9205,
+    "known_words": 0.9529,
+    "unknown_words": 0.5977
+   },
+   "fit_cpu_seconds": 16.5,
+   "predict_tokens_per_second": 385548,
+   "predict_tokens_per_second_one_sentence_a_call": 989,
+   "rules": 300,
+   "first_rules": [
+    "  1. PART -> ADP if slot1[0]=22623 and tag[+1]=DET  (gain 630)",
+    "  2. NOUN -> VERB if slot2[0]=23390  (gain 583)",
+    "  3. NOUN -> PROPN if slot3[0]=23982 and tag[-1]=PROPN  (gain 343)",
+    "  4. NOUN -> VERB if word[-1]=to  (gain 330)",
+    "  5. PART -> ADP if slot1[0]=22623 and tag[+1]=PRON  (gain 327)",
+    "  6. VERB -> AUX if slot1[0]=20618 and tag[+1]=VERB  (gain 293)",
+    "  7. PART -> ADP if slot1[0]=22623 and tag[+1]=PROPN  (gain 267)",
+    "  8. SCONJ -> PRON if slot1[0]=21282 and tag[-1]=NOUN  (gain 260)",
+    "  9. PART -> AUX if slot1[0]=19709 and tag[-1]=PRON  (gain 255)",
+    " 10. NOUN -> NUM if slot3[0]=23889  (gain 231)"
+   ]
+  },
+  "hmm": {
+   "test": {
+    "all": 0.9166,
+    "known_words": 0.9439,
+    "unknown_words": 0.6449
+   },
+   "fit_cpu_seconds": 0.1,
+   "predict_tokens_per_second": 92067,
+   "predict_tokens_per_second_one_sentence_a_call": 25998
+  },
+  "nupyml_brill_on_hmm_cv5": {
+   "test": {
+    "all": 0.9303,
+    "known_words": 0.9565,
+    "unknown_words": 0.6697
+   },
+   "fit_cpu_seconds": 16.3,
+   "predict_tokens_per_second": 91200,
+   "predict_tokens_per_second_one_sentence_a_call": 975,
+   "rules": 300,
+   "first_rules": [
+    "  1. AUX -> VERB if word[-2,-1]=there  (gain 156)",
+    "  2. SCONJ -> PRON if slot1[0]=21282 and tag[-1]=NOUN  (gain 139)",
+    "  3. ADP -> SCONJ if tag[+1]=VERB  (gain 119)",
+    "  4. AUX -> VERB if word[-2,-1]=There  (gain 104)",
+    "  5. ADV -> DET if word[0]=all  (gain 104)",
+    "  6. SCONJ -> ADV if word[0]=so  (gain 74)",
+    "  7. ADV -> ADP if slot1[0]=22128  (gain 68)",
+    "  8. AUX -> PART if slot1[0]=19709 and tag[-1]=PROPN  (gain 68)",
+    "  9. AUX -> VERB if slot1[0]=21281 and tag[+1]=DET  (gain 65)",
+    " 10. AUX -> VERB if word[0]=have and word[+1]=to and tag[+1]=PART  (gain 60)"
+   ]
+  },
+  "crf": {
+   "test": {
+    "all": 0.9352,
+    "known_words": 0.9536,
+    "unknown_words": 0.7517
+   },
+   "fit_cpu_seconds": 373.8,
+   "predict_tokens_per_second": 106729,
+   "predict_tokens_per_second_one_sentence_a_call": 29404
+  }
+ },
+ "treebank": "en_ewt",
+ "train_tokens": 204578,
+ "test_tokens": 25094,
+ "unknown_test_tokens": 2292,
+ "labels": 17,
+ "max_rules": 300,
+ "min_gain": 3
+}
