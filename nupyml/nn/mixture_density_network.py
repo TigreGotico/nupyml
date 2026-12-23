@@ -2,6 +2,7 @@
 import numpy as np
 from ..autograd import Tensor
 from ..autograd import functional as F
+from ..utils import check_random_state
 from .module import Module
 from .layers import Linear, LayerNorm, Embedding, Dropout, ReLU, GELU
 
@@ -25,11 +26,14 @@ class MixtureDensityNetwork(Module):
     def __init__(self, in_dim, n_components=3, hidden=32, rng=None):
         super().__init__()
         self.k = n_components
+        rng = check_random_state(rng)
         self.fc = Linear(in_dim, hidden, rng=rng)
         self.act = ReLU()
         self.pi = Linear(hidden, n_components, rng=rng)
         self.mu = Linear(hidden, n_components, rng=rng)
         self.logsigma = Linear(hidden, n_components, rng=rng)
+        # means that start together tend to collapse into one mode
+        self.mu.bias.data[:] = np.linspace(-1, 1, n_components)
 
     def forward(self, x):
         h = self.act(self.fc(Tensor._wrap(x) if not isinstance(x, Tensor) else x))
