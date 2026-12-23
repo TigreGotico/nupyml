@@ -183,7 +183,8 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
                     cols.append(cal.predict(col))
                 P = np.column_stack(cols)
                 s = P.sum(axis=1, keepdims=True)
-                total += P / np.where(s > 0, s, 1.0)
+                # with no support for any class, all are equally likely
+                total += np.where(s > 0, P / np.where(s > 0, s, 1.0), 1.0 / k)
         return total / len(self.calibrated_classifiers_)
 
     def predict(self, X):

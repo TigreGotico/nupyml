@@ -43,6 +43,22 @@ def test_calibration_of_a_sparse_matrix_equals_the_dense_fit(base, atol, method,
     assert (sparse.predict(to_sparse(X)) == y).mean() > 0.85
 
 
+@pytest.mark.parametrize("to_input", [np.asarray, sp.csr_array])
+def test_a_row_with_no_support_for_any_class_gets_equal_probabilities(to_input):
+    class Scores(MultinomialNB):
+        """Gives ``X`` itself as the scores."""
+
+        def decision_function(self, X):
+            return X.toarray() if sp.issparse(X) else X
+
+    X = np.eye(3)[[0, 1, 2, 0, 1, 2]]
+    base = Scores().fit(X, list("abcabc"))
+    model = CalibratedClassifierCV(base, method="isotonic", cv="prefit")
+    model.fit(to_input(X), list("abcabc"))
+    P = model.predict_proba(to_input(np.array([[0.0, 0, 0], [0, 1, 0]])))
+    np.testing.assert_allclose(P, [[1 / 3, 1 / 3, 1 / 3], [0, 1, 0]])
+
+
 def test_calibration_of_a_fitted_model_takes_a_sparse_matrix():
     X, y = counts(SIZES)
     base = LogisticRegression().fit(X, y)
