@@ -389,6 +389,23 @@ def test_bad_parameters_and_labels_raise_at_fit():
         wide.fit(X[:, :, :8], y)
 
 
+def test_a_fit_that_fails_in_the_scan_leaves_the_model_as_it_was():
+    X, y = data()
+    bad = [np.full((SIZE, SIZE), np.nan)]
+    model = HOGDetector(**SMALL)
+    with pytest.raises(ValueError, match="NaN"):
+        model.fit(X, y, negative_images=bad)
+    with pytest.raises(RuntimeError, match="not fitted"):
+        model.predict(X)
+    model.fit(X, y)
+    before = model.decision_function(X)
+    wide, labels = slanted_data()
+    with pytest.raises(ValueError, match="NaN"):
+        model.fit(wide, np.array(["u", "v"])[labels], negative_images=bad)
+    assert model.window_ == (SIZE, SIZE) and list(model.classes_) == [0, 1]
+    np.testing.assert_array_equal(model.decision_function(X), before)
+
+
 def test_save_and_load(tmp_path):
     X, y = data()
     model = HOGDetector(**SMALL).fit(X, y)

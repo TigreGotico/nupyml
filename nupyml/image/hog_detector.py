@@ -77,22 +77,23 @@ class HOGDetector(BaseEstimator, ClassifierMixin):
         features = self._describe(X)
         target = (y == classes[1]).astype(int)
         svm = LinearSVC(C=self.C).fit(features, target)
-        self.classes_, self.window_ = classes, window
-        self.coef_, self.intercept_ = svm.coef_[0], float(svm.intercept_[0])
-        self.n_hard_negatives_ = 0
-
+        coef, intercept = svm.coef_[0], float(svm.intercept_[0])
+        hard = features[:0]
         if negative_images is not None:
-            hard = [features[:0]]
+            found = [hard]
             for image in negative_images:
-                for found, scores, _ in self._scan(_check_image(image)):
-                    hard.append(found[scores > 0])
-            hard = np.concatenate(hard)
-            if len(hard):
-                svm = LinearSVC(C=self.C).fit(
-                    np.concatenate([features, hard]),
-                    np.concatenate([target, np.zeros(len(hard), int)]))
-                self.coef_, self.intercept_ = svm.coef_[0], float(svm.intercept_[0])
-                self.n_hard_negatives_ = len(hard)
+                for vectors, scores, _ in self._scan(_check_image(image), window,
+                                                     coef, intercept):
+                    found.append(vectors[scores > 0])
+            hard = np.concatenate(found)
+        if len(hard):
+            svm = LinearSVC(C=self.C).fit(
+                np.concatenate([features, hard]),
+                np.concatenate([target, np.zeros(len(hard), int)]))
+            coef, intercept = svm.coef_[0], float(svm.intercept_[0])
+        self.classes_, self.window_ = classes, window
+        self.coef_, self.intercept_ = coef, intercept
+        self.n_hard_negatives_ = len(hard)
         return self
 
     def _describe(self, windows):
@@ -110,11 +111,11 @@ class HOGDetector(BaseEstimator, ClassifierMixin):
         if not self.scale > 1:
             raise ValueError(f"scale must be above 1, got {self.scale}")
 
-    def _scan(self, image):
+    def _scan(self, image, window, coef, intercept):
         """Yield the HOG vectors, scores and boxes of one row of windows at a
         time, for each size of ``image``."""
         self._check_params()
-        height, width = self.window_
+        height, width = window
         full = np.array(image.shape)
         factor, last = 1.0, None
         while True:
@@ -141,7 +142,7 @@ class HOGDetector(BaseEstimator, ClassifierMixin):
                     left * ratio_x, np.full(len(left), top * ratio_y),
                     (left + width) * ratio_x,
                     np.full(len(left), (top + height) * ratio_y)])
-                yield features, features @ self.coef_ + self.intercept_, boxes
+                yield features, features @ coef + intercept, boxes
 
     def decision_function(self, X):
         """The SVM score of each window of ``X``; above zero means object."""
@@ -166,7 +167,8 @@ class HOGDetector(BaseEstimator, ClassifierMixin):
         """
         check_is_fitted(self, "coef_")
         boxes, scores = [np.empty((0, 4))], [np.empty(0)]
-        for _, level_scores, level_boxes in self._scan(_check_image(image)):
+        for _, level_scores, level_boxes in self._scan(
+                _check_image(image), self.window_, self.coef_, self.intercept_):
             above = level_scores > threshold
             boxes.append(level_boxes[above])
             scores.append(level_scores[above])
