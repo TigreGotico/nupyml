@@ -124,7 +124,7 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
     def _fit_one(self, est, X, y_idx, w, rows):
         """Fit one calibrator per class from a fitted estimator's scores. ``rows`` names the data in an error."""
         used = w > 0        # a row of weight 0 is no row
-        if not used.any():
+        if len(w) and not used.any():      # a fold can have no rows at all
             raise ValueError(f"no sample_weight in {rows} is above 0, so there is no row to calibrate on")
         scores, y_idx, w = _confidence_scores(est, X)[used], y_idx[used], w[used]
         k = len(self.classes_)

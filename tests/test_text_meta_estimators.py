@@ -30,7 +30,7 @@ from nupyml.model_selection import (BOHBSearchCV, GridSearchCV, HalvingGridSearc
 from nupyml.multiclass import (ClassifierChain, MultiOutputClassifier, MultiOutputRegressor,
                                OneVsOneClassifier, OneVsRestClassifier, OutputCodeClassifier)
 from nupyml.multilabel import BinaryRelevance, LabelPowerset, RAkEL
-from nupyml.naive_bayes import MultinomialNB
+from nupyml.naive_bayes import GaussianNB, MultinomialNB
 from nupyml.neighbors import KNeighborsClassifier
 from nupyml.pipeline import FeatureUnion, Pipeline
 from nupyml.semi_supervised import SelfTrainingClassifier
@@ -424,6 +424,23 @@ def test_a_calibration_with_no_weight_raises(method):
     fitted = MultinomialNB().fit(TABLE, Y)
     with pytest.raises(ValueError, match="no sample_weight in the data is above 0"):
         CalibratedClassifierCV(fitted, method=method, cv="prefit").fit(TABLE, Y, sample_weight=np.zeros(60))
+
+
+@pytest.mark.parametrize("sizes, expected", [
+    ([4, 4], [[0.64436167, 0.35563833], [0.63235249, 0.36764751], [0.64436438, 0.35563562], [0.64436388, 0.35563612],
+              [0.36666745, 0.63333255], [0.36671608, 0.63328392], [0.36671167, 0.63328833], [0.36666745, 0.63333255]]),
+    ([2, 3, 3], [[0.3017497, 0.33896632, 0.35928398], [0.33790001, 0.33462238, 0.32747761],
+                 [0.29908839, 0.34929265, 0.35161896], [0.31039986, 0.39453922, 0.29506092],
+                 [0.2990554, 0.34905093, 0.35189367], [0.30994787, 0.3167139, 0.37333824],
+                 [0.29863067, 0.27144929, 0.42992004], [0.30993209, 0.31666235, 0.37340556]]),
+], ids=["two-classes", "three-classes"])
+def test_calibration_of_fewer_rows_in_a_class_than_folds(sizes, expected):
+    """The last test folds are empty. The values are those of nupyml 4.1.5a2, which has no weight check."""
+    t, y = np.arange(8), np.repeat(np.arange(len(sizes)), sizes)
+    X = np.column_stack([y + 0.3 * np.sin(2.0 * t), np.cos(3.0 * t)])
+    for options in ({}, {"sample_weight": np.ones(8)}):
+        model = CalibratedClassifierCV(GaussianNB(), cv=5).fit(X, y, **options)
+        np.testing.assert_allclose(model.predict_proba(X), expected, atol=1e-5)
 
 
 class Rows(MultinomialNB):
