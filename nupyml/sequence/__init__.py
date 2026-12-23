@@ -27,11 +27,12 @@ from .perceptron import StructuredPerceptron
 from .distance import (dtw_distance, dtw_path, levenshtein, damerau_levenshtein,
                        hamming, jaro, jaro_winkler, longest_common_subsequence,
                        needleman_wunsch)
+from .spring import SPRING
 
 __all__ = [
     "LinearChainCRF", "StructuredPerceptron", "MEMM", "HashedLinearTagger",
     "HMMTagger",
     "dtw_distance", "dtw_path", "levenshtein", "damerau_levenshtein",
     "hamming", "jaro", "jaro_winkler", "longest_common_subsequence",
-    "needleman_wunsch",
+    "needleman_wunsch", "SPRING",
 ]
