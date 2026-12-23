@@ -188,7 +188,7 @@ def test_input_forms_agree_and_fit_repeats():
     dense = [np.eye(3)[x[:, 0]] for x in CORPUS_X]
     for name in PARAMS:
         np.testing.assert_array_equal(getattr(model, name), getattr(again, name))
-    for other in (dense, [sparse.csr_matrix(d) for d in dense]):
+    for other in (dense, [sparse.csr_array(d) for d in dense]):
         np.testing.assert_allclose(model.predict_intent_proba(other),
                                    model.predict_intent_proba(CORPUS_X))
 
@@ -207,6 +207,7 @@ def test_save_and_load(tmp_path):
 ONE = [np.zeros((2, 2))]
 BAD_FIT = [
     ([], [], "no sentence"),
+    (sparse.csr_array(np.ones((2, 2))), [], "list of sentences"),
     ([np.zeros(2)], [(0, [0, 0])], "2-D"),
     ([np.zeros((0, 2))], [(0, [])], "no token"),
     ([np.full((2, 2), np.nan)], [(0, [0, 1])], "NaN"),

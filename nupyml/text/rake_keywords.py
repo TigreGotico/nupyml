@@ -5,7 +5,7 @@ from ._words import LETTERS, normalize
 
 
 _PUNCTUATION = '.,!?;:()"'
-_TOKEN = re.compile(rf"(?:{LETTERS}|')+|[{_PUNCTUATION}]")
+_TOKEN = re.compile(rf"{LETTERS}(?:'*{LETTERS})*|[{_PUNCTUATION}]")
 
 
 _STOPWORDS = set("""a an the and or but if then of to in on at for with as by is are

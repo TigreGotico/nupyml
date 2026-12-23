@@ -28,6 +28,7 @@ import numpy as np
 from scipy import sparse
 
 from ..base import BaseEstimator, check_is_fitted
+from ..utils._index32 import narrow_indices
 from . import _chain
 from ._base import (flatten, minimize_lbfgs, pack, refuse_empty_sentences,
                     token_weights, unpack)
@@ -35,6 +36,8 @@ from ._base import (flatten, minimize_lbfgs, pack, refuse_empty_sentences,
 
 def _sentence_matrix(X, n_features):
     """``flatten`` with the checks of the sentences."""
+    if sparse.issparse(X):
+        raise ValueError("X must be a list of sentences")
     if len(X) == 0:
         raise ValueError("X has no sentence")
     for i, sentence in enumerate(X):
@@ -52,8 +55,9 @@ def _sum_by_sentence(lengths):
     """Matrix ``(S, N)`` that adds the token rows of each sentence."""
     n_tokens = int(lengths.sum())
     indptr = np.concatenate(([0], np.cumsum(lengths)))
-    return sparse.csr_matrix((np.ones(n_tokens), np.arange(n_tokens), indptr),
-                             shape=(len(lengths), n_tokens))
+    return narrow_indices(sparse.csr_array(
+        (np.ones(n_tokens), np.arange(n_tokens), indptr),
+        shape=(len(lengths), n_tokens)))
 
 
 def _chains(emissions, intent_label, allowed, transitions, start, end):
@@ -174,7 +178,7 @@ class TriangularChainCRF(BaseEstimator):
         observed = [A.T @ gold, gold.sum(axis=0), F.T @ gold_intents,
                     gold_intents.sum(axis=0), intent_label_count, edge_count,
                     gold[first].sum(axis=0), gold[last].sum(axis=0)]
-        observed_flat = pack(*[np.asarray(part) for part in observed])
+        observed_flat = pack(*observed)
         penalised = pack(*[np.full(shape, float(len(shape) == 2))
                            for shape in shapes])
         total = weight.sum()

@@ -7,12 +7,14 @@ class ProphetForecaster(BaseEstimator):
     """A trend that BENDS at changepoints, plus Fourier seasonality (Taylor, 2018).
 
     Business time series have a trend whose SLOPE changes (a launch, a policy) and
-    smooth seasonal cycles. Prophet models exactly that as a regression:
-    a piecewise-LINEAR trend with automatic CHANGEPOINTS where the slope may shift,
-    plus Fourier terms for seasonality -- all fit at once by least squares. Being a
-    regression (not autoregression) it handles gaps and irregular sampling and
-    gives interpretable trend/seasonal components. ``seasonality`` is the period,
-    ``n_changepoints`` how many candidate slope changes.
+    smooth seasonal cycles. Prophet (Taylor and Letham, 2018) models them by a
+    piecewise-LINEAR trend plus Fourier terms, and puts a sparse prior on the
+    slope changes so that only a few are used (its documentation, "Trend
+    Changepoints"). This class fits the same terms by ordinary least squares with
+    no prior. All ``n_changepoints`` evenly spaced changepoints are kept, so
+    many of them overfit, and the slope of the last segment sets the forecast.
+    There are no holidays and no uncertainty intervals. The series is equally
+    spaced; NaN marks a gap. ``seasonality`` is the period.
     """
 
     _estimator_tags = {"input": "series"}
@@ -38,7 +40,10 @@ class ProphetForecaster(BaseEstimator):
         t = np.arange(self.n_, dtype=float)
         self.changepoints_ = np.linspace(0, self.n_, self.n_changepoints + 2)[1:-1]
         X = self._design(t)
-        self.coef_, *_ = np.linalg.lstsq(X, y, rcond=None)
+        seen = ~np.isnan(y)
+        if not seen.any():
+            raise ValueError("the series has no value that is not NaN")
+        self.coef_, *_ = np.linalg.lstsq(X[seen], y[seen], rcond=None)
         return self
 
     def forecast(self, steps=10):

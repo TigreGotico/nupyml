@@ -115,7 +115,9 @@ class PPO:
     the stability of trust-region methods with first-order simplicity.
 
     ``act`` samples an action; ``update`` runs several clipped epochs over a batch
-    of transitions.
+    of transitions. A batch may stop in the middle of an episode: pass the state after
+    its last step as ``last_state``, and the critic's value of it stands for the
+    rewards that follow (equation 10 of arXiv:1707.06347). Without it they count as 0.
     """
 
     def __init__(self, n_features, n_actions, hidden=(64,), gamma=0.99,
@@ -135,18 +137,20 @@ class PPO:
         p = np.exp(logits - logits.max()); p /= p.sum()
         return int(self._rng.choice(self.n_actions, p=p))
 
-    def _returns(self, rewards, dones):
+    def _returns(self, rewards, dones, g):
+        """Discounted returns; ``g`` is the value after the last step."""
         out = np.zeros(len(rewards))
-        g = 0.0
         for t in reversed(range(len(rewards))):
             g = rewards[t] + self.gamma * g * (1 - dones[t])
             out[t] = g
         return out
 
-    def update(self, states, actions, rewards, dones):
+    def update(self, states, actions, rewards, dones, last_state=None):
         s = np.asarray(states, float)
         a = np.asarray(actions)
-        returns = self._returns(np.asarray(rewards, float), np.asarray(dones, float))
+        after = 0.0 if last_state is None else self.critic(
+            np.asarray(last_state, float)[None]).data.item()
+        returns = self._returns(np.asarray(rewards, float), np.asarray(dones, float), after)
         idx = np.arange(len(a))
         # advantage = return - baseline (the critic), normalised
         values = self.critic(s).data.ravel()
