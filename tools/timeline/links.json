@@ -2323,6 +2323,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/icassp.1983.1172092": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/icassp.1995.479394": {
   "state": "ok",
   "status": 200
@@ -2452,6 +2456,10 @@
   "status": 200
  },
  "https://doi.org/10.1109/tassp.1980.1163420": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/tassp.1984.1164317": {
   "state": "ok",
   "status": 200
  },
