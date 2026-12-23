@@ -1,8 +1,20 @@
 # Changelog
 
+## [3.10.3a1](https://github.com/TigreGotico/nupyml/tree/3.10.3a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.2a1...3.10.3a1)
+
+**Merged pull requests:**
+
+- fix: naive Bayes without smoothing and the sparse input defects of \#53 [\#82](https://github.com/TigreGotico/nupyml/pull/82) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.10.2a1](https://github.com/TigreGotico/nupyml/tree/3.10.2a1) (2026-12-23)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.0a1...3.10.2a1)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.1a1...3.10.2a1)
+
+## [3.10.1a1](https://github.com/TigreGotico/nupyml/tree/3.10.1a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.0a1...3.10.1a1)
 
 **Merged pull requests:**
 
