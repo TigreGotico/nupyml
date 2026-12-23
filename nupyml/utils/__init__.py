@@ -122,6 +122,16 @@ def check_consistent_length(*arrays):
         )
 
 
+def _binary_classes(y):
+    """The two labels of ``y``, sorted. 0 and 1 when ``y`` holds no other value."""
+    found = np.unique(y)
+    if len(found) == 2:
+        return found
+    if np.isin(found, [0, 1]).all():
+        return np.array([0, 1])
+    raise ValueError(f"y must hold two classes, or only 0 and 1; got {len(found)} values")
+
+
 def unique_labels(*ys):
     return np.unique(np.concatenate([np.asarray(y).ravel() for y in ys]))
 
