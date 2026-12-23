@@ -428,20 +428,23 @@
   ]
  },
  "export": {
-  "classes": 3,
-  "functions": 9,
+  "classes": 4,
+  "functions": 11,
   "class_names": [
    "Graph",
    "GraphBuilder",
+   "NltkVocabulary",
    "OnnxModule"
   ],
   "function_names": [
    "estimator_graph",
+   "from_nltk",
    "graph_to_onnx",
    "load_onnx",
    "predict_linear_table",
    "read_linear_table",
    "to_linear_table",
+   "to_nltk",
    "to_onnx",
    "trace",
    "write_linear_table"
@@ -1504,15 +1507,14 @@
   "function_names": []
  },
  "sequence": {
-  "classes": 7,
-  "functions": 12,
+  "classes": 6,
+  "functions": 10,
   "class_names": [
    "BrillTagger",
    "HMMTagger",
    "HashedLinearTagger",
    "LinearChainCRF",
    "MEMM",
-   "NltkVocabulary",
    "StructuredPerceptron"
   ],
   "function_names": [
@@ -1520,14 +1522,12 @@
    "default_templates",
    "dtw_distance",
    "dtw_path",
-   "from_nltk",
    "hamming",
    "jaro",
    "jaro_winkler",
    "levenshtein",
    "longest_common_subsequence",
-   "needleman_wunsch",
-   "to_nltk"
+   "needleman_wunsch"
   ]
  },
  "signal": {

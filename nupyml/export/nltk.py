@@ -1,4 +1,4 @@
-"""Move a Brill tagger between NLTK and nupyml, with no import of NLTK.
+"""Move models between NLTK and nupyml, with no import of NLTK.
 
 The exchange form is the JSON that NLTK's ``JSONTaggedEncoder`` writes: each
 object is ``{"!<its class>": state}``. nupyml reads and writes that JSON as
@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from ..base import check_is_fitted
-from .brill import BrillTagger
+from ..sequence import BrillTagger
 
 _BRILL = "!nltk.tag.BrillTagger"
 _RULE = "!nltk.tbl.Rule"
@@ -70,25 +70,30 @@ def _live(obj):
     return {"!" + obj.json_tag: obj.encode_json_obj()}
 
 
-def _document(source):
-    try:
-        if isinstance(source, os.PathLike):
-            with open(source, "rb") as handle:
-                source = handle.read()
-        if isinstance(source, (str, bytes)):
-            return json.loads(source)
-        if isinstance(source, dict):
-            return source
-        return json.loads(json.dumps(source, default=_live))
-    except RecursionError:
-        raise ValueError("the JSON is nested too deeply") from None
-
-
 def _node(value):
     """``(class, state)`` of one tagged object."""
     _require(isinstance(value, dict) and len(value) == 1,
              "expected an object of the form {\"!class\": state}")
     return next(iter(value.items()))
+
+
+def _read(source):
+    """``(class, state)`` of the top object of any accepted ``source``.
+
+    This is the one place that reads input: it parses data and calls only the
+    ``encode_json_obj`` of objects whose class is in the ``nltk`` package.
+    """
+    try:
+        if isinstance(source, os.PathLike):
+            with open(source, "rb") as handle:
+                source = handle.read()
+        if not isinstance(source, (str, bytes, dict)):
+            source = json.dumps(source, default=_live)
+        if isinstance(source, (str, bytes)):
+            source = json.loads(source)
+    except RecursionError:
+        raise ValueError("the JSON is nested too deeply") from None
+    return _node(source)
 
 
 def _state(value, size, name):
@@ -189,7 +194,7 @@ def from_nltk(source):
     names, so ``labels[i]`` for the labels ``i`` of
     ``tagger.predict(vocabulary.encode(sentences))`` gives the NLTK tags.
     """
-    tag, state = _node(_document(source))
+    tag, state = _read(source)
     _require(tag == _BRILL, f"expected an nltk BrillTagger, got {tag.lstrip('!')[:80]}")
     initial, rules, stats = _state(state, 3, "BrillTagger")
     _require(isinstance(rules, list), "BrillTagger: the rules must be a list")
@@ -266,6 +271,8 @@ def to_nltk(tagger, vocabulary, labels):
     A tagger with a ``base``, a rule on a slot other than the word, and a word
     or label with no name raise ``ValueError``.
     """
+    if not isinstance(tagger, BrillTagger):
+        raise TypeError(f"to_nltk takes a BrillTagger, got {type(tagger).__name__}")
     check_is_fitted(tagger, "rules_")
     _require(tagger.base_ is None,
              f"NLTK cannot hold the initial tagger {type(tagger.base_).__name__}; "

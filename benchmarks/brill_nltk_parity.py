@@ -24,7 +24,8 @@ from nltk.jsontags import JSONTaggedDecoder, JSONTaggedEncoder
 from nltk.tag.brill import brill24, fntbl37
 
 from brill_tagger import read
-from nupyml.sequence import BrillTagger, NltkVocabulary, from_nltk, to_nltk
+from nupyml.export import NltkVocabulary, from_nltk, to_nltk
+from nupyml.sequence import BrillTagger
 
 RESULT = Path(__file__).parent / "results" / "brill_nltk_parity.json"
 

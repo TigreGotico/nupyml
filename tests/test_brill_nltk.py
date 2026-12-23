@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 
 import nupyml
-from nupyml.sequence import (BrillTagger, HMMTagger, NltkVocabulary, from_nltk,
-                             to_nltk)
+from nupyml.export import NltkVocabulary, from_nltk, to_nltk
+from nupyml.sequence import BrillTagger, HMMTagger
 
 CASES = sorted((Path(__file__).parent / "nltk_brill").glob("*.json"))
 DEFAULT = {"!nltk.tag.sequential.DefaultTagger": "N"}

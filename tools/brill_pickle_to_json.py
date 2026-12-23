@@ -1,4 +1,4 @@
-"""Turn a pickled NLTK BrillTagger into the JSON that ``nupyml.sequence.from_nltk`` reads.
+"""Turn a pickled NLTK BrillTagger into the JSON that ``nupyml.export.from_nltk`` reads.
 
     python tools/brill_pickle_to_json.py model.pkl model.json
 

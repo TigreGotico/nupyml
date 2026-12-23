@@ -1,6 +1,6 @@
 # Sequence labelling
 <!-- agent-hint
-covers: the taggers of nupyml.sequence, their input forms, sample weights, fitted attributes and limits, BrillTagger and the NLTK converter
+covers: the taggers of nupyml.sequence, their input forms, sample weights, fitted attributes and limits, BrillTagger and the NLTK converter of nupyml.export
 source: nupyml/sequence/
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
@@ -229,10 +229,10 @@ A rule applies to all its sites at once: the conditions are read before the rule
 
 ## Move a model from or to NLTK
 
-`from_nltk` reads an NLTK `BrillTagger`, and `to_nltk` writes one. Neither imports NLTK. The exchange form is the JSON of `nltk.jsontags`.
+`nupyml.export.from_nltk` reads an NLTK `BrillTagger`, and `nupyml.export.to_nltk` writes one. Neither imports NLTK. The exchange form is the JSON of `nltk.jsontags`.
 
 ```python
-from nupyml.sequence import from_nltk, to_nltk
+from nupyml.export import from_nltk, to_nltk
 
 text = to_nltk(brill, ids, names)
 tagger, vocabulary, labels = from_nltk(text)
