@@ -512,6 +512,15 @@ def test_l1_sample_weight_counts_a_row_as_often_as_its_weight():
     np.testing.assert_allclose(weighted.coef_, repeated.coef_, atol=1e-6)
 
 
+def test_l1_tolerance_does_not_depend_on_the_number_of_rows():
+    X, y = small_problem(3)
+    once = lm.LogisticRegression(l1_ratio=1.0, C=1.0, tol=1e-4).fit(X, y)
+    many = lm.LogisticRegression(l1_ratio=1.0, C=1 / 64, tol=1e-4)
+    many.fit(np.tile(X, (64, 1)), np.tile(y, 64))       # the same mean loss and penalty
+    assert many.n_iter_ == once.n_iter_
+    np.testing.assert_allclose(many.coef_, once.coef_, atol=1e-8)
+
+
 def test_l1_without_an_intercept_and_with_string_labels():
     X, y = small_problem(3)
     names = np.array(["x", "y", "z"])[y]
@@ -611,6 +620,12 @@ def test_ridge_without_a_penalty_fits_wide_sparse_data_exactly():
     X, y = sp.csr_matrix(rng.randn(20, 50) * (rng.rand(20, 50) < 0.25)), rng.randn(20)
     model = lm.Ridge(alpha=0.0).fit(X, y)
     np.testing.assert_allclose(model.predict(X), y, atol=1e-7)
+    # two equal rows: many solutions, and the solver gives the shortest one
+    X, y = sp.csr_matrix(np.round(X.toarray()[np.r_[:20, 0]])), y[np.r_[:20, 0]]
+    model = lm.Ridge(alpha=0.0).fit(X, y)
+    dense = X.toarray()
+    shortest = np.linalg.pinv(dense - dense.mean(axis=0)) @ (y - y.mean())
+    np.testing.assert_allclose(model.coef_, shortest, atol=1e-6)
 
 
 def test_ridge_on_a_filled_csr_matrix_with_a_large_offset():
