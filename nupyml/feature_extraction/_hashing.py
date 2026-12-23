@@ -7,10 +7,16 @@ data, assign each distinct token a column index, and store that map. For a
 streaming or web-scale problem that map can be enormous and must be kept in memory
 and in sync between training and serving. The hashing trick removes it entirely.
 """
+from collections import Counter
+from functools import lru_cache
+
 import numpy as np
 from scipy.sparse import csr_matrix
 
 from ..base import BaseEstimator, TransformerMixin
+from ._analysis import build_analyzer
+
+HASH_CACHE = 2 ** 16    # terms whose hash one transform keeps: a hash costs more than a lookup
 
 
 def _hash(s, seed=0):
@@ -120,27 +126,40 @@ class HashingVectorizer(BaseEstimator, TransformerMixin):
     vectorize a document stream you have never seen, in constant memory. The trade
     is the same as FeatureHasher's: token collisions, made unbiased by the signed
     hash, and no way to map a column back to its word.
+
+    ``analyzer`` and ``ngram_range`` are those of ``CountVectorizer``. A word is a
+    run of characters with no space in it, so "off!" and "off" are two words;
+    ``token_pattern=r"(?u)\\b\\w\\w+\\b"`` gives the words of ``CountVectorizer``. The
+    text is always in lower case, except for a callable ``analyzer``. The hash is
+    BLAKE2b of the UTF-8 text, so each process gives a term the same column.
     """
 
     _estimator_tags = {"input": "text"}
+    # for a model that was saved before the class had the parameters
+    analyzer = "word"
+    ngram_range = (1, 1)
+    token_pattern = r"\S+"
 
-    def __init__(self, n_features=2 ** 18, alternate_sign=True):
+    def __init__(self, n_features=2 ** 18, alternate_sign=True, analyzer="word",
+                 ngram_range=(1, 1), token_pattern=r"\S+"):
         self.n_features = n_features
         self.alternate_sign = alternate_sign
+        self.analyzer = analyzer
+        self.ngram_range = ngram_range
+        self.token_pattern = token_pattern
 
     def fit(self, X, y=None):
         return self
 
     def transform(self, documents):
+        analyze = build_analyzer(self.analyzer, self.ngram_range, True, self.token_pattern)
+        hash_of = lru_cache(HASH_CACHE)(_hash)
         rows, cols, data = [], [], []
         n = 0
         for i, doc in enumerate(documents):
             n = i + 1
-            counts = {}
-            for token in doc.lower().split():
-                counts[token] = counts.get(token, 0) + 1
-            for token, count in counts.items():
-                h = _hash(token)
+            for term, count in Counter(analyze(doc)).items():
+                h = hash_of(term)
                 sign = 1 if (not self.alternate_sign or h >> 63) else -1
                 rows.append(i)
                 cols.append(h % self.n_features)
