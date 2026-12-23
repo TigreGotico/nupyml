@@ -15,6 +15,8 @@ class TBATS(BaseEstimator):
     seasonal terms for each period, with the fit inverted for forecasting.
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, periods=(12,), n_harmonics=3, box_cox_lambda=None):
         self.periods = list(periods)
         self.n_harmonics = n_harmonics

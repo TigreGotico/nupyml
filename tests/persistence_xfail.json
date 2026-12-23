@@ -34,9 +34,14 @@
     "error": "TypeError: cannot save SnapshotEnsemble._net[0]: Linear is an nn.Module, use Module.save",
     "issue": 65
   },
+  "gaussian_process.DeepKernelGP": {
+    "step": "save",
+    "error": "TypeError: cannot save DeepKernelGP.net_: Sequential is an nn.Module, use Module.save",
+    "issue": 65
+  },
   "inference.ABC": {
     "step": "save",
-    "error": "TypeError: cannot save ABC.prior_sampler: function",
+    "error": "TypeError: cannot save ABC.prior_sampler: registry_cases.prior_sampler is not a function that a file can name, see docs/13-save-loa",
     "issue": 66
   },
   "inference.BayesianNeuralNetwork": {
@@ -46,18 +51,23 @@
   },
   "inference.MeanFieldVI": {
     "step": "save",
-    "error": "TypeError: cannot save MeanFieldVI.log_prob: function",
+    "error": "TypeError: cannot save MeanFieldVI.log_prob: registry_cases.neg_sphere is not a function that a file can name, see docs/13-save-loa",
     "issue": 66
   },
   "inference.MondrianConformalRegressor": {
     "step": "save",
-    "error": "TypeError: cannot save MondrianConformalRegressor.group_fn: function",
+    "error": "TypeError: cannot save MondrianConformalRegressor.group_fn: registry_cases.group is not a function that a file can name, see docs/1",
     "issue": 66
   },
   "inference.SequentialMonteCarlo": {
     "step": "save",
-    "error": "TypeError: cannot save SequentialMonteCarlo.log_likelihood: function",
+    "error": "TypeError: cannot save SequentialMonteCarlo.log_likelihood: registry_cases.neg_sphere is not a function that a file can name, see d",
     "issue": 66
+  },
+  "nn.MAF": {
+    "step": "save",
+    "error": "TypeError: cannot save MAF: an nn.Module is saved with Module.save",
+    "issue": 65
   },
   "nn.MLPClassifier": {
     "step": "save",
@@ -69,19 +79,9 @@
     "error": "TypeError: cannot save MLPRegressor.model_: Sequential is an nn.Module, use Module.save",
     "issue": 65
   },
-  "nonparametric.NonlinearLeastSquares": {
+  "recommend.GRU4Rec": {
     "step": "save",
-    "error": "TypeError: cannot save NonlinearLeastSquares.model: function",
-    "issue": 66
-  },
-  "timeseries.DeepAR": {
-    "step": "save",
-    "error": "TypeError: cannot save DeepAR.l1: Linear is an nn.Module, use Module.save",
-    "issue": 65
-  },
-  "timeseries.NBeats": {
-    "step": "save",
-    "error": "TypeError: cannot save NBeats.blocks_[0][0]: Linear is an nn.Module, use Module.save",
+    "error": "TypeError: cannot save GRU4Rec.embed_: Embedding is an nn.Module, use Module.save",
     "issue": 65
   }
 }

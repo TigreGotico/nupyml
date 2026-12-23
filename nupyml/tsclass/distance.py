@@ -23,6 +23,8 @@ class KNeighborsTimeSeriesClassifier(BaseEstimator, ClassifierMixin):
     which both speeds DTW up and stops pathological over-warping.
     """
 
+    _estimator_tags = {"input": "panel"}
+
     def __init__(self, n_neighbors=1, metric="dtw", window=None):
         self.n_neighbors = n_neighbors
         self.metric = metric
