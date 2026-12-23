@@ -1,5 +1,4 @@
 """Graph Isomorphism Network -- the maximally-expressive message-passing GNN"""
-import numpy as np
 from ..autograd import Tensor
 from ..utils import check_random_state
 from .module import Module, Sequential
@@ -41,7 +40,7 @@ class GIN(Module):
 
     def forward(self, X, A):
         h = Tensor._wrap(X)
-        A = Tensor(np.asarray(A, float))
+        A = Tensor(A, dtype=h.dtype)
         for mlp in self.mlps:
             h = mlp((1 + self.eps) * h + A @ h)       # sum-aggregate + transform
         return h
