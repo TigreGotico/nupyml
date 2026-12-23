@@ -38,6 +38,8 @@ for model in (GaussianNB(), KNeighborsClassifier(n_neighbors=5)):
 | `calibration`, `isotonic` | `CalibratedClassifierCV` (sigmoid and isotonic), `TemperatureScaling`, `HistogramBinning`, `BetaCalibration`, `expected_calibration_error`, `IsotonicRegression` |
 | `multiclass` | `OneVsRestClassifier`, `OneVsOneClassifier`, `OutputCodeClassifier`, `MultiOutputClassifier`, `MultiOutputRegressor`, `ClassifierChain` |
 
+`KNeighborsClassifier`, `KNeighborsRegressor` and `NearestNeighbors` take `metric="cosine"`, which ignores the length of a row. A dense Euclidean fit builds a KD-tree. A sparse `X` or the cosine metric uses brute force. See [Sparse input](../02-estimators.md#sparse-input).
+
 All five naive Bayes classes take `sample_weight` in `fit`. `GaussianNB`, `MultinomialNB`, `BernoulliNB` and `ComplementNB` have `partial_fit`.
 
 ---

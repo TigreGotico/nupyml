@@ -20,9 +20,23 @@ helps optimisation and turns out to work better in transformers. ``GLU`` and
 actually use. Each is a targeted repair of the last one's flaw.
 """
 from ..autograd import Tensor
-from ..autograd.functional import softmax
+from ..autograd.functional import _softplus, softmax
 from ..utils import check_random_state
 from .module import Module, Parameter
+
+
+def _self_gated(x, gate):
+    """``x * gate(x)`` for a gate from 0 to 1, with its limit ``relu(x)`` at infinity."""
+    x = Tensor._wrap(x)
+    inside = x.abs() < 1000                 # beyond, the gate is exactly 0 or 1
+    y = Tensor.where(inside, x, 0.0)
+    return Tensor.where(inside, y * gate(y), x.relu())
+
+
+def _elu(x, alpha):
+    """``relu(x) + alpha * (exp(min(x, 0)) - 1)``, written with tape operations only."""
+    x = Tensor._wrap(x)
+    return x.relu() + alpha * (Tensor.where(x > 0, 0.0, x).exp() - 1.0)
 
 
 class SiLU(Module):
@@ -37,8 +51,7 @@ class SiLU(Module):
     """
 
     def forward(self, x):
-        x = Tensor._wrap(x)
-        return x * x.sigmoid()
+        return _self_gated(x, Tensor.sigmoid)
 
 
 class Mish(Module):
@@ -52,9 +65,7 @@ class Mish(Module):
     """
 
     def forward(self, x):
-        x = Tensor._wrap(x)
-        softplus = ((x.exp() + 1.0).log())
-        return x * softplus.tanh()
+        return _self_gated(x, lambda y: _softplus(y).tanh())
 
 
 class ELU(Module):
@@ -72,10 +83,7 @@ class ELU(Module):
         self.alpha = alpha
 
     def forward(self, x):
-        x = Tensor._wrap(x)
-        positive = x.relu()
-        # relu(x) + alpha * (exp(min(x, 0)) - 1), written with tape operations only
-        return positive + self.alpha * ((x - positive).exp() - 1.0)
+        return _elu(x, self.alpha)
 
 
 class SELU(Module):
@@ -101,9 +109,7 @@ class SELU(Module):
     _SCALE = 1.0507009873554805
 
     def forward(self, x):
-        x = Tensor._wrap(x)
-        positive = x.relu()
-        return (positive + self._ALPHA * ((x - positive).exp() - 1.0)) * self._SCALE
+        return _elu(x, self._ALPHA) * self._SCALE
 
 
 class Softplus(Module):
@@ -117,8 +123,7 @@ class Softplus(Module):
 
     def forward(self, x):
         x = Tensor._wrap(x)
-        # via the stable identity max(x,0) + log(1 + e^-|x|) to avoid overflow
-        return x.relu() + ((-x.abs()).exp() + 1.0).log()
+        return _softplus(x)
 
 
 class GLU(Module):

@@ -40,6 +40,7 @@ what it must predict. What cannot be copied must be understood.
 import numpy as np
 
 from ..autograd import Tensor
+from ..autograd.tensor import _array
 from ..utils import check_random_state
 from .module import Module
 from .autoencoder import _mlp
@@ -113,7 +114,8 @@ class GaussianNoiseAugment:
         self.rng = check_random_state(rng)
 
     def __call__(self, x):
-        return np.asarray(x) + self.rng.normal(0, self.sigma, np.shape(x))
+        x = _array(x)
+        return x + self.rng.normal(0, self.sigma, x.shape).astype(x.dtype)
 
 
 class MaskingAugment:
@@ -129,7 +131,7 @@ class MaskingAugment:
         self.rng = check_random_state(rng)
 
     def __call__(self, x):
-        x = np.asarray(x)
+        x = _array(x)
         return x * (self.rng.uniform(size=x.shape) > self.p)
 
 
@@ -165,7 +167,7 @@ class MaskedAutoEncoder(Module):
         return self.decoder(self.encode(x))
 
     def loss(self, x):
-        x = np.asarray(x, dtype=np.float64)
+        x = _array(x)
         # True where a feature is hidden and must therefore be predicted
         mask = self._rng.uniform(size=x.shape) < self.mask_ratio
         recon = self(x * ~mask)
@@ -174,12 +176,11 @@ class MaskedAutoEncoder(Module):
         if n_masked == 0:
             return ((recon - Tensor(x)) ** 2).mean()
         # scored on the hidden positions only -- see the class docstring
-        return (((recon - Tensor(x)) ** 2) * Tensor(mask.astype(np.float64))
-                ).sum() / n_masked
+        return (((recon - Tensor(x)) ** 2) * mask).sum() / n_masked
 
     def reconstruct(self, x, mask):
         """Fill in ``mask``ed positions, keeping the visible ones as given."""
-        x, mask = np.asarray(x, dtype=np.float64), np.asarray(mask, dtype=bool)
+        x, mask = _array(x), _array(mask, bool)
         pred = self(x * ~mask).data
         return np.where(mask, pred, x)
 

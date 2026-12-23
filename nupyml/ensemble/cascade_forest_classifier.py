@@ -25,7 +25,7 @@ class CascadeForestClassifier(BaseEstimator, ClassifierMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
-        from . import RandomForestClassifier
+        from . import RandomForestClassifier, _give_classes
         from ..model_selection import train_test_split
         from ..metrics import accuracy_score
         X = check_array(X); y = np.asarray(y)
@@ -44,6 +44,10 @@ class CascadeForestClassifier(BaseEstimator, ClassifierMixin):
                                             max_features="sqrt" if f == 0 else None,
                                             random_state=rng)
                 rf.fit(cur_tr, ytr)
+                # the training part can lack a class: keep a column for each
+                for tree in rf.estimators_:
+                    _give_classes(tree, self.classes_)
+                rf.classes_ = self.classes_
                 forests.append(rf)
                 tr_out.append(rf.predict_proba(cur_tr))
                 val_out.append(rf.predict_proba(cur_val))
