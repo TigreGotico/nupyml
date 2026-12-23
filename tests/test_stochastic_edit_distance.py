@@ -132,11 +132,36 @@ def test_tol_stops_early_and_the_likelihood_is_recorded():
     assert model.log_likelihood_[-1] == pytest.approx(model.score_samples(PAIRS).sum())
 
 
+def brute_objective(pairs, n_steps, pseudocount):
+    """The log likelihood plus the pseudocount penalty after ``n_steps`` of EM."""
+    table, end = brute_em(pairs, n_steps, pseudocount)
+    likelihood = sum(log(brute_probability(table, end, x, y)) for x, y in pairs)
+    return likelihood + pseudocount * (sum(map(log, table.values())) + log(end))
+
+
+def test_em_stops_at_the_first_step_that_gains_less_than_tol_per_pair():
+    gains = np.diff([brute_objective(PAIRS, k, 0.5) for k in range(21)])
+    expected = 1 + int(np.argmax(gains < 1e-3 * len(PAIRS)))
+    # a threshold of 1e-3 for the whole corpus stops two steps later
+    assert expected == 5 and 1 + int(np.argmax(gains < 1e-3)) == 7
+    model = StochasticEditDistance(max_iter=20, tol=1e-3, pseudocount=0.5).fit(PAIRS)
+    assert model.n_iter_ == expected
+    # the objective still rises at each of the 20 steps, so tol=0 does not stop
+    assert np.all(gains > 0)
+    assert StochasticEditDistance(max_iter=20, tol=0, pseudocount=0.5).fit(PAIRS).n_iter_ == 20
+
+
 def test_long_sequences_do_not_underflow():
     model = StochasticEditDistance(max_iter=5).fit([("a", "a")])
-    # p itself is far below the smallest float
-    d = model.distance("a" * 2000, "a" * 2000)
-    assert np.isfinite(d) and d > 800
+    # one edit sequence, so the distance is a sum of costs; p is below the smallest float
+    d = model.distance("a" * 2000, "")
+    assert d == pytest.approx(2000 * model.cost("a", None) - log(model.end_prob_))
+    assert d > 800
+    # both sides long: the sum over all edit sequences is at least its largest term
+    letters = "abcdefghijklmnopqrstuvwxyz"
+    model = StochasticEditDistance(max_iter=5).fit([(letters, letters)])
+    x = letters * 12
+    assert 800 < model.distance(x, x) <= model.viterbi_distance(x, x) - log(model.end_prob_)
 
 
 def test_unknown_symbols_and_impossible_operations():

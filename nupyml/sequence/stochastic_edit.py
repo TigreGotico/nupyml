@@ -86,6 +86,8 @@ class StochasticEditDistance(BaseEstimator):
 
     Eric Sven Ristad and Peter N. Yianilos, "Learning String-Edit Distance",
     IEEE Transactions on Pattern Analysis and Machine Intelligence 20(5), 1998.
+    The equation and section numbers below are those of the report version,
+    arXiv:cmp-lg/9610005.
 
     Give it pairs that mean the same thing, such as (spelling, pronunciation) or
     (typed word, correct word). It learns how probable each substitution,
@@ -108,10 +110,10 @@ class StochasticEditDistance(BaseEstimator):
 
     Deviations from the paper: ``pseudocount`` is added to the expected count of
     each operation and of the end mark, so that no operation of the alphabets
-    gets probability zero (the paper advises this for its mixture model; 0 gives
-    its plain algorithm). The tables hold logarithms, so long sequences do not
-    underflow. The tied, mixture and string classification models of the paper
-    are not here.
+    gets probability zero (section 3.3 of the paper advises this for the EM of
+    its string classification model; 0 gives its plain algorithm). The tables
+    hold logarithms, so long sequences do not underflow. The tied, mixture and
+    string classification models of the paper are not here.
 
     Parameters
     ----------

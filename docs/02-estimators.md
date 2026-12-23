@@ -132,6 +132,7 @@ The check makes its data from the tag `input` of the class, in `_estimator_tags`
 | `"table"` (default) | 2-D float array | class labels or a regression target |
 | `"text"` | list of strings | topic of each document |
 | `"tokens"` | list of word lists | topic of each document |
+| `"pairs"` | list of `(source, target)` pairs of strings | none |
 | `"ids"` | list of int id lists | topic of each list |
 | `"graph"` | square 0/1 adjacency matrix | type of each node, `"a"` or `"b"` |
 | `"edges"` | int array of node pairs | none |
