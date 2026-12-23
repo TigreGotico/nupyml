@@ -1,8 +1,7 @@
 """Read a sequence BOTH ways and combine (Schuster & Paliwal, 1997)."""
-import numpy as np
 from ..autograd import Tensor
 from ..utils import check_random_state
-from .module import Module, Parameter
+from .module import Module
 from .recurrent import LSTM, GRU, RNN
 
 
@@ -16,7 +15,9 @@ class Bidirectional(Module):
     per-step outputs, so every position's representation summarises the whole
     sequence around it. This is the ``BiLSTM`` (or BiGRU) at the heart of most
     pre-transformer sequence models. Wraps any cell; output width is ``2 *
-    hidden_size``.
+    hidden_size``. ``lengths`` gives the real steps of each sequence in a batch
+    padded on the right, so that the right-to-left cell starts at the last real
+    step.
     """
 
     def __init__(self, input_size, hidden_size, cell="lstm", rng=None):
@@ -27,18 +28,10 @@ class Bidirectional(Module):
         self.bwd = cls(input_size, hidden_size, rng=r)
         self.hidden_size = hidden_size
 
-    @staticmethod
-    def _out(y):
-        return y[0] if isinstance(y, tuple) else y
-
-    def forward(self, x):
-        x = Tensor._wrap(x)
-        seq = x.shape[1]
-        rev = np.arange(seq - 1, -1, -1)
-        out_f = self._out(self.fwd(x))                   # left-to-right
-        out_b = self._out(self.bwd(x[:, rev, :]))        # right-to-left on reversed
-        out_b = out_b[:, rev, :]                          # un-reverse to align steps
-        return Tensor.concatenate([out_f, out_b], axis=2)
+    def forward(self, x, lengths=None):
+        left_to_right, _ = self.fwd(x, lengths=lengths)
+        right_to_left, _ = self.bwd(x, lengths=lengths, reverse=True)
+        return Tensor.concatenate([left_to_right, right_to_left], axis=2)
 
 
 __all__ = ["Bidirectional"]

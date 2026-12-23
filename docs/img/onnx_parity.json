@@ -1,6 +1,6 @@
 {
  "limit": 0.0001,
- "classes": 163,
+ "classes": 165,
  "exported": [
   {
    "class": "MixtureDensityNetwork",
@@ -148,6 +148,11 @@
    "float64": 2.220446049250313e-16
   },
   {
+   "class": "SequenceTagger",
+   "float32": 9.76853871681449e-08,
+   "float64": 3.0531133177191805e-16
+  },
+  {
    "class": "Embedding",
    "float32": 9.45358609172331e-08,
    "float64": 0.0
@@ -186,6 +191,11 @@
    "class": "GRU",
    "float32": 7.076576880038488e-08,
    "float64": 2.220446049250313e-16
+  },
+  {
+   "class": "Bidirectional",
+   "float32": 6.45838725138459e-08,
+   "float64": 1.1102230246251565e-16
   },
   {
    "class": "ELU",
@@ -240,10 +250,6 @@
  ],
  "refused": [
   {
-   "class": "Bidirectional",
-   "reason": "getitem with an index of type ndarray has no ONNX emitter"
-  },
-  {
    "class": "CausalConv1d",
    "reason": "operation concatenate in CausalConv1d uses a value computed from the input outside the tape"
   },
@@ -268,6 +274,6 @@
    "reason": "operation concatenate in CausalConv1d uses a value computed from the input outside the tape"
   }
  ],
- "untested": 109,
+ "untested": 110,
  "untested_losses": 66
 }
