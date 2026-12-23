@@ -31,10 +31,18 @@ def test_sprt_stops_at_the_first_crossing(value, decision):
 @pytest.mark.parametrize("llr, decision", [
     (np.log(8) + 1e-9, 1), (np.log(8) - 1e-9, None),
     (np.log(2 / 9) - 1e-9, 0), (np.log(2 / 9) + 1e-9, None),
+    # a sum equal to a limit stops the test
+    (np.log((1 - 0.2) / 0.1), 1), (np.log(0.2 / (1 - 0.1)), 0),
 ])
 def test_sprt_limits_are_wald_limits(llr, decision):
     # alpha = 0.1, beta = 0.2: log((1 - 0.2) / 0.1) and log(0.2 / (1 - 0.1))
     assert SPRT(alpha=0.1, beta=0.2).update(llr).decision_ == decision
+
+
+@pytest.mark.parametrize("llr, decision", [([-10.0, 30.0], 0), ([10.0, -30.0], 1)])
+def test_sprt_takes_the_first_crossing_of_a_batch(llr, decision):
+    test = SPRT().update(llr)
+    assert (test.decision_, test.n_, test.llr_) == (decision, 1, llr[0])
 
 
 def test_sprt_decision_is_final_until_reset():
