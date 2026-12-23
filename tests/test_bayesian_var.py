@@ -51,7 +51,7 @@ def test_forecasts_do_not_depend_on_the_units(units):
     assert BayesianVAR(p=2).fit(Y * units).forecast(4) / units == pytest.approx(forecast)
 
 
-@pytest.mark.parametrize("unit", [1e13, 1e-13])
+@pytest.mark.parametrize("unit", [1e15, 1e-15])
 def test_ridge_forecasts_with_one_other_unit(unit):
     Y = series()
     forecast = BayesianVAR(p=2, prior="ridge").fit(Y).forecast(4)
