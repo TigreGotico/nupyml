@@ -153,6 +153,22 @@ def test_mcts_adds_the_rewards_on_the_way():
     assert np.mean(loss) < 0.01
 
 
+class TwoCorridors:
+    """Two corridors of 40 forced moves. Only the end of the second one pays."""
+
+    def legal_actions(self, s):
+        return [0, 1] if s == (0, 0) else [0]
+
+    def step(self, s, a):
+        lane, place = (a, 1) if s == (0, 0) else (s[0], s[1] + 1)
+        return (lane, place), float(lane == 1 and place == 40), place == 40
+
+
+def test_mcts_playouts_see_past_the_tree():
+    """Ten simulations add ten states to the tree, far from either end."""
+    assert MCTS(TwoCorridors(), 10, random_state=0).search((0, 0)) == 1
+
+
 LINES = [(0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 6), (1, 4, 7), (2, 5, 8),
          (0, 4, 8), (2, 4, 6)]
 

@@ -93,13 +93,18 @@ def _spherical_front(x):
 
 
 def test_moead_covers_a_front_of_three_goals():
-    m = MOEAD(_spherical_front, n_var=5, bounds=(0, 1), pop_size=50, generations=100,
+    m = MOEAD(_spherical_front, n_var=5, bounds=(0, 1), pop_size=50, generations=200,
               random_state=0).fit()
     F = m.objectives_
     assert F.shape == (45, 3) and m.solutions_.shape == (45, 5)      # C(8 + 2, 2) weights
     assert np.abs(np.linalg.norm(F, axis=1) - 1).max() < 0.05
     assert np.all(F.max(axis=0) > 0.95)                              # each corner
-    assert np.linalg.norm(F - 1 / np.sqrt(3), axis=1).min() < 0.15   # and the middle
+    # max(w * f) is smallest on the front where all w * f are equal: f is along 1 / w
+    W = _simplex_grid(3, 50)
+    inner = W.min(axis=1) > 0
+    best = 1 / W[inner]
+    best /= np.linalg.norm(best, axis=1, keepdims=True)
+    assert np.linalg.norm(F[inner] - best, axis=1).mean() < 0.08
 
 
 @pytest.mark.parametrize("goals, limit, H", [(3, 50, 8), (3, 3, 1), (3, 45, 8), (4, 60, 5)])

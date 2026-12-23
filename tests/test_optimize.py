@@ -13,6 +13,7 @@ from nupyml.optimize import (linprog_simplex, quadratic_program,
                             conjugate_gradient, fista, soft_threshold,
                             lasso_fista, admm_lasso, nelder_mead,
                             simulated_annealing, particle_swarm)
+from nupyml.optimize.linprog_simplex import _walk
 
 
 def test_linprog_finds_the_vertex_optimum():
@@ -139,3 +140,14 @@ def test_linprog_agrees_with_scipy():
         assert value == pytest.approx(reference.fun, abs=1e-8)
         assert np.all(A @ x <= b + 1e-8) and np.all(x >= -1e-9)
     assert min(seen.values()) > 50 and sum(seen.values()) > 390
+
+
+def test_linprog_breaks_a_tie_by_the_lowest_variable():
+    """Bland (1977): among rows with the smallest ratio, the basic variable with the
+    lowest index leaves. Here variable 1 is basic in the second row."""
+    tableau = np.array([[1.0, 0.0, 1.0, 0.0],
+                        [1.0, 1.0, 0.0, 0.0],
+                        [-1.0, 0.0, 0.0, 0.0]])
+    basis = [2, 1]
+    _walk(tableau, basis, max_iter=5)
+    assert basis == [2, 0]
