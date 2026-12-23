@@ -12,7 +12,6 @@ from sklearn import linear_model as sk
 
 import nupyml.linear_model as lm
 
-XFAIL = pytest.mark.xfail(strict=True, reason="the GLM solver stops at its start")
 MODELS = {
     "Poisson": (lm.PoissonRegressor, sk.PoissonRegressor, {}),
     "Gamma": (lm.GammaRegressor, sk.GammaRegressor, {}),
@@ -37,7 +36,6 @@ def assert_matches_reference(name, X, y, alpha=1.0, sample_weight=None):
     np.testing.assert_allclose(model.predict(X), reference.predict(X), rtol=2e-5)
 
 
-@XFAIL
 @pytest.mark.parametrize("data", ["wine", "breast_cancer"])
 @pytest.mark.parametrize("name", LOG_MODELS)
 def test_fit_on_raw_features(name, data):
@@ -45,14 +43,12 @@ def test_fit_on_raw_features(name, data):
     assert_matches_reference(name, X, y + 1.0)
 
 
-@XFAIL
 @pytest.mark.parametrize("name", LOG_MODELS)
 def test_fit_on_iris(name):
     X, y = DATA_SETS["iris"](return_X_y=True)
     assert_matches_reference(name, X, y + 1.0)
 
 
-@XFAIL
 @pytest.mark.parametrize("scale", [1e-4, 1.0, 1e4])
 @pytest.mark.parametrize("name", LOG_MODELS)
 def test_fit_without_penalty_and_with_weights(name, scale):
@@ -62,13 +58,11 @@ def test_fit_without_penalty_and_with_weights(name, scale):
                              sample_weight=weights)
 
 
-@XFAIL
 def test_identity_link_on_raw_features():
     X, y = DATA_SETS["wine"](return_X_y=True)
     assert_matches_reference("Tweedie-identity", X, y + 1.0)
 
 
-@XFAIL
 @pytest.mark.parametrize("name", LOG_MODELS)
 def test_stop_at_the_iteration_limit_warns(name):
     X, y = DATA_SETS["wine"](return_X_y=True)

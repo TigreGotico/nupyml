@@ -1,6 +1,9 @@
 """Bayesian linear models, GLMs, and built-in regularization-path CV."""
+import warnings
+
 import numpy as np
 import scipy.optimize
+import scipy.sparse as sp
 import scipy.linalg
 
 from ..base import BaseEstimator, RegressorMixin, ClassifierMixin, clone, \
@@ -203,19 +206,66 @@ class _GLM(BaseEstimator, RegressorMixin):
         n, d = X.shape
         w = np.ones(n) if sample_weight is None \
             else np.asarray(sample_weight, dtype=np.float64)
-        n_params = d + (1 if self.fit_intercept else 0)
-        theta0 = np.zeros(n_params)
-        if self.fit_intercept:
-            theta0[d] = (y.mean() if self._resolve_link() == "identity"
-                         else np.log(max(y.mean(), 1e-6)))
-        res = scipy.optimize.minimize(
-            self._deviance_grad, theta0, args=(X, y, w, d), jac=True,
-            method="L-BFGS-B", options={"maxiter": self.max_iter,
-                                        "gtol": self.tol})
-        self.coef_ = res.x[:d]
-        self.intercept_ = float(res.x[d]) if self.fit_intercept else 0.0
+        res, self.coef_, self.intercept_ = self._minimise(X, y, w)
         self.n_iter_ = res.nit
+        # with the scales of _minimise a gradient of 1e-4 is small for any data
+        if res.status == 1 or not np.abs(res.jac).max() <= 1e-4:
+            warnings.warn(
+                f"{type(self).__name__} did not converge in {res.nit} iterations. "
+                "Raise max_iter or alpha.", UserWarning, stacklevel=2)
         return self
+
+    def _minimise(self, X, y, w):
+        """L-BFGS on variables that are scaled to the data.
+
+        On unscaled features the first L-BFGS step overflows ``exp`` and the
+        solver stops at its start. So the columns are centred, each variable is
+        divided by the root of its curvature at the start, and the objective by
+        its value there. The minimum does not move.
+        """
+        d = X.shape[1]
+        W = w.sum()
+        y_mean = w @ y / W
+        identity = self._resolve_link() == "identity"
+        start = y_mean if identity else np.log(max(y_mean, 1e-6))
+        curvature = y_mean ** (-self._power if identity else 2 - self._power) \
+            if y_mean > 0 else 1.0
+        squared = X.multiply(X) if sp.issparse(X) else X * X
+        mean = X.T @ w / W if self.fit_intercept else np.zeros(d)
+        spread = np.maximum(squared.T @ w / W - mean ** 2, 0)
+        null = self._deviance_of(y, np.full(len(y), y_mean if identity else
+                                            np.exp(start)), w) / (2 * W) or 1.0
+        scale = np.sqrt((curvature * spread + self.alpha) / null)
+        scale[scale == 0] = 1.0
+        b_scale = np.sqrt(curvature / null)
+
+        def original(z):
+            coef = z[:d] / scale
+            if not self.fit_intercept:
+                return coef, 0.0
+            return coef, z[d] / b_scale - mean @ coef
+
+        def objective(z):
+            coef, b = original(z)
+            theta = np.r_[coef, b] if self.fit_intercept else coef
+            loss, grad = self._deviance_grad(theta, X, y, w, d)
+            out = grad[:d].copy()
+            if self.fit_intercept:
+                out -= mean * grad[d]
+                out = np.r_[out / scale, grad[d] / b_scale]
+            else:
+                out /= scale
+            return loss / null, out / null
+
+        z0 = np.zeros(d + 1 if self.fit_intercept else d)
+        if self.fit_intercept:
+            z0[d] = start * b_scale
+        res = scipy.optimize.minimize(
+            objective, z0, jac=True, method="L-BFGS-B",
+            options={"maxiter": self.max_iter, "gtol": self.tol, "maxls": 50,
+                     "ftol": 64 * np.finfo(float).eps})
+        coef, b = original(res.x)
+        return res, coef, float(b)
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
