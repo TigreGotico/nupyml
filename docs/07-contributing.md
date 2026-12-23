@@ -1,7 +1,7 @@
 # Contributing
 <!-- agent-hint
 covers: how to add an estimator or a layer, how to test it, and the commit and pull request rules
-source: AGENTS.md, nupyml/base.py, nupyml/utils/estimator_checks.py, tests/
+source: AGENTS.md, nupyml/base.py, nupyml/utils/estimator_checks.py, tests/, tools/timeline/
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
 see: 08-statistics.md
@@ -53,6 +53,7 @@ print(est.predict(np.zeros((2, 2))))
 7. Run `python benchmarks/registry_count.py`. It writes the class counts to `benchmarks/results/registry_count.json`.
 8. Run `PYTHONPATH=. python docs/img/plot_library_map.py`. It writes the figure and its data. Then copy the new counts into the alt text and the table of [the library map](04-library-map.md).
 9. Add a test file `tests/test_<topic>.py`. One file covers one topic.
+10. Add a [timeline entry](#add-a-timeline-entry) with the first source of the algorithm.
 
 ## Add a layer
 
@@ -60,6 +61,31 @@ print(est.predict(np.zeros((2, 2))))
 2. Define `forward` with `Tensor` operations. The backward pass follows from the tape.
 3. Check each new primitive with `gradcheck`. See [Neural networks](03-neural-networks.md).
 4. Test that `eval()` and `state_dict()` reach all parameters.
+
+## Add a timeline entry
+
+A new algorithm needs an entry on [the timeline page](https://tigregotico.github.io/nupyml/) with its first source. `tests/test_timeline.py` fails when a public class or function has no entry and is not in `tools/timeline/helpers.txt`.
+
+1. Add a line to `tools/timeline/entries/<family>.txt`, next to a related algorithm:
+
+   ```text
+   cluster.KMeans | k-means | 1967 | MacQueen | Some methods for classification and analysis of multivariate observations | K-means clustering | | Splits the points into k groups and moves each centre to the mean of its group until nothing changes. |
+   ```
+
+   The fields are the names, the plain name, the year, the surnames, the title, the Wikipedia page, the ids, one sentence and a note. The ids are `doi:`, `arxiv:`, `acl:` or `url:` values. A line that starts with `+` adds another source: year, surnames, title, ids. Write a note only when one of the sources confirms it.
+2. Look up the source. The script asks public bibliographies for each new source and prints `ok`, `YEAR` or `NONE`. Commit `tools/timeline/records.json` with the entry. The page marks a source with no matching record.
+
+   ```bash
+   python tools/timeline/verify.py
+   ```
+3. Look at the page. The `Pages` workflow builds and deploys it from `dev`.
+
+   ```bash
+   PYTHONPATH=. python tools/timeline/build_site.py
+   python -m http.server -d site 8080
+   ```
+
+`PYTHONPATH=. python tools/timeline/check_links.py` checks the links of the page over the network. Run it by hand after `build_site.py`, and commit `links.json`.
 
 ## Test rules
 

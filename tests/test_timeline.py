@@ -1,0 +1,74 @@
+"""The timeline page: each public name has an entry with a source, and the page needs no other host."""
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+from nupyml.registry import public_classes
+from nupyml.version import VERSION_STR
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "timeline"))
+
+import build_site  # noqa: E402
+import entries  # noqa: E402
+import inventory  # noqa: E402
+
+LINKS = {
+    "doi": r"https://doi\.org/10\.\d{4,9}/\S+",
+    "arxiv": r"https://arxiv\.org/abs/([a-z-]+(\.[A-Z]{2})?/\d{7}|\d{4}\.\d{4,5})",
+    "acl": r"https://aclanthology\.org/[A-Z0-9][A-Za-z0-9.-]+/",
+    "wikipedia": r"https://en\.wikipedia\.org/wiki/\S+",
+    "other": r"https?://\S+",
+}
+
+
+def test_each_public_name_has_one_place_with_a_source():
+    found = inventory.problems(inventory.public_names(), entries.read_entries(), entries.read_helpers())
+    if found:
+        pytest.fail("\n".join([*found, "", inventory.HOW]), pytrace=False)
+
+
+def test_the_check_reports_each_kind_of_defect():
+    entry = {"where": "text.txt:1", "name": "A", "names": ["text.a", "text.gone"], "also": [],
+             "source": {"year": None, "authors": [], "title": "T"}}
+    assert inventory.problems({"text.a": "", "text.b": "", "text.c": ""}, [entry], {"text.a": "", "text.c": ""}) == [
+        "no timeline entry: text.b",
+        "not a public name of nupyml: text.gone",
+        "used 2 times: text.a",
+        "text.txt:1: a source of 'A' has no year and no authors",
+    ]
+
+
+def test_page_data():
+    data = build_site.build()
+    algorithms = data["algorithms"]
+    assert data["nupyml_version"] == VERSION_STR
+    assert data["counts"]["algorithms"] == len(algorithms) == len({a["id"] for a in algorithms})
+    placed = {n for a in algorithms for n in a["names"]} | set(data["helpers"])
+    assert {n for n, _ in public_classes()} <= placed
+    for a in algorithms:
+        assert re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", a["id"]), a["id"]
+        assert a["summary"].endswith("."), a["id"]
+        for line in a["imports"]:
+            exec(line, {})
+        for source in (a, *a["also"]):
+            assert source["verified"] == bool(source["checked_with"]), a["id"]
+            for kind, url in source["links"].items():
+                assert re.fullmatch(LINKS[kind], url), (a["id"], url)
+            arxiv = re.search(r"/(?:[a-z-]+(?:\.[A-Z]{2})?/)?(\d\d)\d\d(?:\.\d{4,5}|\d{3})$",
+                              source["links"].get("arxiv", ""))
+            if arxiv:
+                assert source["year"] <= int(arxiv[1]) + (1900 if int(arxiv[1]) > 90 else 2000), a["id"]
+
+
+@pytest.mark.parametrize("name", ["index.html", "assets/style.css", "assets/app.js", "assets/theme.js"])
+def test_page_loads_nothing_from_another_host_and_uses_relative_paths(name):
+    text = (ROOT / "site" / name).read_text(encoding="utf-8")
+    assert not re.search(r"""src\s*=\s*["']?(?:https?:)?//|<link[^>]+href=["'](?:https?:)?//|@import"""
+                         r"""|(?:url|fetch|import)\s*\(\s*["'`]?(?:https?:)?//|XMLHttpRequest|sendBeacon""", text, re.I)
+    if name == "index.html":
+        for path in re.findall(r"""(?:src|href)=["']([^"'#]+)["']""", text):
+            if not path.startswith("https://") and path != "data/algorithms.json":
+                assert not path.startswith("/") and (ROOT / "site" / path).is_file()
