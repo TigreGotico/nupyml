@@ -36,6 +36,7 @@ def test_two_noisy_frames_are_not_enough():
     x = background()
     tone(x, 4000, 7200, 0.5, 200)
     tone(x, 3840, 4000, 0.002, 3000)
+    tone(x, 7200, 7360, 0.002, 3000)
     assert detect_endpoints(x, SR) == (4000, 7200)
 
 
