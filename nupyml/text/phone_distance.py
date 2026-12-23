@@ -100,6 +100,8 @@ _SPELLINGS = {"g": "ɡ", "ʧ": "t\u0361ʃ", "ʤ": "d\u0361ʒ", "ʦ": "t\u0361s",
 def ipa_segments(text):
     """Cut an IPA transcription into sounds, each with its diacritics.
 
+    The result is in Unicode NFD, except ``ç``.
+
     Stress, syllable and tone-group marks are dropped. An affricate is one sound
     only with a tie bar (``t͡ʃ``) or a ligature (``ʧ``). A symbol that this
     module does not know raises ``ValueError``; clicks, implosives, tones and

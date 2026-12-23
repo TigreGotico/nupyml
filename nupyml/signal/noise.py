@@ -37,6 +37,9 @@ class UnbiasedMMSENoiseTracker(BaseEstimator):
     weight ``presence_smoothing``, above ``presence_max``), it is capped, so
     that a jump in the noise cannot stop the updates.
 
+    On stationary noise alone it reads about 1 dB low: a large value of the
+    noise looks like speech and is kept out of the average.
+
     Choice of this class: the first estimate is the running mean of the first
     ``init_frames`` frames, which should hold noise only.
 
@@ -209,7 +212,7 @@ class OMLSAEnhancer(BaseEstimator):
     ``G_H1 ** p * G_min ** (1 - p)``: ``G_H1`` is ``log_mmse_gain``, ``p`` the
     probability that the bin holds speech and ``G_min`` is ``gain_min_db``. The
     prior of ``p`` comes from the a priori SNR, averaged over time (``beta``),
-    over near bins (``local``), over a wider range (``global_``) and over the
+    over near bins (``local``), over a wider range (``wide``) and over the
     frame; ``zeta_min_db`` to ``zeta_max_db`` is the range of the soft
     decision, ``peak_min_db`` to ``peak_max_db`` that of the frame peak and
     ``q_max`` the largest prior that speech is absent. The defaults are those of
@@ -221,7 +224,7 @@ class OMLSAEnhancer(BaseEstimator):
     """
 
     def __init__(self, tracker=None, presence_uncertainty=True, alpha=0.92,
-                 xi_min_db=-25.0, gain_min_db=-25.0, beta=0.7, local=1, global_=15,
+                 xi_min_db=-25.0, gain_min_db=-25.0, beta=0.7, local=1, wide=15,
                  zeta_min_db=-10.0, zeta_max_db=-5.0, peak_min_db=0.0,
                  peak_max_db=10.0, q_max=0.95):
         self.tracker = tracker
@@ -231,7 +234,7 @@ class OMLSAEnhancer(BaseEstimator):
         self.gain_min_db = gain_min_db
         self.beta = beta
         self.local = local
-        self.global_ = global_
+        self.wide = wide
         self.zeta_min_db = zeta_min_db
         self.zeta_max_db = zeta_max_db
         self.peak_min_db = peak_min_db
@@ -292,7 +295,7 @@ class OMLSAEnhancer(BaseEstimator):
             return np.clip(np.log(np.maximum(zeta, 1e-30) / low) / np.log(high / low), 0, 1)
 
         local = soft(_smooth_bins(self.zeta_, _hann(self.local)))
-        wide = soft(_smooth_bins(self.zeta_, _hann(self.global_)))
+        wide = soft(_smooth_bins(self.zeta_, _hann(self.wide)))
         mean = float(self.zeta_.mean())
         if mean <= low:
             frame = 0.0

@@ -2,6 +2,7 @@
 import numpy as np
 import pytest
 from scipy.integrate import quad
+from scipy.optimize import brentq
 from scipy.special import i0e
 
 from nupyml.persistence import load, save
@@ -21,10 +22,25 @@ def db(ratio):
     return 10 * np.log10(ratio)
 
 
-@pytest.mark.parametrize("tracker", TRACKERS)
-def test_stationary_noise_of_known_power(tracker):
-    out = tracker().process(noise_frames(1000, power=4.0))
-    assert abs(db(out[300:].mean() / 4.0)) < 1.0
+def test_mcra_on_stationary_noise_of_known_power():
+    out = MCRANoiseTracker().process(noise_frames(1000, power=4.0))
+    assert abs(db(out[300:].mean() / 4.0)) < 0.2
+
+
+def test_unbiased_mmse_on_stationary_noise_of_known_power():
+    # The recursion rests where E[(1 - P(y)) (y - noise)] = 0, y exponential with
+    # mean 1. That point is below 1, so the estimator reads low on noise alone.
+    xi = 10 ** 1.5
+
+    def drift(noise):
+        def term(y):
+            present = 1 / (1 + (1 + xi) * np.exp(-y / noise * xi / (1 + xi)))
+            return (1 - present) * (y - noise) * np.exp(-y)
+        return quad(term, 0, 60, limit=200)[0]
+
+    rest = db(brentq(drift, 0.3, 2.0))
+    out = UnbiasedMMSENoiseTracker().process(noise_frames(1000, power=4.0))
+    assert abs(db(out[300:].mean() / 4.0) - rest) < 0.4
 
 
 @pytest.mark.parametrize("tracker", TRACKERS)

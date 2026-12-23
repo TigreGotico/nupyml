@@ -51,7 +51,7 @@ def test_phones_form_a_metric():
     ("ʧa", ["t͡ʃ", "a"]),
     ("tʃa", ["t", "ʃ", "a"]),
     ("sɐ̃w̃", ["s", "ɐ̃", "w̃"]),
-    ("sã", ["s", "ã"]),
+    ("s\u00e3", ["s", "a\u0303"]),     # precomposed input comes back decomposed
     ("ça", ["ç", "a"]),
     ("", []),
 ])
