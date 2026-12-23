@@ -104,7 +104,6 @@ def test_synthetic_control_reaches_the_optimum(scale, level):
         np.sum((controls @ best - treated) ** 2), rel=1e-6)
 
 
-@dev
 @pytest.mark.parametrize("prior_mean,prior_sd,y,noise_sd", [
     (10.0, 1.0, 0.0, np.inf),      # flat likelihood: the posterior is the prior
     (3.0, 0.5, 4.0, 0.5),
@@ -124,7 +123,6 @@ def test_smc_posterior_of_a_normal_model(prior_mean, prior_sd, y, noise_sd):
     assert var == pytest.approx(1 / precision, rel=0.15)
 
 
-@dev
 def test_nested_sampling_narrow_peak():
     sd = 0.01
 
@@ -136,20 +134,17 @@ def test_nested_sampling_narrow_peak():
     assert ns.log_evidence_ == pytest.approx(-np.log(100), abs=0.8)
 
 
-@dev
 def test_nested_sampling_counts_the_final_live_points():
     ns = NestedSampling(lambda x: float(np.log(x[0])), ([0.0], [1.0]),
                         max_iter=50, random_state=0).run()
     assert ns.log_evidence_ == pytest.approx(np.log(0.5), abs=0.15)
 
 
-@dev
 def test_nested_sampling_flat_likelihood():
     ns = NestedSampling(lambda x: -3.0, ([0.0], [1.0]), random_state=0).run()
     assert ns.log_evidence_ == pytest.approx(-3.0, abs=1e-12)
 
 
-@dev
 def test_gamma_glm_log_link():
     rng = np.random.RandomState(0)
     x = rng.uniform(-2, 2, 300)

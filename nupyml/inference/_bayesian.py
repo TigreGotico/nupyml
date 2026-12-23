@@ -89,7 +89,14 @@ class SequentialMonteCarlo(BaseEstimator):
     the incremental likelihood, RESAMPLES to kill low-weight ones and clone
     high-weight ones (fighting degeneracy), and MOVES them with a short MCMC
     kernel. The gradual tempering is what lets it cross regions a cold chain never
-    would. Returns weighted posterior particles.
+    would. ``particles_`` and ``weights_`` are the weighted posterior sample.
+
+    Only the log density of the prior is given, so the particles start from a
+    normal distribution ``q`` with a standard deviation of 3, and the path is
+    ``q^(1-beta) * (p(theta) * likelihood)^beta`` (the geometric path of Del
+    Moral, Doucet & Jasra, 2006). The first factor of each weight removes ``q``
+    again. The particles must reach the region of the posterior: centre and
+    scale the parameters so that ``q`` covers it.
     """
 
     def __init__(self, log_prior, log_likelihood, dim, n_particles=500,
@@ -103,28 +110,42 @@ class SequentialMonteCarlo(BaseEstimator):
 
     def fit(self, X=None, y=None):
         rng = check_random_state(self.random_state)
-        # initialise from a broad Gaussian prior sample
-        parts = rng.randn(self.n_particles, self.dim) * 3
+        n = self.n_particles
+
+        def log_start(x):
+            return -0.5 * np.sum(x ** 2, axis=1) / 9
+
+        def log_posterior(x):
+            return np.array([self.log_prior(p) + self.log_likelihood(p) for p in x])
+
+        parts = rng.randn(n, self.dim) * 3
+        target = log_posterior(parts)
+        weights = np.full(n, 1.0 / n)
         betas = np.linspace(0, 1, self.n_steps + 1)
         for k in range(1, len(betas)):
-            dbeta = betas[k] - betas[k - 1]
-            ll = np.array([self.log_likelihood(p) for p in parts])
-            logw = dbeta * ll                         # incremental tempering weight
-            logw -= logw.max()
-            w = np.exp(logw); w /= w.sum()
-            idx = rng.choice(self.n_particles, self.n_particles, p=w)   # resample
-            parts = parts[idx]
-            # MCMC move at the current temperature
+            with np.errstate(divide="ignore"):
+                logw = np.log(weights) + (betas[k] - betas[k - 1]) * (
+                    target - log_start(parts))
+            if not np.isfinite(logw.max()):
+                raise ValueError("no particle has a finite posterior density")
+            weights = np.exp(logw - logw.max())
+            weights /= weights.sum()
+            if 1 / np.sum(weights ** 2) < n / 2:      # resample on a low ESS
+                idx = rng.choice(n, n, p=weights)
+                parts, target = parts[idx], target[idx]
+                weights = np.full(n, 1.0 / n)
+            # MCMC move at the current temperature, scaled to the cloud
+            mean = weights @ parts
+            scale = 2.38 / np.sqrt(self.dim) * np.sqrt(weights @ (parts - mean) ** 2)
             for _ in range(3):
-                prop = parts + rng.randn(*parts.shape) * 0.3
-                cur_lp = np.array([self.log_prior(p) + betas[k] * self.log_likelihood(p)
-                                   for p in parts])
-                prop_lp = np.array([self.log_prior(p) + betas[k] * self.log_likelihood(p)
-                                    for p in prop])
-                accept = np.log(rng.rand(self.n_particles)) < (prop_lp - cur_lp)
-                parts[accept] = prop[accept]
-        self.particles_ = parts
-        self.posterior_mean_ = parts.mean(axis=0)
+                prop = parts + rng.randn(*parts.shape) * scale
+                prop_target = log_posterior(prop)
+                log_ratio = (betas[k] * (prop_target - target)
+                             + (1 - betas[k]) * (log_start(prop) - log_start(parts)))
+                accept = np.log(rng.rand(n)) < log_ratio
+                parts[accept], target[accept] = prop[accept], prop_target[accept]
+        self.particles_, self.weights_ = parts, weights
+        self.posterior_mean_ = weights @ parts
         return self
 
 
