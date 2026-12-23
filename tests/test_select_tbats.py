@@ -172,6 +172,13 @@ def test_the_second_season_gets_more_waves_than_the_f_tests_find():
     assert select_tbats(y, (20, 7), arma=False).n_harmonics[1] == 2
 
 
+def test_the_f_tests_use_the_logarithm_of_a_positive_series():
+    """One wave in the logarithm has more waves in the values."""
+    y = np.exp(3 + 1.5 * wave(1, 12) + .05 * noise(3))
+    assert _significant_waves(y, (12,))[0] > 1
+    assert select_tbats(y, arma=False).n_harmonics == (1,)
+
+
 def test_arma_errors_with_a_higher_aic_are_left_out(monkeypatch):
     module = importlib.import_module("nupyml.timeseries.select_tbats")
     monkeypatch.setattr(module, "arma_order", lambda e: (2, 2))
