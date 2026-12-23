@@ -601,7 +601,6 @@ def test_nested_sampling_of_a_step():
     assert np.mean(z) == pytest.approx(np.log(0.5 + 0.5 * np.exp(-1)), abs=0.05)
 
 
-@pytest.mark.xfail(strict=True, reason="PowerTransformer has no inverse_transform")
 @pytest.mark.parametrize("standardize", [True, False])
 @pytest.mark.parametrize("method", ["box-cox", "yeo-johnson"])
 def test_power_transformer_inverse(method, standardize):
@@ -620,7 +619,6 @@ def test_power_transformer_inverse(method, standardize):
                                theirs.inverse_transform(Z), atol=1e-3)
 
 
-@pytest.mark.xfail(strict=True, reason="PowerTransformer has no inverse_transform")
 @pytest.mark.parametrize("lam", [0.0, 0.5, 2.0, -1.0])
 def test_power_transformer_inverse_at_the_special_lambdas(lam):
     X = np.linspace(-0.7, 0.9, 17)[:, None]
@@ -630,7 +628,6 @@ def test_power_transformer_inverse_at_the_special_lambdas(lam):
                                rtol=0, atol=1e-10)
 
 
-@pytest.mark.xfail(strict=True, reason="PowerTransformer has no inverse_transform")
 def test_box_cox_inverse_in_a_large_unit_and_of_a_saved_model():
     X = 1e12 * np.random.RandomState(0).lognormal(size=(100, 1))
     model = PowerTransformer(method="box-cox").fit(X)

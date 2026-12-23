@@ -74,6 +74,22 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
             return self._box_cox(x, lam)
         return self._yeo_johnson(x, lam)
 
+    def _inverse_box_cox(self, y, lam):
+        return np.exp(y) if abs(lam) < 1e-6 else np.exp(np.log1p(lam * y) / lam)
+
+    def _inverse_yeo_johnson(self, y, lam):
+        out = np.empty_like(y, dtype=float)
+        pos = y >= 0                  # the transform keeps the sign
+        if abs(lam) < 1e-6:
+            out[pos] = np.expm1(y[pos])
+        else:
+            out[pos] = np.expm1(np.log1p(lam * y[pos]) / lam)
+        if abs(lam - 2) < 1e-6:
+            out[~pos] = -np.expm1(-y[~pos])
+        else:
+            out[~pos] = -np.expm1(np.log1p((lam - 2) * y[~pos]) / (2 - lam))
+        return out
+
     def _neg_loglik(self, lam, x):
         t = self._power(x, lam)
         # only against log(0): the variance is very small for a large scale and
@@ -128,6 +144,18 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
         if self.standardize:
             Xt = (Xt - self._mean) / self._std      # zero-mean unit-variance after
         return Xt
+
+    def inverse_transform(self, X):
+        """The data that ``transform`` maps to ``X``. A value that no input can
+        give becomes NaN."""
+        check_is_fitted(self, "lambdas_")
+        X = check_array(X)
+        if self.standardize:
+            X = X * self._std + self._mean
+        inverse = (self._inverse_box_cox if self._method == "box-cox"
+                   else self._inverse_yeo_johnson)
+        return np.column_stack([inverse(X[:, j], self.lambdas_[j])
+                                for j in range(X.shape[1])]) * self._unit
 
 
 class QuantileTransformer(BaseEstimator, TransformerMixin):
