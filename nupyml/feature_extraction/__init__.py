@@ -42,6 +42,8 @@ _TOKEN_RE = re.compile(r"(?u)\b\w\w+\b")
 
 
 class CountVectorizer(BaseEstimator, TransformerMixin):
+    _estimator_tags = {"input": "text"}
+
     def __init__(self, lowercase=True, ngram_range=(1, 1), min_df=1,
                  max_df=1.0, max_features=None, binary=False, stop_words=None):
         self.lowercase = lowercase

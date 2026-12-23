@@ -21,8 +21,10 @@ from collections import Counter
 
 import numpy as np
 
+from ..base import BaseEstimator
 
-class BPETokenizer:
+
+class BPETokenizer(BaseEstimator):
     """Byte-Pair Encoding: merge the most frequent adjacent pair, repeatedly.
 
     THE ALGORITHM
@@ -47,6 +49,8 @@ class BPETokenizer:
 
     Sennrich, Haddow & Birch (2016); Gage (1994).
     """
+
+    _estimator_tags = {"input": "text"}
 
     def __init__(self, vocab_size=100, end_of_word="</w>"):
         self.vocab_size = vocab_size
@@ -130,7 +134,7 @@ class BPETokenizer:
         return ids
 
 
-class WordPieceTokenizer:
+class WordPieceTokenizer(BaseEstimator):
     """WordPiece: like BPE, but merge by LIKELIHOOD gain, not raw frequency.
 
     THE ONE DIFFERENCE FROM BPE
@@ -152,6 +156,8 @@ class WordPieceTokenizer:
 
     Schuster & Nakajima (2012).
     """
+
+    _estimator_tags = {"input": "text"}
 
     def __init__(self, vocab_size=100, continuation="##"):
         self.vocab_size = vocab_size

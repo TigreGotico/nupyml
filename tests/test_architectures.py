@@ -46,20 +46,25 @@ def test_causal_lm_overfits_and_generates_sequence():
     assert gen.tolist() == [1, 2, 3, 4, 5]
 
 
-@pytest.mark.xfail(reason="the model has no seed, so the result changes between runs: issue #16",
-                   raises=AssertionError, strict=False)
 def test_mixture_density_network_recovers_both_modes():
     rng = np.random.RandomState(0)
     X = rng.uniform(-1, 1, (400, 1))
     # bimodal target: +2 or -2 regardless of x -> the MEAN (0) is never correct
     y = np.where(rng.rand(400) < 0.5, 2.0, -2.0) + 0.1 * rng.randn(400)
-    mdn = nn.MixtureDensityNetwork(1, n_components=2, hidden=16)
-    opt = nn.Adam(mdn.parameters(), lr=0.01)
-    for _ in range(400):
-        opt.zero_grad(); mdn.nll(X, y).backward(); opt.step()
-    _, mu, _ = mdn.forward(X)
-    modes = np.sort(mu.data.mean(axis=0))
-    assert modes[0] < -1.5 and modes[1] > 1.5         # both modes found, not the mean
+    for seed in range(10):
+        mdn = nn.MixtureDensityNetwork(1, n_components=2, hidden=16,
+                                        rng=np.random.RandomState(seed))
+        opt = nn.Adam(mdn.parameters(), lr=0.01)
+        for _ in range(400):
+            opt.zero_grad(); mdn.nll(X, y).backward(); opt.step()
+        _, mu, _ = mdn.forward(X)
+        modes = np.sort(mu.data.mean(axis=0))
+        assert modes[0] < -1.5 and modes[1] > 1.5     # both modes, not the mean
+
+
+def test_mdn_layers_draw_different_weights():
+    mdn = nn.MixtureDensityNetwork(1, n_components=3, hidden=16, rng=0)
+    assert not np.allclose(mdn.mu.weight.data, mdn.logsigma.weight.data)
 
 
 def test_mdn_nll_decreases_with_training():

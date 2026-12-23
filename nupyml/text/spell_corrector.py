@@ -2,6 +2,8 @@
 import re
 from collections import Counter, defaultdict
 
+from ..base import BaseEstimator
+
 
 def _tokenize(text):
     return _WORD.findall(text.lower())
@@ -10,7 +12,7 @@ def _tokenize(text):
 _WORD = re.compile(r"[A-Za-z']+")
 
 
-class SpellCorrector:
+class SpellCorrector(BaseEstimator):
     """Fix typos with a noisy-channel edit model (Norvig, 2007).
 
     A misspelling is a correct word corrupted by a few edits. To fix it, generate
@@ -22,10 +24,10 @@ class SpellCorrector:
     word-frequency corpus.
     """
 
-    def __init__(self):
-        self.freq_ = Counter()
+    _estimator_tags = {"input": "text"}
 
     def fit(self, corpus):
+        self.freq_ = Counter()
         for line in corpus:
             self.freq_.update(_tokenize(line))
         return self
