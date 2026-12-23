@@ -65,6 +65,8 @@ class DeepWalk(BaseEstimator):
     Perozzi, Al-Rfou & Skiena (2014).
     """
 
+    _estimator_tags = {"input": "graph"}
+
     def __init__(self, n_dim=64, walk_length=40, n_walks=10, window=5,
                  n_epochs=5, random_state=None):
         self.n_dim = n_dim

@@ -78,6 +78,8 @@ class AutoRegressive(BaseEstimator, RegressorMixin):
     matrix.
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, p=1):
         self.p = p
 
@@ -127,6 +129,8 @@ class ARMA(BaseEstimator, RegressorMixin):
     recursively. The likelihood is optimised numerically, which is why ARMA is
     slower and less certain to converge than a pure AR fit.
     """
+
+    _estimator_tags = {"input": "series"}
 
     def __init__(self, p=1, q=1):
         self.p = p
@@ -196,6 +200,8 @@ class ARIMA(BaseEstimator, RegressorMixin):
     otherwise stationary model handle a trend, and reintegrating is just its
     inverse.
     """
+
+    _estimator_tags = {"input": "series"}
 
     def __init__(self, p=1, d=1, q=0):
         self.p = p

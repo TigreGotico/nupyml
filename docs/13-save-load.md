@@ -81,28 +81,49 @@ An object that occurs twice in the tree is stored once, and `load` restores it a
 | `{"__tuple__": [...]}`, `{"__set__": [...]}` | A `tuple`, a `set` |
 | `{"__dict__": {...}}` | A `dict` with only `str` keys |
 | `{"__items__": [[k, v], ...]}` | A `dict` with other keys |
+| `{"__counter__": [[k, v], ...]}` | A `collections.Counter`, in its insertion order |
+| `{"__defaultdict__": [[k, v], ...], "factory": f}` | A `collections.defaultdict`. `f` is `null`, the name of a builtin type such as `"int"`, or the name `"Counter"`. `save` refuses another factory |
 | `{"__bytes__": text}` | A `bytes` value, base64 in the header. A `bytes` key of a `dict` uses the same node |
 | `{"__kdtree__": {...}}` | A `scipy.spatial.cKDTree`. `save` stores its `data`, `leafsize` and `boxsize`, and `load` rebuilds the tree |
 | `{"__sparse__": format, ...}` | A `scipy.sparse` matrix or array: the format, the dtype and the values stay |
 | `{"__generator__": state}`, `{"__random_state__": state}` | A `numpy.random.Generator` or `RandomState`. The loaded object draws the next numbers of the original |
-| `{"__function__": name, "module": m}` | A function or class that is a module-level name of `nupyml`, `numpy` or `math`, for example `np.tanh` |
+| `{"__function__": name, "module": m}` | A function that `load` accepts (see below), for example `np.tanh` |
 | `{"__ref__": n}` | Entry `n` of `objects` |
 
 An entry of `objects` is `{"__estimator__": name, "params": {...}, "state": {...}}` for an estimator. `name` is the name in `nupyml.registry.all_estimators()`, for example `linear_model.LogisticRegression`. `params` are the entries of `get_params(deep=False)`, and `state` holds the other attributes. An entry for a helper object, such as a tree node, is `{"__object__": "module.Class", "state": {...}}`. The class is defined in a module of `nupyml`.
 
 ## What `load` checks
 
-`load` runs no code of the file: it uses no `eval`, no pickle and no import outside `nupyml`, `numpy` and `math`.
+`load` runs no code of the file: it uses no `eval` and no pickle, and it imports no module that the file names. It imports the `nupyml` package, and it looks up each name in a module that is loaded.
 
 - An estimator name must be in the registry.
 - An object class must be defined in a module of `nupyml`.
-- A function must be a callable of a module of `nupyml`, `numpy` or `math`. `load` imports the module only after the name passes this rule.
+- A function must be in the set of "Functions that a file can name".
+- A name is one name of the module: `load` follows no dotted path and no attribute of another object.
+- An attribute that is a method of the class is refused.
 - An object class must not be an estimator or an `nn.Module`. An estimator is an `__estimator__` entry.
+- The factory of a `defaultdict` is `null` or a listed name, so `load` calls no function that the file names.
+- An attribute that is a property of the class is refused, because its setter runs code.
+- The state of a random generator is a plain `dict` of dicts, numbers, strings and arrays. The data of a sparse matrix and of a tree is arrays.
+- Each index and index pointer of a sparse matrix must be in the range of its shape.
 - A reference `n` must be an `int` from 0 to the number of `objects` minus 1.
 - An attribute name between double underscores, such as `__class__`, is refused.
 - An array entry is read with `allow_pickle=False`.
 - The `format` must be 1.
 - A file from another `major.minor` version of nupyml loads with a `UserWarning`, because the attributes of an estimator can change between versions. Save the object again with the installed version.
+
+## Functions that a file can name
+
+`load` calls no function of the file. `predict`, `transform` and `fit` of the loaded model do call the functions that the file names, with values that can also come from the file. A file from a source that you do not trust stays a risk: load a file only when you trust its source.
+
+A file can name only these functions:
+
+- Each public function of `nupyml.feature_selection`, `nupyml.metrics`, `nupyml.ranking.metrics` and `nupyml.sequence.distance`, submodules included, and of `nupyml.utils`.
+- `_protected_div` of `nupyml.evolutionary.cartesian_gp`.
+- Each numpy ufunc, such as `np.log1p`, and these numpy functions: the reductions, sorting, shape and linear-algebra functions that `NUMPY_FUNCTIONS` in `nupyml/persistence.py` lists, such as `np.mean`, `np.dot` and `np.reshape`.
+- Each public function of `numpy.linalg`, `numpy.fft` and `math`.
+
+A numpy scalar type such as `np.float32` and an estimator class of the registry are also accepted. No accepted function reads or writes a file. `save` refuses a function outside this set, so a `FunctionTransformer` on `np.random.default_rng` or `np.emath.sqrt` cannot be saved.
 
 ## Errors
 
@@ -112,18 +133,23 @@ An entry of `objects` is `{"__estimator__": name, "params": {...}, "state": {...
 | `TypeError: ... is an nn.Module, use Module.save` | The object, or an attribute, is an `nn.Module` |
 | `TypeError: save takes an estimator, not ...` | The object is no `BaseEstimator` |
 | `ValueError: unknown file format ...` | `format` is not 1 |
-| `ValueError: the file names ...` | A function or class is outside the trusted packages, or the name does not exist |
+| `ValueError: the file names ...` | A function or class is not one that `load` accepts, or the name does not exist |
+| `ValueError: unknown default factory ...` | The factory of a `defaultdict` is absent or is not a listed name |
+| `ValueError: the file sets the attribute ...` | The name is a property or a method of the class, or has double underscores |
+| `ValueError: the file holds a generator state that is not a plain dict` | A random generator state holds another kind of node |
+| `ValueError: the file holds scipy data that is not an array` | A sparse matrix or a tree holds another kind of node |
+| `ValueError: indices must be < 1` and like messages | An index or index pointer of a sparse matrix is out of the range of its shape |
 | `ValueError: the file names the estimator ..., which is not in nupyml.registry` | The estimator name is not in the registry |
 | `ValueError: the file holds an unknown node ...` | A node has no known kind |
 
 A failed `save` leaves no file. `save` writes a temporary file in the folder of `path`, and then renames it. The file gets the mode that `open` gives, `0o666` minus the umask: with the umask `0o022`, the mode is `0o644`.
 
-`load` makes an object with `cls.__new__` and sets each attribute with `setattr`. It runs no constructor. When a class has a property setter for an attribute, `load` runs that setter.
+`load` makes an object with `cls.__new__` and sets each attribute with `setattr`. It runs no constructor and no property setter.
 
 ## Limits
 
-- An estimator that holds a lambda, a closure, a bound method, a function outside `nupyml`, `numpy` and `math`, or an `nn.Module` is refused. Examples are the layers of `MLPClassifier` and a user-provided `prior_sampler` of `ABC`. Each remaining registry case and its issue are listed in `tests/persistence_xfail.json`.
-- A subclass of an estimator that you define yourself is refused, because the file names registry classes only.
+- An estimator that holds a lambda, a closure, a bound method, a function that a file cannot name, or an `nn.Module` is refused. Examples are the layers of `MLPClassifier` and a user-provided `prior_sampler` of `ABC`. Each remaining registry case and its issue are listed in `tests/persistence_xfail.json`.
+- A subclass of an estimator that you define yourself, or another class or function outside `nupyml`, is refused. There is no way to register one.
 - An array of dtype `object` is refused, because it needs pickle.
 - An array that is a view of another array comes back as a separate array. The two arrays do not share memory after `load`.
 - A Python `float` that is `nan` comes back as the standard `nan`, and its payload bits are lost. A numpy scalar or an array keeps the payload.
@@ -132,7 +158,7 @@ A failed `save` leaves no file. `save` writes a temporary file in the folder of 
 
 ## Why no pickle
 
-A pickle file runs code when it loads: it can call any function of any installed package. Opening a model file from another person then runs that person's code. The `.npz` file with a JSON header holds only data. `load` chooses each class and each function from a short list, and it calls none of them.
+A pickle file runs code when it loads: it can call any function of any installed package. Opening a model file from another person then runs that person's code. The `.npz` file with a JSON header holds only data. `load` takes each class and each function from a fixed set, and it calls no function of the file. The loaded model calls them, see "Functions that a file can name".
 
 ---
 [← Export estimators](12-export-estimators.md) · [Home](index.md)

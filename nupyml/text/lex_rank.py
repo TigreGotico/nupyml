@@ -36,6 +36,8 @@ class LexRank(_GraphSummarizer):
     weighting downplays common words that word-overlap would over-count.
     """
 
+    _estimator_tags = {"input": "text"}
+
     def __init__(self, threshold=0.1):
         self.threshold = threshold
 

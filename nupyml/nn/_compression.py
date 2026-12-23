@@ -8,6 +8,7 @@ keeping most of the accuracy.
 import numpy as np
 
 from ..autograd import Tensor
+from ..base import BaseEstimator
 from ..autograd import functional as F
 
 
@@ -74,7 +75,7 @@ def low_rank_approximation(W, rank):
     return A, B
 
 
-class KnowledgeDistillation:
+class KnowledgeDistillation(BaseEstimator):
     """Train a small STUDENT to mimic a large TEACHER's soft predictions
     (Hinton et al., 2015).
 

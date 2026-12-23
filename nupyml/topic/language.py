@@ -7,8 +7,10 @@ SIF turns word vectors into a strong sentence embedding.
 import numpy as np
 from collections import defaultdict, Counter
 
+from ..base import BaseEstimator
 
-class NGramLanguageModel:
+
+class NGramLanguageModel(BaseEstimator):
     """An n-gram language model with add-k or Kneser-Ney smoothing.
 
     THE MODEL, AND WHY SMOOTHING IS EVERYTHING
@@ -29,6 +31,8 @@ class NGramLanguageModel:
     ``fit`` takes token sequences (lists of tokens); ``perplexity`` scores held-out
     text; ``generate`` samples.
     """
+
+    _estimator_tags = {"input": "tokens"}
 
     def __init__(self, n=2, smoothing="kneser_ney", k=1.0, discount=0.75):
         self.n = n
@@ -152,7 +156,7 @@ def textrank_summary(sentences, top_k=3, damping=0.85):
     return [sentences[i] for i in chosen]
 
 
-class SIFEmbedding:
+class SIFEmbedding(BaseEstimator):
     """Smooth Inverse Frequency sentence embeddings (Arora et al., 2017).
 
     THE "SIMPLE BASELINE THAT IS HARD TO BEAT"
@@ -166,6 +170,8 @@ class SIFEmbedding:
     result rivals far heavier sentence encoders. ``fit`` learns word frequencies
     and the common component; ``transform`` embeds sentences given word vectors.
     """
+
+    _estimator_tags = {"input": "tokens"}
 
     def __init__(self, a=1e-3):
         self.a = a

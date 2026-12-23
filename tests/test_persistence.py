@@ -1,7 +1,12 @@
 """``nupyml.save`` and ``nupyml.load``: each node kind, each refusal, fitted values, and the registry."""
 import collections
+import inspect
 import json
+import math
 import os
+import re
+import subprocess
+import sys
 import warnings
 from pathlib import Path
 
@@ -11,12 +16,15 @@ from scipy import sparse
 from scipy.spatial import cKDTree
 
 import nupyml
+from nupyml import persistence
 from nupyml.base import BaseEstimator
 from nupyml.datasets import make_blobs, make_regression
 from nupyml.decomposition import PCA
 from nupyml.ensemble import GradientBoostingRegressor, RandomForestClassifier
 from nupyml.ensemble._hist_gb import _HistNode
 from nupyml.evolutionary import CartesianGP, GeneExpressionProgramming
+from nupyml.feature_selection import f_classif
+from nupyml.metrics import accuracy_score
 from nupyml.cluster import KMeans
 from nupyml.linear_model import LogisticRegression
 from nupyml.outlier import OneClassSVM
@@ -130,6 +138,111 @@ def test_bytes_values_and_dict_keys(path):
     assert list(loaded.d_) == [b"key"]
     assert loaded.d_[b"key"] == [1, b"value"]
     assert type(loaded.d_[b"key"][1]) is bytes
+
+
+def test_counter_and_defaultdict_keep_their_type_order_and_factory(path):
+    counts = collections.Counter({"b": 2, ("a", "c"): 2, "z": 1})
+    nested = collections.defaultdict(collections.Counter, {("x",): collections.Counter("yy")})
+    values = dict(counts_=counts, nested_=nested,
+                  ints_=collections.defaultdict(int, {"k": 3}),
+                  sets_=collections.defaultdict(set, {"k": {1, 2}}),
+                  plain_=collections.defaultdict(None, {1: 2}))
+    loaded = holding(path, **values)
+    for name, value in values.items():
+        got = getattr(loaded, name)
+        assert type(got) is type(value) and got == value
+        assert list(got) == list(value)
+    for name in ("nested_", "ints_", "sets_", "plain_"):
+        assert getattr(loaded, name).default_factory is values[name].default_factory
+    assert type(loaded.nested_[("x",)]) is collections.Counter
+    assert loaded.counts_.most_common() == [("b", 2), (("a", "c"), 2), ("z", 1)]
+    assert loaded.ints_["new"] == 0 and loaded.sets_["new"] == set()
+
+
+def test_a_default_factory_that_is_a_lambda_is_refused(path):
+    with pytest.raises(TypeError, match=r"cannot save StandardScaler\.bad_\.default_factory: function"):
+        holding(path, bad_=collections.defaultdict(lambda: 0))
+
+
+def recorder_for_numpy_test(monkeypatch):
+    """Put a recorder in place of ``numpy.test``, and return its list of calls."""
+    calls = []
+
+    def recorder(*args, **kwargs):
+        calls.append(args)
+        return {}
+
+    recorder.__module__, recorder.__qualname__ = "numpy", "test"
+    monkeypatch.setattr(np, "test", recorder)
+    return calls
+
+
+NUMPY_TEST = {"__function__": "test", "module": "numpy"}
+
+
+def scaler_entry(**state):
+    return {"__estimator__": "preprocessing.StandardScaler", "params": {}, "state": state}
+
+
+@pytest.mark.parametrize("kind", ["__generator__", "__random_state__"])
+def test_load_calls_no_function_that_a_defaultdict_names(path, monkeypatch, kind):
+    calls = recorder_for_numpy_test(monkeypatch)
+    node = {"__defaultdict__": [], "factory": NUMPY_TEST}
+    write_header(path, crafted([scaler_entry(rng_={kind: node})]))
+    with pytest.raises(ValueError):
+        nupyml.load(path)
+    assert calls == []
+
+
+def test_load_calls_no_function_through_a_property_of_the_class(path, monkeypatch):
+    calls = recorder_for_numpy_test(monkeypatch)
+    kernels = "nupyml.gaussian_process"
+    write_header(path, crafted([
+        {"__object__": f"{kernels}.kernels.ConstantKernel", "state": {"exp": NUMPY_TEST}},
+        {"__object__": f"{kernels}.spectral_mixture_kernel.SpectralMixtureKernel",
+         "state": {"n_components": 1, "theta": {"__ref__": 0}}},
+    ], root={"__ref__": 1}))
+    with pytest.raises(ValueError):
+        nupyml.load(path)
+    assert calls == []
+
+
+@pytest.mark.parametrize("factory", [
+    NUMPY_TEST, {"__ref__": 0}, ["int"], 1, {"__dict__": {}}, {"__set__": []},
+    {"__items__": []}, True, "eval"])
+def test_load_refuses_a_default_factory_that_is_not_a_listed_name(path, factory):
+    node = {"__defaultdict__": [], "factory": factory}
+    write_header(path, crafted([scaler_entry(bad_=node)]))
+    with pytest.raises(ValueError, match="default factory"):
+        nupyml.load(path)
+
+
+def test_save_refuses_a_function_as_default_factory(path):
+    with pytest.raises(TypeError, match=r"cannot save StandardScaler\.bad_\.default_factory"):
+        holding(path, bad_=collections.defaultdict(np.zeros))
+
+
+@pytest.mark.parametrize("state", [
+    1, "PCG64", [], {"__ref__": 0}, {"__counter__": []}, {"__defaultdict__": [], "factory": "int"},
+    {"__dict__": {}}, {"__dict__": {"bit_generator": {"__ref__": 0}}},
+    {"__dict__": {"bit_generator": "PCG64", "state": {"__ref__": 0}}},
+    {"__dict__": {"bit_generator": "PCG64",
+                  "state": {"__defaultdict__": [], "factory": "int"}}}])
+@pytest.mark.parametrize("kind", ["__generator__", "__random_state__"])
+def test_load_refuses_a_generator_state_that_is_not_plain(path, kind, state):
+    write_header(path, crafted([scaler_entry(rng_={kind: state})]))
+    with pytest.raises(ValueError, match="generator state"):
+        nupyml.load(path)
+
+
+@pytest.mark.parametrize("node", [
+    {"__sparse__": "csr", "family": "array", "shape": [1, 1],
+     "data": {"__ref__": 0}, "indices": [0], "indptr": [0, 1]},
+    {"__kdtree__": {"data": {"__ref__": 0}, "leafsize": 16, "boxsize": None}}])
+def test_load_gives_scipy_only_arrays(path, node):
+    write_header(path, crafted([scaler_entry(bad_=node)]))
+    with pytest.raises(ValueError, match="is not an array"):
+        nupyml.load(path)
 
 
 def test_cdtree_round_trip(path):
@@ -330,7 +443,7 @@ def test_the_path_gets_no_suffix_and_a_failed_save_leaves_nothing(tmp_path):
 def test_save_names_the_attribute_path(path):
     scaler = StandardScaler()
     scaler.bad_ = lambda x: x
-    with pytest.raises(TypeError, match=r"cannot save StandardScaler\.bad_: function"):
+    with pytest.raises(TypeError, match=r"cannot save StandardScaler\.bad_: \S+<lambda> is not a function"):
         nupyml.save(scaler, path)
     scaler.bad_ = np.array([object()], dtype=object)
     with pytest.raises(TypeError, match=r"cannot save StandardScaler\.bad_: ndarray"):
@@ -400,9 +513,59 @@ def test_load_refuses_a_function_outside_the_trusted_set(path, module, name):
         nupyml.load(path)
 
 
+@pytest.mark.parametrize("module, name", [
+    ("numpy.f2py.__main__", "main"), ("numpy.f2py.f2py2e", "main"), ("numpy.os", "system"),
+    ("numpy", "os.system"), ("nupyml.persistence", "sys.exit"), ("nupyml.persistence.sys", "exit"),
+    ("numpy", "linalg.norm"), ("numpy.testing", "assert_equal"), ("numpy.ma", "masked_all"),
+    ("numpy", "ndarray"), ("numpy", "load"), ("numpy", "savetxt"), ("numpy", "fromfile"),
+    ("numpy", "apply_along_axis"), ("nupyml.datasets", "_load_bundled"),
+    ("nupyml.metrics", "_prf_counts"), ("nupyml.persistence", "save"),
+    ("nupyml.persistence", "load"), ("nupyml.export.linear_table", "write_linear_table"),
+    ("nupyml.datasets", "load_iris"), ("nupyml.autograd.functional", "max_pool2d"),
+    ("nupyml.__main__", "main"), ("nupyml._private", "helper"),
+    ("nupyml.tree", "_Node.__init__"), (["numpy"], "add"), ("numpy", 1)])
+@pytest.mark.parametrize("node", ["__function__", "__object__"])
+def test_load_refuses_a_reference_and_imports_nothing(path, monkeypatch, module, name, node):
+    holding(path, a_=1)                 # the package imports its own modules here
+    monkeypatch.setattr(sys, "argv", ["f2py"])
+    if node == "__object__":
+        if not isinstance(module, str) or not isinstance(name, str):
+            pytest.skip("an object names one string")
+        entry = {"__object__": f"{module}.{name}", "state": {}}
+        write_header(path, crafted([entry]))
+    else:
+        reference = {"__function__": name, "module": module}
+        write_header(path, crafted([scaler_entry(f_=reference)]))
+    before = set(sys.modules)
+    with pytest.raises(ValueError, match="the file"):
+        nupyml.load(path)
+    assert {m for m in set(sys.modules) - before if not m.startswith("nupyml")} == set()
+
+
+@pytest.mark.parametrize("value", [
+    np.dot, np.mean, np.add, np.tanh, np.linalg.norm, np.fft.fft, math.sqrt, np.float32,
+    accuracy_score, f_classif, StandardScaler], ids=lambda v: v.__name__)
+def test_load_gives_back_a_reference_that_it_accepts(path, value):
+    assert holding(path, f_=value).f_ is value
+
+
+def test_load_refuses_a_defaultdict_with_no_factory_key(path):
+    write_header(path, crafted([scaler_entry(bad_={"__defaultdict__": []})]))
+    with pytest.raises(ValueError, match="default factory"):
+        nupyml.load(path)
+
+
+@pytest.mark.parametrize("name", ["transform", "fit", "get_params"])
+def test_load_refuses_a_method_name_as_an_attribute(path, name):
+    write_header(path, crafted([scaler_entry(**{name: {"__function__": "add",
+                                                      "module": "numpy"}})]))
+    with pytest.raises(ValueError, match="sets the attribute"):
+        nupyml.load(path)
+
+
 def test_load_refuses_a_class_of_another_package_as_object(path):
     write_header(path, crafted([{"__object__": "collections.OrderedDict", "state": {}}]))
-    with pytest.raises(ValueError, match="outside nupyml, numpy, math"):
+    with pytest.raises(ValueError, match="outside nupyml, numpy, numpy.fft, numpy.linalg, math"):
         nupyml.load(path)
     write_header(path, crafted([{"__object__": "numpy.ndarray", "state": {}}]))
     with pytest.raises(ValueError, match="not a class of nupyml"):
@@ -611,7 +774,7 @@ def test_load_refuses_a_nupyml_name_of_another_package(path):
     state = {"f_": {"__function__": "cdist", "module": "nupyml.cluster.dp_means"}}
     write_header(path, crafted([{"__estimator__": "preprocessing.StandardScaler",
                                  "params": {}, "state": state}]))
-    with pytest.raises(ValueError, match="not a function or class of a trusted package"):
+    with pytest.raises(ValueError, match="not a function or class that a file can name"):
         nupyml.load(path)
 
 
@@ -644,3 +807,131 @@ def test_load_refuses_a_module_or_estimator_as_object(path, name):
     write_header(path, crafted([{"__object__": name, "state": {}}]))
     with pytest.raises(ValueError, match="not a class of nupyml"):
         nupyml.load(path)
+
+
+def saving_program(victim, module, name):
+    """A file whose ``predict`` calls ``module.name(DummyRegressor(), victim)``."""
+    def function(module, name):
+        return {"__function__": name, "module": module}
+
+    def primitive(value, arity):
+        return {"__tuple__": [value, arity]}
+
+    funcs = {"save": primitive(function(module, name), 2),
+             "est": primitive(function("nupyml.dummy", "DummyRegressor"), 0),
+             "take": primitive(function("numpy", "take"), 2),
+             "name": primitive({"__ref__": 1}, 2),
+             "i": primitive(function("numpy", "argmax"), 1)}
+    gene = ["save", "est", "take", "name", "i", "x0", "x0", "x0"]
+    return crafted([
+        {"__estimator__": "evolutionary.GeneExpressionProgramming", "params": {"n_inputs": 1},
+         "state": {"funcs": {"__dict__": funcs}, "best_gene_": gene}},
+        {"__object__": "nupyml.gaussian_process.kernels.ConstantKernel",
+         "state": {"constant_value": victim}}])
+
+
+@pytest.mark.parametrize("module, name", [
+    ("nupyml.persistence", "save"), ("nupyml.export.linear_table", "write_linear_table")])
+def test_a_loaded_model_cannot_write_a_file(path, tmp_path, module, name):
+    victim = tmp_path / "victim.txt"
+    victim.write_text("precious")
+    write_header(path, saving_program(str(victim), module, name))
+    with pytest.raises(ValueError, match=f"the file names {module}.{name}"):
+        nupyml.load(path).predict(np.ones((3, 1)))
+    assert victim.read_text() == "precious"
+
+
+def accepted_functions():
+    """Each ``(module, name, function)`` that ``load`` accepts from a file."""
+    all_estimators()                                    # loads the modules of the package
+    found = []
+    modules = [m for m in list(sys.modules)
+               if m.split(".")[0] == "nupyml" or m in persistence.REFERENCE_MODULES]
+    for module in sorted(modules):
+        for name in sorted(vars(sys.modules[module])):
+            try:
+                value = persistence._function(module, name)
+            except ValueError:
+                continue
+            if not isinstance(value, type):
+                found.append((module, name, value))
+    return found
+
+
+def test_the_nupyml_functions_that_load_accepts_are_the_listed_ones():
+    listed = json.loads((Path(__file__).parent / "loadable_functions.json").read_text())
+    got = [f"{m}.{n}" for m, n, _ in accepted_functions() if m.startswith("nupyml")]
+    assert got == listed, ("a file can name these functions: check that a new one reads and "
+                           "writes no file, then update tests/loadable_functions.json")
+
+
+def test_no_function_that_load_accepts_reads_or_writes_a_file():
+    file_call = re.compile(r"\bopen\(|\.tofile\(|\.write\(|\bsave\w*\(|\bload\w*\(|"
+                           r"write_(text|bytes)|read_(text|bytes)|fromfile|\bmemmap\(|mkstemp|"
+                           r"os\.(remove|unlink|rename|replace)|as_strided")
+    accepted = accepted_functions()
+    assert len(accepted) > 300
+    bad = []
+    for module, name, value in accepted:
+        try:
+            source = inspect.getsource(inspect.unwrap(value))
+        except (TypeError, OSError):                    # compiled code
+            continue
+        if file_call.search(source):
+            bad.append(f"{module}.{name}")
+    assert bad == []
+
+
+CRASH = """
+import json, sys
+import numpy as np, nupyml
+a = lambda key: {"__array__": key}
+node = {"__sparse__": sys.argv[2], "family": "array", "shape": [1, 1], "data": a("a0"),
+        "indices": a("a1"), "indptr": a("a2")}
+head = {"format": 1, "nupyml": nupyml.__version__, "root": {"__ref__": 0}, "objects": [
+    {"__estimator__": "preprocessing.StandardScaler", "params": {}, "state": {"v_": node}}]}
+np.savez(sys.argv[1], header=np.frombuffer(json.dumps(head).encode(), np.uint8),
+         a0=np.ones(1), a1=np.array([int(sys.argv[3])]), a2=np.array(json.loads(sys.argv[4])))
+try:
+    v = nupyml.load(sys.argv[1]).v_
+    v @ np.ones(1)
+    v.toarray()
+except ValueError:
+    print("ValueError")
+"""
+
+
+@pytest.mark.parametrize("kind, index, indptr", [
+    ("csr", 10**9, "[0, 1]"), ("csc", 10**9, "[0, 1]"), ("csc", -10**9, "[0, 1]"),
+    ("lil", 10**9, "[0, 1]"), ("bsr", 10**9, "[0, 1]"), ("dia", -10**9, "[0, 1]"),
+    ("csc", 0, "[0, 1000000000]"), ("csc", 0, "[1000000000, 1]")])
+def test_a_sparse_matrix_with_a_bad_index_is_refused(path, kind, index, indptr):
+    run = subprocess.run([sys.executable, "-c", CRASH, path, kind, str(index), indptr],
+                         capture_output=True, text=True, timeout=600,
+                         env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)})
+    assert (run.returncode, run.stdout.strip()) == (0, "ValueError"), run.stderr[-800:]
+
+
+def test_load_says_what_to_read_for_a_refused_function(path):
+    node = {"__function__": "gradient", "module": "numpy"}
+    write_header(path, crafted([scaler_entry(f_=node)]))
+    with pytest.raises(ValueError, match=r"numpy\.gradient, which is not a function or class that "
+                                         r"a file can name, see docs/13-save-load\.md"):
+        nupyml.load(path)
+
+
+def test_save_names_a_refused_function(path):
+    with pytest.raises(TypeError, match=r"cannot save StandardScaler\.f_: numpy\.gradient is not a "
+                                        r"function that a file can name, see docs/13-save-load\.md"):
+        holding(path, f_=np.gradient)
+
+
+def test_save_gives_no_module_to_a_ufunc_that_has_none(path):
+    def double(x):
+        return 2 * x
+
+    ufunc = np.frompyfunc(double, 1, 1)
+    assert not hasattr(ufunc, "__module__")
+    with pytest.raises(TypeError, match=r"StandardScaler\.f_: double \(vectorized\) is not a "
+                                        r"function that a file can name"):
+        holding(path, f_=ufunc)

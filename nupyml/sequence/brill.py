@@ -410,6 +410,8 @@ class BrillTagger(BaseEstimator):
     initial tagger of ``base=None``, and ``base_`` holds a fitted ``base``.
     """
 
+    _estimator_tags = {"input": "sequence"}
+
     def __init__(self, base=None, templates=None, max_rules=200, min_gain=2,
                  min_accuracy=None, cv=None, word_slot=0, n_labels=None):
         self.base = base

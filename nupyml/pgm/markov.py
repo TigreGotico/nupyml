@@ -88,6 +88,8 @@ class MarkovChain(BaseEstimator):
     IS PageRank's ranking when ``T`` is the web's link matrix.
     """
 
+    _estimator_tags = {"input": "ids"}
+
     def __init__(self, alpha=1.0):
         self.alpha = alpha          # Laplace smoothing for unseen transitions
 
