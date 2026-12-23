@@ -125,6 +125,9 @@ CASES = {
     "nn.MixtureDensityNetwork/nll": case(X, Fixed(normal(5)), call=method("nll")),
     "nn.SiameseNetwork": case(X, Y, model=lambda: nn.SiameseNetwork(nn.Linear(4, 3, rng=0))),
     "nn.DeepSets": case(SEQUENCE),
+    "nn.AttentionMILPooling": case(SEQUENCE),
+    "nn.AttentionMILPooling/mask": case(SEQUENCE, call=lambda m, x: m(
+        x, mask=np.array([[True, True, False], [False, True, False]]))),
     "nn.SetTransformer": case(SEQUENCE),
     "nn.PointNet": case(SEQUENCE),
     "nn.PointerNetwork": case(Fixed(normal(4)), Fixed([2, 0, 3, 1]), call=lambda m, *x: F.softmax(
