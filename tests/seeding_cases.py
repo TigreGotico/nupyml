@@ -11,6 +11,7 @@ from nupyml import timeseries
 from nupyml.autograd import Tensor, functional
 from nupyml.embed import feature_hashing
 from nupyml.linear_model import LogisticRegression, Ridge
+from nupyml.naive_bayes import GaussianNB
 from nupyml.utils.estimator_checks import _fit, _make_data
 
 from registry_cases import ARGUMENTS
@@ -373,6 +374,8 @@ FUNCTIONS = {
         _gradient, np.ones(2), 5, epochs=2, random_state=s),
     "stats.approximate_randomisation_test": lambda s: stats.approximate_randomisation_test(
         *_predictions(), _accuracy, n_resamples=20, random_state=s),
+    "stats.five_by_two_cv": lambda s: stats.five_by_two_cv(
+        LogisticRegression(), GaussianNB(), *_table(), random_state=s),
     "stats.lilliefors": lambda s: stats.lilliefors(_steps(), n_resamples=20, random_state=s),
     "stats.paired_bootstrap_interval": lambda s: stats.paired_bootstrap_interval(
         *_predictions(), _accuracy, n_resamples=20, random_state=s),
