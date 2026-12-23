@@ -195,6 +195,8 @@ def get_tags(estimator):
     * ``"edges"``: an int array of node pairs, shape ``(n_edges, 2)``.
     * ``"sequence"``: a list of sentences for ``nupyml.sequence``, each one an
       int64 ``(n_tokens, n_slots)`` matrix of feature ids.
+    * ``"frames"``: the sentences of ``"sequence"``; the target of each one is
+      an ``(intent, slot labels)`` pair.
     * ``"series"``: one series, a 1-D float array in time order.
     * ``"demand"``: one series with zeros between the demands.
     * ``"multiseries"``: several series, a ``(n_times, n_series)`` array.
