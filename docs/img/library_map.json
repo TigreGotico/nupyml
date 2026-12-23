@@ -1,6 +1,6 @@
 {
  "subpackages": 78,
- "classes": 820,
+ "classes": 822,
  "areas": [
   {
    "area": "Neural networks",
@@ -105,16 +105,6 @@
    "functions": 8
   },
   {
-   "area": "Trees and ensembles",
-   "subpackages": [
-    "tree",
-    "ensemble"
-   ],
-   "summary": "CART, forests, boosting variants, stacking and mixtures",
-   "classes": 47,
-   "functions": 4
-  },
-  {
    "area": "Time series and sequences",
    "subpackages": [
     "timeseries",
@@ -123,8 +113,18 @@
     "signal"
    ],
    "summary": "Forecasting, series classification, sequence taggers, sequence distances and signal transforms",
-   "classes": 46,
-   "functions": 31
+   "classes": 47,
+   "functions": 32
+  },
+  {
+   "area": "Trees and ensembles",
+   "subpackages": [
+    "tree",
+    "ensemble"
+   ],
+   "summary": "CART, forests, boosting variants, stacking and mixtures",
+   "classes": 47,
+   "functions": 4
   },
   {
    "area": "Text and embeddings",
@@ -211,9 +211,9 @@
    "subpackages": [
     "export"
    ],
-   "summary": "ONNX files for modules, taggers and estimators, and the int16 weight table of a tagger",
-   "classes": 3,
-   "functions": 10
+   "summary": "ONNX files for modules, taggers and estimators, the int16 weight table of a tagger and the NLTK converter",
+   "classes": 4,
+   "functions": 12
   },
   {
    "area": "Vision",

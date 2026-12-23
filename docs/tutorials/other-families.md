@@ -36,7 +36,7 @@ print(x.round(3), round(float(fx), 6))
 | `signal` | `dwt`, `idwt`, `wavelet_denoise`, `stft`, `spectrogram`, `mel_spectrogram`, `mfcc`, `emd`, `find_peaks`, `envelope`, `zero_crossing_rate` |
 | `tensor`, `matrix` | `cp_decomposition`, `tucker_decomposition`, `tensor_train`, `non_negative_cp`, `RobustPCA`, `SoftImpute`, `singular_value_threshold` |
 | `ordinal`, `nonparametric` | `OrdinalLogistic`, `OrdinalRidge`, `GAM`, `LOESS`, `MARS`, `RuleFit`, `KernelRidge`, `NadarayaWatson`, `ConditionalKDE`, `SplineTransformer` |
-| `search`, `streaming`, `patterns` | `LSHForest`, `IVFIndex`, `ProductQuantizer`, `BloomFilter`, `CountMinSketch`, `HyperLogLog`, `TDigest`, `FTRLProximal`, `Hedge`, `HoeffdingTree`, `OnlineCovariance`, `OnlineQuantile`, `apriori`, `fpgrowth`, `eclat`, `prefixspan`, `gsp` |
+| `search`, `streaming`, `patterns` | `LSHForest`, `IVFIndex`, `ProductQuantizer`, `BloomFilter`, `CountMinSketch`, `HyperLogLog`, `TDigest`, `FTRLProximal`, `Hedge`, `HoeffdingTree`, `OnlineCovariance`, `OnlineQuantile`, `apriori`, `fpgrowth`, `eclat`, `prefixspan`, `gsp`, `high_utility_itemsets`, `frequent_subgraphs` |
 
 `TBATS` fits a state space model by maximum likelihood, so its level, slope and seasons adapt over time. `method="regression"` fits one line and fixed waves by least squares, which is faster. `aic_` compares numbers of waves and ARMA orders on one series.
 
@@ -56,6 +56,16 @@ print((model.predict(X[40:]) == y[40:]).mean())
 # 1.0
 ```
 
+## Labels in the streaming learners
+
+`FTRLProximal`, `OnlineGradientDescent` and `HoeffdingTree` accept labels of any kind. `fit(X, y)` finds the classes in `y` and starts a new model. `partial_fit(x, y)` adds one example, and it cannot see the labels that come later. Give all the classes to the first call: `partial_fit(x, y, classes=["ham", "spam"])`. Without `classes`, the labels are 0 and 1, or 0 to `n_classes - 1` for `HoeffdingTree`. Another label raises an error. A fraction such as 0.2 is not a class, so these learners refuse probabilities as targets.
+
+`PUClassifier` in `semi_supervised` reads `pos_label` (1 by default) as the mark of a labelled positive, and one other value as the mark of an unlabeled row.
+
+## The size limit of `frequent_subgraphs`
+
+`frequent_subgraphs` grows connected patterns by one edge at a time. It tries all orders of the nodes to find equal patterns. The cost of one candidate grows with the factorial of its number of nodes, so keep `max_edges` at 5 or less. It is not the gSpan algorithm.
+
 ## How the solvers and planners end
 
 | Name | Result |
@@ -64,6 +74,11 @@ print((model.predict(X[40:]) == y[40:]).mean())
 | `interior_point_qp` | `ValueError` when no point satisfies `G x < h`, `RuntimeError` when `max_iter` steps do not reach the tolerance, as with no lower bound |
 | `MCTS` | Plans for one agent and maximises the sum of the rewards. For a game with an opponent, `step` must also play the reply |
 | `DynaQ`, `REINFORCE`, `ActorCritic` | `update` takes the end of an episode as `done` or `dones`, so that no value passes from one episode to the next |
+| `PPO` | `update` takes the state after the batch as `last_state` when the batch stops in the middle of an episode |
+| `DDPG`, `TD3` | The noise of `act`, `target_noise` and `noise_clip` are shares of `act_limit` |
+| `slsqp` | Handles equality constraints. `RuntimeError` when `max_iter` steps do not reach the tolerance, or when no step exists, as with constraints that contradict each other or no lower bound |
+| `label_propagation`, `louvain` | `ValueError` for an edge weight that is negative, infinite or NaN |
+| `MOEAD`, `SPEA2` | The mutation step is a tenth of the range in `bounds` |
 | `MOEAD` | For three goals or more, the population is the largest regular grid of weights with at most `pop_size` points |
 
 ---
