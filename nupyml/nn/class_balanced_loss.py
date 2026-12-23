@@ -40,7 +40,7 @@ class ClassBalancedLoss(Module):
         n = logp.shape[0]
         logp_t = logp[np.arange(n), target]
         modulator = (1.0 - logp_t.exp()) ** self.gamma if self.gamma else 1.0
-        w = Tensor(self.weights[target])
+        w = Tensor(self.weights[target], dtype=logp.dtype)
         return (-(w * modulator * logp_t)).mean()
 
 

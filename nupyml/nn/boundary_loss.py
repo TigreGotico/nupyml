@@ -33,7 +33,7 @@ class BoundaryLoss(Module):
     def forward(self, pred, target):
         pred = Tensor._wrap(pred)
         phi = self._signed_distance(target)                # precomputed distance map
-        return (pred * Tensor(phi)).mean()                 # integral of pred·distance
+        return (pred * Tensor(phi, dtype=pred.dtype)).mean()  # integral of pred·distance
 
 
 __all__ = ["BoundaryLoss"]

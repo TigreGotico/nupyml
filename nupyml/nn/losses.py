@@ -25,18 +25,18 @@ import numpy as np
 
 from ..autograd import Tensor, no_grad
 from ..autograd import functional as F
-from ..autograd.tensor import _graph, _input_gradient
+from ..autograd.tensor import _array, _graph, _input_gradient
 from .module import Module
 
 
 class MSELoss(Module):
     def forward(self, pred, target):
-        return ((pred - Tensor._wrap(target)) ** 2).mean()
+        return ((pred - Tensor._wrap(target, pred.dtype)) ** 2).mean()
 
 
 class MAELoss(Module):
     def forward(self, pred, target):
-        return (pred - Tensor._wrap(target)).abs().mean()
+        return (pred - Tensor._wrap(target, pred.dtype)).abs().mean()
 
 
 class HuberLoss(Module):
@@ -57,7 +57,7 @@ class HuberLoss(Module):
         self.delta = delta
 
     def forward(self, pred, target):
-        diff = pred - Tensor._wrap(target)
+        diff = pred - Tensor._wrap(target, pred.dtype)
         absdiff = diff.abs()
         quad = diff * diff * 0.5
         lin = absdiff * self.delta - 0.5 * self.delta ** 2
@@ -122,7 +122,7 @@ class BCELoss(Module):
         self.eps = eps
 
     def forward(self, pred, target):
-        target = Tensor._wrap(target).detach()
+        target = Tensor._wrap(target, pred.dtype).detach()
         p = pred.clip(self.eps, 1 - self.eps)
         return -(target * p.log() + (1.0 - target) * (1.0 - p).log()).mean()
 
@@ -148,7 +148,7 @@ class BCEWithLogitsLoss(Module):
     """
 
     def forward(self, logits, target):
-        target = Tensor._wrap(target).detach()
+        target = Tensor._wrap(target, logits.dtype).detach()
         return (F._softplus(logits) - logits * target).mean()
 
 
@@ -206,7 +206,7 @@ class FocalLoss(Module):
                 raise ValueError(
                     f"alpha must give one weight per class: expected {k}, "
                     f"got {alpha.shape}")
-            loss = loss * Tensor(alpha[target])
+            loss = loss * Tensor(alpha[target], dtype=logp.dtype)
         return loss.mean()
 
 
@@ -259,7 +259,7 @@ class KLDivLoss(Module):
     """
 
     def forward(self, log_pred, target_prob):
-        q = Tensor._wrap(target_prob).detach()
+        q = Tensor._wrap(target_prob, log_pred.dtype).detach()
         log_q = Tensor(np.log(np.clip(q.data, 1e-12, None)))
         return (q * (log_q - log_pred)).sum(axis=-1).mean()
 
@@ -313,7 +313,7 @@ class HingeEmbeddingLoss(Module):
         self.squared = squared
 
     def forward(self, scores, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target, scores.dtype).detach()
         margins = (1.0 * self.margin - t * scores).relu()
         return (margins * margins).mean() if self.squared else margins.mean()
 
@@ -331,7 +331,7 @@ class MarginRankingLoss(Module):
         self.margin = margin
 
     def forward(self, score1, score2, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target, score1.dtype).detach()
         return (-t * (score1 - score2) + self.margin).relu().mean()
 
 
@@ -362,7 +362,7 @@ class DiceLoss(Module):
         self.smooth = smooth
 
     def forward(self, probs, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target, probs.dtype).detach()
         intersection = (probs * t).sum()
         total = probs.sum() + t.sum()
         return 1.0 - (intersection * 2.0 + self.smooth) / (total + self.smooth)
@@ -393,7 +393,7 @@ class TverskyLoss(Module):
         self.smooth = smooth
 
     def forward(self, probs, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target, probs.dtype).detach()
         tp = (probs * t).sum()
         fp = (probs * (1.0 - t)).sum()
         fn = ((1.0 - probs) * t).sum()
@@ -416,7 +416,7 @@ class IoULoss(Module):
         self.smooth = smooth
 
     def forward(self, probs, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target, probs.dtype).detach()
         intersection = (probs * t).sum()
         union = probs.sum() + t.sum() - intersection
         return 1.0 - (intersection + self.smooth) / (union + self.smooth)
@@ -439,7 +439,7 @@ class LogCoshLoss(Module):
     """
 
     def forward(self, pred, target):
-        t = Tensor._wrap(target)
+        t = Tensor._wrap(target, pred.dtype)
         d = pred - t
         a = d.abs()
         return (a + ((a * -2.0).exp() + 1.0).log() - np.log(2.0)).mean()
@@ -459,7 +459,7 @@ class SmoothL1Loss(Module):
         self.beta = beta
 
     def forward(self, pred, target):
-        t = Tensor._wrap(target)
+        t = Tensor._wrap(target, pred.dtype)
         d = (pred - t).abs()
         quad = d * d * (0.5 / self.beta)
         lin = d - 0.5 * self.beta
@@ -482,7 +482,7 @@ class QuantileLoss(Module):
         self.quantile = quantile
 
     def forward(self, pred, target):
-        t = Tensor._wrap(target)
+        t = Tensor._wrap(target, pred.dtype)
         d = t - pred
         q = self.quantile
         return Tensor.where((d.data >= 0), d * q, d * (q - 1.0)).mean()
@@ -505,7 +505,7 @@ class TweedieLoss(Module):
         self.power = power
 
     def forward(self, log_pred, target):
-        t = Tensor._wrap(target)
+        t = Tensor._wrap(target, log_pred.dtype)
         p = self.power
         # powers of the mean from its log: the mean itself overflows or is 0 much earlier
         exponent = log_pred * (1.0 - p)
@@ -569,9 +569,9 @@ def gradient_penalty(critic, real, fake, rng=None):
     """
     from ..utils import check_random_state
     rng = check_random_state(rng)
-    real_d = real.data if isinstance(real, Tensor) else np.asarray(real)
-    fake_d = fake.data if isinstance(fake, Tensor) else np.asarray(fake)
+    real_d, fake_d = _array(real), _array(fake)
     eps = rng.uniform(size=(len(real_d),) + (1,) * (real_d.ndim - 1))
+    eps = eps.astype(np.result_type(real_d, fake_d))
     mixed = Tensor(eps * real_d + (1 - eps) * fake_d, requires_grad=True)
     score = critic(mixed)
     grad = _input_gradient(score.sum(), mixed)

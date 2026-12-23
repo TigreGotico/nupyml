@@ -32,7 +32,8 @@ class BalancedSoftmaxLoss(Module):
 
     def forward(self, logits, target):
         target = _as_int(target)
-        adjusted = logits + Tensor(self.log_prior)   # broadcast add to every row
+        # broadcast add to every row
+        adjusted = logits + Tensor(self.log_prior, dtype=logits.dtype)
         logp = F.log_softmax(adjusted, axis=-1)
         n = logp.shape[0]
         return (-logp[np.arange(n), target]).mean()

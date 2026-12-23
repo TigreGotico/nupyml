@@ -24,7 +24,7 @@ class PoissonNLLLoss(Module):
         self.eps = eps
 
     def forward(self, pred, target):
-        y = Tensor._wrap(target)
+        y = Tensor._wrap(target, pred.dtype)
         if self.log_input:
             return (pred.exp() - y * pred).mean()
         return (pred - y * (pred + self.eps).log()).mean()

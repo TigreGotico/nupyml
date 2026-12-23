@@ -14,7 +14,7 @@ class MSLELoss(Module):
     """
 
     def forward(self, pred, target):
-        y = Tensor._wrap(target)
+        y = Tensor._wrap(target, pred.dtype)
         lp = (pred.relu() + 1.0).log()
         ly = (y + 1.0).log()
         return ((lp - ly) ** 2).mean()

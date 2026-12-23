@@ -27,8 +27,8 @@ def distribution_focal_loss(logits, target, bin_edges):
     wr = 1.0 - wl
     onehot_l = np.zeros((n, logits.shape[1])); onehot_l[np.arange(n), left] = 1
     onehot_r = np.zeros((n, logits.shape[1])); onehot_r[np.arange(n), right] = 1
-    target_dist = Tensor(onehot_l) * Tensor(wl.reshape(-1, 1)) \
-        + Tensor(onehot_r) * Tensor(wr.reshape(-1, 1))
+    target_dist = Tensor(onehot_l * wl.reshape(-1, 1) + onehot_r * wr.reshape(-1, 1),
+                         dtype=target.dtype)
     return -(target_dist * logp).sum(axis=1).mean()
 
 

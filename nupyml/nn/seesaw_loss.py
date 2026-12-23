@@ -41,7 +41,7 @@ class SeesawLoss(Module):
         # compensation: a larger logit for a class j that is MORE probable than the true class
         ahead = logits.data - logits.data[true][:, None]
         compensation = self.q * np.maximum(ahead, 0.0)
-        logp = F.log_softmax(logits + Tensor(mitigation + compensation), axis=1)
+        logp = F.log_softmax(logits + Tensor(mitigation + compensation, dtype=logits.dtype), axis=1)
         return -logp[true].mean()
 
 

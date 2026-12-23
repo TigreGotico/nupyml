@@ -92,7 +92,7 @@ class ContrastiveLoss(Module):
         self.margin = margin
 
     def forward(self, emb1, emb2, target):
-        y = Tensor._wrap(target).detach()
+        y = Tensor._wrap(target, emb1.dtype).detach()
         diff = emb1 - emb2
         d_sq = (diff * diff).sum(axis=-1)
         d = (d_sq + 1e-12) ** 0.5
@@ -170,12 +170,12 @@ class BatchHardTripletLoss(Module):
         # a finite value for the rows that do not count: their weight of 0 removes it
         pos_mask, neg_mask = pos_mask | ~counts[:, None], neg_mask | ~counts[:, None]
         # hardest positive: the furthest one. Mask others to -inf before max.
-        hardest_pos = Tensor.where(pos_mask, d, Tensor(np.full(d.shape, -np.inf))
+        hardest_pos = Tensor.where(pos_mask, d, Tensor(np.full(d.shape, -np.inf), dtype=d.dtype)
                                    ).max(axis=1)
         # hardest negative: the nearest one. Mask others to +inf before min.
-        hardest_neg = Tensor.where(neg_mask, d, Tensor(np.full(d.shape, np.inf))
+        hardest_neg = Tensor.where(neg_mask, d, Tensor(np.full(d.shape, np.inf), dtype=d.dtype)
                                    ).min(axis=1)
-        weight = Tensor(counts.astype(d.dtype) / max(counts.sum(), 1))
+        weight = Tensor(counts / max(counts.sum(), 1), dtype=d.dtype)
         return ((hardest_pos - hardest_neg + self.margin).relu() * weight).sum()
 
 
@@ -273,7 +273,7 @@ class CosFaceLoss(Module):
                             else target.data, dtype=np.int64)
         cos = F.normalize(features) @ F.normalize(self.weight.transpose()).transpose()
         onehot = np.eye(cos.shape[1])[target]
-        logits = (cos - Tensor(onehot) * self.margin) * self.scale
+        logits = (cos - Tensor(onehot, dtype=cos.dtype) * self.margin) * self.scale
         return CrossEntropyOnLogits(logits, target)
 
 
@@ -314,7 +314,7 @@ class ArcFaceLoss(Module):
         cos = cos.clip(-1 + 1e-7, 1 - 1e-7)          # keep the sqrt real
         sin = (1.0 - cos * cos + 1e-12) ** 0.5
         cos_with_margin = cos * np.cos(self.margin) - sin * np.sin(self.margin)
-        onehot = Tensor(np.eye(cos.shape[1])[target])
+        onehot = Tensor(np.eye(cos.shape[1])[target], dtype=cos.dtype)
         logits = (onehot * cos_with_margin + (1.0 - onehot) * cos) * self.scale
         return CrossEntropyOnLogits(logits, target)
 

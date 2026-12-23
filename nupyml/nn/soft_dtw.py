@@ -26,11 +26,12 @@ def soft_dtw(x, y, gamma=1.0):
     xd = x.data.ravel(); yd = y.data.ravel()
     n, m = len(xd), len(yd)
     R = [[None] * (m + 1) for _ in range(n + 1)]
-    R[0][0] = Tensor(0.0)
+    dtype = np.result_type(x.data, y.data)
+    R[0][0] = Tensor(0.0, dtype=dtype)
     for i in range(1, n + 1):
-        R[i][0] = Tensor(np.inf)
+        R[i][0] = Tensor(np.inf, dtype=dtype)
     for j in range(1, m + 1):
-        R[0][j] = Tensor(np.inf)
+        R[0][j] = Tensor(np.inf, dtype=dtype)
     for i in range(1, n + 1):
         for j in range(1, m + 1):
             d = (x[i - 1:i] - y[j - 1:j])

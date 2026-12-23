@@ -17,7 +17,7 @@ class CharbonnierLoss(Module):
         self.eps = eps
 
     def forward(self, pred, target):
-        diff = pred - Tensor._wrap(target)
+        diff = pred - Tensor._wrap(target, pred.dtype)
         return ((diff * diff + self.eps ** 2).sqrt()).mean()
 
 

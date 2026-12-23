@@ -31,7 +31,7 @@ class MMCELoss(Module):
         pred = np.argmax(probs.data, axis=1)
         conf = probs[np.arange(n), pred]                    # top-class confidence (diff'able)
         correct = (pred == target).astype(float)
-        r = Tensor(correct) - conf                          # per-sample calibration gap
+        r = Tensor(correct, dtype=conf.dtype) - conf       # per-sample calibration gap
         # Laplacian kernel over confidences
         k = (-(conf.reshape((n, 1)) - conf.reshape((1, n))).abs() / self.h).exp()
         ri = r.reshape((n, 1)); rj = r.reshape((1, n))

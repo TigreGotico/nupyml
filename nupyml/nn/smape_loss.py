@@ -14,7 +14,7 @@ class SMAPELoss(Module):
     """
 
     def forward(self, pred, target):
-        y = Tensor._wrap(target)
+        y = Tensor._wrap(target, pred.dtype)
         num = (pred - y).abs()
         denom = pred.abs() + y.abs() + 1e-8
         return (num / denom).mean()
