@@ -376,3 +376,24 @@ def test_ensemble_selection_takes_a_training_split_that_lacks_one_of_three_class
     proba = model.predict_proba(A)
     np.testing.assert_array_equal(proba[:, 2], 0)
     np.testing.assert_allclose(proba.sum(axis=1), 1)
+
+
+@pytest.mark.parametrize("make", [
+    lambda m: ensemble.StackingClassifier([("a", m)]),
+    lambda m: ensemble.VotingClassifier([("a", m)], voting="soft"),
+    lambda m: ensemble.EnsembleSelectionClassifier([m], random_state=0),
+], ids=["stacking", "voting", "selection"])
+def test_a_pipeline_is_a_member(make):
+    """A pipeline has no ``classes_``."""
+    X = np.random.default_rng(1).standard_normal((40, 4))
+    y = np.arange(40) % 3
+    X[:, 0] += 4 * y
+    model = make(make_pipeline(StandardScaler(), lm.LogisticRegression())).fit(X, y)
+    assert (model.predict(X) == y).mean() > 0.8
+
+
+def test_ensemble_boosting_classifier_separates_the_second_of_three_classes():
+    y = np.arange(20) % 3
+    model = ensemble.ExplainableBoostingClassifier(n_rounds=20).fit(X, y)
+    two = ensemble.ExplainableBoostingClassifier(n_rounds=20).fit(X, (y == 1).astype(int))
+    np.testing.assert_array_equal(model.predict(X), two.predict(X))
