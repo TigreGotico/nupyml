@@ -70,4 +70,4 @@ A band that is narrower than the bin spacing contains no bin with either rule. T
 The `window` of `dtw_distance` must be at least the difference of the two lengths. A smaller one raises `ValueError`, because no warping path fits.
 
 ---
-[← Save and load](13-save-load.md) · [Home](index.md)
+[← Export to torch and loom](14-export-torch-loom.md) · [Home](index.md)
