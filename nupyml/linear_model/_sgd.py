@@ -282,9 +282,10 @@ class SGDClassifier(_SGD, ClassifierMixin):
       nudging forever, but smooth and probabilistic. Use it when you need
       ``predict_proba``.
     * ``modified_huber``: ``max(0, 1 - m)^2``, and ``-4m`` below ``m = -1``
-      (Zhang, Damerau and Johnson, JMLR 2, 2002). It is zero for confident points like the hinge, and
-      it has probabilities too. A probability is exactly 0 or 1 outside the
-      margin, so use it for speed and a clear "no", not for calibration.
+      (Zhang, Damerau and Johnson, JMLR 2, 2002). It is zero for confident
+      points like the hinge, and it has probabilities too. A probability is
+      exactly 0 or 1 outside the margin, so use it for speed and a clear "no",
+      not for calibration.
 
     With more than two classes, each class is a separate problem against the
     rest. ``predict_proba`` divides the probabilities by their sum.
