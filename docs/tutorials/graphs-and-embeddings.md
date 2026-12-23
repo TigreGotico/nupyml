@@ -42,5 +42,34 @@ print(np.round(pagerank(A), 3))
 
 `struc2vec` embeds structural roles. `metapath2vec` handles heterogeneous graphs. `gnn` holds `GCN`, `GraphSAGE` and `GAT`.
 
+## Subword tokenisers
+
+`BPETokenizer` and `WordPieceTokenizer` learn a vocabulary with `fit`, split with `encode` and join with `decode`. Both split the text at white space. The unknown id is -1, which is not an index into `vocab_`, so do not use it as a row of an embedding table.
+
+`BPETokenizer` gives -1 to each character that the training text does not have. `WordPieceTokenizer` takes the longest piece first. A word that it cannot split this way gets one -1 as a whole.
+
+```python
+from nupyml.embed import BPETokenizer, WordPieceTokenizer
+
+corpus = ["o coração não para"] * 3
+bpe = BPETokenizer(vocab_size=30).fit(corpus)
+print(bpe.decode(bpe.encode("o coração bate")))
+# o coração <unk>a<unk><unk>
+wordpiece = WordPieceTokenizer(vocab_size=30).fit(corpus)
+print(wordpiece.decode(wordpiece.encode("o coração bate")))
+# o coração [UNK]
+```
+
+## Edit distance
+
+`damerau_levenshtein` in `sequence` counts a swap of two adjacent characters as one edit. The default is the restricted form, also called optimal string alignment. `restricted=False` gives the distance of Lowrance and Wagner (1975).
+
+```python
+from nupyml.sequence import damerau_levenshtein
+
+print(damerau_levenshtein("ca", "abc"), damerau_levenshtein("ca", "abc", restricted=False))
+# 3 2
+```
+
 ---
 [← Optimal transport and metric learning](optimal-transport.md) · [Home](../index.md) · [Survival, change points and copulas →](survival-changepoint-copula.md)
