@@ -35,17 +35,18 @@ def test_arima_continues_a_polynomial(d):
 
 
 # statsmodels 0.15.0: SARIMAX(y, (0, d, 0), (0, D, 0, 4), trend="c"), smoothed with the
-# mean of the differenced series as the constant
+# least-squares constant of SARIMA: the mean of the differenced series without its first
+# value, because the regression starts at the second one
 Y = [3, 8, 5, 12, 9, 15, 11, 22, 14, 24, 21, 30, 28, 33, 35, 47, 41, 52, 50, 63]
 
 
 @pytest.mark.parametrize("d, D, expected", [
-    (2, 0, [76.444444, 90.333333, 104.666667, 119.444444, 134.666667]),
-    (3, 0, [92.352941, 139.411765, 205.529412, 292.058824, 400.352941]),
-    (1, 1, [57.666667, 69.333333, 68.0, 81.666667, 77.0]),
-    (2, 1, [58.0, 70.0, 69.0, 83.0, 79.0]),
-    (0, 2, [56.833333, 73.833333, 67.833333, 81.833333, 75.5]),
-    (1, 2, [53.0, 70.0, 64.0, 78.0, 64.0]),
+    (2, 0, [76.941176, 91.823529, 107.647059, 124.411765, 142.117647]),
+    (3, 0, [91.3125, 135.25, 195.125, 271.25, 363.9375]),
+    (1, 1, [57.642857, 69.285714, 67.928571, 81.571429, 76.857143]),
+    (2, 1, [58.153846, 70.461538, 69.923077, 84.538462, 81.461538]),
+    (0, 2, [57.181818, 74.181818, 68.181818, 82.181818, 76.545455]),
+    (1, 2, [52.7, 69.4, 63.1, 76.8, 61.9]),
 ])
 def test_sarima_forecast_equals_statsmodels(d, D, expected):
     model = SARIMA(order=(0, d, 0), seasonal_order=(0, D, 0, 4)).fit(Y)
