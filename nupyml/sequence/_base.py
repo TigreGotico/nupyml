@@ -42,6 +42,9 @@ def flatten(X, n_features=None):
         for sentence in [X] if sparse.issparse(X) else X:
             check_array(sentence, dtype=None, accept_sparse=True,
                         force_all_finite=False)
+    if sparse.issparse(X):      # each row is one token; a sparse array gives 1-D rows
+        rows = sparse.csr_array(X)
+        X = [rows[[i]] for i in range(rows.shape[0])]
     lengths = np.array([sentence.shape[0] for sentence in X])
     first = X[0]
     if sparse.issparse(first):

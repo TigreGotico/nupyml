@@ -27,6 +27,7 @@ from nupyml.random_projection import (GaussianRandomProjection,
 from nupyml.sequence import (HashedLinearTagger, LinearChainCRF, MEMM,
                              StructuredPerceptron)
 from nupyml.tree import DecisionTreeClassifier
+from nupyml.utils._index32 import narrow_indices
 from test_sparse_input import case, make
 
 MATRIX_CALL = re.compile(r"\b(csr|csc|coo|lil|dok|bsr|dia)_matrix\(")
@@ -280,3 +281,18 @@ def test_array_input_builds_no_matrix(name):
                        "decision_function", "transform"):
             if hasattr(model, method):
                 getattr(model, method)(given)
+
+
+@pytest.mark.parametrize("to_input", [sp.csr_matrix, sp.csr_array, sp.coo_array])
+def test_a_sparse_table_is_one_sentence_for_each_row(to_input):
+    X, y = sentences()
+    model = LinearChainCRF(n_labels=3).fit(X, y)
+    rows = [row[None] for row in np.concatenate(X)]
+    np.testing.assert_array_equal(model.predict(to_input(np.concatenate(X))),
+                                  model.predict(rows))
+
+
+def test_narrow_indices_keeps_an_index_that_needs_64_bits():
+    wide = 2 ** 40
+    A = sp.csr_array((np.ones(1), ([0], [wide - 1])), shape=(1, wide))
+    assert narrow_indices(A).indices.tolist() == [wide - 1]
