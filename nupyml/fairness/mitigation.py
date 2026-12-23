@@ -124,7 +124,7 @@ class ThresholdOptimizer(BaseEstimator, ClassifierMixin):
         groups = np.unique(s)
         cand = np.linspace(scores.min(), scores.max(), self.grid)
 
-        positive = y == self.estimator_.classes_[-1]
+        positive = y == self.estimator_.classes_[:2][-1]
         # target rate to equalise: overall selection rate or overall TPR
         if self.constraint == "demographic_parity":
             target = (scores >= np.median(scores)).mean()
@@ -156,7 +156,7 @@ class ThresholdOptimizer(BaseEstimator, ClassifierMixin):
         out = np.zeros(len(scores), dtype=int)
         for g, t in self.thresholds_.items():
             out[s == g] = (scores[s == g] >= t).astype(int)
-        return self.classes_[np.where(out, -1, 0)]      # one class: the same for both
+        return self.classes_[:2][np.where(out, -1, 0)]  # one class: the same for both
 
 
 class ExponentiatedGradientReduction(BaseEstimator, ClassifierMixin):

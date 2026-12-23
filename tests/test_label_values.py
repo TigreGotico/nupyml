@@ -255,6 +255,27 @@ def test_equal_opportunity_takes_the_second_class_as_positive(labels):
                                   labels[reference.predict(X, SENSITIVE)])
 
 
+@pytest.mark.parametrize("constraint", ["demographic_parity", "equal_opportunity"])
+@pytest.mark.parametrize("labels", [(3, 7), ("a", "b"), (0, 1, 2), ("a", "b", "c")], ids=str)
+def test_threshold_optimizer_gives_the_label_that_it_scores(labels, constraint):
+    """The scores are the probability of the second class, also with three classes."""
+    from nupyml.fairness import ThresholdOptimizer
+    from nupyml.linear_model import LogisticRegression
+    X, y = make_blobs(n_samples=600, n_features=4, centers=len(labels), cluster_std=8.0,
+                      random_state=1)
+    y, group = np.array(labels)[y], np.arange(600) % 2
+    model = ThresholdOptimizer(LogisticRegression(), constraint=constraint)
+    got = model.fit(X, y, group).predict(X, group)
+    assert set(got) == set(labels[:2])
+    # the rate that each group must reach: the rate of the scores above the median
+    scores = model.estimator_.predict_proba(X)[:, 1]
+    counted = np.full(600, True) if constraint == "demographic_parity" else y == labels[1]
+    target = (scores >= np.median(scores))[counted].mean()
+    for g in (0, 1):
+        rate = (got == labels[1])[counted & (group == g)].mean()
+        assert abs(rate - target) < 0.03
+
+
 @pytest.mark.parametrize("labels", [(0, 1), (0.0, 1.0)])
 def test_factorization_machine_saved_without_classes_predicts(labels):
     """``dev`` saved no ``classes_``: such a model gives 0 and 1."""
