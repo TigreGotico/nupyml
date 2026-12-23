@@ -36,7 +36,7 @@ print(grid.best_params_, round(grid.best_score_, 3))
 pred = pipe.fit(X, y).predict(X)
 print(round(accuracy_score(y, pred), 3), round(f1_score(y, pred, average="macro"), 3))
 print(len(check_estimator(LogisticRegression())))
-# {'C': 1.0, 'fit_intercept': True, 'max_iter': 200, 'tol': 1e-06}
+# {'C': 1.0, 'fit_intercept': True, 'l1_ratio': 0.0, 'max_iter': 200, 'tol': 1e-06}
 # 10.0 1.0
 # False True
 # (3, 4)

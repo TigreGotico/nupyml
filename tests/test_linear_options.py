@@ -257,6 +257,9 @@ def test_stop_rule_uses_the_best_loss_and_not_the_last(monkeypatch):
     assert lm.SGDClassifier(tol=1e-2, n_iter_no_change=4).fit(X, y).n_iter_ == 10
     losses = iter([5.0, 3.0, 4.0, 3.5, 2.999, 2.0])
     assert lm.SGDClassifier(tol=1e-2, n_iter_no_change=3).fit(X, y).n_iter_ == 5
+    # a loss of 100 must fall by 1, not by 0.01
+    losses = iter([100.0, 98.0, 97.5, 97.2, 97.1])
+    assert lm.SGDClassifier(tol=1e-2, n_iter_no_change=2).fit(X, y).n_iter_ == 4
 
 
 # ---------------------------------------------------------------------------
