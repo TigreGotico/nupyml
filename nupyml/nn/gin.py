@@ -1,6 +1,7 @@
 """Graph Isomorphism Network -- the maximally-expressive message-passing GNN"""
 import numpy as np
 from ..autograd import Tensor
+from ..utils import check_random_state
 from .module import Module, Sequential
 from .layers import Linear, LayerNorm, ReLU, GELU
 
@@ -30,6 +31,7 @@ class GIN(Module):
 
     def __init__(self, in_dim, hidden=32, n_layers=2, eps=0.0, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         self.eps = eps
         self.mlps = []
         d = in_dim

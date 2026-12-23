@@ -61,7 +61,8 @@ def check_array(X, dtype=np.float64, accept_sparse=False, ensure_2d=True,
         if accept_sparse == "dense":
             X = X.toarray()
     if sp.issparse(X):
-        X = X.tocsr().astype(dtype, copy=copy) if dtype is not None else X.tocsr()
+        if X.ndim == 2:     # tocsr refuses a 1-D array before scipy 1.14
+            X = X.tocsr().astype(dtype, copy=copy) if dtype is not None else X.tocsr()
     else:
         X = np.array(X, dtype=dtype) if copy else np.asarray(X, dtype=dtype)
     if ensure_2d:

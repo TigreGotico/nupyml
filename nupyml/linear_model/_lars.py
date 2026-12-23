@@ -5,6 +5,7 @@ the ENTIRE lasso path -- every solution for every penalty -- in one pass, for
 about the cost of a single least-squares fit.
 """
 import numpy as np
+import scipy.sparse as sp
 
 from ..base import (BaseEstimator, RegressorMixin, ClassifierMixin,
                     check_is_fitted)
@@ -230,7 +231,7 @@ class LinearSVR(BaseEstimator, RegressorMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
         rng = check_random_state(self.random_state)
         n, p = X.shape
         w = np.zeros(p)
@@ -318,8 +319,12 @@ class RidgeClassifier(BaseEstimator, ClassifierMixin):
 
     def decision_function(self, X):
         check_is_fitted(self, "coef_")
-        scores = (check_array(X, accept_sparse=True) @ self.coef_.T
-                  - self._mean @ self.coef_.T + self.intercept_)
+        X = check_array(X, accept_sparse=True)
+        if sp.issparse(X):
+            # centring would fill the matrix, so the mean goes through coef_
+            scores = X @ self.coef_.T - self._mean @ self.coef_.T + self.intercept_
+        else:
+            scores = (X - self._mean) @ self.coef_.T + self.intercept_
         return scores.ravel() if scores.shape[1] == 1 else scores
 
     def predict(self, X):
