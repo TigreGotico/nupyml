@@ -62,7 +62,6 @@ def test_kpss_rejects_a_stationary_series_at_the_stated_rate(regression):
     assert abs(np.mean(p <= 0.05) - 0.05) < 0.015
 
 
-@pytest.mark.xfail(strict=True, reason="AutoETS forecasts from season 0 and has no damped trend")
 def test_autoets_forecast_starts_at_the_season_after_the_last_point():
     pattern = np.array([10.0, 20.0, 30.0, 40.0])
     y = pattern[np.arange(42) % 4]
@@ -70,7 +69,6 @@ def test_autoets_forecast_starts_at_the_season_after_the_last_point():
     np.testing.assert_allclose(fc, pattern[np.arange(42, 48) % 4], atol=0.1)
 
 
-@pytest.mark.xfail(strict=True, reason="AutoETS forecasts from season 0 and has no damped trend")
 def test_autoets_damped_trend():
     y = 100 - 50 * 0.9 ** np.arange(40)          # closed form: levels off at 100
     model = AutoETS().fit(y[:20])
