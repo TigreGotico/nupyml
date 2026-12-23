@@ -67,7 +67,9 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
 
     def _neg_loglik(self, lam, x):
         t = self._power(x, lam)
-        var = np.var(t) + 1e-12
+        # only against log(0): the variance is very small for a large scale and
+        # a negative lambda
+        var = np.var(t) + np.finfo(float).tiny
         # the profile log-likelihood of a Gaussian after the transform, plus the
         # Jacobian term that rewards spreading the data out
         if self._method == "box-cox":
@@ -85,8 +87,13 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
         self.lambdas_ = np.empty(X.shape[1])
         for j in range(X.shape[1]):
             # find the lambda that maximises Gaussian likelihood for this feature
+            x = X[:, j]
+            if self._method == "box-cox" and np.all(x > 0):
+                # the best lambda does not depend on the unit of x, and a
+                # geometric mean of 1 keeps the precision
+                x = x / np.exp(np.mean(np.log(x)))
             res = minimize_scalar(self._neg_loglik, bounds=(-2, 3),
-                                  args=(X[:, j],), method="bounded")
+                                  args=(x,), method="bounded")
             self.lambdas_[j] = res.x
         Xt = self._transform_raw(X)
         self._mean = Xt.mean(axis=0)
