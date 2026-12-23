@@ -2,8 +2,15 @@
 
 PrefixSpan and GSP recover a planted ordered subsequence and agree with each other;
 high-utility mining surfaces a rare but profitable item that a support threshold would
-miss; frequent-subgraph mining finds a planted triangle motif.
+miss; frequent-subgraph mining finds a planted triangle motif. The last two also agree
+with a search over all itemsets and over all connected edge sets.
 """
+from collections import Counter
+from itertools import combinations, permutations
+
+import numpy as np
+import pytest
+
 from nupyml.patterns import (prefixspan, gsp, high_utility_itemsets,
                             frequent_subgraphs)
 
@@ -47,3 +54,91 @@ def test_frequent_subgraphs_finds_triangle():
     p, s = triangles[0]
     assert s == 4                              # 4 of 5 graphs contain the triangle
     assert sorted(p.node_labels) == ["A", "B", "C"]
+
+
+def _all_itemsets(transactions, profit, min_utility):
+    items = sorted(profit)
+    found = {}
+    for size in range(1, len(items) + 1):
+        for c in combinations(items, size):
+            u = sum(t[i] * profit[i] for t in transactions if set(c) <= set(t) for i in c)
+            if u >= min_utility:
+                found[c] = u
+    return found
+
+
+def test_high_utility_set_with_no_high_utility_subset():
+    txns = [{"a": 1, "b": 1, "c": 1}] * 4
+    # 4 rows of value 1 for each item: 4 for one item, 8 for a pair, 12 for all three
+    assert high_utility_itemsets(txns, dict(a=1, b=1, c=1), 10) == [(("a", "b", "c"), 12)]
+
+
+@pytest.mark.parametrize("lowest_profit", [1, -4])
+def test_high_utility_matches_all_itemsets(lowest_profit):
+    rng = np.random.RandomState(0)
+    sizes = set()
+    for _ in range(40):
+        profit = {i: int(rng.randint(lowest_profit, 10)) for i in "abcdefg"}
+        txns = [{i: int(rng.randint(1, 5)) for i in "abcdefg" if rng.rand() < 0.5}
+                for _ in range(12)]
+        for min_utility in (15, 60, 120):
+            mined = high_utility_itemsets(txns, profit, min_utility)
+            expected = _all_itemsets(txns, profit, min_utility)
+            assert dict(mined) == expected and len(mined) == len(expected)
+            assert [u for _, u in mined] == sorted(expected.values(), reverse=True)
+            sizes |= {len(c) for c in expected}
+    assert max(sizes) >= 4
+
+
+def test_high_utility_bound_stops_the_search():
+    # 2 ** 60 itemsets, but no two items share a row
+    txns = [{i: 1} for i in range(60)]
+    assert high_utility_itemsets(txns, dict.fromkeys(range(60), 5), 5) == [
+        ((i,), 5) for i in range(60)]
+
+
+def _form(labels, edges):
+    """One form for all isomorphic graphs: the smallest label row and edge matrix."""
+    forms = []
+    for order in permutations(range(len(labels))):
+        matrix = [[""] * len(labels) for _ in labels]
+        for u, v, lab in edges:
+            a, b = order.index(u), order.index(v)
+            matrix[a][b] = matrix[b][a] = lab
+        forms.append((tuple(labels[i] for i in order), tuple(map(tuple, matrix))))
+    return min(forms)
+
+
+def _connected_subgraphs(labels, edges, max_edges):
+    found = set()
+    for size in range(1, max_edges + 1):
+        for chosen in combinations(edges, size):
+            nodes = set(chosen[0][:2])
+            for _ in chosen:
+                for u, v, _lab in chosen:
+                    if nodes & {u, v}:
+                        nodes |= {u, v}
+            if all(u in nodes for u, _v, _lab in chosen):
+                nodes = sorted(nodes)
+                found.add(_form([labels[i] for i in nodes],
+                                [(nodes.index(u), nodes.index(v), lab)
+                                 for u, v, lab in chosen]))
+    return found
+
+
+def test_frequent_subgraphs_match_all_connected_edge_sets():
+    rng = np.random.RandomState(0)
+    for _ in range(6):
+        graphs = []
+        for _ in range(5):
+            labels = [str(c) for c in rng.choice(["A", "B"], 5)]
+            graphs.append((labels, [(u, v, str(rng.choice(["x", "y"])))
+                                    for u, v in combinations(range(5), 2)
+                                    if rng.rand() < 0.5]))
+        counts = Counter(f for g in graphs for f in _connected_subgraphs(*g, 4))
+        expected = {f: c for f, c in counts.items() if c >= 3}
+        mined = frequent_subgraphs(graphs, min_support=0.6, max_edges=4)
+        got = {_form(p.node_labels, [(i, j, lab) for (i, j), lab in p.edges.items()]): c
+               for p, c in mined}
+        assert got == expected and len(mined) == len(expected)
+        assert max(len(p.edges) for p, _ in mined) >= 3

@@ -32,6 +32,14 @@ probability ``1-alpha``. No distributional assumption, no asymptotics -- just th
 observation that one more draw from an exchangeable bag lands in a known fraction
 of it.
 
+TOO FEW CALIBRATION ROWS
+------------------------
+The quantile is the score of rank ``ceil((n + 1) * coverage)`` out of ``n``. The
+``+ 1`` counts the new point. With fewer than ``coverage / (1 - coverage)`` rows (9
+rows for 90%, 19 for 95%, 99 for 99%) that rank does not exist, and no finite
+interval has the promised coverage. The interval is then ``(-inf, inf)``, and the set
+holds each class. More calibration rows or a lower coverage make it finite.
+
 THE HONEST LIMITATION
 ---------------------
 Split conformal gives one interval WIDTH for every point. That is the guarantee's
@@ -47,6 +55,20 @@ import numpy as np
 
 from ..base import BaseEstimator, RegressorMixin, ClassifierMixin, clone, check_is_fitted
 from ..utils import check_X_y, check_array, check_random_state
+
+
+def _conformal_quantile(scores, coverage):
+    """The score of rank ``ceil((n + 1) * coverage)``, or infinity past the last one.
+
+    Ranks along the first axis. One more exchangeable score is at most this value with
+    probability ``coverage`` or more.
+    """
+    n = len(scores)
+    # round first: (n + 1) * 0.55 is 55.00000000000001 for n = 99
+    rank = int(np.ceil(np.round((n + 1) * coverage, 9)))
+    if rank > n:
+        return np.full(np.shape(scores)[1:], np.inf)[()]
+    return np.sort(scores, axis=0)[max(rank, 1) - 1]
 
 
 class ConformalRegressor(BaseEstimator, RegressorMixin):
@@ -86,18 +108,13 @@ class ConformalRegressor(BaseEstimator, RegressorMixin):
         return self.estimator_.predict(check_array(X))
 
     def predict_interval(self, X, coverage=0.9):
-        """Intervals containing the truth with probability >= ``coverage``."""
+        """Intervals containing the truth with probability >= ``coverage``.
+
+        They are infinite when there are too few calibration rows for ``coverage``.
+        """
         check_is_fitted(self, "estimator_")
         pred = self.predict(X)
-        n = len(self.calibration_scores_)
-        # the finite-sample correction: the ceil((n+1)(1-alpha))/n quantile,
-        # NOT the plain empirical quantile. That +1 accounts for the new point
-        # itself joining the calibration bag, and it is exactly what turns an
-        # asymptotic statement into a finite-sample guarantee
-        alpha = 1 - coverage
-        rank = int(np.ceil((n + 1) * (1 - alpha)))
-        rank = min(rank, n)                # if too few calibration points, widen
-        q = np.sort(self.calibration_scores_)[rank - 1]
+        q = _conformal_quantile(self.calibration_scores_, coverage)
         return pred - q, pred + q
 
 
@@ -113,8 +130,9 @@ class MondrianConformalRegressor(BaseEstimator, RegressorMixin):
     where prediction is genuinely hard and tighten where it is easy -- while the
     coverage guarantee still holds within every group, which is strictly stronger
     than holding only on average. The cost is that each group needs enough
-    calibration points to estimate its own quantile, so very fine grouping
-    starves the calibration and the guarantee degrades.
+    calibration points of its own. A group with too few of them for the asked
+    coverage, or with none, gets an infinite interval: the errors of the other groups
+    say nothing certain about it.
     """
 
     def __init__(self, estimator, group_fn, calibration_fraction=0.3,
@@ -139,7 +157,6 @@ class MondrianConformalRegressor(BaseEstimator, RegressorMixin):
         self.group_scores_ = {}
         for g in np.unique(groups):
             self.group_scores_[g] = np.sort(scores[groups == g])
-        self._all_scores = np.sort(scores)
         return self
 
     def predict(self, X):
@@ -150,17 +167,11 @@ class MondrianConformalRegressor(BaseEstimator, RegressorMixin):
         check_is_fitted(self, "estimator_")
         X = check_array(X)
         pred = self.predict(X)
-        groups = self.group_fn(X)
-        alpha = 1 - coverage
+        groups = np.asarray(self.group_fn(X))
         widths = np.empty(len(X))
-        for i, g in enumerate(groups):
-            # fall back to the pooled errors if a group was unseen or tiny
-            scores = self.group_scores_.get(g, self._all_scores)
-            if len(scores) < 1 / alpha:
-                scores = self._all_scores
-            nn = len(scores)
-            rank = min(int(np.ceil((nn + 1) * (1 - alpha))), nn)
-            widths[i] = scores[rank - 1]
+        for g in np.unique(groups):
+            widths[groups == g] = _conformal_quantile(
+                self.group_scores_.get(g, np.empty(0)), coverage)
         return pred - widths, pred + widths
 
 
@@ -203,14 +214,12 @@ class ConformalClassifier(BaseEstimator, ClassifierMixin):
         return self
 
     def predict_set(self, X, coverage=0.9):
-        """A set of labels per sample, guaranteed to contain the truth."""
+        """A set of labels per sample that holds the truth with probability >=
+        ``coverage``. With too few calibration rows for it, the set is every class."""
         check_is_fitted(self, "estimator_")
         X = check_array(X)
         proba = self.estimator_.predict_proba(X)
-        n = len(self.calibration_scores_)
-        alpha = 1 - coverage
-        rank = min(int(np.ceil((n + 1) * (1 - alpha))), n)
-        threshold = self.calibration_scores_[rank - 1]
+        threshold = _conformal_quantile(self.calibration_scores_, coverage)
         # a label is admitted when its nonconformity is not unusually large
         include = (1 - proba) <= threshold
         return [set(self.classes_[row]) for row in include]
@@ -280,14 +289,14 @@ class ConformalizedQuantileRegression(BaseEstimator, RegressorMixin):
         check_is_fitted(self, "conformity_")
         X = check_array(X)
         alpha = self.alpha if coverage is None else 1 - coverage
-        n = len(self.conformity_)
-        rank = min(int(np.ceil((n + 1) * (1 - alpha))), n)
-        pad = self.conformity_[rank - 1]
+        pad = _conformal_quantile(self.conformity_, 1 - alpha)
         return self.lower_.predict(X) - pad, self.upper_.predict(X) + pad
 
     def predict(self, X):
-        lo, hi = self.predict_interval(X)
-        return (lo + hi) / 2
+        """The middle of the band. The pad cancels, so an infinite one changes nothing."""
+        check_is_fitted(self, "conformity_")
+        X = check_array(X)
+        return (self.lower_.predict(X) + self.upper_.predict(X)) / 2
 
 
 class VennAbersCalibrator(BaseEstimator):
@@ -380,6 +389,9 @@ class AdaptiveConformalInference:
     miss rate to ``alpha_target`` REGARDLESS of drift -- trading the exact
     finite-sample guarantee for a robust asymptotic one that survives
     non-stationarity. ``update`` feeds back whether the last interval covered.
+
+    The proof needs an INFINITE interval when ``alpha_t < 0``. ``quantile_level`` is 1
+    there: use the whole line at level 1, not the largest score seen.
 
     Gibbs & Candès (2021).
     """

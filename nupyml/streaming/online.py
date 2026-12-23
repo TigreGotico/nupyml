@@ -2,7 +2,9 @@
 import numpy as np
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..preprocessing import LabelEncoder
+from ..utils import check_X_y, check_array
+from ._labels import check_same_classes, class_index, stream_classes
 
 
 class FTRLProximal(BaseEstimator, ClassifierMixin):
@@ -32,8 +34,15 @@ class FTRLProximal(BaseEstimator, ClassifierMixin):
     feature counts of click prediction, which is the application FTRL was built for
     and dominates.
 
+    Two classes with labels of any kind; ``predict_proba`` follows ``classes_``.
+    ``fit`` finds them in ``y`` and starts a new model. ``partial_fit(x, y,
+    classes=None)`` adds one example. Its first call takes both labels in
+    ``classes``, or uses 0 and 1.
+
     McMahan et al. (2013).
     """
+
+    _estimator_tags = {"binary_only": True}
 
     def __init__(self, alpha=0.1, beta=1.0, l1=1.0, l2=1.0):
         self.alpha = alpha              # learning-rate scale
@@ -41,11 +50,11 @@ class FTRLProximal(BaseEstimator, ClassifierMixin):
         self.l1 = l1
         self.l2 = l2
 
-    def _init(self, n_features):
+    def _start(self, n_features, classes):
+        self.classes_ = classes
         self.n_features_ = n_features
         self.z_ = np.zeros(n_features)   # accumulated gradient (the "leader")
         self.n_ = np.zeros(n_features)   # accumulated squared gradient (per-coord LR)
-        self.classes_ = np.array([0, 1])
 
     def _weights(self, active):
         """Reconstruct the weights from (z, n) via the L1 closed form.
@@ -65,11 +74,16 @@ class FTRLProximal(BaseEstimator, ClassifierMixin):
                 w[i] = -(z - np.sign(z) * self.l1) / (lr + self.l2)
         return w
 
-    def partial_fit(self, x, y):
-        """One example: predict, then update (z, n) from the gradient."""
+    def partial_fit(self, x, y, classes=None):
         x = np.asarray(x, float).ravel()
         if not hasattr(self, "z_"):
-            self._init(len(x))
+            self._start(len(x), stream_classes([] if classes is None else classes))
+        elif classes is not None:
+            check_same_classes(self.classes_, stream_classes(classes))
+        return self._learn(x, class_index(self.classes_, y))
+
+    def _learn(self, x, y):
+        """One example with y = 0 or 1: predict, then update (z, n) from the gradient."""
         active = np.where(x != 0)[0]     # only touch the features that fired
         w = self._weights(active)
         p = 1.0 / (1.0 + np.exp(-np.clip(x[active] @ w, -30, 30)))
@@ -90,9 +104,10 @@ class FTRLProximal(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y):
         """Stream a whole dataset through, one example at a time."""
-        X, y = check_array(X), np.asarray(y)
-        for xi, yi in zip(X, y):
-            self.partial_fit(xi, yi)
+        X, y = check_X_y(X, y)
+        self._start(X.shape[1], stream_classes(y))
+        for xi, yi in zip(X, LabelEncoder().fit(self.classes_).transform(y)):
+            self._learn(xi, yi)
         return self
 
     def predict_proba(self, X):
@@ -100,7 +115,7 @@ class FTRLProximal(BaseEstimator, ClassifierMixin):
         return np.array([self.predict_proba_one(xi) for xi in check_array(X)])
 
     def predict(self, X):
-        return (self.predict_proba(X)[:, 1] > 0.5).astype(int)
+        return self.classes_[(self.predict_proba(X)[:, 1] > 0.5).astype(int)]
 
     @property
     def sparsity_(self):
@@ -178,31 +193,47 @@ class OnlineGradientDescent(BaseEstimator, ClassifierMixin):
     yield sparse weights, which is exactly the gap FTRL was designed to close.
     The ``1/sqrt(t)`` step decay is what gives it the standard online-convex
     ``O(sqrt(T))`` regret.
+
+    Two classes with labels of any kind; ``predict_proba`` follows ``classes_``.
+    ``fit`` finds them in ``y`` and starts a new model. ``partial_fit(x, y,
+    classes=None)`` adds one example. Its first call takes both labels in
+    ``classes``, or uses 0 and 1.
     """
+
+    _estimator_tags = {"binary_only": True}
 
     def __init__(self, learning_rate=0.1, l2=0.0):
         self.learning_rate = learning_rate
         self.l2 = l2
 
-    def partial_fit(self, x, y):
+    def _start(self, n_features, classes):
+        self.classes_ = classes
+        self.w_ = np.zeros(n_features)
+        self.b_ = 0.0
+        self._t = 0
+
+    def partial_fit(self, x, y, classes=None):
         x = np.asarray(x, float).ravel()
         if not hasattr(self, "w_"):
-            self.w_ = np.zeros(len(x))
-            self.b_ = 0.0
-            self._t = 0
+            self._start(len(x), stream_classes([] if classes is None else classes))
+        elif classes is not None:
+            check_same_classes(self.classes_, stream_classes(classes))
+        return self._learn(x, class_index(self.classes_, y))
+
+    def _learn(self, x, y):
         self._t += 1
         lr = self.learning_rate / np.sqrt(self._t)   # decaying step
         p = 1.0 / (1.0 + np.exp(-np.clip(x @ self.w_ + self.b_, -30, 30)))
         g = p - y
         self.w_ -= lr * (g * x + self.l2 * self.w_)
         self.b_ -= lr * g
-        self.classes_ = np.array([0, 1])
         return self
 
     def fit(self, X, y):
-        X, y = check_array(X), np.asarray(y)
-        for xi, yi in zip(X, y):
-            self.partial_fit(xi, yi)
+        X, y = check_X_y(X, y)
+        self._start(X.shape[1], stream_classes(y))
+        for xi, yi in zip(X, LabelEncoder().fit(self.classes_).transform(y)):
+            self._learn(xi, yi)
         return self
 
     def predict_proba(self, X):
@@ -212,7 +243,7 @@ class OnlineGradientDescent(BaseEstimator, ClassifierMixin):
         return np.column_stack([1 - p, p])
 
     def predict(self, X):
-        return (self.predict_proba(X)[:, 1] > 0.5).astype(int)
+        return self.classes_[(self.predict_proba(X)[:, 1] > 0.5).astype(int)]
 
 
 __all__ = ["FTRLProximal", "Hedge", "OnlineGradientDescent"]

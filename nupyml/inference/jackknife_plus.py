@@ -1,27 +1,36 @@
-"""Cross-conformal (CV+) regression intervals with a coverage proof"""
+"""Jackknife+ and CV+ regression intervals with a coverage proof"""
 import numbers
 
 import numpy as np
 from ..base import BaseEstimator, clone, check_is_fitted
 from ..utils import check_X_y, check_array, check_random_state
+from .conformal import _conformal_quantile
 
 
 class JackknifePlus(BaseEstimator):
-    """Cross-conformal (CV+) regression intervals with a coverage proof
+    """Jackknife+ and CV+ regression intervals with a coverage proof
     (Barber et al., 2021).
 
     Split conformal wastes data (a whole calibration set is never trained on).
     Jackknife+/CV+ uses EVERY point for both: fit K leave-fold-out models, take
-    each held-out point's residual, and build the interval for a new point from the
-    per-fold predictions PLUS/MINUS those residuals::
+    each held-out point's residual ``R_i``, and pair it with the prediction for the new
+    point from the model that did not see row ``i``::
 
-        [ quantile_alpha( mu_{-k}(x) - R ),  quantile_{1-alpha}( mu_{-k}(x) + R ) ]
+        lower = the floor(alpha (n + 1))-th smallest of    mu_{-k(i)}(x) - R_i
+        upper = the ceil((1 - alpha)(n + 1))-th smallest of mu_{-k(i)}(x) + R_i
 
-    This is provably ~``1 - 2*alpha`` covered without a separate calibration split,
-    so it is far more data-efficient on small datasets. ``cv`` folds trade cost for
-    tightness (``cv = n`` is the exact jackknife+). ``cv`` is also a splitter or
+    So the interval widens where the fold models disagree. With ``alpha < 1 / (n + 1)``
+    these ranks do not exist and the interval is ``(-inf, inf)``.
+
+    For any model and any distribution the coverage is at least ``1 - 2 alpha`` with
+    ``cv = n`` (the exact jackknife+), and at least ``1 - 2 alpha - sqrt(2 / n)`` with
+    K equal folds (CV+). It is close to ``1 - alpha`` for a stable model. No row is lost
+    to a calibration split, which helps on small datasets. ``cv`` is also a splitter or
     (train, test) index pairs whose test parts are a partition of the rows.
     """
+
+    # the model of each residual; None for a model that was saved without it
+    residual_model_ = None
 
     def __init__(self, estimator, alpha=0.1, cv=5, random_state=None):
         self.estimator = estimator
@@ -40,11 +49,15 @@ class JackknifePlus(BaseEstimator):
             cv = _check_cv(self.cv)
         self.models_ = []
         self.residuals_ = []
+        sizes = []
         for tr, te in _partition_folds(cv, X, y):
             m = clone(self.estimator).fit(X[tr], y[tr])
             self.models_.append(m)
-            self.residuals_.extend(np.abs(y[te] - m.predict(X[te])))
+            residuals = np.abs(y[te] - m.predict(X[te]))
+            self.residuals_.extend(residuals)
+            sizes.append(len(residuals))
         self.residuals_ = np.array(self.residuals_)
+        self.residual_model_ = np.repeat(np.arange(len(sizes)), sizes)
         return self
 
     def predict_interval(self, X, coverage=None):
@@ -52,10 +65,19 @@ class JackknifePlus(BaseEstimator):
         X = check_array(X)
         alpha = self.alpha if coverage is None else 1 - coverage
         preds = np.array([m.predict(X) for m in self.models_])   # (K, n)
-        mean_pred = preds.mean(axis=0)
-        # CV+ bounds: ensemble mean +/- the (1-alpha) residual quantile
-        q = np.quantile(self.residuals_, 1 - alpha)
-        return mean_pred - q, mean_pred + q
+        model = self.residual_model_
+        if model is None:                # KFold: equal folds, the larger ones first
+            folds = np.array_split(self.residuals_, len(self.models_))
+            model = np.repeat(np.arange(len(folds)), [len(f) for f in folds])
+        residual = self.residuals_[:, None]
+        lower, upper = np.empty(len(X)), np.empty(len(X))
+        block = max(1, 10 ** 7 // len(model))         # rows of X for one n x block table
+        for start in range(0, len(X), block):
+            rows = slice(start, start + block)
+            centre = preds[:, rows][model]
+            lower[rows] = -_conformal_quantile(residual - centre, 1 - alpha)
+            upper[rows] = _conformal_quantile(centre + residual, 1 - alpha)
+        return lower, upper
 
     def predict(self, X):
         preds = np.array([m.predict(check_array(X)) for m in self.models_])

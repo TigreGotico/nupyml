@@ -607,17 +607,9 @@
     "check": "check_fit_returns_self",
     "error": "ValueError: zero-dimensional arrays cannot be concatenated"
   },
-  "streaming.FTRLProximal": {
-    "check": "check_refit_overwrites",
-    "error": "AssertionError: FTRLProximal: refitting did not reset the model state"
-  },
   "streaming.Hedge": {
     "check": "check_fit_returns_self",
     "error": "AttributeError: 'Hedge' object has no attribute 'fit'"
-  },
-  "streaming.HoeffdingTree": {
-    "check": "check_fit_returns_self",
-    "error": "IndexError: index 2 is out of bounds for axis 0 with size 2"
   },
   "survival.AFT": {
     "check": "check_fit_returns_self",

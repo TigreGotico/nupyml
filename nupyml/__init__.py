@@ -392,7 +392,7 @@ A reasonable path through the library:
      vectors), and spherical text embeddings (von Mises-Fisher).
 117. pattern mining v2 in ``patterns`` -- PrefixSpan and GSP (sequential patterns),
      high-utility itemset mining (profit, not frequency), and frequent-subgraph mining
-     (gSpan-lite).
+     (edge growth with a canonical form).
 
 WHERE THE INTERESTING IMPLEMENTATION IS
 ---------------------------------------
