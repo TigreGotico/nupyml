@@ -1,14 +1,7 @@
 """Split a document at TOPIC shifts by lexical cohesion (Hearst, 1997)."""
-import re
 from collections import Counter, defaultdict
 import numpy as np
-
-
-def _tokenize(text):
-    return _WORD.findall(text.lower())
-
-
-_WORD = re.compile(r"[A-Za-z']+")
+from ._words import tokenize
 
 
 def text_tiling(text, block_size=10, gap_step=5, smoothing=1):
@@ -21,7 +14,7 @@ def text_tiling(text, block_size=10, gap_step=5, smoothing=1):
     the segment boundaries -- an unsupervised segmentation using nothing but word
     overlap. Returns the token offsets where topics change.
     """
-    tokens = _tokenize(text)
+    tokens = tokenize(text)
     n = len(tokens)
     gaps = list(range(block_size, n - block_size, gap_step))
     scores = []

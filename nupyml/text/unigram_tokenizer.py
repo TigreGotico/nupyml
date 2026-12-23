@@ -1,16 +1,9 @@
 """Learn a subword vocabulary by EM over a lattice (Kudo, 2018)."""
-import re
 from collections import defaultdict, Counter
 import numpy as np
 
 from ..base import BaseEstimator
-
-
-def _tokenize(text):
-    return _WORD.findall(text.lower())
-
-
-_WORD = re.compile(r"[A-Za-z']+")
+from ._words import normalize, tokenize
 
 
 class UnigramTokenizer(BaseEstimator):
@@ -37,7 +30,7 @@ class UnigramTokenizer(BaseEstimator):
     def fit(self, corpus):
         words = Counter()
         for line in corpus:
-            words.update(_tokenize(line))
+            words.update(tokenize(line))
         self.words_ = words
         # seed: all substrings up to max length, scored by frequency * length
         sub = Counter()
@@ -89,7 +82,7 @@ class UnigramTokenizer(BaseEstimator):
         return pieces[::-1]
 
     def encode(self, word):
-        return self._viterbi(word.lower(), self.logp_)
+        return self._viterbi(normalize(word.lower()), self.logp_)
 
 
 __all__ = ["UnigramTokenizer"]
