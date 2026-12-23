@@ -175,3 +175,5 @@ def test_linprog_does_not_depend_on_the_units():
         x, value = linprog_simplex(c * col, A * row[:, None] * col, b * row)
         assert value == pytest.approx(expected, rel=1e-7, abs=1e-9)
         assert np.all(A @ (x * col) <= b + 1e-8)
+        _, small = linprog_simplex(1e-12 * c, A, b)
+        assert 1e12 * small == pytest.approx(expected, rel=1e-7, abs=1e-9)
