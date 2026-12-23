@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-212 classes and 23 functions. Read the docstring of each name for its parameters.
+214 classes and 23 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
@@ -79,6 +79,8 @@ see: index.md
 | `EnergyBasedModel` | class | `(dim, hidden=64, langevin_steps=20, langevin_lr=0.1, rng=None)` | Learn an unnormalised density and SAMPLE it with Langevin (LeCun, Du & Mordatch). |
 | `EvidentialLoss` | class | `(n_classes, lam=0.1)` | Make a classifier say how much it does NOT know (Sensoy et al., 2018). |
 | `ExponentialLR` | class | `(optimizer, gamma=0.95)` | Multiply the LR by ``gamma`` every epoch -- smooth geometric decay. |
+| `FastGRNN` | class | `(input_size, hidden_size, w_rank=None, u_rank=None, rng=None)` | FastGRNN over a sequence: a :class:`FastGRNNCell` at each time step. |
+| `FastGRNNCell` | class | `(input_size, hidden_size, w_rank=None, u_rank=None, rng=None)` | One time step of FastGRNN, a gated recurrent cell with one gate. |
 | `Flatten` | class | `()` |  |
 | `FocalLoss` | class | `(gamma=2.0, alpha=None)` | Cross-entropy that stops easy examples from drowning out hard ones. |
 | `FocalTverskyLoss` | class | `(alpha=0.3, beta=0.7, gamma=1.33, eps=1e-06)` | Tversky index, focused on hard regions (Abraham & Khan, 2019). |

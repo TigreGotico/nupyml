@@ -80,7 +80,7 @@ print(model(x).dtype)
 
 ## Sequences of different lengths
 
-`RNN`, `GRU`, `LSTM` and `Bidirectional` read a batch `(n_sequences, n_steps, n_features)`. Pad shorter sequences on the right and give `lengths`, the number of real steps of each sequence.
+`RNN`, `GRU`, `LSTM`, `FastGRNN` and `Bidirectional` read a batch `(n_sequences, n_steps, n_features)`. Pad shorter sequences on the right and give `lengths`, the number of real steps of each sequence.
 
 ```python
 rng = np.random.RandomState(0)
@@ -96,12 +96,35 @@ print(np.abs(out.data[1, 2:]).max())
 
 - The outputs at the padded steps are 0, and the padded input values are not read.
 - The final state of a sequence is the state at its last real step.
-- `reverse=True` on `RNN`, `GRU` and `LSTM` reads from the last real step to the first. The outputs keep the order of the input. `Bidirectional` uses it for its second direction.
+- `reverse=True` on `RNN`, `GRU`, `LSTM` and `FastGRNN` reads from the last real step to the first. The outputs keep the order of the input. `Bidirectional` uses it for its second direction.
 - `lengths` must hold integers from 1 to `n_steps`. Other values raise `ValueError`.
 
 One time step of `LSTM` is one node on the tape, with its own backward rule. `benchmarks/lstm_step.py` compares it with the same LSTM made of `Tensor` operations and writes `benchmarks/results/lstm_step.json`.
 
 For a model that labels each token of a sentence, see [The neural tagger](09-sequence-labelling.md#the-neural-tagger).
+
+## A very small recurrent cell
+
+`FastGRNN` is a gated recurrent layer with one gate (Kusupati et al., 2018). The gate and the candidate state read the same two matrices, so the layer has about one third of the parameters of a `GRU` of the same size. Use it when the model must be very small, for example a wake-word detector on a microcontroller. `w_rank` and `u_rank` write a matrix as a product of two thin matrices, which makes the model smaller again. `FastGRNNCell` is one time step, for input that arrives one frame at a time.
+
+```python
+def size(layer):
+    return sum(p.data.size for p in layer.parameters())
+
+
+print(size(nn.GRU(10, 20)), size(nn.FastGRNN(10, 20)), size(nn.FastGRNN(10, 20, w_rank=4, u_rank=4)))
+layer = nn.FastGRNN(3, 4, rng=0)
+frames = np.random.RandomState(0).normal(size=(1, 5, 3))
+whole, final = layer(Tensor(frames))
+state = None
+for t in range(5):
+    state = layer.cell(Tensor(frames[:, t]), state)
+print(np.allclose(state.data, final.data))
+# 1860 642 322
+# True
+```
+
+The layer has no sparse training and no byte quantisation, which the paper also uses to reduce the size.
 
 ## Comparisons and masks
 

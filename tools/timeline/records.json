@@ -8194,6 +8194,25 @@
    "year": 2008
   }
  ],
+ "fastgrnn a fast accurate stable and tiny kilobyte sized gated recurrent neural network|kusupati|2018": [
+  {
+   "arxiv": "1901.02358",
+   "authors": [
+    "Aditya Kusupati",
+    "Manish Singh",
+    "Kush Bhatia",
+    "Ashish Kumar",
+    "Prateek Jain",
+    "Manik Varma"
+   ],
+   "journal_ref": "",
+   "title": "FastGRNN: A Fast, Accurate, Stable and Tiny Kilobyte Sized Gated Recurrent Neural Network",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2019
+  }
+ ],
  "feature bagging for outlier detection|lazarevic|2005": [
   {
    "authors": [
