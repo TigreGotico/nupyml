@@ -310,6 +310,7 @@ def test_out_of_fold_labels_show_the_errors_on_unknown_words():
 
 def test_clone_pickle_save_and_determinism(tmp_path):
     X, y = corpus(5, n_sentences=60)
+    X = [np.maximum(s, 0) for s in X]     # HMMTagger takes no empty word id
     weights = [np.linspace(0.1, 2.0, len(s)) for s in y]
     for base in (None, HMMTagger()):
         model = BrillTagger(base=base, min_gain=0.5).fit(X, y, sample_weight=weights)
