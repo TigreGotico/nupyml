@@ -1,22 +1,35 @@
-"""Minimise ``c·x`` subject to ``A_ub x <= b_ub`` and ``x >= 0`` (b_ub >= 0)."""
+"""Minimise ``c·x`` subject to ``A_ub x <= b_ub`` and ``x >= 0``."""
 import numpy as np
 
 
 def linprog_simplex(c, A_ub, b_ub, max_iter=1000):
-    """Minimise ``c·x`` subject to ``A_ub x <= b_ub`` and ``x >= 0`` (b_ub >= 0).
+    """Minimise ``c·x`` subject to ``A_ub x <= b_ub`` and ``x >= 0``.
 
     THE SIMPLEX IDEA
     ----------------
     The feasible region of an LP is a polytope, and the optimum (if finite) sits
     at a VERTEX. Simplex walks from vertex to adjacent vertex, each step along an
     edge that lowers the objective, until no improving edge remains. Mechanically
-    it pivots a tableau: pick an entering variable with negative reduced cost
-    (Bland's rule here, to avoid cycling), a leaving variable by the min-ratio
-    test (the first constraint that binds), and pivot. Slack variables turn the
-    ``<=`` rows into equalities, and ``x = 0`` is the starting vertex.
+    it pivots a tableau: pick an entering variable with negative reduced cost, a
+    leaving variable by the min-ratio test (the first constraint that binds), and
+    pivot. Slack variables turn the ``<=`` rows into equalities. Bland's rule (the
+    lowest index enters, and the lowest index leaves among equal ratios) stops the
+    walk from cycling at a degenerate vertex.
 
-    Returns (x, optimal_value). Handles the standard ``<=``, non-negative form;
-    equality constraints would need a phase-1 to find a starting vertex.
+    THE STARTING VERTEX
+    -------------------
+    With ``b_ub >= 0`` the origin is a vertex, and the walk starts there. A negative
+    ``b_ub`` cuts the origin off, so a PHASE 1 runs first: subtract one artificial
+    variable from each row and minimise it with the same pivots. If it reaches 0,
+    the vertex found is feasible for the real problem. If not, no point is.
+
+    Write an equality ``a·x = b`` as the two rows ``a·x <= b`` and ``-a·x <= -b``.
+
+    Returns (x, optimal_value). Raises ``ValueError`` when the problem is infeasible
+    or unbounded, and ``RuntimeError`` when a phase needs more than ``max_iter``
+    pivots.
+
+    Bland (1977), doi:10.1287/moor.2.2.103.
     """
     c = np.asarray(c, float)
     A = np.asarray(A_ub, float)
@@ -27,30 +40,65 @@ def linprog_simplex(c, A_ub, b_ub, max_iter=1000):
     T[:m, :n] = A
     T[:m, n:n + m] = np.eye(m)
     T[:m, -1] = b
-    T[-1, :n] = c
     basis = list(range(n, n + m))                    # start with slacks basic
-    for _ in range(max_iter):
-        # Bland's rule: lowest-index column with negative reduced cost enters
-        cols = np.where(T[-1, :-1] < -1e-9)[0]
-        if len(cols) == 0:
-            break                                    # optimal
-        j = cols[0]
-        ratios = np.where(T[:m, j] > 1e-9, T[:m, -1] / T[:m, j], np.inf)
-        if np.all(~np.isfinite(ratios)):
-            raise ValueError("LP is unbounded")
-        i = int(np.argmin(ratios))
-        T[i] /= T[i, j]                              # pivot
-        for k in range(m + 1):
-            if k != i:
-                T[k] -= T[k, j] * T[i]
-        basis[i] = j
+    if m and b.min() < 0:
+        T = _phase_one(T, basis, max_iter)
+    T[-1, :n] = c
+    for i, bvar in enumerate(basis):                 # basic variables cost nothing
+        T[-1] -= T[-1, bvar] * T[i]
+    _walk(T, basis, max_iter)
     x = np.zeros(n + m)
-    for i, bvar in enumerate(basis):
-        x[bvar] = T[i, -1]
+    x[basis] = T[:m, -1]
     return x[:n], float(c @ x[:n])
 
 
-# --- quadratic programming -------------------------------------------------
+def _pivot(T, basis, i, j):
+    """Make variable ``j`` basic in row ``i``."""
+    T[i] /= T[i, j]
+    for k in range(len(T)):
+        if k != i:
+            T[k] -= T[k, j] * T[i]
+    basis[i] = j
+
+
+def _walk(T, basis, max_iter):
+    """Pivot in place until no reduced cost is negative."""
+    m = len(basis)
+    pivots = 0
+    while True:
+        cols = np.where(T[-1, :-1] < -1e-9)[0]
+        if len(cols) == 0:
+            return                                   # optimal
+        if pivots == max_iter:
+            raise RuntimeError(f"no optimum after {max_iter} simplex pivots")
+        j = cols[0]
+        rows = np.where(T[:m, j] > 1e-9)[0]
+        if len(rows) == 0:
+            raise ValueError("LP is unbounded")
+        ratios = T[rows, -1] / T[rows, j]
+        ties = rows[ratios <= ratios.min() + 1e-12]
+        _pivot(T, basis, min(ties, key=lambda i: basis[i]), j)
+        pivots += 1
+
+
+def _phase_one(T, basis, max_iter):
+    """A tableau with a feasible basis and a zero objective row."""
+    m = len(basis)
+    scale = np.abs(T[:m, -1]).max()
+    art = T.shape[1] - 1
+    P = np.insert(T, art, -1.0, axis=1)              # A x + s - artificial = b
+    P[-1] = 0.0
+    P[-1, art] = 1.0
+    _pivot(P, basis, int(np.argmin(P[:m, -1])), art)  # now every row is >= 0
+    _walk(P, basis, max_iter)
+    if -P[-1, -1] > 1e-9 * scale:
+        raise ValueError("LP is infeasible")
+    if art in basis:                                 # basic at 0: exchange it
+        i = basis.index(art)
+        _pivot(P, basis, i, int(np.argmax(np.abs(P[i, :art]))))
+    P = np.delete(P, art, axis=1)
+    P[-1] = 0.0
+    return P
 
 
 __all__ = ["linprog_simplex"]

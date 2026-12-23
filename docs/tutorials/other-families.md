@@ -38,5 +38,15 @@ print(x.round(3), round(float(fx), 6))
 | `ordinal`, `nonparametric` | `OrdinalLogistic`, `OrdinalRidge`, `GAM`, `LOESS`, `MARS`, `RuleFit`, `KernelRidge`, `NadarayaWatson`, `ConditionalKDE`, `SplineTransformer` |
 | `search`, `streaming`, `patterns` | `LSHForest`, `IVFIndex`, `ProductQuantizer`, `BloomFilter`, `CountMinSketch`, `HyperLogLog`, `TDigest`, `FTRLProximal`, `Hedge`, `HoeffdingTree`, `OnlineCovariance`, `OnlineQuantile`, `apriori`, `fpgrowth`, `eclat`, `prefixspan`, `gsp` |
 
+## How the solvers and planners end
+
+| Name | Result |
+| :--- | :--- |
+| `linprog_simplex` | Accepts bounds of any sign. `ValueError` for a problem with no solution or no lower bound, `RuntimeError` when `max_iter` pivots are not enough |
+| `interior_point_qp` | `ValueError` when no point satisfies `G x < h`, `RuntimeError` when `max_iter` steps do not reach the tolerance, as with no lower bound |
+| `MCTS` | Plans for one agent and maximises the sum of the rewards. For a game with an opponent, `step` must also play the reply |
+| `DynaQ`, `REINFORCE`, `ActorCritic` | `update` takes the end of an episode as `done` or `dones`, so that no value passes from one episode to the next |
+| `MOEAD` | For three goals or more, the population is the largest regular grid of weights with at most `pop_size` points |
+
 ---
 [← AutoML searchers and meta-learning](automl-and-meta.md) · [Home](../index.md)
