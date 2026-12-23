@@ -57,11 +57,44 @@ Attention is a soft dictionary lookup. Each position emits a query, a key and a 
 
 | Group | Classes |
 | :--- | :--- |
+| Images | `LeNet5`, `VisionTransformer` |
 | Sets and graphs | `DeepSets`, `SetTransformer`, `GIN`, `GATv2`, `GraphTransformer`, `PointNet`, `VGAE` |
 | Sequence models | `TemporalConvNet` (dilated causal), `WaveNet` (gated, dilated, causal), `StateSpaceModel` (linear recurrence with learned real decays), `PointerNetwork`, `EchoStateNetwork`, `CausalLanguageModel`, `Bidirectional` |
-| Building blocks | `ResidualBlock`, `HighwayNetwork`, `SqueezeExcitation`, `HyperNetwork`, `SpatialTransformer`, `CapsuleLayer` (dynamic routing), `KAN`, `NeuralODE`, `MixtureDensityNetwork`, `SiameseNetwork`, `DeepBeliefNetwork`, `BernoulliRBM`, `VisionTransformer`, `NeuralTuringMachine`, `DifferentiableNeuralComputer`, `ModernHopfieldNetwork`, `ConditionalNeuralProcess`, `EnergyBasedModel` |
+| Building blocks | `ResidualBlock`, `HighwayNetwork`, `SqueezeExcitation`, `HyperNetwork`, `SpatialTransformer`, `CapsuleLayer` (dynamic routing), `KAN`, `NeuralODE`, `MixtureDensityNetwork`, `SiameseNetwork`, `DeepBeliefNetwork`, `BernoulliRBM`, `NeuralTuringMachine`, `DifferentiableNeuralComputer`, `ModernHopfieldNetwork`, `ConditionalNeuralProcess`, `EnergyBasedModel` |
 
 `DifferentiableNeuralComputer` learns when to write, which slots to free, and whether to read by content or in the order of the writes. `addressing="ring"` writes the slots in turn and reads by content only.
+
+## Read a digit with LeNet-5
+
+`LeNet5` is a small classifier for one centred character in a gray picture of 32x32 pixels, such as a digit of a meter or a clock. It gives one logit for each class. Train it on your pictures with `CrossEntropyLoss` and an optimizer. The paper scales the background to -0.1 and the ink to 1.175.
+
+This example makes the 8x8 digits four times larger and trains on 500 of them.
+
+```python
+import numpy as np
+from nupyml import nn
+from nupyml.datasets import load_digits
+
+digits = load_digits()
+images = -0.1 + 1.275 * np.kron(digits.images[:700] / 16, np.ones((4, 4)))
+labels = digits.target[:700]
+
+model = nn.LeNet5(rng=0)
+optimizer = nn.Adam(model.parameters(), lr=0.005)
+loss = nn.CrossEntropyLoss()
+rng = np.random.RandomState(0)
+for epoch in range(8):
+    for batch in np.array_split(rng.permutation(500), 16):
+        optimizer.zero_grad()
+        loss(model(images[batch]), labels[batch]).backward()
+        optimizer.step()
+
+accuracy = (model(images[500:]).data.argmax(axis=1) == labels[500:]).mean()
+print(accuracy > 0.85)
+# True
+```
+
+The output layer is a dense layer. The paper uses distances to fixed codes of the characters.
 
 ## Generative and self-supervised models
 

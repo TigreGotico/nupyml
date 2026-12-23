@@ -12,9 +12,9 @@ from registry_cases import ARGUMENTS, first_failure
 
 XFAIL = json.loads((Path(__file__).parent / "conformance_xfail.json").read_text())
 
-N_CLASSES = 818
+N_CLASSES = 819
 N_ESTIMATORS = 527
-N_MODULES = 171
+N_MODULES = 172
 N_BOTH = 1          # nn.MAF is a module with fit
 N_OTHER = 121
 

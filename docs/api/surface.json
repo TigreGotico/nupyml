@@ -965,7 +965,7 @@
   "function_names": []
  },
  "nn": {
-  "classes": 212,
+  "classes": 213,
   "functions": 23,
   "class_names": [
    "ALiBi",
@@ -1070,6 +1070,7 @@
    "LSTM",
    "LabelSmoothingCrossEntropy",
    "LayerNorm",
+   "LeNet5",
    "LeakyReLU",
    "Linear",
    "LinearAttention",

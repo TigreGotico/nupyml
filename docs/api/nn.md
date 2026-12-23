@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-212 classes and 23 functions. Read the docstring of each name for its parameters.
+213 classes and 23 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
@@ -113,6 +113,7 @@ see: index.md
 | `LSTM` | class | `(input_size, hidden_size, rng=None)` | Long Short-Term Memory: a protected cell state, controlled by gates. |
 | `LabelSmoothingCrossEntropy` | class | `(eps=0.1)` | Cross-entropy against softened targets rather than one-hot ones. |
 | `LayerNorm` | class | `(normalized_shape, eps=1e-05)` | Normalise each sample across its own features. |
+| `LeNet5` | class | `(n_classes=10, rng=None)` | LeNet-5 (LeCun, Bottou, Bengio and Haffner, 1998, "Gradient-based |
 | `LeakyReLU` | class | `(negative_slope=0.01)` |  |
 | `Linear` | class | `(in_features, out_features, bias=True, rng=None)` | A fully connected layer: ``y = x @ W + b``. |
 | `LinearAttention` | class | `(embed_dim, rng=None)` | Attention in LINEAR time via a kernel feature map (Katharopoulos, 2020). |
