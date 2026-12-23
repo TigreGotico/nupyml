@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from nupyml import nn
-from nupyml.autograd import Tensor, gradcheck
+from nupyml.autograd import Tensor, functional, gradcheck
 from nupyml.nn.module import Module, Parameter
 
 
@@ -345,3 +345,96 @@ def test_training_in_float32_stays_in_float32(optimizer):
         opt.step()
         seen |= {p.dtype for p in model.parameters()}
     assert seen == {np.dtype(np.float32)}
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+@pytest.mark.parametrize("gap", [17.0, 60.0])
+@pytest.mark.parametrize("loss, binary", [
+    (nn.FocalLoss(gamma=0.5), False),
+    (nn.ClassBalancedLoss([5, 5], gamma=0.5), False),
+    (nn.AsymmetricLoss(gamma_pos=0.5, gamma_neg=0.5), True),
+    (nn.FocalTverskyLoss(gamma=0.5), True),
+])
+def test_a_sure_and_right_prediction_has_a_finite_gradient(loss, binary, gap, dtype):
+    """The slope of (1 - p) ** 0.5 is infinite where 1 - p rounds to 0."""
+    def run(margins):
+        margins = np.array(margins, dtype)
+        logits = np.stack([margins, 0 * margins], axis=1) if not binary else margins
+        logits = Tensor(logits, requires_grad=True)
+        target = np.zeros(len(margins), int) if not binary else (margins > 0).astype(dtype)
+        out = loss(logits, target)
+        out.backward()
+        return out.item(), logits.grad
+
+    # the sample with the margin of 1 keeps its loss and gradient beside sure samples
+    (value, grad), (alone, alone_grad) = run([1, gap] + [-gap] * binary), run([1])
+    share = 1 if isinstance(loss, nn.FocalTverskyLoss) else len(grad)
+    assert np.isfinite(grad).all()
+    np.testing.assert_allclose(grad[1:], 0, atol=1e-3)
+    if share > 1:
+        assert value * share == pytest.approx(alone, rel=1e-5)
+        np.testing.assert_allclose(grad[0] * share, alone_grad[0], rtol=1e-5)
+    value, grad = run([gap, gap])
+    assert value == pytest.approx(0, abs=1e-3) and np.isfinite(grad).all()
+
+
+def test_a_power_below_1_has_its_formula_and_a_slope_of_0_at_0():
+    data = np.array([0.0, 0.04, 0.25, 4.0])
+    x = Tensor(data, requires_grad=True)
+    out = functional._power(x, 0.5)
+    out.sum().backward()
+    np.testing.assert_array_equal(out.data, np.sqrt(data))
+    np.testing.assert_allclose(x.grad, [0, 2.5, 1, 0.25], rtol=1e-15)
+    np.testing.assert_array_equal(functional._power(x, 0).data, 1)
+    np.testing.assert_array_equal(functional._power(x, 2).data, data ** 2)
+
+
+OPTIMIZERS = sorted({c for c in vars(nn).values() if isinstance(c, type)
+                     and issubclass(c, nn.Optimizer) and c is not nn.Optimizer},
+                    key=lambda c: c.__name__)
+
+
+def _arrays(state):
+    if isinstance(state, np.ndarray):
+        return [state]
+    if isinstance(state, dict):
+        state = state.values()
+    elif not isinstance(state, (list, tuple)):
+        return []
+    return [a for part in state for a in _arrays(part)]
+
+
+@pytest.mark.parametrize("optimizer", OPTIMIZERS, ids=lambda c: c.__name__)
+def test_the_state_of_an_optimizer_has_the_dtype_of_the_parameters(optimizer):
+    """A matrix and a vector, 20 steps with the same gradients in both dtypes."""
+    rng = np.random.RandomState(0)
+    start, grads = [rng.normal(size=(4, 3)), rng.normal(size=4)], []
+    for _ in range(20):
+        grads.append([rng.normal(size=p.shape) for p in start])
+    results = []
+    for dtype in (np.float32, np.float64):
+        params = [Parameter(p.astype(dtype)) for p in start]
+        opt = optimizer(params)
+        for step in grads:
+            for p, g in zip(params, step):
+                p.grad = g.astype(dtype)
+            opt.step()
+        assert {a.dtype for a in _arrays(vars(opt)) + params} == {np.dtype(dtype)}
+        results.append([p.data for p in params])
+    for single, double in zip(*results):
+        np.testing.assert_allclose(single, double, rtol=1e-4, atol=1e-5)
+
+
+@pytest.mark.parametrize("size", [1e-12, 1e-6, 1e11, 1e15])
+def test_adafactor_takes_very_small_and_very_large_gradients_in_float32(size):
+    """The product of a row mean and a column mean leaves the range of float32 before they do."""
+    p, moved = np.random.RandomState(0).normal(size=(4, 3)), []
+    for dtype in (np.float32, np.float64):
+        w = Parameter(np.zeros((4, 3), dtype))
+        opt = nn.Adafactor([w])
+        for _ in range(3):
+            w.grad = (size * p).astype(dtype)
+            opt.step()
+        moved.append(w.data)
+    assert np.isfinite(moved[0]).all() and (moved[0] != 0).all()
+    np.testing.assert_allclose(*moved, rtol=1e-4)
