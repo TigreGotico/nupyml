@@ -40,8 +40,8 @@ class Zero(BaseEstimator):
         return np.zeros(len(X))
 
 
-def _data(rng, n):
-    X = rng.dirichlet([0.6] * 5, size=n)
+def _data(rng, n, spread=0.6):
+    X = 0.95 * rng.dirichlet([spread] * 5, size=n) + 0.01
     letters = np.array(list("abcde"))
     return X, letters[(rng.uniform(size=(n, 1)) > np.cumsum(X, axis=1)[:, :4]).sum(axis=1)]
 
@@ -52,6 +52,11 @@ def _make(cls, **kwargs):
     return cls(Given(), 0.1, calibration_fraction=0.5, **kwargs)
 
 
+def _forget_the_new_attributes(model):
+    for name in ("randomized", "allow_empty", "_rng", "_first_version"):
+        del model.__dict__[name]
+
+
 def _score(cls, p, label, u):
     j = "abcde".index(label)
     more_likely = [q for q in p if q > p[j]]
@@ -60,23 +65,28 @@ def _score(cls, p, label, u):
 
 
 @pytest.mark.parametrize("cls", [APS, RAPS])
-def test_the_sets_follow_the_definition(cls):
-    X, y = _data(np.random.RandomState(1), 80)
+@pytest.mark.parametrize("allow_empty", [True, False])
+def test_the_sets_follow_the_definition(cls, allow_empty):
+    X, y = _data(np.random.RandomState(1), 80, spread=0.1)      # easy rows: some empty sets
     draws = np.random.RandomState(7)
     expected = copy.deepcopy(draws)
-    model = _make(cls, random_state=draws).fit(X, y)
+    model = _make(cls, random_state=draws, allow_empty=allow_empty)
+    model.set_params(alpha=0.3).fit(X, y)
 
     cal = expected.permutation(80)[:40]
     u = 1 - expected.uniform(size=40)
     scores = sorted(_score(cls, X[i], y[i], v) for i, v in zip(cal, u))
-    tau = scores[math.ceil(Fraction(9, 10) * 41) - 1]
+    tau = scores[math.ceil(Fraction(7, 10) * 41) - 1]
     assert model.tau_ == pytest.approx(tau, abs=1e-12)
 
-    new = _data(np.random.RandomState(2), 300)[0]
+    new = _data(np.random.RandomState(2), 300, spread=0.1)[0]
     for _ in range(2):                   # each call has its own random numbers
         u = 1 - expected.uniform(size=300)
-        assert model.predict_set(new) == [
-            {c for c in "abcde" if _score(cls, p, c, v) <= tau} for p, v in zip(new, u)]
+        sets = [{c for c in "abcde" if _score(cls, p, c, v) <= tau} for p, v in zip(new, u)]
+        assert set() in sets
+        if not allow_empty:
+            sets = [s or {"abcde"[p.argmax()]} for s, p in zip(sets, new)]
+        assert model.predict_set(new) == sets
 
 
 @pytest.mark.parametrize("cls", [APS, RAPS])
@@ -88,7 +98,7 @@ def test_the_coverage_is_the_rank_of_the_threshold(cls, n_cal):
     for _ in range(400):
         X, y = _data(rng, 2 * n_cal)
         new, truth = _data(rng, 100)
-        sets = _make(cls, random_state=rng).fit(X, y).predict_set(new)
+        sets = _make(cls, random_state=rng, allow_empty=True).fit(X, y).predict_set(new)
         covered.append(np.mean([t in s for t, s in zip(truth, sets)]))
     exact = math.ceil(Fraction(9, 10) * (n_cal + 1)) / (n_cal + 1)
     assert abs(np.mean(covered) - exact) < 4 * np.std(covered) / 20
@@ -127,12 +137,12 @@ def test_a_seed_repeats_the_sets_and_a_saved_model_goes_on(tmp_path):
 
 
 @pytest.mark.parametrize("cls, sizes", [(APS, [1, 1, 2, 3]), (RAPS, [1, 1, 2, 2])])
-def test_a_model_saved_without_the_parameter_keeps_its_sets(cls, sizes):
+def test_a_model_saved_without_the_parameters_keeps_its_sets(cls, sizes):
     """The full sums are .6 .9 1, and with the penalties of all ranks .6 1.05 1.45."""
     X, y = _data(np.random.RandomState(6), 80)
     model = _make(cls, random_state=0).fit(X, y)
-    model.__dict__ = {k: v for k, v in model.__dict__.items()
-                      if k not in ("randomized", "_rng", "_penalty_per_rank")}
+    _forget_the_new_attributes(model)
+    assert (model.randomized, model.allow_empty) == (False, False)
     if cls is RAPS:
         model.k_reg = 1
     row = np.array([[0.6, 0.3, 0.1, 0.0, 0.0]])
@@ -189,3 +199,64 @@ def test_a_support_equal_to_the_limit_is_frequent(n, support, rows):
         for mine in (gsp, prefixspan):
             assert (("x",) in [tuple(p) for p, _ in mine(baskets, support)]) is found, mine
         assert bool(frequent_subgraphs(graphs, support, max_edges=1)) is found
+
+
+@pytest.mark.parametrize("randomized", [True, False])
+def test_labels_of_probability_zero_keep_the_coverage(randomized):
+    rng = np.random.RandomState(0)
+    X = np.eye(5)[rng.randint(5, size=2000)]
+    y = np.where(rng.rand(2000) < 0.5, X.argmax(1), rng.randint(5, size=2000))
+    y = np.array(list("abcde"))[y]
+    model = APS(Given(), 0.1, calibration_fraction=0.5, random_state=0,
+                randomized=randomized).fit(X, y)
+    assert np.mean([t in s for t, s in zip(y, model.predict_set(X))]) > 0.88
+
+
+@pytest.mark.parametrize("randomized", [True, False])
+def test_labels_of_probability_zero_stay_out_when_the_coverage_holds(randomized):
+    rng = np.random.RandomState(0)
+    P = np.tile([0.7, 0.3, 0.0, 0.0], (400, 1))
+    y = np.where(rng.rand(400) < 0.7, "a", "b")
+    model = APS(Given(), 0.1, calibration_fraction=0.5, random_state=0,
+                randomized=randomized).fit(P, y)
+    assert set().union(*model.predict_set(P)) == {"a", "b"}
+
+
+@pytest.mark.parametrize("row", [[3 / 7, 2 / 7, 1 / 7, 1 / 7, 0.0], [0.6, 0.3, 0.1, 0.0, 0.0],
+                                 [0.4, 0.2, 0.2, 0.1, 0.1]])
+def test_a_saved_raps_model_adds_in_the_same_order(row):
+    X, y = _data(np.random.RandomState(6), 80)
+    model = RAPS(Given(), k_reg=1, lam=0.1, calibration_fraction=0.5, random_state=0).fit(X, y)
+    _forget_the_new_attributes(model)
+    total = 0.0
+    for rank, p in enumerate(row):
+        total += p + 0.1 * max(0, rank)
+        model.tau_ = total
+        assert len(model.predict_set(np.array([row]))[0]) == rank + 1
+
+
+def test_a_saved_model_that_is_fitted_again_has_the_coverage():
+    rng = np.random.RandomState(0)
+    X = np.eye(5)[rng.randint(5, size=400)]
+    y = np.array(list("abcde"))[rng.randint(5, size=400)]
+    model = _make(APS, random_state=0).fit(X, y)
+    _forget_the_new_attributes(model)
+    assert model.fit(X, y).predict_set(X) == [set("abcde")] * 400
+
+
+def test_a_saved_model_orders_equal_probabilities_as_before():
+    class Counts(Given):
+        def fit(self, X, y):
+            self.classes_ = np.arange(50)
+            return self
+
+    rng = np.random.RandomState(0)
+    X = rng.multinomial(7, np.full(50, 1 / 50), size=100) / 7
+    model = APS(Counts(), random_state=0).fit(X, X.argmax(axis=1))
+    _forget_the_new_attributes(model)
+    model.tau_ = 0.5
+    expected = []
+    for p in X:
+        order = np.argsort(-p)
+        expected.append(set(order[:np.argmax(np.cumsum(p[order]) >= 0.5) + 1]))
+    assert model.predict_set(X) == expected
