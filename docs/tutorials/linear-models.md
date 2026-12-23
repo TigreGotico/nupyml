@@ -40,7 +40,7 @@ print("lasso zero coefficients:", int((lasso.coef_ == 0).sum()))
 
 ## Discriminant analysis
 
-`discriminant` holds `LinearDiscriminantAnalysis` (a classifier and a transform) and `QuadraticDiscriminantAnalysis`.
+`discriminant` holds `LinearDiscriminantAnalysis` (a classifier and a transform) and `QuadraticDiscriminantAnalysis`. With few samples and many features, use `LinearDiscriminantAnalysis(shrinkage="auto")`, which blends the covariance with a scaled identity (Ledoit and Wolf 2004).
 
 ## Sample weights
 

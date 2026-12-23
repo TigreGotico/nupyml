@@ -95,6 +95,31 @@ An estimator that holds another estimator does not check `X`. It selects rows an
 
 `train_test_split`, `cross_val_score` and `cross_val_predict` accept each `scipy.sparse` format and give CSR parts. Each `permutation_importance`, in `nupyml.model_selection` and in `nupyml.explain`, takes a dense array only. It raises a `TypeError` for sparse input.
 
+### Neighbours, linear SVM, factors and topics
+
+These models keep a sparse `X` sparse in `fit` and in each prediction method. Their memory grows with the number of stored values, not with the number of columns. The table gives the size of the dense arrays that a model keeps.
+
+| Model | Sparse `X` | Dense arrays |
+| :--- | :--- | :--- |
+| `KNeighborsClassifier`, `KNeighborsRegressor`, `NearestNeighbors` | `metric="euclidean"` or `"cosine"`, by brute force | None. A block of queries uses about 100 MB. A model that was fitted on a dense `X` makes sparse Euclidean queries dense, one block at a time. |
+| `NearestCentroid` | `metric="euclidean"`, `"cosine"` or `"cityblock"`. All other metrics raise a `ValueError`. | Classes by features |
+| `LinearSVC` | Both losses. Newton steps for 200 columns or fewer, dual coordinate descent for more. | Classes by features. The fit also needs columns by columns for Newton steps, and rows by classes for coordinate descent. |
+| `NMF` | Both values of `init` | Rows by components, components by features |
+| `LatentDirichletAllocation` of `nupyml.decomposition` | Many documents at once | Rows by topics, topics by features |
+
+`FunctionTransformer` gives a sparse `X` to its function as a CSR matrix. The function must accept one. `np.log1p` does.
+
+`CalibratedClassifierCV` gives a sparse `X` to its base classifier as CSR. Use it to get probabilities from `LinearSVC`. A base classifier that needs a dense `X` raises its own error.
+
+These rules apply to special rows:
+
+- The cosine distance of a row of zeros to each row is 1. This is the distance of two rows that share no feature. A sentence with no known word is such a row. `NearestCentroid` gives it the first class.
+- For a sparse `X`, training rows at the same distance are in the order of the training data. The KD-tree of a dense Euclidean fit has no such rule, so the two fits can select different rows from a tie. Distances that are equal only in exact arithmetic can differ by rounding.
+- `n_neighbors` above the number of training rows raises a `ValueError`, for dense input too.
+- `LatentDirichletAllocation` gives a document with no known word the same weight for each topic.
+
+`LinearSVC` solves a sparse `X` with more than 200 columns with another method than a dense `X`. The two agree to the duality gap that `tol` sets. With the default `tol`, coefficients differ by about 0.001. With 200 columns or fewer, the method is the same. The other models agree with the dense fit to rounding.
+
 ### Agreement with the dense copy
 
 The naive Bayes models and the models that make a dense copy to fit agree with the dense fit to 1e-10. `tests/test_sparse_input.py` checks this on a small random matrix, and on iris, wine and breast_cancer from scikit-learn, raw and standardised.
