@@ -9,7 +9,6 @@ import pytest
 
 from nupyml.evolutionary import (UMDA, CompactGA, MOEAD, SPEA2, CartesianGP,
                                  GreyWolfOptimizer)
-from nupyml.evolutionary.spea2 import _spread_out
 
 
 def test_umda_solves_onemax():
@@ -87,6 +86,7 @@ def test_spea2_archive_keeps_the_ends_and_an_even_spread():
 def test_spea2_removes_the_most_crowded_point_first():
     """Points on a line. 4 and 4.1 are nearest to each other, and 4.1 has the nearer
     second neighbour. Then 0 and 1 are nearest, and 1 has the nearer second one."""
+    from nupyml.evolutionary.spea2 import _spread_out
     line = np.array([0.0, 1.0, 2.5, 4.0, 4.1, 5.5, 10.0])
     F = np.column_stack([line, -line])
     assert line[_spread_out(F, 6)].tolist() == [0.0, 1.0, 2.5, 4.0, 5.5, 10.0]

@@ -14,12 +14,24 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
     negative, it is mixed with the old one (Powell's damping). It is scipy's default
     for smooth constrained optimisation.
 
-    Far from the solution a full step can lead away from it, so a step
-    must lower ``f`` plus a penalty on ``|c(x)|``. If it does not, it is corrected
-    for the curvature of the constraints, and then halved until it does.
+    Far from the solution a full step can lead away from it, so a step must lower ``f``
+    plus a penalty on ``|c(x)|``. If it does not, it is corrected for the curvature of
+    the constraints, and then halved until it does.
 
     ``eq_constraint(x)`` returns the constraint residual vector and ``eq_jac(x)`` its
-    Jacobian.
+    Jacobian, with one row for each constraint. The search ends when the step is
+    shorter than ``tol``. For a large ``x`` it also ends when the step is below ``tol``
+    relative to ``x``, or below the rounding error of ``x``, and the gradient of the
+    Lagrangian is small relative to that of ``f``. The first steps are about as long as
+    the gradient of ``f``, so scale ``f`` when that is near ``tol``.
+
+    It raises ``RuntimeError`` when ``max_iter`` steps do not get there, or when no step
+    exists: the constraints contradict each other, their gradients are not independent,
+    or ``f`` has no lower bound.
+
+    The damping and the penalty rule are those of Powell, 1978, A fast algorithm for
+    nonlinearly constrained optimization calculations, doi:10.1007/BFb0067703, as in
+    the code of Kraft (1988).
     """
     def merit(x, penalty):
         return f(x) + penalty * np.abs(eq_constraint(x)).sum()
@@ -33,11 +45,25 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
         m = len(c)
         # KKT system for min 0.5 d'B d + g'd  s.t.  J d = -c
         KKT = np.block([[B, J.T], [J, np.zeros((m, m))]])
-        sol = np.linalg.solve(KKT, np.concatenate([-g, -c]))
+        try:
+            sol = np.linalg.solve(KKT, np.concatenate([-g, -c]))
+        except np.linalg.LinAlgError:
+            raise RuntimeError("the gradients of the constraints are not independent here; "
+                               "the constraints may contradict each other, or f has "
+                               "no lower bound") from None
+        if not np.isfinite(sol).all():
+            raise RuntimeError("the steps grew without limit; the constraints may "
+                               "contradict each other, or f has no lower bound")
         d, lam = sol[:n], sol[n:]
-        if np.linalg.norm(d) < tol:
+        length = np.linalg.norm(d)
+        # A step that is only small beside a large x can come from a wrong B, so the
+        # gradient of the Lagrangian must be small beside that of f too.
+        left, steep = np.abs(g + J.T @ lam).max(), np.abs(g).max()
+        settled = left < tol * steep and np.all(np.abs(d) < tol * (1 + np.abs(x)))
+        rounding = left < 1e-5 * steep and length < 2e-15 * np.linalg.norm(x)
+        if length < tol or settled or rounding:
             break
-        size = np.abs(lam).max()
+        size = np.abs(lam).max(initial=0.0)
         penalty = max(size, (penalty + size) / 2)         # forgets a large early value
         slope = g @ d - penalty * np.abs(c).sum()
         start = merit(x, penalty)
@@ -59,6 +85,9 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
             mix = 0.8 * (s @ Bs) / (s @ Bs - s @ yv)
             yv = mix * yv + (1 - mix) * Bs
         B = B - np.outer(Bs, Bs) / (s @ Bs) + np.outer(yv, yv) / (yv @ s)
+    else:
+        raise RuntimeError(f"no optimum after {max_iter} steps; the largest constraint "
+                           f"error is {np.abs(c).max(initial=0.0):.1e}")
     return x
 
 

@@ -50,7 +50,8 @@ print(x.round(3), round(float(fx), 6))
 | `DynaQ`, `REINFORCE`, `ActorCritic` | `update` takes the end of an episode as `done` or `dones`, so that no value passes from one episode to the next |
 | `PPO` | `update` takes the state after the batch as `last_state` when the batch stops in the middle of an episode |
 | `DDPG`, `TD3` | The noise of `act`, `target_noise` and `noise_clip` are shares of `act_limit` |
-| `slsqp` | Handles equality constraints. It halves a step that raises the merit function |
+| `slsqp` | Handles equality constraints. `RuntimeError` when `max_iter` steps do not reach the tolerance, or when no step exists, as with constraints that contradict each other or no lower bound |
+| `label_propagation`, `louvain` | `ValueError` for an edge weight that is negative, infinite or NaN |
 | `MOEAD`, `SPEA2` | The mutation step is a tenth of the range in `bounds` |
 | `MOEAD` | For three goals or more, the population is the largest regular grid of weights with at most `pop_size` points |
 

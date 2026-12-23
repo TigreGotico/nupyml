@@ -134,11 +134,16 @@ def label_propagation(A, max_iter=100, random_state=None):
     changes the result) and can be unstable -- it can collapse everything into one
     community. Run it a few times and take the best by modularity.
 
-    A self loop is not a neighbour. ``max_iter`` limits the passes over the nodes.
+    ``A`` holds finite edge weights of at least 0. Row ``i`` holds the neighbours of
+    node ``i``, so a directed graph is read by row. A self loop is not a neighbour.
+    ``max_iter`` limits the passes over the nodes.
 
-    Raghavan, Albert & Kumara (2007), arXiv:0709.2938.
+    Raghavan, Albert & Kumara (2007), arXiv:0709.2938. The weights are an extension;
+    with equal weights it is the method of the paper.
     """
     A = np.asarray(A, float)
+    if not np.all((A >= 0) & np.isfinite(A)):
+        raise ValueError("label_propagation needs finite edge weights of at least 0")
     rng = check_random_state(random_state)
     n = len(A)
     labels = np.arange(n)

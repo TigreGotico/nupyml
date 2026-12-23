@@ -17,6 +17,10 @@ class SPEA2(BaseEstimator):
     non-dominated, the one with the nearest neighbour leaves, again and again, until
     they fit. Minimises a vector ``objectives``. The mutation step is a tenth of the
     range in ``bounds``.
+
+    Zitzler, Laumanns and Thiele, 2001, SPEA2: Improving the Strength Pareto
+    Evolutionary Algorithm, TIK-Report 103, ETH Zurich,
+    doi:10.3929/ethz-a-004284029, section 3.2.
     """
 
     def __init__(self, objectives, n_var, bounds, pop_size=50, archive_size=50,
