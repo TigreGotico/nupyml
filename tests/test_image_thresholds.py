@@ -235,7 +235,7 @@ def test_local_default_range_allows_the_rounding_of_a_filter(function):
 
 
 @pytest.mark.parametrize("function", [otsu_threshold, yen_threshold, max_entropy_threshold,
-                                      intermeans_threshold])
+                                      triangle_threshold, minimum_error_threshold])
 def test_a_pixel_on_the_edge_of_a_bin(function):
     # each of the 256 bins holds two values: its lower edge and its middle
     rng = np.random.default_rng(8)
