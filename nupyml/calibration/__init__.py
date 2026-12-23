@@ -42,7 +42,7 @@ import scipy.optimize
 from ..base import BaseEstimator, ClassifierMixin, clone, check_is_fitted
 from ..isotonic import IsotonicRegression
 from ..preprocessing import LabelEncoder
-from ..utils import _as_rows, _as_rows_y, sigmoid
+from ..utils import _as_rows, _as_rows_y, _as_weights, _fit_weighted, sigmoid
 
 
 def _sigmoid_calibration(scores, targets, sample_weight=None):
@@ -105,6 +105,8 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
     """Calibrate a classifier's scores with cross-validated Platt/isotonic maps.
 
     ``cv="prefit"`` calibrates an already-fitted estimator on the given data.
+    ``sample_weight`` goes to the estimator and to the calibration map. An
+    estimator whose ``fit`` does not take it raises ``ValueError``.
     """
 
     def __init__(self, estimator, method="sigmoid", cv=5):
@@ -119,18 +121,19 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
             return _IsotonicCalibrator()
         raise ValueError(f"Unknown method: {self.method!r}")
 
-    def _fit_one(self, est, X, y_idx):
+    def _fit_one(self, est, X, y_idx, w):
         """Fit one calibrator per class from a fitted estimator's scores."""
-        scores = _confidence_scores(est, X)
+        used = w > 0        # a row of weight 0 is no row
+        scores, y_idx, w = _confidence_scores(est, X)[used], y_idx[used], w[used]
         k = len(self.classes_)
         cals = []
         if k == 2:
-            cals.append(self._new_calibrator().fit(scores, (y_idx == 1).astype(float)))
+            cals.append(self._new_calibrator().fit(scores, (y_idx == 1).astype(float), w))
         else:
             for c in range(k):
                 col = scores[:, c] if scores.ndim == 2 else scores
                 cals.append(self._new_calibrator().fit(
-                    col, (y_idx == c).astype(float)))
+                    col, (y_idx == c).astype(float), w))
         return cals
 
     def fit(self, X, y, sample_weight=None):
@@ -139,18 +142,20 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
+        w = np.ones(len(y)) if sample_weight is None else _as_weights(sample_weight, len(y))
 
         self.calibrated_classifiers_ = []
         if self.cv == "prefit":
             est = self.estimator
-            self.calibrated_classifiers_.append((est, self._fit_one(est, X, y_idx)))
+            self.calibrated_classifiers_.append((est, self._fit_one(est, X, y_idx, w)))
             return self
 
         cv = _check_cv(self.cv, y, classifier=True)
         for train, test in cv.split(X, y):
-            est = clone(self.estimator).fit(X[train], y[train])
+            est = _fit_weighted(clone(self.estimator), X[train], y[train],
+                                None if sample_weight is None else w[train])
             self.calibrated_classifiers_.append(
-                (est, self._fit_one(est, X[test], y_idx[test])))
+                (est, self._fit_one(est, X[test], y_idx[test], w[test])))
         return self
 
     def predict_proba(self, X):

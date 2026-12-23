@@ -9,6 +9,7 @@ import pytest
 import sklearn.calibration
 import sklearn.ensemble
 import sklearn.feature_extraction.text as sktext
+import sklearn.frozen
 import sklearn.model_selection
 import sklearn.multiclass
 import sklearn.naive_bayes
@@ -322,9 +323,90 @@ def test_the_inner_estimator_refuses_bad_numbers(name, bad):
 
 @kinds
 def test_passthrough_refuses_text(kind):
-    model = StackingClassifier([("a", text_model())], cv=3, passthrough=True)
+    model = StackingClassifier([("a", Pipeline([("v", CountedVectorizer()), ("c", MultinomialNB())]))],
+                               cv=3, passthrough=True)
+    CALLS.clear()
     with pytest.raises(ValueError, match="use passthrough=False for text"):
         model.fit(KINDS[kind](TEXTS), Y)
+    assert CALLS == []      # no prediction, so no fold was fitted
+
+
+@pytest.mark.parametrize("name", ["pipeline", "union", *CLASSIFIERS])
+def test_one_string_is_not_a_list_of_texts(name):
+    union = Pipeline([("u", FeatureUnion([("w", TfidfVectorizer())])), ("c", LogisticRegression())])
+    make = {"pipeline": lambda m: m, "union": lambda m: union, **CLASSIFIERS}[name]
+    model = make(text_model()).fit(TEXTS, Y)
+    with pytest.raises(ValueError, match="got the string 'turn on'|got 'turn on'"):
+        model.predict("turn on")
+    with pytest.raises(ValueError, match="string|got 'turn on'|inconsistent"):
+        make(text_model()).fit("turn on", ["a", "b", "a", "b", "a", "b", "a"])
+
+
+class FloatTarget(Ridge):
+    def fit(self, X, y):
+        assert y.dtype == np.float64
+        return super().fit(X, y)
+
+
+def test_a_stacking_regressor_gives_a_float_target():
+    y = np.arange(60)
+    model = StackingRegressor([("a", FloatTarget())], final_estimator=FloatTarget(), cv=3).fit(TABLE.toarray(), y)
+    assert model.predict(TABLE.toarray()).shape == (60,)
+
+
+# ---- sample weights ---------------------------------------------------------
+
+WEIGHTS = np.random.RandomState(3).choice([0.0, 0.5, 1.0, 4.0], 60)
+
+
+@pytest.mark.parametrize("cv", ["prefit", FOLDS], ids=["prefit", "folds"])
+def test_calibration_with_weights_equals_scikit_learn(cv):
+    X = TABLE.toarray()
+    ours, reference = MultinomialNB(), sklearn.naive_bayes.MultinomialNB()
+    if cv == "prefit":
+        reference = sklearn.frozen.FrozenEstimator(reference.fit(X, Y))
+        got = CalibratedClassifierCV(ours.fit(X, Y), method="isotonic", cv=cv).fit(X, Y, sample_weight=WEIGHTS)
+        expected = sklearn.calibration.CalibratedClassifierCV(
+            reference, method="isotonic", ensemble=False).fit(X, Y, sample_weight=WEIGHTS)
+    else:
+        got = CalibratedClassifierCV(ours, method="isotonic", cv=cv).fit(X, Y, sample_weight=WEIGHTS)
+        expected = sklearn.calibration.CalibratedClassifierCV(
+            reference, method="isotonic", cv=cv).fit(X, Y, sample_weight=WEIGHTS)
+    np.testing.assert_allclose(got.predict_proba(X), expected.predict_proba(X), atol=1e-10)
+
+
+@pytest.mark.parametrize("method", ["sigmoid", "isotonic"])
+def test_an_integer_weight_is_a_repeated_row(method):
+    X, times = TABLE.toarray(), np.random.RandomState(4).randint(0, 4, 60)
+    repeated = np.repeat(np.arange(60), times)
+    inner = MultinomialNB().fit(X, Y)
+    got = CalibratedClassifierCV(inner, method=method, cv="prefit").fit(X, Y, sample_weight=times)
+    expected = CalibratedClassifierCV(inner, method=method, cv="prefit").fit(X[repeated], Y[repeated])
+    np.testing.assert_allclose(got.predict_proba(X), expected.predict_proba(X), atol=1e-5)
+
+
+@pytest.mark.parametrize("make, y", [
+    (lambda m: BaggingClassifier(m, random_state=0), Y), (lambda m: CalibratedClassifierCV(m, cv=3), Y),
+    (lambda m: BaggingRegressor(m, random_state=0), LENGTHS)], ids=["bagging", "calibrated", "regressor"])
+def test_weights_that_the_inner_model_cannot_use_raise(make, y):
+    with pytest.raises(ValueError, match="Pipeline.fit takes no sample_weight"):
+        make(text_model(Ridge() if y is LENGTHS else None)).fit(TEXTS, y, sample_weight=WEIGHTS)
+    with pytest.raises(ValueError, match="sample_weight has 61 values for 60 samples"):
+        make(MultinomialNB()).fit(TABLE, y, sample_weight=np.ones(61))
+
+
+class Rows(MultinomialNB):
+    def fit(self, X, y, sample_weight=None):
+        self.seen_ = X[:, 0], sample_weight
+        return super().fit(X, y, sample_weight=sample_weight)
+
+
+def test_bagging_gives_each_row_its_weight():
+    X = np.column_stack([np.arange(60.0), TABLE.toarray()])
+    model = BaggingClassifier(Rows(), n_estimators=3, random_state=0).fit(X, Y, sample_weight=WEIGHTS)
+    for est in model.estimators_:
+        rows, weights = est.seen_
+        np.testing.assert_array_equal(weights, WEIGHTS[rows.astype(int)])
 
 
 def test_passthrough_appends_a_sparse_table():

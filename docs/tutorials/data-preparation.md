@@ -77,7 +77,13 @@ print(abs(vectorizer.transform(["Turn off a light, turn on a lamp!"])).data.roun
 
 The terms, the counts and the norms are then equal. The column and the sign of a term are not, because scikit-learn uses MurmurHash3. A model that was trained on the columns of one library cannot read the columns of the other.
 
-`stop_words` of `CountVectorizer` and `TfidfVectorizer` is a list or a set of words. A string raises `ValueError`.
+Each vectorizer takes a list, an array or a `Series` of documents. One string raises `ValueError`, so write `predict(["turn on"])` for one text.
+
+`stop_words` of `CountVectorizer` and `TfidfVectorizer` is a list or a set of words. nupyml has no built-in list, so `stop_words="english"` raises `ValueError`.
+
+`max_features` keeps the terms with the largest total count. With `binary=True` it counts the documents that have the term, as scikit-learn does. Of equal terms, the first in alphabetical order stays. The choice of scikit-learn between equal terms depends on its sort, so the two vocabularies can then differ.
+
+When no term is left, the matrix has 0 columns. scikit-learn raises `ValueError`.
 
 `DictVectorizer(sparse=True)` gives a CSR matrix. The default is a dense array.
 

@@ -171,9 +171,11 @@ print(model.predict(["lights on", "songs"]))
 | Searches | `GridSearchCV`, `RandomizedSearchCV`, `HalvingGridSearchCV`, `HyperbandSearchCV`, `BOHBSearchCV`, `TPESearchCV`, `GASearchCV` |
 | Evaluation | `cross_val_score`, `cross_val_predict`, `learning_curve`, `validation_curve`, `train_test_split` |
 
-`StackingClassifier` and `StackingRegressor` with `passthrough=True` join the columns of `X` to the predictions, so they refuse text. `ClassifierChain` also joins columns to `X`. Both accept CSR input and then make a CSR table.
+`StackingClassifier` and `StackingRegressor` with `passthrough=True` join the columns of `X` to the predictions, so they refuse text. `nupyml.multiclass.ClassifierChain` also joins columns to `X`. Both accept CSR input and then make a CSR table. `nupyml.multilabel.ClassifierChain` is another class, and it takes only a dense table.
 
 A `Pipeline` has `classes_` and `decision_function` only when its last step has them.
+
+`fit` of the bagging classes and of `CalibratedClassifierCV` takes `sample_weight`, and gives each inner estimator the weights of its rows. `CalibratedClassifierCV` also uses them for the calibration map. An inner estimator whose `fit` has no such argument, such as a `Pipeline`, raises `ValueError`.
 
 ## Cross-validation, search and metrics
 

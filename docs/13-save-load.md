@@ -125,6 +125,26 @@ A file can name only these functions:
 
 A numpy scalar type such as `np.float32` and an estimator class of the registry are also accepted. No accepted function reads or writes a file. `save` refuses a function outside this set, so a `FunctionTransformer` on `np.random.default_rng` or `np.emath.sqrt` cannot be saved. `save` also refuses an object with a `__call__` method, such as an `analyzer` of `TfidfVectorizer`.
 
+## Stop words of an older model
+
+`stop_words` as a string, for example `"english"`, raises `ValueError` in `CountVectorizer` and `TfidfVectorizer`. Older versions of nupyml accepted it, and removed each word that is a part of the string, such as `is` or `en`. A model that was fitted that way loads, and its first `transform` raises. Set the attribute on the loaded vectorizer:
+
+```python
+from nupyml.feature_extraction import TfidfVectorizer
+
+vectorizer = TfidfVectorizer().fit(["the light is on"])     # in its place, the vectorizer that you loaded
+vectorizer.stop_words = None
+```
+
+With `ngram_range=(1, 1)` the result is exactly that of the older version, because a removed word has no column. With longer n-grams, give the parts of the string, which is exact for each range:
+
+```python
+text = "english"
+vectorizer.stop_words = {text[i:j] for i in range(len(text)) for j in range(i + 1, len(text) + 1)}
+```
+
+For a vectorizer in a pipeline, use `pipeline.named_steps`. To remove English words, fit again with a list of them.
+
 ## Errors
 
 | Error | Cause |

@@ -30,6 +30,7 @@ sign of its input: ``1/(1+exp(-x))`` overflows for very negative x, while the
 algebraically identical ``exp(x)/(1+exp(x))`` does not -- and vice versa for
 large positive x. Picking the safe form per element is the whole trick.
 """
+import inspect
 import numbers
 
 import numpy as np
@@ -118,6 +119,23 @@ def _as_rows(X):
     if X.ndim == 0:
         raise ValueError(f"Expected one row for each sample, got {X.item()!r}")
     return X
+
+
+def _as_weights(sample_weight, n):
+    """``sample_weight`` as a float array with one value for each of the ``n`` rows."""
+    w = column_or_1d(sample_weight).astype(np.float64)
+    if len(w) != n:
+        raise ValueError(f"sample_weight has {len(w)} values for {n} samples")
+    return w
+
+
+def _fit_weighted(est, X, y, sample_weight):
+    """Fit ``est``, with the weights when there are any. An estimator that cannot use them raises."""
+    if sample_weight is None:
+        return est.fit(X, y)
+    if "sample_weight" not in inspect.signature(est.fit).parameters:
+        raise ValueError(f"{type(est).__name__}.fit takes no sample_weight, so the weights would have no effect")
+    return est.fit(X, y, sample_weight=sample_weight)
 
 
 def _index(X, rows):

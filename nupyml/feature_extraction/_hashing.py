@@ -14,7 +14,7 @@ import numpy as np
 from scipy.sparse import csr_matrix
 
 from ..base import BaseEstimator, TransformerMixin
-from ._analysis import build_analyzer, scale_rows
+from ._analysis import build_analyzer, check_documents, scale_rows
 
 HASH_CACHE = 2 ** 16    # terms whose hash one transform keeps: a hash costs more than a lookup
 
@@ -184,7 +184,7 @@ class HashingVectorizer(BaseEstimator, TransformerMixin):
         hash_of = lru_cache(HASH_CACHE)(_hash)
         rows, cols, data = [], [], []
         n = 0
-        for i, doc in enumerate(documents):
+        for i, doc in enumerate(check_documents(documents)):
             n = i + 1
             for term, count in Counter(analyze(doc)).items():
                 h = hash_of(term)

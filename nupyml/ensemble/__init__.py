@@ -86,7 +86,7 @@ from ..base import (BaseEstimator, ClassifierMixin, RegressorMixin, clone,
                     check_is_fitted)
 from ..preprocessing import LabelEncoder
 from ..tree import DecisionTreeClassifier, DecisionTreeRegressor
-from ..utils import (_as_rows, _as_rows_y, _hstack, check_X_y, check_array,
+from ..utils import (_as_rows, _as_rows_y, _as_weights, _fit_weighted, _hstack, check_X_y, check_array,
                      check_random_state, softmax)
 from ._hist_gb import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 
@@ -115,6 +115,7 @@ class _BaseBagging(BaseEstimator):
         n_draw = int(self.max_samples * n) if isinstance(self.max_samples, float) \
             else int(self.max_samples)
         base = self.estimator if self.estimator is not None else default
+        w = None if sample_weight is None else _as_weights(sample_weight, n)
         self.estimators_ = []
         for _ in range(self.n_estimators):
             idx = rng.randint(0, n, size=n_draw) if self.bootstrap \
@@ -122,12 +123,8 @@ class _BaseBagging(BaseEstimator):
             est = clone(base)
             if "random_state" in est.get_params():
                 est.set_params(random_state=rng.randint(0, 2 ** 31 - 1))
-            if sample_weight is not None and "sample_weight" in \
-                    est.fit.__code__.co_varnames:
-                est.fit(X[idx], y[idx], sample_weight=np.asarray(sample_weight)[idx])
-            else:
-                est.fit(X[idx], y[idx])
-            self.estimators_.append(est)
+            self.estimators_.append(
+                _fit_weighted(est, X[idx], y[idx], None if w is None else w[idx]))
 
 
 class BaggingClassifier(_BaseBagging, ClassifierMixin):

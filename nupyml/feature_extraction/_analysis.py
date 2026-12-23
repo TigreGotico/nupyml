@@ -60,8 +60,10 @@ def build_analyzer(analyzer, ngram_range, lowercase, token_pattern, stop_words=N
     if not 1 <= lo <= hi:
         raise ValueError(f"ngram_range must be (low, high) with 1 <= low <= high, "
                          f"got {ngram_range!r}")
-    if isinstance(stop_words, str):     # "in" on a string finds parts of words
-        raise ValueError(f"stop_words must be a list or a set of words, not the string {stop_words!r}")
+    if stop_words and isinstance(stop_words, str):     # "in" on a string finds parts of words
+        raise ValueError(f"stop_words must be a list or a set of words, not the string {stop_words!r}: "
+                         "nupyml has no built-in list. Give the words, or set stop_words=None, also "
+                         "on a model that is already fitted (docs/13-save-load.md)")
     if analyzer == "word":
         pattern = re.compile(token_pattern)
         if pattern.groups > 1:
@@ -100,3 +102,10 @@ def scale_rows(X, norm):
     norms[norms == 0.0] = 1.0           # hashed terms of opposite sign can cancel out
     # a CSR diagonal: sp.diags costs more than all of the above for one sentence
     return sp.csr_matrix((1.0 / norms, np.arange(n), np.arange(n + 1)), shape=(n, n)) @ X
+
+
+def check_documents(raw_documents):
+    """Refuse one string: its characters would count as documents."""
+    if isinstance(raw_documents, str):
+        raise ValueError(f"Expected a list of documents, got the string {raw_documents!r}")
+    return raw_documents

@@ -120,6 +120,73 @@ def test_stop_words_are_words(cls):
     with pytest.raises(ValueError, match="stop_words must be a list or a set of words, not the string 'english'"):
         cls(stop_words="english").fit(ENGLISH)
     assert_equals_scikit_learn(cls.__name__, {"stop_words": ["the", "in"], "ngram_range": (1, 2)}, ENGLISH)
+    assert cls(stop_words="").fit(ENGLISH).vocabulary_ == cls().fit(ENGLISH).vocabulary_
+
+
+PARTS = {"english"[i:j] for i in range(7) for j in range(i + 1, 8)}
+
+
+@pytest.mark.parametrize("ngram_range, stop_words", [((1, 1), None), ((1, 1), ""), ((1, 2), PARTS)])
+def test_an_older_model_with_a_string_of_stop_words_works_again(ngram_range, stop_words, tmp_path):
+    """An older version removed each word that is a part of the string; docs/13-save-load.md has the steps."""
+    docs = ["this is the end", "is li en route", "lis route end"]
+    reference = sktext.TfidfVectorizer(stop_words=list(PARTS), ngram_range=ngram_range).fit(docs)
+    old = TfidfVectorizer(stop_words=PARTS, ngram_range=ngram_range).fit(docs)
+    old.stop_words = "english"
+    nupyml.save(old, tmp_path / "model.npz")
+    loaded = nupyml.load(tmp_path / "model.npz")
+    with pytest.raises(ValueError, match="no built-in list. Give the words, or set stop_words=None, also on a "
+                                         "model that is already fitted"):
+        loaded.transform(docs)
+    loaded.stop_words = stop_words
+    new = [*docs, "the is end en route"]
+    np.testing.assert_allclose(loaded.transform(new).toarray(), reference.transform(new).toarray(), rtol=1e-12)
+
+
+@pytest.mark.parametrize("cls", [CountVectorizer, TfidfVectorizer, HashingVectorizer])
+def test_one_string_is_not_a_list_of_documents(cls):
+    message = "Expected a list of documents, got the string 'turn on'"
+    with pytest.raises(ValueError, match=message):
+        cls().fit_transform("turn on")
+    with pytest.raises(ValueError, match=message):
+        cls().fit(ENGLISH).transform("turn on")
+    with pytest.raises(ValueError, match=message):
+        cls(analyzer=str.split).fit(ENGLISH).transform("turn on")
+
+
+# counts: b 4, a 3, c 2, d 1; documents: a 3, c 2, b 1, d 1
+RANKED = ["bb bb bb bb aa", "aa cc", "aa cc dd"]
+
+
+@pytest.mark.parametrize("name, options, kept", [
+    ("CountVectorizer", {"max_features": 1}, ["bb"]),
+    ("CountVectorizer", {"max_features": 3}, ["aa", "bb", "cc"]),
+    ("CountVectorizer", {"max_features": 1, "binary": True}, ["aa"]),
+    ("CountVectorizer", {"max_features": 2, "binary": True}, ["aa", "cc"]),
+    ("CountVectorizer", {"binary": True}, ["aa", "bb", "cc", "dd"]),
+    ("TfidfVectorizer", {"max_features": 2, "sublinear_tf": True}, ["aa", "bb"]),
+])
+def test_max_features_binary_and_sublinear_tf_equal_scikit_learn(name, options, kept):
+    ours = getattr(nupyml.feature_extraction, name)(**options)
+    reference = getattr(sktext, name)(**options)
+    X, R = ours.fit_transform(RANKED), reference.fit_transform(RANKED)
+    assert ours.get_feature_names_out().tolist() == reference.get_feature_names_out().tolist() == kept
+    np.testing.assert_allclose(X.toarray(), R.toarray(), rtol=1e-12)
+    np.testing.assert_allclose(ours.transform(RANKED[::-1]).toarray(), R.toarray()[::-1], rtol=1e-12)
+
+
+def test_equal_terms_stay_in_alphabetical_order():
+    assert list(CountVectorizer(max_features=2).fit(["dd cc", "bb aa"]).vocabulary_) == ["aa", "bb"]
+
+
+def test_the_columns_of_a_row_are_sorted():
+    X = CountVectorizer().fit_transform(["dd cc bb aa", "bb aa dd"])
+    assert X.indices.tolist() == [0, 1, 2, 3, 0, 1, 3]
+
+
+@pytest.mark.parametrize("cls", [CountVectorizer, TfidfVectorizer])
+def test_no_term_gives_no_column(cls):
+    assert cls().fit_transform(["a", ""]).shape == (2, 0)
 
 
 @pytest.mark.parametrize("cls", [TfidfVectorizer, HashingVectorizer])

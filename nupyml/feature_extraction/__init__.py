@@ -38,7 +38,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
-from ._analysis import build_analyzer, scale_rows
+from ._analysis import build_analyzer, check_documents, scale_rows
 
 WORD_PATTERN = r"(?u)\b\w\w+\b"
 
@@ -49,6 +49,10 @@ class CountVectorizer(BaseEstimator, TransformerMixin):
     ``analyzer`` is ``"word"``, ``"char"``, ``"char_wb"`` or a callable that
     takes a document and returns its terms. ``ngram_range`` counts words for
     ``"word"`` and characters for the other two.
+
+    ``max_features`` keeps the terms with the largest total count, or with
+    ``binary=True`` those in the most documents. Of equal terms, the first in
+    alphabetical order stays.
     """
 
     _estimator_tags = {"input": "text"}
@@ -86,7 +90,8 @@ class CountVectorizer(BaseEstimator, TransformerMixin):
         kept = (min_df_count <= df) & (df <= max_df_count)
         terms = [t for t, keep in zip(columns, kept.tolist()) if keep]
         if self.max_features is not None:
-            tf = np.bincount(X.indices, weights=X.data, minlength=X.shape[1])
+            tf = df if self.binary else \
+                np.bincount(X.indices, weights=X.data, minlength=X.shape[1])
             terms.sort(key=lambda t: (-tf[columns[t]], t))
             terms = terms[: self.max_features]
         terms.sort()
@@ -101,7 +106,7 @@ class CountVectorizer(BaseEstimator, TransformerMixin):
         analyze = build_analyzer(self.analyzer, self.ngram_range, self.lowercase,
                                  self.token_pattern, self.stop_words)
         indptr, indices, counts = [0], [], []
-        for doc in raw_documents:
+        for doc in check_documents(raw_documents):
             for term, count in Counter(analyze(doc)).items():
                 column = column_of(term)
                 if column is not None:
