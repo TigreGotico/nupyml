@@ -52,6 +52,7 @@ from scipy.spatial.distance import cdist, pdist, squareform
 
 from ..base import BaseEstimator, TransformerMixin
 from ..utils import check_array, check_random_state
+from .tsne_barnes_hut import TSNEBarnesHut, _descend
 
 
 def _binary_search_perplexity(D_row, target_entropy, tol=1e-5, max_iter=50):
@@ -78,9 +79,12 @@ def _binary_search_perplexity(D_row, target_entropy, tol=1e-5, max_iter=50):
 
 
 class TSNE(BaseEstimator):
-    """Exact t-SNE with early exaggeration and momentum (O(n^2))."""
+    """Exact t-SNE with early exaggeration and momentum (O(n^2)).
 
-    def __init__(self, n_components=2, perplexity=30.0, learning_rate=200.0,
+    ``learning_rate="auto"`` is ``max(n / early_exaggeration / 4, 50)``.
+    """
+
+    def __init__(self, n_components=2, perplexity=30.0, learning_rate="auto",
                  max_iter=1000, early_exaggeration=12.0, random_state=None):
         self.n_components = n_components
         self.perplexity = perplexity
@@ -103,21 +107,16 @@ class TSNE(BaseEstimator):
         P = (P + P.T) / (2 * n)
         P = np.maximum(P, 1e-12)
 
-        Y = rng.normal(scale=1e-4, size=(n, self.n_components))
-        velocity = np.zeros_like(Y)
-        exag_end = 250
-        for it in range(self.max_iter):
-            momentum = 0.5 if it < exag_end else 0.8
-            Pe = P * self.early_exaggeration if it < exag_end else P
-            dist_sq = squareform(pdist(Y, "sqeuclidean"))
-            num = 1.0 / (1.0 + dist_sq)
+        def gradient(Y, scale):
+            num = 1.0 / (1.0 + squareform(pdist(Y, "sqeuclidean")))
             np.fill_diagonal(num, 0.0)
             Q = np.maximum(num / num.sum(), 1e-12)
-            PQ = (Pe - Q) * num
-            grad = 4 * ((np.diag(PQ.sum(axis=1)) - PQ) @ Y)
-            velocity = momentum * velocity - self.learning_rate * grad
-            Y += velocity
-            Y -= Y.mean(axis=0)
+            PQ = (scale * P - Q) * num
+            return 4 * ((np.diag(PQ.sum(axis=1)) - PQ) @ Y)
+
+        Y = _descend(rng.normal(scale=1e-4, size=(n, self.n_components)),
+                     gradient, self.learning_rate, self.early_exaggeration,
+                     self.max_iter)
         dist_sq = squareform(pdist(Y, "sqeuclidean"))
         num = 1.0 / (1.0 + dist_sq)
         np.fill_diagonal(num, 0.0)
@@ -244,7 +243,6 @@ class LocallyLinearEmbedding(BaseEstimator):
 
 
 from .spectral_embedding import SpectralEmbedding
-from .tsne_barnes_hut import TSNEBarnesHut
 from ._umap_som import UMAP, SelfOrganizingMap  # noqa: E402
 from .diffusion_map import DiffusionMap
 from .phate import PHATE
