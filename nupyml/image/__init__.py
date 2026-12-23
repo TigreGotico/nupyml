@@ -48,6 +48,11 @@ from .total_variation import total_variation_denoise
 from .anisotropic_diffusion import anisotropic_diffusion
 from .graph_cut import graph_cut_segmentation
 from .hu_moments import hu_moments
+from .thresholds import (otsu_threshold, multi_otsu_thresholds, triangle_threshold,
+                         intermeans_threshold, max_entropy_threshold,
+                         minimum_error_threshold, yen_threshold, niblack_threshold,
+                         sauvola_threshold, wolf_jolion_threshold,
+                         bernsen_threshold, bradley_threshold)
 
 __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "graycomatrix", "haralick_features", "gabor_kernel", "gabor_features",
@@ -64,4 +69,9 @@ __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "fast_corners", "blob_detection", "hough_circles",
            "fundamental_matrix", "ransac_fundamental", "MeanShiftSegmentation",
            "bilateral_filter", "non_local_means", "total_variation_denoise",
-           "anisotropic_diffusion", "graph_cut_segmentation", "hu_moments"]
+           "anisotropic_diffusion", "graph_cut_segmentation", "hu_moments",
+           "otsu_threshold", "multi_otsu_thresholds", "triangle_threshold",
+           "intermeans_threshold", "max_entropy_threshold",
+           "minimum_error_threshold", "yen_threshold", "niblack_threshold",
+           "sauvola_threshold", "wolf_jolion_threshold", "bernsen_threshold",
+           "bradley_threshold"]
