@@ -295,15 +295,16 @@ def embedding(indices, weight):
     embedding gradients are naturally sparse.
     """
     weight = Tensor._wrap(weight)
-    idx = np.array(indices, dtype=np.int64)    # a copy: the backward pass needs these tokens
+    idx = np.asarray(indices, dtype=np.int64)    # the export finds its input by this array
+    out_data = weight.data[idx]
+    rows = len(weight.data)
+    tokens = idx.ravel() % rows       # -1 is the last row; a copy, so the caller may reuse idx
     def backward(g):
         if weight.requires_grad:
-            rows, width = weight.data.shape
-            tokens = idx.ravel() % rows                        # -1 is the last row
             one_hot = csr_array((np.ones(tokens.size, g.dtype), tokens,
                                  np.arange(tokens.size + 1)), (tokens.size, rows))
-            weight._accumulate(one_hot.T @ g.reshape(-1, width))
-    return Tensor._make(weight.data[idx], (weight,), backward, "embedding", {"indices": idx})
+            weight._accumulate(one_hot.T @ g.reshape(-1, weight.data.shape[1]))
+    return Tensor._make(out_data, (weight,), backward, "embedding", {"indices": idx})
 
 
 def dropout(x, p=0.5, training=True, rng=None):
