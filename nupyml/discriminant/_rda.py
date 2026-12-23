@@ -43,10 +43,13 @@ class RegularizedDiscriminantAnalysis(BaseEstimator, ClassifierMixin):
                    / ((1 - lam) * n_c + lam * n))
             cov = (1 - gamma) * cov + gamma * np.trace(cov) / d * np.eye(d)
             # a rank test: Cholesky can pass a singular matrix by rounding
-            if np.linalg.matrix_rank(cov, hermitian=True) < d:
+            # of the correlations, so that the unit of a feature does not matter
+            spread = np.sqrt(np.diag(cov))
+            if (spread == 0).any() or np.linalg.matrix_rank(
+                    cov / np.outer(spread, spread), hermitian=True) < d:
                 raise ValueError(
                     f"the covariance of class {self.classes_[c]!r} is singular; "
-                    "raise shrinkage or pooling")
+                    "raise shrinkage" + (" or pooling" if lam < 1 else ""))
             self._cholesky.append(np.linalg.cholesky(cov))
             self.covariances_.append(cov)
         return self

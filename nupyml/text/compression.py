@@ -15,6 +15,12 @@ def _bytes(text):
     raise TypeError(f"expected str or bytes, got {type(text).__name__}")
 
 
+def _texts(X):
+    if isinstance(X, (str, bytes)):
+        raise TypeError("expected a sequence of texts, got one text")
+    return [_bytes(x) for x in X]
+
+
 def _size(data):
     return len(gzip.compress(data, mtime=0))
 
@@ -45,9 +51,10 @@ class GzipClassifier(BaseEstimator, ClassifierMixin):
     Classification: A Parameter-Free Classification Method with Compressors".
     No training and no features: a text gets the majority label of the
     ``n_neighbors`` training texts that compress best with it. A tied vote goes
-    to the label of the closest of the tied neighbours. The paper sets 2
-    neighbours and reports "the maximum possible accuracy" of its experiments,
-    which a rule that does not know the answer cannot reach on a tie. Each prediction
+    to the label of the closest of the tied neighbours, so 2 neighbours, the
+    number of the paper, always answer as 1 does; the paper reports the best
+    result that a tie could give. An empty or very short training text is near
+    to every short query. Each prediction
     compresses the text with every training text, so it is for small data.
 
     ``X`` is a sequence of str or bytes.
@@ -57,7 +64,7 @@ class GzipClassifier(BaseEstimator, ClassifierMixin):
         self.n_neighbors = n_neighbors
 
     def fit(self, X, y):
-        texts = [_bytes(x) for x in X]
+        texts = _texts(X)
         y = column_or_1d(y)
         if len(texts) != len(y):
             raise ValueError(f"X has {len(texts)} texts and y has {len(y)} labels")
@@ -71,8 +78,9 @@ class GzipClassifier(BaseEstimator, ClassifierMixin):
     def distances(self, X):
         """Distance of each text of ``X`` to each training text."""
         check_is_fitted(self, "texts_")
-        out = np.empty((len(X), len(self.texts_)))
-        for i, text in enumerate(map(_bytes, X)):
+        texts = _texts(X)
+        out = np.empty((len(texts), len(self.texts_)))
+        for i, text in enumerate(texts):
             size = _size(text)
             out[i] = [_distance(text, size, t, int(s))
                       for t, s in zip(self.texts_, self.sizes_)]

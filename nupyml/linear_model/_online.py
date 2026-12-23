@@ -19,14 +19,27 @@ def _csr(X):
     return X
 
 
+def _check_epochs(max_iter):
+    if max_iter < 1:
+        raise ValueError("max_iter must be at least 1")
+
+
+def _check_positive(name, value):
+    if not value > 0:
+        raise ValueError(f"{name} must be above 0, not {value!r}")
+
+
 def _rows(X, order):
-    for i in order:
-        stored = slice(X.indptr[i], X.indptr[i + 1])
+    ends = X.indptr.tolist()
+    for i in np.asarray(order).tolist():
+        stored = slice(ends[i], ends[i + 1])
         yield i, X.indices[stored], X.data[stored]
 
 
 class _OnlineClassifier(BaseEstimator, ClassifierMixin):
     def fit(self, X, y):
+        self._check()
+        _check_epochs(self.max_iter)
         X, y = check_X_y(X, y, accept_sparse=True)
         X = _csr(X)
         self._start(X.shape[1], np.unique(y))
@@ -42,12 +55,15 @@ class _OnlineClassifier(BaseEstimator, ClassifierMixin):
 
     def partial_fit(self, X, y, classes=None):
         """One pass over the samples in their order; ``classes`` on the first call."""
+        self._check()
         X, y = check_X_y(X, y, accept_sparse=True)
         X = _csr(X)
         if not hasattr(self, "coef_"):
             if classes is None:
                 raise ValueError("classes must be passed on the first call")
             self._start(X.shape[1], np.unique(classes))
+        elif classes is not None and not np.array_equal(np.unique(classes), self.classes_):
+            raise ValueError("classes differ from those of the first call")
         self._pass(X, self._targets(X, y), range(X.shape[0]))
         return self
 
@@ -57,7 +73,7 @@ class _OnlineClassifier(BaseEstimator, ClassifierMixin):
         self._le = LabelEncoder().fit(classes)
         self.classes_ = self._le.classes_
         n_out = 1 if len(classes) == 2 else len(classes)
-        self.coef_ = np.zeros((n_out, n_features))
+        self.coef_ = np.zeros((n_out, n_features), order="F")
         self.intercept_ = np.zeros(n_out)
 
     def _targets(self, X, y):
@@ -121,14 +137,27 @@ class PassiveAggressiveClassifier(_OnlineClassifier):
         self.shuffle = shuffle
         self.random_state = random_state
 
-    def _update(self, idx, x, t):
-        margin = t * (self.coef_[:, idx] @ x + self.intercept_)
-        loss = np.maximum(0.0, 1.0 - margin)
-        step = t * _pa_step(loss, x @ x + self.fit_intercept, self.C, self.variant)
-        self.coef_[:, idx] += step[:, None] * x
-        if self.fit_intercept:
-            self.intercept_ += step
-        return step.any()
+    def _check(self):
+        _check_positive("C", self.C)
+
+    def _pass(self, X, T, order):
+        weights = self.coef_.T              # one contiguous row for each feature
+        bias = self.intercept_
+        squared = X.multiply(X).sum(axis=1)
+        norms = (np.asarray(squared).ravel() + self.fit_intercept).tolist()
+        changed = False
+        for i, idx, x in _rows(X, order):
+            t = T[i]
+            loss = 1.0 - t * (x.dot(weights.take(idx, axis=0)) + bias)
+            active = (loss > 0).nonzero()[0]
+            if not len(active):
+                continue
+            step = t[active] * _pa_step(loss[active], norms[i], self.C, self.variant)
+            weights[idx[:, None], active] += x[:, None] * step
+            if self.fit_intercept:
+                bias[active] += step
+            changed = changed or step.any()
+        return changed
 
 
 class PassiveAggressiveRegressor(BaseEstimator, RegressorMixin):
@@ -151,6 +180,8 @@ class PassiveAggressiveRegressor(BaseEstimator, RegressorMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
+        _check_positive("C", self.C)
+        _check_epochs(self.max_iter)
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
         X = _csr(X)
         self.coef_, self.intercept_ = np.zeros(X.shape[1]), 0.0
@@ -165,6 +196,7 @@ class PassiveAggressiveRegressor(BaseEstimator, RegressorMixin):
 
     def partial_fit(self, X, y):
         """One pass over the samples in their order."""
+        _check_positive("C", self.C)
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
         X = _csr(X)
         if not hasattr(self, "coef_"):
@@ -238,6 +270,9 @@ class AROWClassifier(_ConfidenceClassifier):
         self.shuffle = shuffle
         self.random_state = random_state
 
+    def _check(self):
+        _check_positive("r", self.r)
+
     def _coefficients(self, margin, v):
         beta = np.where(margin < 1.0, 1.0 / (v + self.r), 0.0)
         return np.maximum(0.0, 1.0 - margin) * beta, beta
@@ -263,6 +298,9 @@ class SCWClassifier(_ConfidenceClassifier):
         self.max_iter = max_iter
         self.shuffle = shuffle
         self.random_state = random_state
+
+    def _check(self):
+        _check_positive("C", self.C)
 
     def _start(self, n_features, classes):
         if not 0.5 < self.eta < 1:
@@ -318,9 +356,11 @@ class WinnowClassifier(_OnlineClassifier):
         self.shuffle = shuffle
         self.random_state = random_state
 
-    def _start(self, n_features, classes):
-        if self.alpha <= 1:
+    def _check(self):
+        if not self.alpha > 1:
             raise ValueError("alpha must be above 1")
+
+    def _start(self, n_features, classes):
         super()._start(n_features, classes)
         self.coef_[:] = 1.0
         self.intercept_[:] = -(n_features / 2 if self.threshold is None else self.threshold)

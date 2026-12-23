@@ -52,7 +52,9 @@ class LVQClassifier(_PrototypeClassifier):
 
     LVQ2.1 and LVQ3 refine a good start: ``fit`` runs ``init_iter`` passes of
     LVQ1 first, as the authors advise. The step falls linearly from
-    ``learning_rate`` to 0 in each of the two stages. One prototype for a class
+    ``learning_rate`` to 0 in each of the two stages. LVQ2.1 moves the prototypes
+    further from the data the longer it runs, and accuracy then falls: keep
+    ``max_iter`` small, or use LVQ3, the stable form. One prototype for a class
     starts at the class mean, more start at random samples of the class. Scale
     the features first.
     """

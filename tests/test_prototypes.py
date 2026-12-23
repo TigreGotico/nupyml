@@ -146,3 +146,23 @@ def test_cnn_hand_case_and_edges():
 @pytest.mark.parametrize("cls", [LVQClassifier, GLVQClassifier])
 def test_check_estimator(cls):
     check_estimator(cls())
+
+
+def test_enn_sample_is_not_its_own_neighbour_among_duplicates():
+    # rows 0 to 2 are equal; a tree may return another of them first
+    X = np.array([[0.0], [0.0], [0.0], [9.0], [9.1], [9.2]])
+    y = [0, 1, 1, 0, 0, 0]
+    model = EditedNearestNeighbours(n_neighbors=1)
+    model.fit_resample(X, y)
+    found = cdist(X, X)
+    np.fill_diagonal(found, np.inf)
+    assert 0 not in model.sample_indices_
+    assert set(model.sample_indices_) >= {3, 4, 5}
+
+
+@pytest.mark.parametrize("variant", ["lvq2.1", "lvq3"])
+def test_lvq1_passes_run_before_the_window_variants(variant):
+    X, y = _wine()
+    start = LVQClassifier(max_iter=10, shuffle=False).fit(X, y)
+    none = LVQClassifier(variant, max_iter=0, init_iter=10, shuffle=False).fit(X, y)
+    np.testing.assert_array_equal(none.prototypes_, start.prototypes_)

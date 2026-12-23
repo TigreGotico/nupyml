@@ -56,6 +56,8 @@ class NBSVMClassifier(BaseEstimator, ClassifierMixin):
         return (X > 0).astype(np.float64)
 
     def fit(self, X, y):
+        if not (self.C > 0 and self.alpha > 0 and self.max_iter >= 1):
+            raise ValueError("C and alpha must be above 0 and max_iter at least 1")
         X, y = check_X_y(X, y, accept_sparse=True)
         X = self._features(X)
         le = LabelEncoder().fit(y)

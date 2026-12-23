@@ -100,3 +100,9 @@ def test_edge_input():
 
 def test_check_estimator():
     check_estimator(NBSVMClassifier())
+
+
+@pytest.mark.parametrize("params", [{"C": -1}, {"alpha": 0}, {"max_iter": 0}])
+def test_parameters_without_meaning(params):
+    with pytest.raises(ValueError, match="must be"):
+        NBSVMClassifier(**params).fit(COUNTS, LABELS)

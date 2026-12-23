@@ -60,3 +60,14 @@ def test_edge_input():
     model = GzipClassifier(n_neighbors=1).fit(TEXTS, LABELS)
     assert model.predict([]).tolist() == []
     assert model.score(TEXTS, LABELS) == 1.0
+
+
+def test_three_neighbours_outvote_the_nearest():
+    texts = ["play the next song", "turn the song off now", "switch the next song off",
+             "quite unrelated words"]
+    query = "play the next song please"
+    d = [_ncd(query, t) for t in texts]
+    assert np.argsort(d)[0] == 0 and sorted(np.argsort(d)[:3]) == [0, 1, 2]
+    labels = ["music", "light", "light", "other"]
+    assert GzipClassifier(1).fit(texts, labels).predict([query]) == ["music"]
+    assert GzipClassifier(3).fit(texts, labels).predict([query]) == ["light"]

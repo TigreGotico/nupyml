@@ -160,3 +160,64 @@ def test_unseen_values_labels_and_one_feature(cls):
 @pytest.mark.parametrize("cls", [RegularizedDiscriminantAnalysis, TreeAugmentedNB, AODE])
 def test_check_estimator(cls):
     check_estimator(cls())
+
+
+def _quantile_bins(column, n_bins):
+    edges = [np.quantile(column, q / n_bins) for q in range(1, n_bins)]
+    return np.array([sum(v >= e for e in edges) for v in column], float)
+
+
+@pytest.mark.parametrize("cls", [TreeAugmentedNB, AODE])
+def test_continuous_columns_are_cut_into_equal_frequency_bins(cls):
+    rng = np.random.RandomState(0)
+    y = rng.randint(2, size=200)
+    X = rng.normal(size=(200, 3)) + y[:, None]
+    binned = np.column_stack([_quantile_bins(c, 4) for c in X.T])
+    a, b = cls(n_bins=4).fit(X, y), cls().fit(binned, y)
+    np.testing.assert_allclose(a.predict_proba(X), b.predict_proba(binned))
+    assert a.score(X, y) > 0.75
+    far = a.predict_proba([[50.0, 50.5, 50.5], [-50.5, -50.5, -50.5]])
+    assert far[0, 1] > 0.5 > far[1, 1]
+
+
+@pytest.mark.parametrize("cls", [TreeAugmentedNB, AODE])
+def test_too_many_categories_names_the_input_it_wants(cls):
+    X = np.arange(300.0).reshape(-1, 1)
+    with pytest.raises(ValueError, match="categorical"):
+        cls().fit(X, np.arange(300) % 2)
+    cls(max_categories=300).fit(X, np.arange(300) % 2)
+    with pytest.raises(ValueError, match="n_bins"):
+        cls(n_bins=1).fit(X, np.arange(300) % 2)
+
+
+def test_aode_refuses_a_table_that_would_not_fit():
+    X = np.random.RandomState(0).randint(100, size=(500, 60)).astype(float)
+    with pytest.raises(ValueError, match="cells"):
+        AODE().fit(X, np.arange(500) % 2)
+
+
+def test_tan_unseen_parent_uses_the_share_of_the_value():
+    X, y = _table()
+    model = TreeAugmentedNB().fit(X, y)
+    child = int(np.flatnonzero(model.parents_ >= 0)[0])
+    parent = model.parents_[child]
+    q = np.array([0.0, 0, 0, 0])
+    q[parent] = 9
+    want = np.array([np.mean(y == c) for c in (0, 1)])
+    for j, above in enumerate(model.parents_):
+        if j == parent:
+            continue                     # unseen value: no evidence
+        for c in (0, 1):
+            given = y == c
+            if above >= 0:
+                given = given & (X[:, above] == q[above])
+            share = np.mean(X[:, j] == q[j])
+            want[c] *= (np.sum(given & (X[:, j] == q[j])) + 5 * share) / (given.sum() + 5)
+    np.testing.assert_allclose(model.predict_proba(q[None])[0], want / want.sum())
+
+
+def test_smoothing_must_be_positive():
+    X, y = _table()
+    for smoothing in (0, -1):
+        with pytest.raises(ValueError, match="smoothing"):
+            TreeAugmentedNB(smoothing=smoothing).fit(X, y)

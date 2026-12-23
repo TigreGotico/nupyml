@@ -127,7 +127,7 @@ The sequence taggers accept sparse sentences too. Refer to [Sequence labelling](
 
 `NBSVMClassifier` is a strong baseline for word counts with few examples. `PassiveAggressiveClassifier`, `AROWClassifier`, `SCWClassifier` and `WinnowClassifier` learn with `partial_fit` from CSR rows that stay sparse. `GzipClassifier` compares texts with a compressor and needs no features.
 
-The rejectors in `nupyml.anomaly` (`ChowRejector`, `MaxSoftmaxRejector`, `MahalanobisRejector`, `DeepKNNRejector`, `TrustScoreRejector` and `SelectiveRejector`) have one shape. `predict` returns 1 to accept an input and -1 to refuse it.
+The rejectors in `nupyml.anomaly` (`ChowRejector`, `MaxSoftmaxRejector`, `MahalanobisRejector`, `DeepKNNRejector`, `TrustScoreRejector` and `SelectiveRejector`) have one shape. A higher `score_samples` means that the input is more trustworthy, and `predict` returns 1 to accept an input and -1 to refuse it. Two other names in `nupyml.anomaly` go the opposite way: for `energy_score` and for the `decision_function` of each detector, such as `MahalanobisDetector` and `KNN`, a higher number means that the input is more unknown.
 
 ```python
 import numpy as np
@@ -154,7 +154,7 @@ print(model.predict(["turn on the lamp", "play a song"]))
 # ['light' 'music']
 ```
 
-Between naive Bayes and QDA are `RegularizedDiscriminantAnalysis`, `TreeAugmentedNB` and `AODE`. `LVQClassifier` and `GLVQClassifier` keep a few prototypes for each class. `CondensedNearestNeighbour` and `EditedNearestNeighbours` select training samples with `fit_resample`.
+Between naive Bayes and QDA are `RegularizedDiscriminantAnalysis`, `TreeAugmentedNB` and `AODE`. `LVQClassifier` and `GLVQClassifier` keep a few prototypes for each class. `TreeAugmentedNB` and `AODE` take categorical input: a column of whole numbers holds category codes, and a column with other numbers is cut into `n_bins` bins of equal frequency. `CondensedNearestNeighbour` and `EditedNearestNeighbours` select training samples with `fit_resample`.
 
 ## Cross-validation, search and metrics
 

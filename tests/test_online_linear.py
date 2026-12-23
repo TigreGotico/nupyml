@@ -192,3 +192,35 @@ def test_edge_input(cls):
 @pytest.mark.parametrize("cls", CLASSIFIERS + [PassiveAggressiveRegressor])
 def test_check_estimator(cls):
     check_estimator(cls())
+
+
+def test_winnow_count_is_the_exponent():
+    model = WinnowClassifier(alpha=3.0, threshold=100.0)
+    model.partial_fit([[2, 1, 0]], ["p"], classes=["n", "p"])
+    assert model.coef_.tolist() == [[9, 3, 1]]
+
+
+@pytest.mark.parametrize("cls", CLASSIFIERS + [PassiveAggressiveRegressor])
+def test_shuffle_uses_the_seed(cls):
+    data, target = np.abs(X), Y3 > 0
+    a = cls(random_state=0, max_iter=2).fit(data, target)
+    b = cls(random_state=3, max_iter=2).fit(data, target)
+    assert not np.array_equal(a.coef_, b.coef_)
+
+
+@pytest.mark.parametrize("model", [
+    PassiveAggressiveClassifier(C=-1), AROWClassifier(r=-1), SCWClassifier(C=0),
+    WinnowClassifier(alpha=1), PassiveAggressiveClassifier(max_iter=0),
+    AROWClassifier(max_iter=0), SCWClassifier(max_iter=0), WinnowClassifier(max_iter=0),
+    PassiveAggressiveRegressor(max_iter=0), PassiveAggressiveRegressor(C=0)])
+def test_parameters_without_meaning(model):
+    with pytest.raises(ValueError, match="must be"):
+        model.fit(np.abs(X), Y3 > 0)
+
+
+@pytest.mark.parametrize("cls", CLASSIFIERS)
+def test_other_classes_in_a_second_call(cls):
+    model = cls().partial_fit(np.abs(X), Y3, classes=[0, 1, 2])
+    model.partial_fit(np.abs(X), Y3, classes=[2, 1, 0])
+    with pytest.raises(ValueError, match="differ"):
+        model.partial_fit(np.abs(X), Y3, classes=[0, 1, 2, 3])

@@ -28,7 +28,9 @@ class _Rejector(BaseEstimator):
 class _QuantileRejector(_Rejector):
     def calibrate(self, X):
         """Set ``threshold_`` from the scores of known data."""
-        self.threshold_ = np.quantile(self.score_samples(X), self.reject_fraction)
+        # "lower": a score can be infinite, and interpolation would give nan
+        self.threshold_ = np.quantile(self.score_samples(X), self.reject_fraction,
+                                      method="lower")
         return self
 
 
@@ -39,6 +41,9 @@ def _fit_classifier(estimator, X, y):
 
 class ChowRejector(_Rejector):
     """Chow's reject option: refuse when the best class is not probable enough.
+
+    A higher ``score_samples`` means more trustworthy; ``predict`` gives 1 to
+    accept and -1 to refuse.
 
     Chow (1970), "On optimum recognition error and reject tradeoff". An error
     costs 1, a correct answer 0 and a refusal ``reject_cost``. The rule with the
@@ -59,7 +64,8 @@ class ChowRejector(_Rejector):
             raise ValueError("reject_cost must be in [0, 1]")
         self.estimator_ = _fit_classifier(self.estimator, X, y)
         self.classes_ = self.estimator_.classes_
-        self.threshold_ = 1.0 - self.reject_cost
+        # equal probabilities can sum to a rounding error below 1 - 1/K
+        self.threshold_ = 1.0 - self.reject_cost - 1e-12
         return self
 
     def score_samples(self, X):
@@ -69,6 +75,9 @@ class ChowRejector(_Rejector):
 
 class MaxSoftmaxRejector(_QuantileRejector):
     """Maximum softmax probability as the confidence score.
+
+    A higher ``score_samples`` means more trustworthy; ``predict`` gives 1 to
+    accept and -1 to refuse.
 
     Hendrycks and Gimpel (2017), "A Baseline for Detecting Misclassified and
     Out-of-Distribution Examples in Neural Networks". The score is the largest
@@ -95,6 +104,9 @@ class MaxSoftmaxRejector(_QuantileRejector):
 class MahalanobisRejector(_QuantileRejector):
     """Distance to the nearest class mean under one shared covariance.
 
+    A higher ``score_samples`` means more trustworthy; ``predict`` gives 1 to
+    accept and -1 to refuse.
+
     Lee, Lee, Lee and Shin (2018), "A Simple Unified Framework for Detecting
     Out-of-Distribution Samples and Adversarial Attacks". The score is the
     negative squared Mahalanobis distance to the closest class mean. Use it on
@@ -102,7 +114,10 @@ class MahalanobisRejector(_QuantileRejector):
     Gaussian for each class. The input perturbation and the mix of several
     network layers of the paper are not included.
 
-    ``reg`` is added to the diagonal of the covariance.
+    ``reg`` times the mean variance is added to the diagonal of the covariance,
+    so the unit of the data does not change the answer. A training sample helps
+    to make its own class mean, so ``fit`` sets the threshold from the score of
+    each sample under the model without that sample.
     """
 
     def __init__(self, reject_fraction=0.05, reg=1e-6):
@@ -115,9 +130,35 @@ class MahalanobisRejector(_QuantileRejector):
         self.means_ = np.array([X[y_idx == c].mean(axis=0)
                                 for c in range(len(self.classes_))])
         centred = X - self.means_[y_idx]
-        self.covariance_ = centred.T @ centred / len(X) + self.reg * np.eye(X.shape[1])
+        self.covariance_ = centred.T @ centred / len(X)
+        scale = np.trace(self.covariance_) / X.shape[1]
+        self.covariance_ += self.reg * (scale or 1.0) * np.eye(X.shape[1])
         self.precision_ = np.linalg.inv(self.covariance_)
-        return self.calibrate(X)
+        self.threshold_ = np.quantile(self._left_out_scores(centred, X, y_idx),
+                                      self.reject_fraction, method="lower")
+        return self
+
+    def _left_out_scores(self, centred, X, y_idx):
+        """Score of each training sample under the model without that sample."""
+        n = len(X)
+        size = np.bincount(y_idx)[y_idx]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            grow = np.where(size > 1, size / (size - 1.0), 0.0)
+        weight = grow / n
+        solved = centred @ self.precision_
+        # zero only when the sample alone spans a direction
+        left = np.maximum(1.0 - weight * np.einsum("ij,ij->i", solved, centred),
+                          np.finfo(float).eps)
+        distance = np.empty((n, len(self.means_)))
+        for c, mean in enumerate(self.means_):
+            own = y_idx == c
+            diff = np.where(own[:, None], grow[:, None] * centred, X - mean)
+            along = np.einsum("ij,ij->i", diff, solved)
+            distance[:, c] = (np.einsum("ij,ij->i", diff @ self.precision_, diff)
+                              + weight * along ** 2 / left)
+            distance[own & (size == 1), c] = np.inf
+        # the covariance without one sample divides by n - 1
+        return -distance.min(axis=1) * (n - 1) / n
 
     def score_samples(self, X):
         check_is_fitted(self, "means_")
@@ -131,6 +172,9 @@ class MahalanobisRejector(_QuantileRejector):
 
 class DeepKNNRejector(_QuantileRejector):
     """Distance to the k-th nearest known sample in feature space.
+
+    A higher ``score_samples`` means more trustworthy; ``predict`` gives 1 to
+    accept and -1 to refuse.
 
     Sun, Ming, Zhu and Li (2022), "Out-of-Distribution Detection with Deep
     Nearest Neighbors". The features are scaled to unit length, and the score is
@@ -174,12 +218,18 @@ class DeepKNNRejector(_QuantileRejector):
 class TrustScoreRejector(_QuantileRejector):
     """Trust score: is the predicted class also the nearest one?
 
+    A higher ``score_samples`` means more trustworthy; ``predict`` gives 1 to
+    accept and -1 to refuse.
+
     Jiang, Kim, Guan and Gupta (2018), "To Trust Or Not To Trust A Classifier".
     For each class, the ``alpha`` share of samples in the thinnest regions (the
     largest distance to the ``n_neighbors``-th neighbour in the class) is
     removed. The score is the distance to the nearest other class divided by the
     distance to the class that ``estimator`` predicts. A score below 1 means
     that another class is closer than the predicted one.
+
+    ``fit`` sets the threshold from the training data, each sample without
+    itself.
 
     ``estimator`` None means logistic regression.
     """
@@ -200,18 +250,28 @@ class TrustScoreRejector(_QuantileRejector):
         if len(self.classes_) < 2:
             raise ValueError("TrustScoreRejector needs at least two classes")
         self.class_sets_ = []
-        for c in self.classes_:
+        distance = np.empty((len(X), len(self.classes_)))
+        for j, c in enumerate(self.classes_):
             members = X[y == c]
             k = min(self.n_neighbors, len(members))
             radius = cKDTree(members).query(members, k=[k])[0][:, 0]
             limit = np.sort(radius)[len(members) - 1 - int(self.alpha * len(members))]
             self.class_sets_.append(members[radius <= limit])
-        return self.calibrate(X)
+            near = cKDTree(self.class_sets_[-1]).query(X, k=[1, 2])[0]
+            itself = y == c
+            itself[itself] = radius <= limit
+            distance[:, j] = np.where(itself, near[:, 1], near[:, 0])
+        self.threshold_ = np.quantile(self._ratio(X, distance), self.reject_fraction,
+                                      method="lower")
+        return self
 
     def score_samples(self, X):
         check_is_fitted(self, "class_sets_")
         X = check_array(X)
-        distance = np.column_stack([cKDTree(s).query(X)[0] for s in self.class_sets_])
+        return self._ratio(X, np.column_stack(
+            [cKDTree(s).query(X)[0] for s in self.class_sets_]))
+
+    def _ratio(self, X, distance):
         rows = np.arange(len(X))
         predicted = np.searchsorted(self.classes_, self.estimator_.predict(X))
         own = distance[rows, predicted]
@@ -274,6 +334,9 @@ def selective_threshold(confidence, correct, risk, delta=0.001):
 
 class SelectiveRejector(_Rejector):
     """Refuse enough input to keep the error rate under ``risk``, with a proof.
+
+    A higher ``score_samples`` means more trustworthy; ``predict`` gives 1 to
+    accept and -1 to refuse.
 
     Geifman and El-Yaniv (2017). ``fit`` trains ``estimator`` on a part of the
     data and calls ``selective_threshold`` on the rest, with the largest class

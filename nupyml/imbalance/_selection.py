@@ -15,7 +15,9 @@ class CondensedNearestNeighbour(BaseEstimator):
     passes repeat until one adds nothing. It keeps the samples near the class
     borders, and noisy samples too, so edit noisy data first
     (``EditedNearestNeighbours``). The result depends on the order of the data
-    and is not the smallest such subset. All classes are condensed; the
+    and is not the smallest such subset. At equal distance the earlier row of the
+    store wins. Equal rows with different labels cannot all be right; the store
+    then keeps each one that disagrees with the first. All classes are condensed; the
     imbalanced-learn sampler of this name reduces only the large classes.
 
     ``fit_resample(X, y)`` returns the store; ``sample_indices_`` are its rows.
@@ -28,6 +30,7 @@ class CondensedNearestNeighbour(BaseEstimator):
         # nearest[i]: squared distance and label of the closest stored sample
         nearest = ((X - X[0]) ** 2).sum(axis=1)
         label = np.repeat(y[:1], len(y))
+        owner = np.zeros(len(y), dtype=int)
         added = True
         while added:
             added = False
@@ -36,8 +39,9 @@ class CondensedNearestNeighbour(BaseEstimator):
                     continue
                 store[i] = added = True
                 distance = ((X - X[i]) ** 2).sum(axis=1)
-                closer = distance < nearest
-                nearest[closer], label[closer] = distance[closer], y[i]
+                # equal distances: the first row wins, as in a 1-NN on the store
+                closer = (distance < nearest) | ((distance == nearest) & (i < owner))
+                nearest[closer], label[closer], owner[closer] = distance[closer], y[i], i
         self.sample_indices_ = np.flatnonzero(store)
         return X[store], y[store]
 

@@ -156,3 +156,64 @@ def test_selective_rejector_and_unknown_input():
                                  DeepKNNRejector, TrustScoreRejector, SelectiveRejector])
 def test_check_estimator(cls):
     check_estimator(cls())
+
+
+class OneNeighbour(Posterior):
+    """1-nearest neighbour: right on every sample that it trained on."""
+
+    def fit(self, X, y):
+        self.classes_, self._y = np.unique(y, return_inverse=True)
+        self._X = np.asarray(X)
+        return self
+
+    def predict_proba(self, X):
+        nearest = cdist(X, self._X).argmin(axis=1)
+        return np.eye(len(self.classes_))[self._y[nearest]]
+
+    def predict(self, X):
+        return self.classes_[self.predict_proba(X).argmax(axis=1)]
+
+
+def test_selective_calibration_data_is_not_training_data():
+    # random labels: nothing can be learned, so all input must be refused
+    rng = np.random.RandomState(0)
+    X, y = rng.normal(size=(400, 3)), rng.randint(2, size=400)
+    model = SelectiveRejector(OneNeighbour(), risk=0.1, random_state=0).fit(X, y)
+    assert len(model.estimator_._X) == 200
+    assert model.threshold_ == np.inf
+    assert (model.predict(X) == -1).all()
+
+
+@pytest.mark.parametrize("k", [9, 11])
+def test_chow_at_the_limit_cost_never_refuses(k):
+    P = np.full((k, k), 1.0 / k)
+    model = ChowRejector(Posterior(), reject_cost=1 - 1 / k).fit(P, np.arange(k))
+    assert (model.predict(P) == 1).all()
+
+
+def test_mahalanobis_threshold_is_leave_one_out():
+    rng = np.random.RandomState(0)
+    y = np.repeat([0, 1, 2], [9, 6, 5])
+    X = rng.normal(size=(20, 4)) + y[:, None]
+    model = MahalanobisRejector(reg=0.0, reject_fraction=0.2).fit(X, y)
+    scores = []
+    for i in range(20):
+        rest = np.delete(X, i, axis=0), np.delete(y, i)
+        scores.append(MahalanobisRejector(reg=0.0).fit(*rest).score_samples(X[i:i + 1])[0])
+    np.testing.assert_allclose(model.threshold_, np.quantile(scores, 0.2, method="lower"))
+
+
+def test_mahalanobis_reg_makes_a_singular_covariance_usable():
+    rng = np.random.RandomState(0)
+    X = rng.normal(size=(50, 2))
+    X = np.column_stack([X, X.sum(axis=1)])
+    with pytest.raises(np.linalg.LinAlgError):
+        MahalanobisRejector(reg=0.0).fit(np.column_stack([X, np.zeros(50)]), np.zeros(50))
+    model = MahalanobisRejector().fit(np.column_stack([X, np.zeros(50)]), np.zeros(50))
+    assert model.predict([[0, 0, 0, 0], [0, 0, 0, 1]]).tolist() == [1, -1]
+
+
+def test_trust_score_of_a_point_that_two_classes_share_is_one():
+    X = np.array([[0.0], [0.0], [5.0], [0.0], [0.0], [-5.0]])
+    model = TrustScoreRejector(FirstColumn(), n_neighbors=1).fit(X, [0, 0, 0, 1, 1, 1])
+    assert model.score_samples([[0.0]]) == [1.0]

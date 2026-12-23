@@ -1,8 +1,10 @@
 """Naive Bayes with one more parent for each feature: TAN and AODE.
 
-Both take categorical features: each column is a set of codes, and two equal
-numbers are the same category. A category that ``fit`` did not see carries no
-evidence.
+Both are models of categorical features. A column of whole numbers is a column
+of category codes: two equal numbers are the same category, and a category
+that ``fit`` did not see carries no evidence. A column with any other number is
+continuous: it is cut into ``n_bins`` bins of equal frequency, as the papers
+discretise continuous data before they learn.
 """
 import numpy as np
 from scipy.special import logsumexp
@@ -15,9 +17,29 @@ class _CategoricalModel(BaseEstimator, ClassifierMixin):
     def _fit_codes(self, X, y):
         """Codes of each column, and the classes. Returns ``(codes, y_idx)``."""
         X, y = check_X_y(X, y)
+        if self.n_bins < 2:
+            raise ValueError("n_bins must be at least 2")
         self.classes_, y_idx = np.unique(y, return_inverse=True)
-        self.categories_ = [np.unique(column) for column in X.T]
-        return self._encode(X), y_idx
+        cuts = np.arange(1, self.n_bins) / self.n_bins
+        self.bin_edges_ = [None if (column == np.round(column)).all()
+                           else np.unique(np.quantile(column, cuts)) for column in X.T]
+        binned = self._bin(X)
+        self.categories_ = [np.unique(column) for column in binned.T]
+        for j, known in enumerate(self.categories_):
+            if len(known) > self.max_categories:
+                raise ValueError(
+                    f"column {j} has {len(known)} whole numbers as categories, above "
+                    f"max_categories={self.max_categories}: this model takes "
+                    "categorical input, so bin a numeric column first")
+        return self._encode(binned), y_idx
+
+    def _bin(self, X):
+        """Continuous columns as bin numbers; categorical columns unchanged."""
+        X = X.copy()
+        for j, edges in enumerate(self.bin_edges_):
+            if edges is not None:
+                X[:, j] = np.searchsorted(edges, X[:, j], side="right")
+        return X
 
     def _encode(self, X):
         """Position of each value in ``categories_``, -1 where unseen."""
@@ -33,7 +55,7 @@ class _CategoricalModel(BaseEstimator, ClassifierMixin):
         if X.shape[1] != len(self.categories_):
             raise ValueError(f"X has {X.shape[1]} features, the model has "
                              f"{len(self.categories_)}")
-        return self._encode(X)
+        return self._encode(self._bin(X))
 
     def predict_proba(self, X):
         joint = self._joint_log_likelihood(X)
@@ -62,7 +84,9 @@ def _maximum_spanning_tree(weights):
 class TreeAugmentedNB(_CategoricalModel):
     """Tree-augmented naive Bayes (Friedman, Geiger and Goldszmidt, 1997).
 
-    "Bayesian Network Classifiers". Naive Bayes where each feature but one also
+    "Bayesian Network Classifiers". The input is categorical: whole numbers are
+    category codes, and other columns are cut into ``n_bins`` bins of equal
+    frequency. Naive Bayes where each feature but one also
     depends on one other feature. The links are the spanning tree with the
     largest conditional mutual information given the class (Chow and Liu, one
     tree for all classes); feature 0 is its root. Use it when features depend on
@@ -73,10 +97,14 @@ class TreeAugmentedNB(_CategoricalModel):
     parent feature of each feature, -1 for the root.
     """
 
-    def __init__(self, smoothing=5.0):
+    def __init__(self, smoothing=5.0, n_bins=5, max_categories=100):
         self.smoothing = smoothing
+        self.n_bins = n_bins
+        self.max_categories = max_categories
 
     def fit(self, X, y):
+        if not self.smoothing > 0:
+            raise ValueError("smoothing must be above 0")
         codes, y_idx = self._fit_codes(X, y)
         n, d = codes.shape
         k = len(self.classes_)
@@ -136,7 +164,9 @@ class TreeAugmentedNB(_CategoricalModel):
 class AODE(_CategoricalModel):
     """Averaged one-dependence estimators (Webb, Boughton and Wang, 2005).
 
-    "Not So Naive Bayes: Aggregating One-Dependence Estimators". One model for
+    "Not So Naive Bayes: Aggregating One-Dependence Estimators". The input is
+    categorical: whole numbers are category codes, and other columns are cut
+    into ``n_bins`` bins of equal frequency. One model for
     each feature, in which all other features depend on the class and on that
     feature; the joint probabilities of the models are averaged. It searches no
     structure and has no iteration. A feature is a parent only when its value in
@@ -147,12 +177,15 @@ class AODE(_CategoricalModel):
     child.
 
     The memory is the number of classes times the square of the number of
-    categories over all features.
+    categories over all features; ``fit`` refuses a table above 50 million
+    cells (400 MB).
     """
 
-    def __init__(self, alpha=1.0, min_parent_count=30):
+    def __init__(self, alpha=1.0, min_parent_count=30, n_bins=5, max_categories=100):
         self.alpha = alpha
         self.min_parent_count = min_parent_count
+        self.n_bins = n_bins
+        self.max_categories = max_categories
 
     def fit(self, X, y):
         if self.alpha <= 0:
@@ -163,6 +196,10 @@ class AODE(_CategoricalModel):
         sizes = np.array([len(c) for c in self.categories_])
         self.offsets_ = np.r_[0, np.cumsum(sizes)]
         total = self.offsets_[-1]
+        if k * total ** 2 > 50_000_000:
+            raise ValueError(
+                f"{total} categories over all columns and {k} classes need a table of "
+                f"{k * total ** 2} cells: use fewer categorical values or columns")
         columns = codes + self.offsets_[:-1]
         onehot = np.zeros((n, total))
         onehot[np.arange(n)[:, None], columns] = 1.0
@@ -170,32 +207,35 @@ class AODE(_CategoricalModel):
         self.pair_counts_ = np.array([onehot[y_idx == c].T @ onehot[y_idx == c]
                                       for c in range(k)])
         self.class_count_ = np.bincount(y_idx).astype(np.float64)
-        single = np.einsum("caa->ca", self.pair_counts_)
-        feature_size = np.repeat(sizes, sizes)
-        self.parent_log_prob_ = np.log(single + self.alpha) - np.log(
-            n + self.alpha * k * feature_size)
-        # child_log_prob_[c, a, b] = log P(value b | class c, value a)
-        self.child_log_prob_ = np.log(self.pair_counts_ + self.alpha) - np.log(
-            single[:, :, None] + self.alpha * feature_size[None, None, :])
         return self
 
     def _joint_log_likelihood(self, X):
         codes = self._check_codes(X)
+        # blocks: the work array has samples x features x features cells
+        step = max(1, 2_000_000 // codes.shape[1] ** 2)
+        return np.vstack([self._block(codes[i:i + step])
+                          for i in range(0, max(len(codes), 1), step)])
+
+    def _block(self, codes):
         n, d = codes.shape
         k = len(self.classes_)
         known = codes >= 0
         columns = np.where(known, codes + self.offsets_[:-1], 0)
-        frequency = np.einsum("caa->a", self.pair_counts_)
-        usable = known & (frequency[columns] >= self.min_parent_count)
-        children = known[:, None, :] & ~np.eye(d, dtype=bool)
-        prior = np.log(self.class_count_ + self.alpha) - np.log(
-            self.class_count_.sum() + self.alpha * k)
         single = np.einsum("caa->ca", self.pair_counts_)
+        usable = known & (single.sum(axis=0)[columns] >= self.min_parent_count)
+        children = known[:, None, :] & ~np.eye(d, dtype=bool)
+        total = self.class_count_.sum()
+        prior = np.log(self.class_count_ + self.alpha) - np.log(total + self.alpha * k)
         sizes = np.diff(self.offsets_)
         joint = np.empty((n, k))
         for c in range(k):
-            table = self.child_log_prob_[c][columns[:, :, None], columns[:, None, :]]
-            one = self.parent_log_prob_[c][columns] + np.where(children, table, 0.0).sum(axis=2)
+            parent = np.log(single[c][columns] + self.alpha) - np.log(
+                total + self.alpha * k * sizes)
+            # log P(child b | class c, parent a)
+            table = (np.log(self.pair_counts_[c][columns[:, :, None], columns[:, None, :]]
+                            + self.alpha)
+                     - np.log(single[c][columns][:, :, None] + self.alpha * sizes))
+            one = parent + np.where(children, table, 0.0).sum(axis=2)
             naive = np.log(single[c][columns] + self.alpha) - np.log(
                 self.class_count_[c] + self.alpha * sizes)
             fallback = prior[c] + np.where(known, naive, 0.0).sum(axis=1)
