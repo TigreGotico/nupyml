@@ -156,6 +156,32 @@ def test_an_ngram_tagger_with_n_1_keys_on_the_pair():
     assert tags_of(tagger, vocabulary, labels, [["a", "b", "a"]]) == [["V", "N", "V"]]
 
 
+def affix_chain(length, minimum, affixes):
+    return brill(nltk_node("AffixTagger", [length, minimum, affixes, DEFAULT]))
+
+
+def test_a_prefix_and_its_lengths_convert_both_ways():
+    # length 2: the first two characters, of words of 3 characters or more
+    model = from_nltk(affix_chain(2, 3, {"un": "V"}))
+    for converted in (model, from_nltk(to_nltk(*model))):
+        assert tags_of(*converted, [["undo", "un", "done", "fun", "unn"]]) == \
+            [["V", "N", "N", "N", "V"]]
+
+
+def test_an_empty_affix_table_is_left_out():
+    # NLTK cannot read an AffixTagger with no entry, and it decides nothing.
+    text = to_nltk(*from_nltk(affix_chain(-3, 5, {})))
+    assert "AffixTagger" not in text
+    assert tags_of(*from_nltk(text), [["x"]]) == [["N"]]
+
+
+def test_the_history_of_a_trigram_and_the_case_of_tags():
+    table = {"((), 'a')": "n", "(('n',), 'a')": "N", "(('n', 'N'), 'a')": "V"}
+    model = from_nltk(brill(nltk_node(
+        "TrigramTagger", [table, {"!nltk.tag.sequential.DefaultTagger": "X"}])))
+    assert tags_of(*model, [["a", "a", "a", "a"]]) == [["n", "N", "V", "X"]]
+
+
 def test_to_nltk_refuses_what_nltk_cannot_hold():
     X = [np.array([[0, 1], [1, 0], [0, 0]])] * 4
     y = [np.array([0, 1, 1])] * 4

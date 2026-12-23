@@ -196,7 +196,7 @@ class _Template:
             fix, broken = self.rule.columns
             gain = fix - broken
             if min_accuracy is not None:
-                gain = np.where(fix >= min_accuracy * (fix + broken), gain, 0)
+                gain = np.where(fix / np.maximum(fix + broken, 1) >= min_accuracy, gain, 0)
             self.best = 0, 0
             if len(gain):
                 at = int(np.argmax(gain))
@@ -289,7 +289,7 @@ def _learn(ids, gold, weight, lengths, tags, templates, n_labels, max_rules,
             gain, key = state.find_best(min_accuracy)
             if gain > best_gain:
                 best_gain, best_key, best_state = gain, key, state
-        if best_state is None or best_gain / scale < min_gain:
+        if best_state is None or best_gain / scale < min_gain * (1 - 1e-8):
             break
         source, to, conditions = best_state.decode(best_key)
         changed = np.searchsorted(padded.at, padded.apply(source, to, conditions))
@@ -397,7 +397,8 @@ class BrillTagger(BaseEstimator):
     condition values and the lowest new label. Learning stops after
     ``max_rules`` rules or when no rule has a gain of ``min_gain``. With
     ``min_accuracy``, a rule needs ``fixed / (fixed + broken)`` of that value.
-    A weight counts in steps of about one billionth of the largest weight.
+    A weight counts in steps of about one billionth of the largest weight, so
+    a gain within one part in 1e8 of ``min_gain`` counts as ``min_gain``.
 
     ``rules_`` is a list of ``(from, to, conditions, gain)``; a condition is
     ``(feature, offsets, value)``. ``chain_`` and ``default_label_`` hold the

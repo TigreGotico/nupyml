@@ -271,6 +271,8 @@ The table gives test accuracy on the UD English EWT treebank: 204,578 training t
 | `BrillTagger` on that `HMMTagger`, `cv=5` | 93.0% | 67.0% |
 | `LinearChainCRF` | 93.5% | 75.2% |
 
+The taggers do not read the same features. The default templates read only words and labels. `HMMTagger` reads a suffix and a shape slot for unknown words. `LinearChainCRF` also reads the words before and after each token.
+
 `benchmarks/brill_tagger.py` makes these figures, and `benchmarks/results/brill_tagger.json` holds them with the times.
 
 ### Initial tagger
@@ -305,6 +307,7 @@ A rule applies to all its sites at once: the conditions are read before the rule
 - A rule reads ids, so it cannot test a string. Put each property of a word that a rule must test in its own slot.
 - The learner keeps one count for each combination of values that the corpus has. More templates and wider windows need more memory.
 - `to_onnx` does not export a `BrillTagger`.
+- A tagger from `to_nltk` has no training statistics, so `print_template_statistics` of NLTK raises `KeyError`. The tags are correct.
 
 ## Move a model from or to NLTK
 

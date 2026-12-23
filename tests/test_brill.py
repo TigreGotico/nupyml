@@ -317,6 +317,42 @@ def test_out_of_fold_labels_show_the_errors_on_unknown_words():
     assert BrillTagger(min_gain=1, cv=5).fit(X, y).rules_
 
 
+def test_a_word_of_weight_0_gets_the_default_label():
+    model = BrillTagger(max_rules=0).fit(
+        [np.array([[0], [1], [1]])], [np.array([0, 1, 1])],
+        sample_weight=[np.array([0.0, 1.0, 1.0])])
+    assert model.predict([np.array([[0]])])[0].tolist() == [1]
+
+
+@pytest.mark.parametrize("base", [None, BrillTagger(max_rules=0)], ids=["lexicon", "tagger"])
+def test_the_final_base_is_fitted_on_all_sentences(base):
+    X = [np.array([[i]]) for i in range(6)]
+    y = [np.array([i % 3]) for i in range(6)]
+    model = BrillTagger(base=base, cv=3, max_rules=0).fit(X, y)
+    assert [int(p[0]) for p in model.predict(X)] == [0, 1, 2, 0, 1, 2]
+
+
+def fourteen_of_twenty_five():
+    """A rule that fixes 14 tokens and breaks 11: a gain of 3, accuracy 0.56."""
+    X = [np.array([[1], [0]])] * 25 + [np.array([[0]])] * 100
+    y = ([np.array([2, 1])] * 14 + [np.array([2, 0])] * 11
+         + [np.array([0])] * 100)
+    return X, y
+
+
+@pytest.mark.parametrize("limit, weight, n_rules", [
+    ({"min_accuracy": 0.56}, 1.0, 1), ({"min_accuracy": 0.5601}, 1.0, 0),
+    ({"min_gain": 3}, 1.0, 1), ({"min_gain": 3.000001}, 1.0, 0),
+    ({"min_gain": 4}, 1.0, 0), ({"min_gain": 0.3}, 0.1, 1),
+    ({"min_gain": 0.9}, 0.3, 1), ({"min_gain": 0.3001}, 0.1, 0),
+])
+def test_a_rule_at_exactly_the_limit_is_taken(limit, weight, n_rules):
+    X, y = fourteen_of_twenty_five()
+    model = BrillTagger(templates=(((0, -1),),), **limit).fit(
+        X, y, sample_weight=[np.full(len(s), weight) for s in y])
+    assert len(model.rules_) == n_rules
+
+
 def test_clone_pickle_save_and_determinism(tmp_path):
     X, y = corpus(5, n_sentences=60)
     X = [np.maximum(s, 0) for s in X]     # HMMTagger takes no empty word id

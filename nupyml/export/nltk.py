@@ -292,6 +292,8 @@ def to_nltk(tagger, vocabulary, labels):
     initial = {_SEQUENTIAL + "DefaultTagger": labels[tagger.default_label_]}
     for level in tagger.chain_[::-1]:
         keys, values = level["keys"].tolist(), [labels[v] for v in level["labels"]]
+        if not keys:        # NLTK does not read an empty AffixTagger table
+            continue
         if level["slot"] == tagger.word_slot:
             n = level["n_prev"] + 1
             table = {repr(word(k[0]) if n == 1 else
