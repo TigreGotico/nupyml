@@ -34,6 +34,11 @@
     "error": "TypeError: cannot save SnapshotEnsemble._net[0]: Linear is an nn.Module, use Module.save",
     "issue": 65
   },
+  "gaussian_process.DeepKernelGP": {
+    "step": "save",
+    "error": "TypeError: cannot save DeepKernelGP.net_: Sequential is an nn.Module, use Module.save",
+    "issue": 65
+  },
   "inference.ABC": {
     "step": "save",
     "error": "TypeError: cannot save ABC.prior_sampler: registry_cases.prior_sampler is not a function that a file can name, see docs/13-save-loa",

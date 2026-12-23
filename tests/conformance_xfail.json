@@ -187,10 +187,6 @@
     "check": "check_fit_returns_self",
     "error": "AttributeError: 'numpy.ndarray' object has no attribute 'items'"
   },
-  "gaussian_process.DeepKernelGP": {
-    "check": "check_fit_is_deterministic",
-    "error": "AssertionError: DeepKernelGP: same random_state produced different predictions"
-  },
   "gaussian_process.MultiOutputGaussianProcessRegressor": {
     "check": "check_fit_returns_self",
     "error": "ValueError: Expected 2D array, got 1D array instead: array([ 0.98799897,  0.41956908,  0.30726293,  0.3060137 ,  0.2052379 ,"
