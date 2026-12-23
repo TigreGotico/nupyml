@@ -346,7 +346,7 @@ def test_new_parameters_wait_for_the_next_fit():
 
 
 def test_check_estimator():
-    assert len(check_estimator(nn.AttentionMILClassifier(max_iter=5))) == 13
+    assert len(check_estimator(nn.AttentionMILClassifier(max_iter=5, random_state=0))) == 13
 
 
 GOOD = [np.zeros((2, 3)), np.ones((1, 3))]
@@ -366,13 +366,13 @@ GOOD = [np.zeros((2, 3)), np.ones((1, 3))]
 ])
 def test_fit_refuses_bad_input(X, y, message):
     with pytest.raises(ValueError, match=message):
-        nn.AttentionMILClassifier().fit(X, y)
+        nn.AttentionMILClassifier(random_state=0).fit(X, y)
 
 
 @pytest.mark.parametrize("params", [{"batch_size": 0}, {"max_iter": 0}])
 def test_fit_refuses_bad_parameters(params):
     with pytest.raises(ValueError, match="1 or more"):
-        nn.AttentionMILClassifier(**params).fit(GOOD, [0, 1])
+        nn.AttentionMILClassifier(random_state=0, **params).fit(GOOD, [0, 1])
 
 
 def test_predict_checks_the_width_and_the_fit():
