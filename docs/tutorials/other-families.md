@@ -46,6 +46,10 @@ print(x.round(3), round(float(fx), 6))
 
 `PUClassifier` in `semi_supervised` reads `pos_label` (1 by default) as the mark of a labelled positive, and one other value as the mark of an unlabeled row.
 
+## Labels in the fairness metrics
+
+Each group metric in `fairness` takes `pos_label`, the value of the positive label, and each other value is negative. Without `pos_label`, the labels must be 0 and 1 (or `False` and `True`), or -1 and 1, and other values raise `ValueError`.
+
 ## The size limit of `frequent_subgraphs`
 
 `frequent_subgraphs` grows connected patterns by one edge at a time. It tries all orders of the nodes to find equal patterns. The cost of one candidate grows with the factorial of its number of nodes, so keep `max_edges` at 5 or less. It is not the gSpan algorithm.

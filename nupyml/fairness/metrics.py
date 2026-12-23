@@ -6,6 +6,10 @@ and they GENUINELY CONFLICT -- you cannot in general satisfy all of them at once
 (the impossibility results), so which one matters is a modelling and policy
 decision, not a default. Each returns a difference (0 = parity) or a ratio
 (1 = parity).
+
+Each metric takes ``pos_label``, the value of the positive label. Each other value
+is negative. Without ``pos_label``, the labels must be 0 and 1, or -1 and 1, and
+1 is positive. Other values raise ``ValueError``.
 """
 import numpy as np
 
@@ -19,14 +23,36 @@ def _rate(mask):
     return mask.mean() if mask.size else 0.0
 
 
-def selection_rate(y_pred, sensitive):
+def _kind(value):
+    # NumPy compares a string with a number, or with bytes, as "not equal"
+    return str if isinstance(value, str) else bytes if isinstance(value, bytes) else None
+
+
+def _positive(pos_label, *labels):
+    """One boolean "is positive" array for each array of labels."""
+    arrays = [np.asarray(a) for a in labels]
+    found = [set(a.ravel().tolist()) for a in arrays]
+    values = set().union(*found)
+    names = ", ".join(sorted(map(repr, values))[:10])
+    if pos_label is None:
+        if not (values <= {0, 1} or values <= {-1, 1}):
+            raise ValueError(f"the labels are {names}, not 0 and 1 or -1 and 1: "
+                             "pass pos_label, the value of the positive label")
+        pos_label = 1
+    elif any(v and _kind(pos_label) not in map(_kind, v) for v in found):
+        raise ValueError(f"pos_label={pos_label!r} is not of the type of "
+                         f"the labels {names}")
+    return [a == pos_label for a in arrays]
+
+
+def selection_rate(y_pred, sensitive, *, pos_label=None):
     """Positive-prediction rate within each group (the raw material of parity)."""
-    y_pred = np.asarray(y_pred)
+    positive, = _positive(pos_label, y_pred)
     groups, s = _groups(sensitive)
-    return {g: _rate(y_pred[s == g] == 1) for g in groups}
+    return {g: _rate(positive[s == g]) for g in groups}
 
 
-def demographic_parity_difference(y_pred, sensitive):
+def demographic_parity_difference(y_pred, sensitive, *, pos_label=None):
     """max - min positive-prediction rate across groups.
 
     DEMOGRAPHIC PARITY asks that the model select each group at the same rate,
@@ -34,60 +60,57 @@ def demographic_parity_difference(y_pred, sensitive):
     (e.g. historical arrests) -- but it ignores genuine base-rate differences, so
     it can force equal outcomes where the ground truth differs.
     """
-    rates = list(selection_rate(y_pred, sensitive).values())
+    rates = list(selection_rate(y_pred, sensitive, pos_label=pos_label).values())
     return max(rates) - min(rates)
 
 
-def disparate_impact_ratio(y_pred, sensitive):
+def disparate_impact_ratio(y_pred, sensitive, *, pos_label=None):
     """min/max selection-rate ratio -- the "80% rule" statistic.
 
     The legal four-fifths guideline: a ratio below 0.8 is treated as evidence of
     adverse impact. Same idea as demographic parity, expressed as a ratio.
     """
-    rates = list(selection_rate(y_pred, sensitive).values())
+    rates = list(selection_rate(y_pred, sensitive, pos_label=pos_label).values())
     hi = max(rates)
     return (min(rates) / hi) if hi > 0 else 1.0
 
 
-def _tpr_fpr(y_true, y_pred, mask):
-    yt, yp = y_true[mask], y_pred[mask]
-    pos, neg = (yt == 1), (yt == 0)
-    tpr = _rate(yp[pos] == 1) if pos.any() else 0.0
-    fpr = _rate(yp[neg] == 1) if neg.any() else 0.0
-    return tpr, fpr
+def _tpr_fpr(true, pred, mask):
+    yt, yp = true[mask], pred[mask]
+    return _rate(yp[yt]), _rate(yp[~yt])
 
 
-def equal_opportunity_difference(y_true, y_pred, sensitive):
+def equal_opportunity_difference(y_true, y_pred, sensitive, *, pos_label=None):
     """max - min TRUE-POSITIVE rate across groups.
 
-    EQUAL OPPORTUNITY asks that qualified individuals (true label 1) be accepted
+    EQUAL OPPORTUNITY asks that qualified individuals (positive true label) be accepted
     at the same rate in every group -- equal recall. It conditions on the truth,
     so unlike demographic parity it permits base-rate differences.
     """
-    y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
+    true, pred = _positive(pos_label, y_true, y_pred)
     groups, s = _groups(sensitive)
-    tprs = [_tpr_fpr(y_true, y_pred, s == g)[0] for g in groups]
+    tprs = [_tpr_fpr(true, pred, s == g)[0] for g in groups]
     return max(tprs) - min(tprs)
 
 
-def equalized_odds_difference(y_true, y_pred, sensitive):
+def equalized_odds_difference(y_true, y_pred, sensitive, *, pos_label=None):
     """The larger of the TPR gap and the FPR gap across groups.
 
     EQUALIZED ODDS is the stricter cousin: equal true-positive AND equal
     false-positive rates. It demands the errors themselves be distributed evenly,
     which is why it is the hardest of the three to satisfy alongside calibration.
     """
-    y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
+    true, pred = _positive(pos_label, y_true, y_pred)
     groups, s = _groups(sensitive)
     tprs, fprs = [], []
     for g in groups:
-        tpr, fpr = _tpr_fpr(y_true, y_pred, s == g)
+        tpr, fpr = _tpr_fpr(true, pred, s == g)
         tprs.append(tpr)
         fprs.append(fpr)
     return max(max(tprs) - min(tprs), max(fprs) - min(fprs))
 
 
-def predictive_parity_difference(y_true, y_pred, sensitive):
+def predictive_parity_difference(y_true, y_pred, sensitive, *, pos_label=None):
     """max - min PRECISION across groups.
 
     PREDICTIVE PARITY asks that a positive prediction mean the same thing in every
@@ -95,13 +118,9 @@ def predictive_parity_difference(y_true, y_pred, sensitive):
     the centre of the COMPAS debate, and it provably clashes with equalized odds
     whenever base rates differ.
     """
-    y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
+    true, pred = _positive(pos_label, y_true, y_pred)
     groups, s = _groups(sensitive)
-    precs = []
-    for g in groups:
-        yp = y_pred[s == g] == 1
-        yt = y_true[s == g]
-        precs.append(_rate(yt[yp] == 1) if yp.any() else 0.0)
+    precs = [_rate(true[(s == g) & pred]) for g in groups]
     return max(precs) - min(precs)
 
 
