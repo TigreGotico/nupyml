@@ -541,3 +541,18 @@ def test_propensity_matching_recovers_the_effect(confounded_data):
     pm = PropensityMatching(caliper=0.05).fit(X, treatment, outcome)
     assert pm.n_matched_ > 0
     assert pm.att_ == pytest.approx(3.0, abs=0.6)
+
+
+@pytest.mark.parametrize("make", [
+    lambda: REINFORCE(2, 2, normalize_returns=False, random_state=0),
+    lambda: ActorCritic(2, 2, random_state=0),
+], ids=["reinforce", "actor-critic"])
+def test_policy_gradient_keeps_two_episodes_apart(make):
+    """The loss is a mean over the steps, so two episodes of equal length in one
+    batch give the mean of their two losses."""
+    states = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0], [0.5, -1.0]])
+    actions, rewards = [0, 1, 1, 0], [1.0, 2.0, 3.0, 4.0]
+    one = make().update(states[:2], actions[:2], rewards[:2])
+    two = make().update(states[2:], actions[2:], rewards[2:])
+    both = make().update(states, actions, rewards, dones=[0, 1, 0, 1])
+    assert both == pytest.approx((one + two) / 2)
