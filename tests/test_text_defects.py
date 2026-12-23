@@ -10,7 +10,9 @@ import pytest
 
 from nupyml.embed import BPETokenizer, WordPieceTokenizer
 from nupyml.sequence import damerau_levenshtein
-from nupyml.text import beam_search, bleu, chrf, good_turing_smoothing, metaphone
+from nupyml.text import (beam_search, bleu, chrf, good_turing_smoothing, metaphone,
+                         rake_keywords, yake_keywords)
+from nupyml.text._words import tokenize
 
 # Gale and Sampson (1995), appendix: frequency r and the number of items with it
 PROSODY = """1:120 2:40 3:24 4:13 5:15 6:5 7:11 8:2 9:2 10:1 12:3 14:2 15:1 16:1 17:3
@@ -234,3 +236,23 @@ def test_wordpiece_round_trip_after_fit(text):
     wp = WordPieceTokenizer(vocab_size=40).fit([text] * 3)
     assert wp.decode(wp.encode(text)) == text
     assert wp.encode("0") == [-1]
+
+
+@pytest.mark.parametrize("text, words", [
+    ("The 'deposit' isn't ‘safe’: rock'n'roll, the dogs' 'tis",
+     ["the", "deposit", "isn't", "safe", "rock'n'roll", "the", "dogs", "tis"]),
+    ("Il a dit 'l'eau' et l’eau, aujourd’hui ’oui’",
+     ["il", "a", "dit", "l'eau", "et", "l'eau", "aujourd'hui", "oui"]),
+    ("L'uomo disse 'ciao' e un po’ d’acqua “dell'arte”",
+     ["l'uomo", "disse", "ciao", "e", "un", "po", "d'acqua", "dell'arte"]),
+    ("O 'depósito' de d'água e d’água ‘aqui’ ' '",
+     ["o", "depósito", "de", "d'água", "e", "d'água", "aqui"]),
+])
+def test_quotation_marks_are_not_part_of_a_word(text, words):
+    assert tokenize(text) == words
+    # the same rule in the two functions with their own pattern
+    assert bleu(text, " ".join(words)) == pytest.approx(1.0)
+    found = {p for p, _ in yake_keywords(text, top_k=50, ngram=1)}
+    assert {w.lower() for w in found} == {w for w in words if len(w) > 1}
+    phrases = " ".join(p for p, _ in rake_keywords(text, top_k=50, stopwords=[]))
+    assert set(phrases.split()) == set(words)
