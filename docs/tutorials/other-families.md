@@ -36,9 +36,26 @@ print(x.round(3), round(float(fx), 6))
 | `signal` | `dwt`, `idwt`, `wavelet_denoise`, `stft`, `spectrogram`, `mel_spectrogram`, `mfcc`, `emd`, `find_peaks`, `envelope`, `zero_crossing_rate` |
 | `tensor`, `matrix` | `cp_decomposition`, `tucker_decomposition`, `tensor_train`, `non_negative_cp`, `RobustPCA`, `SoftImpute`, `singular_value_threshold` |
 | `ordinal`, `nonparametric` | `OrdinalLogistic`, `OrdinalRidge`, `GAM`, `LOESS`, `MARS`, `RuleFit`, `KernelRidge`, `NadarayaWatson`, `ConditionalKDE`, `SplineTransformer` |
-| `search`, `streaming`, `patterns` | `LSHForest`, `IVFIndex`, `ProductQuantizer`, `BloomFilter`, `CountMinSketch`, `HyperLogLog`, `TDigest`, `FTRLProximal`, `Hedge`, `HoeffdingTree`, `OnlineCovariance`, `OnlineQuantile`, `apriori`, `fpgrowth`, `eclat`, `prefixspan`, `gsp` |
+| `search`, `streaming`, `patterns` | `LSHForest`, `IVFIndex`, `ProductQuantizer`, `BloomFilter`, `CountMinSketch`, `HyperLogLog`, `TDigest`, `FTRLProximal`, `Hedge`, `HoeffdingTree`, `OnlineCovariance`, `OnlineQuantile`, `apriori`, `fpgrowth`, `eclat`, `prefixspan`, `gsp`, `rulegrowth` |
 
 `TBATS` fits a state space model by maximum likelihood, so its level, slope and seasons adapt over time. `method="regression"` fits one line and fixed waves by least squares, which is faster. `aic_` compares numbers of waves and ARMA orders on one series.
+
+## Sequential rules
+
+`rulegrowth` finds rules of the form "after A and B comes C" in many ordered logs, for example one log for each day. The order inside each side of a rule is free. All items of the left side come before all items of the right side. `support` is the fraction of the logs where the rule holds. `confidence` is the fraction of the logs with the left side where the rule holds. An element of a log is one event, or a set of events at the same time.
+
+```python
+from nupyml.patterns import rulegrowth
+
+days = [["door", "lights", "radio"], ["lights", "door", "radio"], ["door", "lights"]]
+rules = rulegrowth(days, min_support=0.6, min_confidence=0.6, max_consequent=1)
+for r in rules:
+    if len(r["antecedent"]) == 2:
+        print(sorted(r["antecedent"]), "=>", sorted(r["consequent"]), round(r["confidence"], 2))
+# ['door', 'lights'] => ['radio'] 0.67
+```
+
+The number of rules can grow exponentially when `min_support` is low and the logs are long. Set `max_antecedent` and `max_consequent`, or raise `min_support`.
 
 ## How the solvers and planners end
 

@@ -1310,7 +1310,7 @@
  },
  "patterns": {
   "classes": 0,
-  "functions": 8,
+  "functions": 9,
   "class_names": [],
   "function_names": [
    "apriori",
@@ -1320,7 +1320,8 @@
    "frequent_subgraphs",
    "gsp",
    "high_utility_itemsets",
-   "prefixspan"
+   "prefixspan",
+   "rulegrowth"
   ]
  },
  "persistence": {

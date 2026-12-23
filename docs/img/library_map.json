@@ -170,7 +170,7 @@
    ],
    "summary": "Nearest-neighbour indexes, sketches, online learners and pattern mining",
    "classes": 17,
-   "functions": 8
+   "functions": 9
   },
   {
    "area": "Recommendation and ranking",

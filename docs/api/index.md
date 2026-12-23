@@ -64,7 +64,7 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.optimize](optimize.md) | 0 | 31 |
 | [nupyml.ordinal](ordinal.md) | 2 | 0 |
 | [nupyml.outlier](outlier.md) | 5 | 0 |
-| [nupyml.patterns](patterns.md) | 0 | 8 |
+| [nupyml.patterns](patterns.md) | 0 | 9 |
 | [nupyml.persistence](persistence.md) | 0 | 2 |
 | [nupyml.pgm](pgm.md) | 6 | 5 |
 | [nupyml.pipeline](pipeline.md) | 3 | 1 |
