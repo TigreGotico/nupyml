@@ -11,7 +11,8 @@ def fisher_exact(table, alternative="two-sided"):
     Fisher, 1922, "On the interpretation of chi-square from contingency tables,
     and the calculation of P". With both margins fixed, the top-left count has a
     hypergeometric law. The two-sided p-value adds the probabilities of all
-    tables that are not more probable than the observed one. Returns
+    tables that are not more probable than the observed one (with a relative
+    tolerance of 1e-7, as ``fisher.test`` in R). Returns
     ``(odds_ratio, p_value)``; the odds ratio is the sample value ad / bc.
     "greater" means an odds ratio above 1. An empty row or column gives
     (nan, 1).

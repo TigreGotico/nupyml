@@ -18,6 +18,7 @@ def levene(*groups, center="mean"):
     absolute distances from the group mean (``center="mean"``). Brown and
     Forsythe, 1974, "Robust tests for the equality of variances", use the group
     median (``center="median"``), which holds its level better for skewed data.
+    The p-value is from the F law with k - 1 and N - k degrees of freedom.
     Returns ``(statistic, p_value)``; if all distances in each group are equal
     there is nothing to test against and the result is (nan, nan).
     """

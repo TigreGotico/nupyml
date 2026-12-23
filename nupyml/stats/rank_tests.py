@@ -36,13 +36,16 @@ def wilcoxon(x, y=None, alternative="two-sided", method="auto",
 
     Wilcoxon, 1945, "Individual comparisons by ranking methods". Use it for two
     measurements of the same items (or one sample against zero) when the
-    differences are not normal. Zero differences are dropped, as in Wilcoxon's
-    method. The statistic is the sum of the ranks of the positive differences
+    differences are not normal. Zero differences are dropped before ranking and
+    n counts the rest (the "reduced sample" rule; Pratt's rule is not offered).
+    The statistic is the sum of the ranks of the positive differences
     (``scipy`` reports the smaller of the two sums for a two-sided test).
 
     ``method`` is "exact" (the distribution over all sign changes),
-    "asymptotic" (normal, with the tie-corrected variance) or "auto" (exact up
-    to 50 non-zero differences).
+    "asymptotic" or "auto" (exact up to 50 non-zero differences). The
+    asymptotic law is normal with mean n (n + 1) / 4 and variance
+    n (n + 1) (2n + 1) / 24 - sum(t^3 - t) / 48 over the groups of t tied
+    values. ``correction=True`` moves the statistic 0.5 towards the mean.
     """
     d = sample(x)
     if y is not None:
@@ -86,8 +89,10 @@ def mann_whitney_u(x, y, alternative="two-sided", method="auto",
     to be larger.
 
     ``method`` is "exact" (all ways to choose the ranks of ``x``), "asymptotic"
-    (normal, tie-corrected, with a continuity correction) or "auto" (exact up to
-    100 values in total).
+    or "auto" (exact up to 100 values in total). The asymptotic law is normal
+    with mean n1 n2 / 2 and variance
+    n1 n2 / 12 * (n + 1 - sum(t^3 - t) / (n (n - 1))) over the groups of t tied
+    values; by default the statistic moves 0.5 towards the mean.
     """
     x, y = sample(x), sample(y, "y")
     n1, n2 = len(x), len(y)
@@ -138,8 +143,10 @@ def kruskal_wallis(*groups, method="auto"):
     """Kruskal-Wallis H test that several independent samples have the same law.
 
     Kruskal and Wallis, 1952, "Use of ranks in one-criterion variance analysis".
-    It is the rank form of one-way ANOVA. The statistic H has the tie
-    correction. If all values are equal, the result is (0, 1).
+    It is the rank form of one-way ANOVA. H is
+    12 / (n (n + 1)) * sum(R_g^2 / n_g) - 3 (n + 1), with R_g the rank sum of a
+    group, divided by the tie correction 1 - sum(t^3 - t) / (n^3 - n). If all
+    values are equal, the result is (0, 1).
 
     ``method`` is "asymptotic" (chi-square with k - 1 degrees of freedom),
     "exact" (all splits of the ranks into the group sizes) or "auto" (exact if

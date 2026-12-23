@@ -2,6 +2,14 @@
 
 Each function takes a 1-D array of p-values and returns the adjusted p-values in
 the same order. Reject a hypothesis when its adjusted value is at most alpha.
+The values are those of ``p.adjust`` in R. With m tests and p_(i) the i-th
+smallest value, each adjusted value is at most 1 and is:
+
+* Bonferroni: m p_(i);
+* Holm: the largest (m - j + 1) p_(j) over j <= i;
+* Hochberg: the smallest (m - j + 1) p_(j) over j >= i;
+* Benjamini-Hochberg: the smallest m p_(j) / j over j >= i;
+* Benjamini-Yekutieli: that of Benjamini-Hochberg times 1 + 1/2 + ... + 1/m.
 """
 import numpy as np
 

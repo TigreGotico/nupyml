@@ -18,10 +18,14 @@ def anderson_darling(x):
 
     Anderson and Darling, 1954, "A test of goodness of fit", with the mean and
     variance estimated from the data. It gives more weight to the tails than
-    the Kolmogorov-Smirnov distance. Returns ``(A2, p_value)``. The p-value is
+    the Kolmogorov-Smirnov distance. With z the sorted values standardised by
+    the sample mean and the standard deviation (n - 1), and F the normal
+    distribution function,
+    A2 = -n - sum((2i - 1) (ln F(z_i) + ln(1 - F(z_{n+1-i})))) / n.
+    Returns ``(A2, p_value)``. The p-value is
     an approximation with the small-sample factor 1 + 0.75/n + 2.25/n^2; it is
     not exact. Its coefficients are those of ``normal_ad`` in statsmodels
-    0.15.0, attributed to D'Agostino and Stephens, 1986, "Goodness-of-fit
+    0.15.0 (``ad.test`` of the R package nortest has them too), attributed to D'Agostino and Stephens, 1986, "Goodness-of-fit
     techniques" (the book was not checked). A constant sample gives (nan, nan).
     """
     x = sample(x, minimum=8)

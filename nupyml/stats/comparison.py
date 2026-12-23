@@ -164,7 +164,9 @@ def delong_test(y_true, score_a, score_b):
     more correlated receiver operating characteristic curves". ``y_true`` has
     two classes; the larger label is the positive one. Returns ``(z, p_value)``
     with z > 0 when the area of A is larger. The p-value is asymptotic. The
-    placement values are computed with mid-ranks (Sun and Xu, 2014, "Fast
+    variance of one area is s10 / m + s01 / n, the sample variances of the
+    placement values of the m positives and n negatives; the covariance of the
+    two areas has the same form. The placement values are computed with mid-ranks (Sun and Xu, 2014, "Fast
     implementation of DeLong's algorithm"), so ties count one half.
     """
     y, a, b = _paired(y_true, score_a, score_b)

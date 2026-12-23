@@ -59,8 +59,10 @@ def friedman(data, method="auto"):
 
     Friedman, 1937, "The use of ranks to avoid the assumption of normality
     implicit in the analysis of variance". Use it to compare k models on n data
-    sets. Each row is ranked; tied values get mean ranks and the statistic has
-    the tie correction. Returns ``(statistic, p_value)``; if every row is
+    sets. Each row is ranked and tied values get mean ranks. The statistic is
+    12 / (n k (k + 1)) * sum(R_j^2) - 3 n (k + 1), with R_j the rank sum of a
+    column, divided by 1 - sum(t^3 - t) / (n (k^3 - k)) over the ties inside
+    rows. Returns ``(statistic, p_value)``; if every row is
     constant, (0, 1).
 
     ``method`` is "asymptotic" (chi-square with k - 1 degrees of freedom),
@@ -112,7 +114,9 @@ def cochran_q(data, method="auto"):
 
     Cochran, 1950, "The comparison of percentages in matched samples". The
     entries are 0 or 1, for example "model j was correct on item i". It extends
-    McNemar's test to more than two models. Rows that are all 0 or all 1 carry
+    McNemar's test to more than two models. With column totals C_j, row totals
+    R_i and grand total T, Q = (k - 1) (k sum(C_j^2) - T^2) /
+    (k T - sum(R_i^2)). Rows that are all 0 or all 1 carry
     no information; if all rows are so, the result is (0, 1).
 
     ``method`` is "asymptotic" (chi-square with k - 1 degrees of freedom),
