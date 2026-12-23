@@ -57,6 +57,11 @@ def test_relu_and_leaky():
     assert gradcheck(lambda a: F.gelu(a), [t(3, 3)])
 
 
+def test_relu_of_values_that_are_not_finite():
+    out = Tensor(np.array([-np.inf, np.inf, np.nan])).relu().data
+    np.testing.assert_array_equal(out, [0, np.inf, np.nan])
+
+
 # ---------------------------------------------------------------------------
 # matmul
 # ---------------------------------------------------------------------------

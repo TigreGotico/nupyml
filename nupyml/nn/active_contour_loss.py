@@ -1,5 +1,4 @@
 """Active-contour loss: a boundary-aware segmentation loss (length + region)."""
-import numpy as np
 
 from ..autograd import Tensor
 from .module import Module
@@ -25,8 +24,7 @@ class ActiveContourLoss(Module):
 
     def forward(self, pred, target):
         pred = Tensor._wrap(pred)
-        y = np.asarray(target if not isinstance(target, Tensor) else target.data,
-                       dtype=float)
+        y = Tensor._wrap(target, pred.dtype).data
         # length term: total variation of the prediction (contour length)
         dx = pred[:, 1:, :] - pred[:, :-1, :]
         dy = pred[:, :, 1:] - pred[:, :, :-1]
