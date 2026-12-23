@@ -170,6 +170,19 @@ class RVMRegressor(BaseEstimator, RegressorMixin):
         return mean, np.sqrt(var)
 
 
+def _flatten(node, nodes):
+    """Append ``node`` and its children to ``nodes``; return its index. A row is
+    ``(feature, threshold, left, right, value)``, and a leaf is its own child."""
+    i = len(nodes)
+    nodes.append(None)
+    if node.is_leaf:
+        nodes[i] = (0, 0.0, i, i, float(node.value))
+    else:
+        nodes[i] = (node.feature, node.threshold, _flatten(node.left, nodes),
+                    _flatten(node.right, nodes), 0.0)
+    return i
+
+
 class BARTRegressor(BaseEstimator, RegressorMixin):
     """A simplified BART: a sum of weak trees, redrawn many times.
 
@@ -214,7 +227,7 @@ class BARTRegressor(BaseEstimator, RegressorMixin):
         # each tree's current contribution; they start explaining nothing
         contributions = np.zeros((self.n_trees, n))
         self._draws = []          # the fitted sum at each draw after burn-in
-        self._trees = []
+        nodes, roots = [], []     # the trees of the kept draws, as flat rows
         trees = [None] * self.n_trees
 
         for it in range(self.burn_in + self.n_draws):
@@ -237,8 +250,9 @@ class BARTRegressor(BaseEstimator, RegressorMixin):
 
             if it >= self.burn_in:
                 self._draws.append(contributions.sum(axis=0).copy())
-                self._trees.append(list(trees))
+                roots.append([_flatten(tree.tree_, nodes) for tree in trees])
 
+        self._trees = (np.array(roots), *(np.array(c) for c in zip(*nodes)))
         self.X_fit_ = X
         return self
 
@@ -247,8 +261,19 @@ class BARTRegressor(BaseEstimator, RegressorMixin):
         if self._trees is None:
             nearest = np.argmin(cdist(X, self.X_fit_), axis=1)
             return np.array(self._draws)[:, nearest] + self._y_mean
-        return np.array([sum(tree.predict(X) for tree in draw)
-                         for draw in self._trees]) / self.leaf_shrink + self._y_mean
+        roots, feature, threshold, left, right, value = self._trees
+        rows = np.arange(len(X))
+        out = np.empty((len(roots), len(X)))
+        for i, draw in enumerate(roots):
+            at = np.repeat(draw[:, None], len(X), axis=1)       # (n_trees, n_rows)
+            while True:
+                below = X[rows, feature[at]] <= threshold[at]
+                step = np.where(below, left[at], right[at])
+                if np.array_equal(step, at):
+                    break
+                at = step
+            out[i] = value[at].sum(axis=0)
+        return out / self.leaf_shrink + self._y_mean
 
     def predict(self, X, return_std=False):
         check_is_fitted(self, "_draws")
