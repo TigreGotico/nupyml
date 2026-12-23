@@ -11,9 +11,10 @@ from collections import Counter
 from functools import lru_cache
 
 import numpy as np
-from scipy.sparse import csr_matrix
+from scipy.sparse import csr_array
 
 from ..base import BaseEstimator, TransformerMixin
+from ..utils._index32 import narrow_indices
 from ._analysis import build_analyzer, check_documents, scale_rows
 
 HASH_CACHE = 2 ** 16    # terms whose hash one transform keeps: a hash costs more than a lookup
@@ -74,7 +75,8 @@ class FeatureHasher(BaseEstimator, TransformerMixin):
                 rows.append(i)
                 cols.append(col)
                 data.append(sign * value)
-        return csr_matrix((data, (rows, cols)), shape=(len(raw), self.n_features))
+        return narrow_indices(csr_array((data, (rows, cols)),
+                                        shape=(len(raw), self.n_features)))
 
 
 class DictVectorizer(BaseEstimator, TransformerMixin):
@@ -87,7 +89,7 @@ class DictVectorizer(BaseEstimator, TransformerMixin):
     clean numeric matrix with an inspectable, reversible column mapping -- the
     thing you give up with hashing in exchange for that inspectability.
 
-    ``sparse=True`` gives a CSR matrix, for many features of which a sample has few.
+    ``sparse=True`` gives a ``csr_array``, for many features of which a sample has few.
     """
 
     _estimator_tags = {"input": "records"}
@@ -134,8 +136,8 @@ class DictVectorizer(BaseEstimator, TransformerMixin):
             indices += entries
             data += entries.values()
             indptr.append(len(indices))
-        out = csr_matrix((np.array(data, dtype=np.float64), indices, indptr),
-                         shape=(len(indptr) - 1, len(self.vocabulary_)))
+        out = narrow_indices(csr_array((np.array(data, dtype=np.float64), indices, indptr),
+                                       shape=(len(indptr) - 1, len(self.vocabulary_))))
         out.sort_indices()
         return out
 
@@ -193,7 +195,7 @@ class HashingVectorizer(BaseEstimator, TransformerMixin):
                 rows.append(i)
                 cols.append(h % self.n_features)
                 data.append(sign * count)
-        X = csr_matrix((data, (rows, cols)), shape=(n, self.n_features))
+        X = narrow_indices(csr_array((data, (rows, cols)), shape=(n, self.n_features)))
         return scale_rows(X, self.norm)
 
 

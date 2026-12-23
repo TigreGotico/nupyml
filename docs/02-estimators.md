@@ -69,6 +69,8 @@ Tags tell `check_estimator` which data an estimator accepts. `nupyml.base.DEFAUL
 
 The linear models (`nupyml.linear_model`) and the naive Bayes models (`nupyml.naive_bayes`) accept a `scipy.sparse` matrix or array in `fit`, `partial_fit` and each prediction method. How close the results are to the results on the dense copy depends on the model. See [Agreement with the dense copy](#agreement-with-the-dense-copy).
 
+Sparse input has two dimensions. `X[i]` of a sparse array is one-dimensional, and an estimator refuses it with a `ValueError`. For one row, use `X[[i]]`.
+
 ```python
 from scipy import sparse
 from nupyml.naive_bayes import MultinomialNB
@@ -172,7 +174,7 @@ A class with no `predict`, `forecast`, `transform` or `predict_proba` method get
 
 ## Pipelines
 
-`Pipeline` and `make_pipeline` chain transformers and one final estimator. `FeatureUnion` joins feature sets side by side, as a CSR matrix when one of them is sparse. `ColumnTransformer` applies different transformers to different columns. Pass the whole pipeline to `cross_val_score`. Each step is then refitted inside each fold, so the test fold never leaks into scaling or selection. See [Evaluation and tuning](tutorials/evaluation-and-tuning.md).
+`Pipeline` and `make_pipeline` chain transformers and one final estimator. `FeatureUnion` joins feature sets side by side, as a `csr_array` when one of them is sparse. `ColumnTransformer` applies different transformers to different columns. Pass the whole pipeline to `cross_val_score`. Each step is then refitted inside each fold, so the test fold never leaks into scaling or selection. See [Evaluation and tuning](tutorials/evaluation-and-tuning.md).
 
 ### Text in an estimator that holds another one
 
@@ -201,7 +203,7 @@ print(model.predict(["lights on", "songs"]))
 | Searches | `GridSearchCV`, `RandomizedSearchCV`, `HalvingGridSearchCV`, `HyperbandSearchCV`, `BOHBSearchCV`, `TPESearchCV`, `GASearchCV` |
 | Evaluation | `cross_val_score`, `cross_val_predict`, `learning_curve`, `validation_curve`, `train_test_split` |
 
-`StackingClassifier` and `StackingRegressor` with `passthrough=True` join the columns of `X` to the predictions, so they refuse text. `nupyml.multiclass.ClassifierChain` also joins columns to `X`. Both accept CSR input and then make a CSR table. `nupyml.multilabel.ClassifierChain` is another class, and it takes only a dense table.
+`StackingClassifier` and `StackingRegressor` with `passthrough=True` join the columns of `X` to the predictions, so they refuse text. `nupyml.multiclass.ClassifierChain` also joins columns to `X`. Both accept CSR input and then make a `csr_array`. `nupyml.multilabel.ClassifierChain` is another class, and it takes only a dense table.
 
 A `Pipeline` has `classes_`, `decision_function` and `transform` only when its last step has them. A last step with the value `"passthrough"` or `None` gives the output of the step before it in `transform`.
 

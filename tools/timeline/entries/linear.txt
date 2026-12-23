@@ -41,7 +41,7 @@ nonparametric.LTSRegressor | Least trimmed squares | 1984 | Rousseeuw | Least Me
 nonparametric.NonlinearLeastSquares optimize.levenberg_marquardt | Levenberg-Marquardt algorithm | 1944 | Levenberg | A method for the solution of certain non-linear problems in least squares | Levenberg–Marquardt algorithm |  | Fits a curved model by a mix of gradient descent and the Gauss-Newton method. |
 + 1963 | Marquardt | An Algorithm for Least-Squares Estimation of Nonlinear Parameters | 
 nonparametric.RuleFit Rule | RuleFit | 2008 | Friedman; Popescu | Predictive learning via rule ensembles |  | arxiv:0811.1679 | Reads short rules from a forest and keeps the few that help a sparse linear model. |
-nonparametric.BARTRegressor | Bayesian additive regression trees | 2006 | Chipman; George; McCulloch | Bayesian Ensemble Learning | Bayesian additive regression trees#- |  | Adds many small trees and samples them, which gives a prediction with its uncertainty. |
+nonparametric.BARTRegressor | Bayesian additive regression trees | 2006 | Chipman; George; McCulloch | Bayesian Ensemble Learning | Bayesian additive regression trees#- |  | Adds many small trees and redraws them, which gives a prediction with a spread. |
 + 2010 | Chipman; George; McCulloch | BART: Bayesian additive regression trees | arxiv:0806.3286
 nonparametric.RVMRegressor inference.RelevanceVectorMachine | Relevance vector machine | 1999 | Tipping | The Relevance Vector Machine | Relevance vector machine |  | Learns a kernel model that keeps few training points and gives probabilities. |
 + 2001 | Tipping | Sparse Bayesian Learning and the Relevance Vector Machine | url:https://www.jmlr.org/papers/v1/tipping01a.html

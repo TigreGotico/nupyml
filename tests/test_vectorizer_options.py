@@ -5,13 +5,13 @@ import numpy as np
 import pytest
 import sklearn.feature_extraction
 import sklearn.feature_extraction.text as sktext
-from scipy import sparse
 
 import nupyml
 from nupyml.base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitted, clone
 from nupyml.feature_extraction import CountVectorizer, DictVectorizer, HashingVectorizer, TfidfVectorizer
 from nupyml.linear_model import LogisticRegression, Ridge
 from nupyml.utils.estimator_checks import _make_data, check_estimator
+from test_sparse_arrays import assert_array32, matrix_warnings_fail
 
 ENGLISH = ["Turn on the kitchen light, please!", "play   some\tmusic  in the kitchen", "it's 7 o'clock"]
 PORTUGUESE = ["Liga a luz da cozinha, por favor!", "põe música na sala de estar", "que horas são? São três."]
@@ -108,7 +108,8 @@ def test_dict_vectorizer_gives_csr():
     reference = sklearn.feature_extraction.DictVectorizer().fit(RECORDS)
     order = [ours.vocabulary_[name] for name in reference.get_feature_names_out()]
     X = ours.transform(new)
-    assert sparse.issparse(X) and X.format == "csr" and X.has_sorted_indices
+    assert_array32(X)
+    assert X.has_sorted_indices
     np.testing.assert_array_equal(X.toarray()[:, order], reference.transform(new).toarray())
     dense = DictVectorizer().fit(RECORDS)
     del vars(dense)["sparse"]       # an older file does not hold it
@@ -223,6 +224,13 @@ def test_the_columns_of_a_row_are_sorted():
 @pytest.mark.parametrize("cls", [CountVectorizer, TfidfVectorizer])
 def test_no_term_gives_no_column(cls):
     assert cls().fit_transform(["a", ""]).shape == (2, 0)
+
+
+@pytest.mark.parametrize("cls", [TfidfVectorizer, HashingVectorizer])
+def test_the_new_options_build_no_matrix(cls):
+    with matrix_warnings_fail():
+        for options in ({}, {"norm": "l1"}, {"norm": "l2", "analyzer": "char_wb", "ngram_range": (2, 3)}):
+            assert_array32(cls(**options).fit_transform(CORPORA["all"]))
 
 
 @pytest.mark.parametrize("cls", [TfidfVectorizer, HashingVectorizer])

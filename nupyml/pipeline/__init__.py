@@ -148,7 +148,7 @@ def make_pipeline(*steps):
 class FeatureUnion(BaseEstimator):
     """Join the outputs of several transformers of the same ``X`` side by side.
 
-    The result is CSR when one of the outputs is sparse, else a dense array.
+    The result is a ``csr_array`` when one of the outputs is sparse, else a dense array.
     """
 
     def __init__(self, transformer_list):

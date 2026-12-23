@@ -36,6 +36,8 @@ import numbers
 import numpy as np
 import scipy.sparse as sp
 
+from ._index32 import narrow_indices as _narrow_indices
+
 
 def check_random_state(seed):
     """Turn seed into a ``np.random.RandomState`` instance."""
@@ -55,9 +57,12 @@ def check_array(X, dtype=np.float64, accept_sparse=False, ensure_2d=True,
     ``accept_sparse`` sets what happens to a ``scipy.sparse`` matrix: False
     refuses it, True gives it back as CSR, and ``"dense"`` gives a dense array
     for a solver that needs dense columns. A CSR result gets the same dtype
-    and finite-value checks as a dense array.
+    and finite-value checks as a dense array. With ``ensure_2d`` a 1-D sparse
+    array is refused: it is what ``X[i]`` gives for one row.
     """
     if sp.issparse(X):
+        if ensure_2d:
+            _refuse_sparse_row(X)
         if not accept_sparse:
             raise TypeError(
                 "Sparse input is not supported by this estimator; "
@@ -122,6 +127,12 @@ def _as_rows_y(X, y, y_numeric=False):
     return X, y.astype(np.float64) if y_numeric else y
 
 
+def _refuse_sparse_row(X):
+    if X.ndim == 1:
+        raise ValueError("Expected 2D array, got a 1D sparse array. For one "
+                         "row use X[[i]], not X[i]; for one column X[:, [j]].")
+
+
 def _as_rows(X):
     """``X`` in a form that takes a row index, with its values unchecked.
 
@@ -130,6 +141,7 @@ def _as_rows(X):
     longest text in each row.
     """
     if sp.issparse(X):
+        _refuse_sparse_row(X)
         return X.tocsr()
     is_text = isinstance(X, (list, tuple)) and len(X) > 0 and isinstance(X[0], str)
     X = np.asarray(X, dtype=object if is_text else None)
@@ -161,9 +173,10 @@ def _index(X, rows):
 
 
 def _hstack(blocks):
-    """The blocks side by side, as CSR when one of them is sparse."""
+    """The blocks side by side, as a ``csr_array`` when one of them is sparse."""
     if any(sp.issparse(b) for b in blocks):
-        return sp.hstack(blocks, format="csr")
+        blocks = [sp.csr_array(b) if sp.issparse(b) else b for b in blocks]
+        return _narrow_indices(sp.hstack(blocks, format="csr"))
     return np.hstack(blocks)
 
 

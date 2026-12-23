@@ -38,6 +38,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
+from ..utils._index32 import narrow_indices
 from ._analysis import build_analyzer, check_documents, scale_rows
 
 WORD_PATTERN = r"(?u)\b\w\w+\b"
@@ -113,8 +114,9 @@ class CountVectorizer(BaseEstimator, TransformerMixin):
                     indices.append(column)
                     counts.append(count)
             indptr.append(len(indices))
-        return sp.csr_matrix((np.array(counts, dtype=np.float64), indices, indptr),
-                             shape=(len(indptr) - 1, len(columns)))
+        return narrow_indices(sp.csr_array(
+            (np.array(counts, dtype=np.float64), indices, indptr),
+            shape=(len(indptr) - 1, len(columns))))
 
     def _binarized(self, X):
         if self.binary:

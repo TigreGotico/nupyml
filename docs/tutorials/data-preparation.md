@@ -85,7 +85,7 @@ Each vectorizer takes a list, an array or a `Series` of documents. One string ra
 
 When no term is left, the matrix has 0 columns. scikit-learn raises `ValueError`.
 
-`DictVectorizer(sparse=True)` gives a CSR matrix. The default is a dense array.
+`DictVectorizer(sparse=True)` gives a `csr_array`. The default is a dense array.
 
 `nupyml.save` stores a vectorizer with a named `analyzer`. It refuses a callable that is not one of the [functions that a file can name](../13-save-load.md#functions-that-a-file-can-name).
 

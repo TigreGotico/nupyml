@@ -37,6 +37,7 @@ from nupyml.semi_supervised import SelfTrainingClassifier
 from nupyml.svm import SVC, LinearSVC
 from nupyml.tree import DecisionTreeClassifier
 from nupyml.utils import _index
+from test_sparse_arrays import ONE_ROW, assert_array32, matrix_warnings_fail
 
 WORDS = {"luz": "liga desliga a luz da sala cozinha".split(),
          "music": "play stop the next song please now".split(),
@@ -44,7 +45,7 @@ WORDS = {"luz": "liga desliga a luz da sala cozinha".split(),
 rng = np.random.RandomState(0)
 Y = np.array(sorted(WORDS) * 20)
 TEXTS = [" ".join([*rng.choice(WORDS[label], 3), rng.choice(sum(WORDS.values(), []))]) for label in Y]
-TABLE = sparse.csr_matrix(sktext.TfidfVectorizer().fit_transform(TEXTS))
+TABLE = sparse.csr_array(sktext.TfidfVectorizer().fit_transform(TEXTS))
 LABELS = np.column_stack([Y == "luz", Y == "music"]).astype(int)
 LENGTHS = np.array([len(t) for t in TEXTS], dtype=float)
 
@@ -95,7 +96,7 @@ def test_a_text_pipeline_in_a_classifier(name, kind):
 def test_csr_gives_the_result_of_the_dense_table(name):
     model, dense = CLASSIFIERS[name](Pipeline([("c", LogisticRegression())])), TABLE.toarray()
     expected = clone(model).fit(dense, Y)
-    for X in (TABLE, TABLE.tocoo(), sparse.csr_array(TABLE)):
+    for X in (TABLE, TABLE.tocoo(), sparse.csr_matrix(TABLE)):
         got = clone(model).fit(X, Y)
         np.testing.assert_array_equal(got.predict(X), expected.predict(dense))
         if hasattr(got, "predict_proba"):
@@ -248,6 +249,17 @@ def test_one_vs_one_gives_a_score_of_zero_to_the_first_class():
     np.testing.assert_array_equal(model.decision_function([[0.0]]), [[2.0, 1.0, 0.0]])
 
 
+@pytest.mark.parametrize("name", CLASSIFIERS)
+def test_array_input_builds_no_matrix_and_one_sparse_row_is_refused(name):
+    make = CLASSIFIERS[name]
+    with matrix_warnings_fail():
+        model = make(Pipeline([("c", LogisticRegression())])).fit(TABLE, Y)
+        model.predict(TABLE)
+    with pytest.raises(ValueError, match=ONE_ROW):
+        model.predict(TABLE[0])
+    assert model.predict(TABLE[[0]]).tolist() == model.predict(TABLE)[:1].tolist()
+
+
 # ---- feature unions -----------------------------------------------------------
 
 class TextLength(BaseEstimator, TransformerMixin):
@@ -268,7 +280,7 @@ def test_feature_union_of_text_equals_scikit_learn(kind, dense_block):
         ours.append(("n", TextLength()))
         reference.append(("n", TextLength()))
     got = FeatureUnion(ours).fit_transform(X)
-    assert sparse.issparse(got) and got.format == "csr"
+    assert_array32(got)
     np.testing.assert_allclose(got.toarray(),
                                sklearn.pipeline.FeatureUnion(reference).fit_transform(X).toarray(), atol=1e-14)
 
@@ -461,7 +473,8 @@ def test_passthrough_appends_a_sparse_table():
     model = StackingClassifier([("a", MultinomialNB())], cv=3, passthrough=True)
     expected = clone(model).fit(TABLE.toarray(), Y)
     got = clone(model).fit(TABLE, Y)
-    assert sparse.issparse(got.transform(TABLE))
+    for X in (TABLE, sparse.csr_matrix(TABLE)):
+        assert_array32(got.transform(X))
     np.testing.assert_allclose(got.transform(TABLE).toarray(), expected.transform(TABLE.toarray()))
     np.testing.assert_allclose(got.predict_proba(TABLE), expected.predict_proba(TABLE.toarray()), atol=1e-6)
 

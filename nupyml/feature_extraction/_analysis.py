@@ -87,7 +87,7 @@ def build_analyzer(analyzer, ngram_range, lowercase, token_pattern, stop_words=N
 
 
 def scale_rows(X, norm):
-    """Divide each row of a CSR matrix by its ``"l1"`` or ``"l2"`` norm; None changes nothing."""
+    """Divide each row of a CSR array by its ``"l1"`` or ``"l2"`` norm; None changes nothing."""
     if norm is None:
         return X
     if norm not in ("l1", "l2"):
@@ -100,8 +100,9 @@ def scale_rows(X, norm):
     if norm == "l2":
         norms = np.sqrt(norms)
     norms[norms == 0.0] = 1.0           # hashed terms of opposite sign can cancel out
-    # a CSR diagonal: sp.diags costs more than all of the above for one sentence
-    return sp.csr_matrix((1.0 / norms, np.arange(n), np.arange(n + 1)), shape=(n, n)) @ X
+    # a CSR diagonal: sp.diags_array costs more than all of the above for one sentence
+    return sp.csr_array((1.0 / norms, np.arange(n, dtype=X.indices.dtype),
+                         np.arange(n + 1, dtype=X.indptr.dtype)), shape=(n, n)) @ X
 
 
 def check_documents(raw_documents):
