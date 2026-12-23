@@ -202,6 +202,10 @@ class SelfTrainingClassifier(BaseEstimator, ClassifierMixin):
 from .co_training import CoTraining
 from .tri_training import TriTraining
 from .pu_classifier import PUClassifier
+from .confident_learning import (
+    confident_joint, label_noise_joint, label_quality_margin, find_label_issues,
+)
 
 __all__ = ["LabelPropagation", "LabelSpreading", "SelfTrainingClassifier",
-           "CoTraining", "TriTraining", "PUClassifier"]
+           "CoTraining", "TriTraining", "PUClassifier", "confident_joint",
+           "label_noise_joint", "label_quality_margin", "find_label_issues"]
