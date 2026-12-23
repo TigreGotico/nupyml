@@ -20711,6 +20711,26 @@
    "year": 1969
   }
  ],
+ "visual object tracking using adaptive correlation filters|bolme|2010": [
+  {
+   "authors": [
+    "Dav Bolme",
+    "J. Ross Beveridge",
+    "Bruce A. Draper",
+    "Yui Man Lui"
+   ],
+   "doi": "10.1109/cvpr.2010.5539960",
+   "issue": "",
+   "pages": "2544-2550",
+   "publisher": "IEEE",
+   "title": "Visual object tracking using adaptive correlation filters",
+   "type": "proceedings-article",
+   "venue": "2010 IEEE Computer Society Conference on Computer Vision and Pattern Recognition",
+   "via": "crossref",
+   "volume": "",
+   "year": 2010
+  }
+ ],
  "visual pattern recognition by moment invariants|hu|1962": [
   {
    "authors": [
