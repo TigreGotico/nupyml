@@ -138,6 +138,28 @@ def test_high_utility_reaches_a_negative_limit_that_rounding_misses():
     assert high_utility_itemsets([{"a": 1}], {"a": loss}, -0.3 * (1 - 1e-6)) == []
 
 
+def test_high_utility_infinite_limit_prunes_at_once(monkeypatch):
+    calls = []
+
+    def counted_sum(values):
+        calls.append(1)
+        assert len(calls) <= 100, "the search does not prune"
+        return sum(values)
+
+    monkeypatch.setattr("nupyml.patterns.high_utility_itemset.sum", counted_sum,
+                        raising=False)
+    txns = [dict.fromkeys(range(25), 1)]
+    profit = dict.fromkeys(range(25), 0.5)
+    assert high_utility_itemsets(txns, profit, float("inf")) == []
+    assert len(calls) == 26          # one row total, then one bound for each item
+
+
+@pytest.mark.parametrize("profit", [1, 0.5])
+def test_high_utility_refuses_a_nan_limit(profit):
+    with pytest.raises(ValueError, match="min_utility"):
+        high_utility_itemsets([{"a": 1}], {"a": profit}, float("nan"))
+
+
 def _form(labels, edges):
     """One form for all isomorphic graphs: the smallest label row and edge matrix."""
     forms = []

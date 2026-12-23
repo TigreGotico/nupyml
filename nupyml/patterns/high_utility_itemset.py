@@ -22,7 +22,10 @@ def high_utility_itemsets(transactions, external_utility, min_utility):
     each itemset whose total utility reaches ``min_utility``, the largest utility first.
     A float total that is below ``min_utility`` by a relative 1e-9 or less reaches it,
     because of the rounding of a sum. Integers and fractions are compared exactly.
+    A ``min_utility`` of NaN raises ``ValueError``.
     """
+    if min_utility != min_utility:
+        raise ValueError("min_utility must not be NaN")
     rows = [{it: q * external_utility.get(it, 0) for it, q in t.items()}
             for t in transactions]
     row_bound = [sum(max(u, 0) for u in row.values()) for row in rows]
@@ -30,7 +33,9 @@ def high_utility_itemsets(transactions, external_utility, min_utility):
     results = []
     # 0.7 + 0.7 + 0.7 is 2.0999999999999996: the slack lets it reach 2.1
     exact = all(isinstance(u, Rational) for row in rows for u in row.values())
-    limit = min_utility if exact else min_utility - abs(min_utility) * 1e-9
+    # inf - inf is NaN, which prunes nothing, so an infinite limit stays as it is
+    limit = (min_utility if exact or min_utility == float("inf")
+             else min_utility - abs(min_utility) * 1e-9)
 
     def grow(itemset, start, partial):
         """``partial`` maps each row that holds ``itemset`` to the utility there."""
