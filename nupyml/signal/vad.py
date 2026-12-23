@@ -9,7 +9,9 @@ from ..utils import check_array
 class StatisticalVAD(BaseEstimator):
     """Speech detector from the likelihood ratio of two Gaussian models, with a
     hidden Markov hang-over (Sohn, Kim and Sung, 1999, "A statistical model-based
-    voice activity detection").
+    voice activity detection"). The equations here are those of the same
+    authors' 1998 paper, "Design of a statistical model based voice activity
+    detector" (KSCSP '98).
 
     Use it to find the start and end of speech in noise with no training data:
     it needs only some frames of the noise. Its input is a power spectrogram,
