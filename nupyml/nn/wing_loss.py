@@ -4,11 +4,6 @@ from ..autograd import Tensor
 from .module import Module
 
 
-def _as_float(target):
-    return np.asarray(target.data if isinstance(target, Tensor) else target,
-                      dtype=np.float64)
-
-
 class WingLoss(Module):
     """Wing loss for regression of small targets (Feng et al., 2018).
 
@@ -32,11 +27,11 @@ class WingLoss(Module):
         self.C = w - w * np.log(1 + w / eps)
 
     def forward(self, pred, target):
-        diff = (pred - Tensor(_as_float(target))).abs()
+        diff = (pred - Tensor._wrap(target, pred.dtype)).abs()
         small = self.w * (1.0 + diff / self.eps).log()
         large = diff - self.C
-        mask = (diff.data < self.w).astype(np.float64)   # constant selector
-        return (small * Tensor(mask) + large * Tensor(1.0 - mask)).mean()
+        mask = Tensor(diff.data < self.w, dtype=diff.dtype)     # constant selector
+        return (small * mask + large * (1.0 - mask)).mean()
 
 
 __all__ = ["WingLoss"]

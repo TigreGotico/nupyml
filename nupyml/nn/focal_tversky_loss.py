@@ -1,12 +1,7 @@
 """Tversky index, focused on hard regions (Abraham & Khan, 2019)."""
-import numpy as np
 from ..autograd import Tensor
+from ..autograd import functional as F
 from .module import Module
-
-
-def _as_float(target):
-    return np.asarray(target.data if isinstance(target, Tensor) else target,
-                      dtype=np.float64)
 
 
 class FocalTverskyLoss(Module):
@@ -34,13 +29,13 @@ class FocalTverskyLoss(Module):
         self.eps = eps
 
     def forward(self, logits, target):
-        y = Tensor(_as_float(target))
+        y = Tensor._wrap(target, logits.dtype)
         p = logits.sigmoid()
         tp = (p * y).sum()
         fp = (p * (1.0 - y)).sum()
         fn = ((1.0 - p) * y).sum()
         ti = (tp + self.eps) / (tp + self.alpha * fp + self.beta * fn + self.eps)
-        return (1.0 - ti) ** self.gamma
+        return F._power(1.0 - ti, self.gamma)
 
 
 __all__ = ["FocalTverskyLoss"]

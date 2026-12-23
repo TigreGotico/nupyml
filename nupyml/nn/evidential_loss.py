@@ -1,6 +1,7 @@
 """Make a classifier say how much it does NOT know (Sensoy et al., 2018)."""
 import numpy as np
 from ..autograd import Tensor
+from ..autograd.tensor import _array
 from .module import Module
 
 
@@ -28,8 +29,8 @@ class EvidentialLoss(Module):
         alpha = evidence + 1.0
         S = alpha.sum(axis=1, keepdims=True)
         p = alpha / S
-        onehot = np.eye(self.n_classes)[np.asarray(target)]
-        y = Tensor(onehot)
+        onehot = np.eye(self.n_classes)[_array(target, np.int64)]
+        y = Tensor(onehot, dtype=evidence.dtype)
         err = ((y - p) * (y - p)).sum(axis=1)              # Brier error term
         var = (p * (1.0 - p) / (S + 1.0)).sum(axis=1)      # Dirichlet variance term
         # penalise evidence assigned to the wrong classes (drives them to uniform)
