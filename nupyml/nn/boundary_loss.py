@@ -2,6 +2,7 @@
 import numpy as np
 import scipy.ndimage as ndi
 from ..autograd import Tensor
+from ..autograd.tensor import _array
 from .module import Module
 
 
@@ -22,7 +23,7 @@ class BoundaryLoss(Module):
         super().__init__()
 
     def _signed_distance(self, mask):
-        mask = np.asarray(mask).astype(bool)
+        mask = _array(mask, bool)
         if mask.all() or not mask.any():
             return np.zeros(mask.shape, float)
         out = ndi.distance_transform_edt(~mask)            # distance outside (+)
@@ -32,7 +33,7 @@ class BoundaryLoss(Module):
     def forward(self, pred, target):
         pred = Tensor._wrap(pred)
         phi = self._signed_distance(target)                # precomputed distance map
-        return (pred * Tensor(phi)).mean()                 # integral of pred·distance
+        return (pred * Tensor(phi, dtype=pred.dtype)).mean()  # integral of pred·distance
 
 
 __all__ = ["BoundaryLoss"]

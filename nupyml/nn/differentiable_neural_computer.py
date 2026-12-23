@@ -4,7 +4,6 @@ from ..autograd import Tensor
 from ..autograd import functional as F
 from ..utils import check_random_state
 from .module import Module
-from .autoregressive import _softplus
 from .layers import Linear
 
 
@@ -96,7 +95,7 @@ class DifferentiableNeuralComputer(Module):
             memory, link, usage, precedence, w_write, w_read = state
 
         control = self.control(h)
-        strengths = 1 + _softplus(control[:, 0:2])
+        strengths = 1 + F._softplus(control[:, 0:2])
         gates = control[:, 2:5].sigmoid()
         free, allocate, write = gates[:, 0:1], gates[:, 1:2], gates[:, 2:3]
         modes = F.softmax(control[:, 5:8], axis=1)

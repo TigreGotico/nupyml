@@ -44,13 +44,15 @@ class BPETokenizer(BaseEstimator):
     ENCODING A NEW WORD
     -------------------
     Apply the learned merges in the ORDER they were learned. A word never seen in
-    training still encodes -- into whatever known pieces its characters merge into
-    -- which is why there is no "unknown token" problem.
+    training still encodes into whatever known pieces its characters merge into.
+    Only a character that the training text does not have is unknown: ``encode``
+    gives it the id ``unk_id`` (-1), and ``decode`` writes ``unk_token`` for it.
 
     Sennrich, Haddow & Birch (2016); Gage (1994).
     """
 
     _estimator_tags = {"input": "text"}
+    unk_id, unk_token = -1, "<unk>"           # -1 is not an index into vocab_
 
     def __init__(self, vocab_size=100, end_of_word="</w>"):
         self.vocab_size = vocab_size
@@ -130,8 +132,14 @@ class BPETokenizer(BaseEstimator):
         ids = []
         for word in text.split():
             for tok in self.tokenize(word):
-                ids.append(self.token_to_id_.get(tok, -1))
+                ids.append(self.token_to_id_.get(tok, self.unk_id))
         return ids
+
+    def decode(self, ids):
+        """Token ids -> text, with one space between words."""
+        text = "".join(self.unk_token if i == self.unk_id else self.vocab_[i]
+                       for i in ids)
+        return text.replace(self.end_of_word, " ").strip()
 
 
 class WordPieceTokenizer(BaseEstimator):
@@ -154,10 +162,18 @@ class WordPieceTokenizer(BaseEstimator):
     (This is a compact illustration of the scoring difference, not a full
     likelihood-optimal implementation.)
 
+    ENCODING A NEW WORD
+    -------------------
+    Greedy longest match, as in the tokenizer of BERT (Devlin et al., 2018): take
+    the longest piece of the vocabulary that starts the word, then the longest
+    continuation piece that starts the rest. A word that cannot be split this way
+    is one unknown token as a whole, with id ``unk_id`` (-1).
+
     Schuster & Nakajima (2012).
     """
 
     _estimator_tags = {"input": "text"}
+    unk_id, unk_token = -1, "[UNK]"
 
     def __init__(self, vocab_size=100, continuation="##"):
         self.vocab_size = vocab_size
@@ -216,6 +232,39 @@ class WordPieceTokenizer(BaseEstimator):
         self.vocab_ = sorted(vocab)
         self.token_to_id_ = {t: i for i, t in enumerate(self.vocab_)}
         return self
+
+    def tokenize(self, word):
+        """Split one word into the longest pieces of the vocabulary, left to right."""
+        pieces, start = [], 0
+        longest = max(map(len, self.vocab_), default=0)
+        while start < len(word):
+            prefix = self.continuation if start else ""
+            for end in range(min(len(word), start + longest), start, -1):
+                piece = prefix + word[start:end]
+                if piece in self.token_to_id_:
+                    break
+            else:
+                return [self.unk_token]
+            pieces.append(piece)
+            start = end
+        return pieces
+
+    def encode(self, text):
+        """Text -> list of token ids."""
+        return [self.token_to_id_.get(piece, self.unk_id)
+                for word in text.split() for piece in self.tokenize(word)]
+
+    def decode(self, ids):
+        """Token ids -> text: a continuation piece joins the word before it."""
+        words = []
+        for i in ids:
+            if i == self.unk_id:
+                words.append(self.unk_token)
+            elif words and self.vocab_[i].startswith(self.continuation):
+                words[-1] += self.vocab_[i][len(self.continuation):]
+            else:
+                words.append(self.vocab_[i])
+        return " ".join(words)
 
 
 __all__ = ["BPETokenizer", "WordPieceTokenizer"]
