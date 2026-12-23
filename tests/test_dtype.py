@@ -231,3 +231,72 @@ def test_gradcheck_restores_the_input_gradient_dtype():
     assert w.grad is not None
     np.testing.assert_allclose(w.grad, np.array([2.0, 4.0]))
     assert w.grad.dtype == np.float32
+
+
+@pytest.mark.parametrize("scalar", [np.float64(1.5), np.float32(1.5), np.int64(2), np.sqrt(2.25)])
+def test_a_numpy_scalar_follows_the_dtype_of_the_tensor(scalar):
+    data = np.array([0.5, 2.0, 3.0])
+    for dtype in (np.float32, np.float64):
+        x = Tensor(data.astype(dtype), requires_grad=True)
+        for f in (lambda a: a + scalar, lambda a: scalar - a, lambda a: a * scalar,
+                  lambda a: scalar / a, lambda a: a ** scalar, lambda a: a.clip(0, scalar),
+                  lambda a: Tensor.where(a > scalar, a, scalar)):
+            assert f(x).dtype == dtype
+            if not isinstance(scalar, np.float32):
+                np.testing.assert_allclose(f(x).data, np.asarray(f(Tensor(data)).data), rtol=1e-6)
+
+
+def test_a_float64_array_promotes_a_float32_tensor():
+    x, y = Tensor(np.ones(3, np.float32), requires_grad=True), np.zeros(3)
+    for target in (y, Tensor(y)):
+        loss = nn.MSELoss()(x, target)
+        loss.backward()
+        assert loss.dtype == np.float64 and x.grad.dtype == np.float32
+    assert (x + y).dtype == np.float64
+
+
+def test_tensor_takes_a_dtype():
+    assert Tensor([1.0, 2.0], dtype=np.float32).dtype == np.float32
+    assert Tensor(np.ones(2, np.float32), dtype=np.float64).dtype == np.float64
+    values = np.ones(2)
+    assert Tensor(values, dtype=np.float64).data is values
+
+
+@pytest.mark.parametrize("model, sample", [
+    (lambda: nn.VAE(4, 2, (5,), rng=0), lambda m: m.sample(3, rng=0)),
+    (lambda: nn.ConditionalVAE(4, 2, 3, (5,), rng=0), lambda m: m.sample([0, 1, 2], rng=0)),
+    (lambda: nn.Generator(2, 4, (5,), rng=0), lambda m: m.sample(3, rng=0)),
+    (lambda: nn.Generator(2, 4, (5,), rng=0), lambda m: m(m.sample_latent(3)).data),
+    (lambda: nn.RealNVP(4, 2, (5,), rng=0), lambda m: m.sample(3, rng=0)),
+    (lambda: nn.Glow(4, 2, 5, rng=0), lambda m: m.sample(3, rng=0)),
+    (lambda: nn.MADE(4, (5,), rng=0), lambda m: m.sample(3, rng=0)),
+    (lambda: nn.DDPM(4, 6, (5,), rng=0), lambda m: m.sample(3, rng=0)),
+    (lambda: nn.DDPM(4, 6, (5,), rng=0), lambda m: nn.ddim_sample(m, 3, 3, rng=0)),
+    (lambda: nn.EnergyBasedModel(4, 5, rng=0), lambda m: m.sample(3, rng=0)),
+])
+def test_samples_have_the_dtype_of_the_model(model, sample):
+    double, single = sample(model()), sample(model().astype(np.float32))
+    assert double.dtype == np.float64 and single.dtype == np.float32
+    np.testing.assert_allclose(single, double, rtol=1e-3, atol=1e-3)
+
+
+@pytest.mark.parametrize("optimizer", [nn.SGD, nn.Adam, nn.RMSprop])
+def test_training_in_float32_stays_in_float32(optimizer):
+    """A dropout or a clip of the gradients does not make the later layers float64."""
+    rng, seen = np.random.RandomState(0), set()
+    model = nn.Sequential(nn.Linear(4, 8, rng=0), nn.ReLU(), nn.Dropout(0.5, rng=0),
+                          nn.Linear(8, 3, rng=1)).astype(np.float32)
+    opt = optimizer(model.parameters(), lr=0.01)
+    X, y = rng.normal(size=(16, 4)).astype(np.float32), rng.randint(0, 3, 16)
+    for _ in range(3):
+        opt.zero_grad()
+        h = Tensor(X)
+        for layer in model.layers:
+            h = layer(h)
+            seen.add(h.dtype)
+        nn.CrossEntropyLoss()(h, y).backward()
+        nn.clip_grad_norm(model.parameters(), 0.1)
+        seen |= {p.grad.dtype for p in model.parameters()}
+        opt.step()
+        seen |= {p.dtype for p in model.parameters()}
+    assert seen == {np.dtype(np.float32)}

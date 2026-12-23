@@ -154,6 +154,39 @@ def test_data_can_be_a_tensor(name):
     assert run()[0].item() == value
 
 
+def _in_dtype(name, dtype):
+    """Outputs and gradients of a case whose parameters, inputs and data all have ``dtype``."""
+    def cast(x):
+        return x.astype(dtype) if isinstance(x, np.ndarray) and x.dtype == np.float64 else x
+
+    run = Run(name)
+    model = run.model.astype(dtype)
+    inputs = [cast(x.value) if isinstance(x, Fixed) else Tensor(cast(x), requires_grad=True)
+              for x in run.inputs]
+    outputs = _flat(run.call(model, *inputs))
+    sum(out.sum() for out in outputs).backward()
+    leaves = dict(model.named_parameters())
+    leaves |= {f"input {i}": x for i, x in enumerate(inputs) if isinstance(x, Tensor)}
+    return outputs, {k: x.grad for k, x in leaves.items() if x.grad is not None}
+
+
+@pytest.mark.parametrize("name", sorted(CASES))
+def test_float32_stays_float32(name):
+    """float32 in gives float32 out, with the values of float64 to the precision of float32."""
+    single, single_gradients = _in_dtype(name, np.float32)
+    double, gradients = _in_dtype(name, np.float64)
+    assert {out.dtype for out in single} == {g.dtype for g in single_gradients.values()} \
+        == {np.dtype(np.float32)}
+    assert {out.dtype for out in double} == {g.dtype for g in gradients.values()} \
+        == {np.dtype(np.float64)}
+    for a, b in zip(single, double):
+        np.testing.assert_allclose(a.data, b.data, rtol=1e-4, atol=1e-5)
+    assert single_gradients.keys() == gradients.keys()
+    for leaf, b in gradients.items():
+        np.testing.assert_allclose(single_gradients[leaf], b, err_msg=leaf,
+                                   rtol=1e-3, atol=1e-4 * max(1, np.abs(b).max()))
+
+
 def test_data_of_other_calls_can_be_a_tensor():
     x = np.random.RandomState(0).normal(size=(3, 4))
     memory = nn.ModernHopfieldNetwork(Tensor(x))
