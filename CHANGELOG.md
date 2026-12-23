@@ -1,8 +1,8 @@
 # Changelog
 
-## [4.2.1a1](https://github.com/TigreGotico/nupyml/tree/4.2.1a1) (2026-12-23)
+## [4.2.1a2](https://github.com/TigreGotico/nupyml/tree/4.2.1a2) (2026-12-23)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.0a1...4.2.1a1)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.0a1...4.2.1a2)
 
 **Breaking changes:**
 
@@ -11,6 +11,7 @@
 
 **Merged pull requests:**
 
+- fix: fairness metrics for labels other than 0 and 1 [\#159](https://github.com/TigreGotico/nupyml/pull/159) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: a high-utility itemset at the limit, and two first sources of the timeline [\#158](https://github.com/TigreGotico/nupyml/pull/158) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: give a pipeline, a search and an SVC only the attributes that work [\#152](https://github.com/TigreGotico/nupyml/pull/152) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: class labels other than 0 and 1, one class in LinearSVC, and weights of 0 [\#143](https://github.com/TigreGotico/nupyml/pull/143) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
