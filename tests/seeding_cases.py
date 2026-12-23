@@ -9,6 +9,7 @@ from nupyml import datasets, ensemble, evolutionary, explain, feature_selection,
 from nupyml import changepoint, model_selection, nn, optimal_transport, optimize, stats, tensor
 from nupyml import timeseries
 from nupyml.autograd import Tensor, functional
+from nupyml.base import get_tags
 from nupyml.embed import feature_hashing
 from nupyml.linear_model import LogisticRegression, Ridge
 from nupyml.naive_bayes import GaussianNB
@@ -412,7 +413,8 @@ def run(name, cls):
     if name in RUN:
         return snapshot((RUN[name](estimator), estimator))
     X, y = _make_data(estimator)
-    X, y = X[::3], None if y is None else y[::3]
+    if get_tags(estimator)["input"] not in ("graph", "edges"):    # rows of a graph are not samples
+        X, y = X[::3], None if y is None else y[::3]
     _fit(estimator, X, y)
     outputs = {}
     for method in ("predict", "predict_proba", "decision_function", "transform", "score_samples"):

@@ -14,12 +14,15 @@ import numpy as np
 import pytest
 import scipy.sparse as sp
 from sklearn import datasets
+from sklearn import linear_model as sk_linear
+from sklearn import model_selection as sk_ms
 from sklearn import naive_bayes as sk_nb
 from sklearn.preprocessing import StandardScaler
 
 import nupyml.linear_model as lm
 import nupyml.model_selection as ms
 import nupyml.naive_bayes as nb
+from nupyml.explain import permutation_importance
 from nupyml.sequence import (HashedLinearTagger, HMMTagger, LinearChainCRF, MEMM,
                              StructuredPerceptron)
 
@@ -525,6 +528,50 @@ def test_fit_refuses_a_1d_sparse_array(cls):
     X, y = case(cls.__name__)
     with pytest.raises(ValueError, match="Expected 2D array"):
         make(cls).fit(sp.coo_array(X[:, 0]), y)
+
+
+ALL_FORMATS = [sp.coo_matrix, sp.coo_array, sp.dia_matrix, sp.dia_array, sp.bsr_matrix,
+               sp.bsr_array, sp.csc_matrix, sp.lil_matrix, sp.dok_matrix]
+
+
+@pytest.mark.parametrize("stratify", [False, True])
+@pytest.mark.parametrize("to_sparse", ALL_FORMATS)
+def test_train_test_split_of_each_sparse_format_gives_csr(to_sparse, stratify):
+    X = np.arange(36.0).reshape(12, 3)
+    y = np.arange(12) % 2
+    kwargs = {"random_state": 0, "stratify": y if stratify else None}
+    expected = ms.train_test_split(X, y, **kwargs)
+    got = ms.train_test_split(to_sparse(X), y, **kwargs)
+    for part, dense in zip(got[:2], expected[:2]):
+        assert part.format == "csr"
+        np.testing.assert_array_equal(part.toarray(), dense)
+    theirs = sk_ms.train_test_split(to_sparse(X), y, **kwargs)
+    assert theirs[0].format == got[0].format
+    if not stratify:
+        np.testing.assert_array_equal(theirs[0].toarray(), got[0].toarray())
+
+
+@pytest.mark.parametrize("to_sparse", ALL_FORMATS)
+def test_cross_validation_of_each_sparse_format_equals_scikit_learn(to_sparse):
+    X, y = case("Ridge")
+    X_sparse = to_sparse(X)
+    cv, sk_cv = ms.KFold(n_splits=3), sk_ms.KFold(n_splits=3)
+    np.testing.assert_allclose(
+        ms.cross_val_score(lm.Ridge(), X_sparse, y, cv=cv),
+        sk_ms.cross_val_score(sk_linear.Ridge(), X, y, cv=sk_cv), atol=1e-8)
+    np.testing.assert_allclose(
+        ms.cross_val_predict(lm.Ridge(), X_sparse, y, cv=cv),
+        sk_ms.cross_val_predict(sk_linear.Ridge(), X, y, cv=sk_cv), atol=1e-8)
+
+
+@pytest.mark.parametrize("to_sparse", SPARSE_FORMATS + [sp.coo_matrix])
+def test_permutation_importance_names_the_accepted_format(to_sparse):
+    X, y = case("Ridge")
+    model = lm.Ridge().fit(X, y)
+    with pytest.raises(TypeError, match="permutation_importance needs a dense array"):
+        permutation_importance(model, to_sparse(X), y)
+    with pytest.raises(TypeError, match="permutation_importance needs a dense array"):
+        ms.permutation_importance(model, to_sparse(X), y)
 
 
 def test_sgd_regressor_keeps_its_weights_when_partial_fit_raises():

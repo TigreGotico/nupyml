@@ -51,6 +51,8 @@ class SimpleExponentialSmoothing(BaseEstimator, RegressorMixin):
     it lags a trend forever, always one step behind.
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, alpha=0.3):
         self.alpha = alpha
 
@@ -83,6 +85,8 @@ class Holt(BaseEstimator, RegressorMixin):
     and damping is the standard, well-earned fix: real trends rarely persist
     forever, so a forecast should not assume they do.
     """
+
+    _estimator_tags = {"input": "series"}
 
     def __init__(self, alpha=0.3, beta=0.1, damped=False, phi=0.98):
         self.alpha = alpha
@@ -133,6 +137,8 @@ class HoltWinters(BaseEstimator, RegressorMixin):
     the seasonal swings widen as the series rises -- if they do, it is
     multiplicative.
     """
+
+    _estimator_tags = {"input": "series"}
 
     def __init__(self, season_length=12, alpha=0.3, beta=0.1, gamma=0.1,
                  trend=True, seasonal="additive"):
@@ -260,6 +266,8 @@ class STL(BaseEstimator):
 
     Cleveland, Cleveland, McRae & Terpenning (1990).
     """
+
+    _estimator_tags = {"input": "series"}
 
     def __init__(self, season_length=12, n_iter=2, trend_frac=0.5,
                  seasonal_frac=0.75):

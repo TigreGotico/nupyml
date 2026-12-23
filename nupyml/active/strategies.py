@@ -47,7 +47,8 @@ def margin_sampling(model, X, n_instances=1):
     """
     X = check_array(X)
     proba = _proba(model, X)
-    part = np.sort(proba, axis=1)
+    # the zero column is the second best of a model of one class
+    part = np.sort(np.column_stack([proba, np.zeros(len(proba))]), axis=1)
     margin = part[:, -1] - part[:, -2]         # gap between the two best classes
     return np.argsort(margin)[:n_instances]    # smallest margin first
 

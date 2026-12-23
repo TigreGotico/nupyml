@@ -29,6 +29,8 @@ class GRU4Rec(BaseEstimator):
     next items for a session prefix.
     """
 
+    _estimator_tags = {"input": "ids"}
+
     def __init__(self, n_items, embed_dim=32, hidden=64, epochs=20, lr=0.01,
                  random_state=None):
         self.n_items = n_items

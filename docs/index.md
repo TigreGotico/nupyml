@@ -57,6 +57,7 @@ print(search.best_params_, search.score(Xte, yte))
 | [Signal processing](15-signal.md) | Borders, windows, the inverse STFT, mel bands, peaks and DTW on frames |
 | [Tutorials](tutorials/index.md) | One page per family: the ideas behind the algorithms, and a page that helps you to choose one |
 | [API reference](api/index.md) | Every public class and function, generated from the package |
+| [Timeline](https://tigregotico.github.io/nupyml/) | The algorithms by year, each with its source, links and import line |
 
 ## Design in one paragraph
 

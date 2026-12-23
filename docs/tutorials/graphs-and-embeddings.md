@@ -23,7 +23,7 @@ print(np.round(pagerank(A), 3))
 ## Graph algorithms
 
 - Ranking and centrality: `pagerank`, `hits`, `centrality` (degree, closeness, betweenness and eigenvector).
-- Communities: `louvain`, `label_propagation`, `girvan_newman`, `modularity`.
+- Communities: `louvain`, `label_propagation`, `girvan_newman`, `modularity`. `louvain` and `modularity` read a self loop of weight `w` as `2 w` on the diagonal.
 - Link prediction: `common_neighbors`, `jaccard_coefficient`, `adamic_adar_index`, `resource_allocation_index`, `preferential_attachment`, `katz_index`.
 - Flow and structure: `max_flow`, `min_cut`, `degree_assortativity`.
 - Graph kernels: `weisfeiler_lehman_kernel`, `random_walk_kernel`, `shortest_path_kernel`.
