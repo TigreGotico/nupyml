@@ -1,4 +1,5 @@
 """High-utility itemset mining: find itemsets that are PROFITABLE, not just frequent."""
+import sys
 from numbers import Rational
 
 
@@ -20,7 +21,7 @@ def high_utility_itemsets(transactions, external_utility, min_utility):
     ``transactions`` map item -> quantity; ``external_utility`` maps item -> unit profit,
     and an item that is not in it has profit 0. Returns ``(itemset, utility)`` pairs for
     each itemset whose total utility reaches ``min_utility``, the largest utility first.
-    A float total that is below ``min_utility`` by a relative 1e-9 or less reaches it,
+    A float or Decimal total below ``min_utility`` by a relative 1e-9 or less reaches it,
     because of the rounding of a sum. Integers and fractions are compared exactly.
     A ``min_utility`` of NaN raises ``ValueError``.
     """
@@ -33,9 +34,11 @@ def high_utility_itemsets(transactions, external_utility, min_utility):
     results = []
     # 0.7 + 0.7 + 0.7 is 2.0999999999999996: the slack lets it reach 2.1
     exact = all(isinstance(u, Rational) for row in rows for u in row.values())
-    # inf - inf is NaN, which prunes nothing, so an infinite limit stays as it is
-    limit = (min_utility if exact or min_utility == float("inf")
-             else min_utility - abs(min_utility) * 1e-9)
+    # inf - inf is NaN, which prunes nothing, and an int above the float range cannot
+    # be divided into a float: both limits stay as they are
+    unlowered = (exact or min_utility == float("inf")
+                 or isinstance(min_utility, int) and abs(min_utility) > sys.float_info.max)
+    limit = min_utility if unlowered else min_utility - abs(min_utility) / 10 ** 9
 
     def grow(itemset, start, partial):
         """``partial`` maps each row that holds ``itemset`` to the utility there."""

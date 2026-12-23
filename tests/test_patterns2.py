@@ -6,6 +6,7 @@ miss; frequent-subgraph mining finds a planted triangle motif. The last two also
 with a search over all itemsets and over all connected edge sets.
 """
 from collections import Counter
+from decimal import Decimal
 from fractions import Fraction
 from itertools import combinations, permutations
 
@@ -136,6 +137,20 @@ def test_high_utility_reaches_a_negative_limit_that_rounding_misses():
     loss = -(0.1 + 0.2)                                      # -0.30000000000000004
     assert high_utility_itemsets([{"a": 1}], {"a": loss}, -0.3) == [(("a",), loss)]
     assert high_utility_itemsets([{"a": 1}], {"a": loss}, -0.3 * (1 - 1e-6)) == []
+
+
+@pytest.mark.parametrize("unit", [0.7, Decimal("0.7")])
+def test_high_utility_accepts_a_decimal_limit(unit):
+    txns, profit = [{"a": 1}] * 3, {"a": unit}
+    mined = high_utility_itemsets(txns, profit, Decimal("2.1"))
+    assert [itemset for itemset, _ in mined] == [("a",)]
+    assert high_utility_itemsets(txns, profit, Decimal("2.10001")) == []
+
+
+def test_high_utility_integer_limit_above_the_float_range():
+    txns, profit = [{"a": 1}] * 3, {"a": 0.7}
+    assert high_utility_itemsets(txns, profit, 10 ** 400) == []
+    assert len(high_utility_itemsets(txns, profit, -10 ** 400)) == 1
 
 
 def test_high_utility_infinite_limit_prunes_at_once(monkeypatch):
