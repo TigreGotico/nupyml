@@ -44,3 +44,4 @@ image.slic | SLIC superpixels | 2010 | Achanta; Shaji; Smith; Lucchi; Fua; Süss
 + 2012 | Achanta; Shaji; Smith; Lucchi; Fua; Süsstrunk | SLIC Superpixels Compared to State-of-the-Art Superpixel Methods | 
 image.watershed | Watershed | 1994 | Meyer | Topographic distance and watershed lines | Watershed (image processing) |  | Floods the image like a landscape until the waters meet at the borders. |
 + 1979 | Beucher, Serge; Lantuéjoul, Christian | Use of Watersheds in Contour Detection | 
+image.SortTracker | SORT multi-object tracker | 2016 | Bewley; Ge; Ott; Ramos; Upcroft | Simple online and realtime tracking | | arxiv:1602.00763 doi:10.1109/ICIP.2016.7533003 | Follows many boxes from frame to frame and gives each object a number. |

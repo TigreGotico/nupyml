@@ -81,6 +81,13 @@ def _panel(n_series=30, n_times=32):
     return X, y
 
 
+def _frames(n_frames=12):
+    """Detections ``(x1, y1, x2, y2)`` of two boxes that move to the right."""
+    size = np.array([0.0, 0.0, 20.0, 40.0])
+    return [np.array([[5.0 * t, 0.0, 5.0 * t, 0.0], [3.0 * t, 100.0, 3.0 * t, 100.0]]) + size
+            for t in range(n_frames)]
+
+
 def _table(estimator):
     from ..datasets import make_blobs, make_regression
     tags = get_tags(estimator)
@@ -136,6 +143,8 @@ def _make_data(estimator):
                                 np.roll(base, 3)]), None
     if kind == "panel":
         return _panel()
+    if kind == "frames":
+        return _frames(), None
     raise ValueError(f"unknown input kind {kind!r}")
 
 

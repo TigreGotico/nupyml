@@ -584,11 +584,12 @@
   "function_names": []
  },
  "image": {
-  "classes": 3,
+  "classes": 4,
   "functions": 46,
   "class_names": [
    "BagOfVisualWords",
    "MeanShiftSegmentation",
+   "SortTracker",
    "ViolaJones"
   ],
   "function_names": [
