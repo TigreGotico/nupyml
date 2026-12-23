@@ -106,6 +106,7 @@ OTHER_DATA = {
     "embed.LabelGuidedEmbeddings", "fairness.ExponentiatedGradientReduction",
     "fairness.ThresholdOptimizer", "multiclass.ClassifierChain",
     "multiclass.MultiOutputClassifier", "tsclass.BOSS", "tsclass.ShapeletTransformClassifier",
+    "tsclass.MiniRocketClassifier",     # series of at least 9 points; tests/test_minirocket.py
 }
 # Open defects, in a folder that another change rewrites.
 NOT_YET = {"svm.LinearSVC"}

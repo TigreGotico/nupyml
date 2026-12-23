@@ -81,6 +81,8 @@ ARGUMENTS = {
     "ensemble.ExtraTreesRegressor": {"n_estimators": 5},
     "feature_selection.Boruta": {"n_iter": 5},
     "tsclass.RocketClassifier": {"n_kernels": 50},
+    "tsclass.MiniRocket": {"n_features": 168},
+    "tsclass.MiniRocketClassifier": {"n_features": 168},
     "graph.DeepWalk": {"n_dim": 8, "walk_length": 10, "n_walks": 2, "n_epochs": 1},
     "inference.GPLVM": {"n_iter": 10},
     "manifold.TSNEBarnesHut": {"max_iter": 50},

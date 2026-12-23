@@ -87,5 +87,5 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.timeseries](timeseries.md) | 32 | 7 |
 | [nupyml.topic](topic.md) | 6 | 3 |
 | [nupyml.tree](tree.md) | 5 | 0 |
-| [nupyml.tsclass](tsclass.md) | 7 | 3 |
+| [nupyml.tsclass](tsclass.md) | 9 | 3 |
 | [nupyml.utils](utils.md) | 0 | 9 |
