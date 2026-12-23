@@ -43,7 +43,8 @@ class DifferentiableNeuralComputer(Module):
     head.
 
     ``addressing="ring"`` has none of these decisions: each step writes, to the slots
-    in turn, and reads by content only.
+    in turn, and reads by content only. A weights file without ``control`` and
+    ``write_key`` loads only into a network with this setting.
     """
 
     addressing = "ring"       # for a pickle that was made before the parameter existed

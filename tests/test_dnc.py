@@ -232,7 +232,11 @@ def test_an_unknown_addressing_raises():
 
 
 def test_copy_after_a_delay():
-    """Store two patterns, wait for longer than there are slots, then repeat them."""
+    """The default network learns to store two patterns and to repeat them after a wait.
+
+    This checks that training works, not that the addressing helps: a network with
+    ``addressing="ring"`` learns this small task too.
+    """
     def task(batch):
         items = rng.randint(0, 2, (batch, 2, 4)).astype(float)
         blank, off, on = np.zeros((batch, 4)), np.zeros((batch, 1)), np.ones((batch, 1))
