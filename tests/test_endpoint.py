@@ -100,3 +100,11 @@ def test_crossing_threshold_has_two_deviations():
         tone(x, start, start + 80, 0.002, 700)
     tone(x, 3200, 4000, 0.002, 800)           # about 16
     assert detect_endpoints(x, SR) == (4000, 7200)
+
+
+def test_crossing_threshold_has_not_three_deviations():
+    x = with_vowel(250)
+    for start in range(0, 800, 160):          # crossings 2 and 14: 8 + 2 * 6 = 20
+        tone(x, start, start + 80, 0.002, 700)
+    tone(x, 3200, 4000, 0.002, 1100)          # about 22, below the cap of 25
+    assert detect_endpoints(x, SR) == (3200, 7200)
