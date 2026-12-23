@@ -51,6 +51,22 @@ print(ii[-1, -1], img.sum())
 | Denoising | `bilateral_filter`, `non_local_means`, `total_variation_denoise`, `anisotropic_diffusion` |
 | Geometry | `estimate_homography`, `ransac_homography`, `fundamental_matrix`, `ransac_fundamental` |
 | Detection | `ViolaJones` |
+| Tracking | `SortTracker` |
+
+## Tracking
+
+A detector finds boxes in one frame and gives them no identity. `SortTracker` predicts where each box goes, pairs the predictions with the new boxes and gives each object an id. It reads no pixels, so use it after any detector and `non_max_suppression`. Call `update` for each frame, also for a frame with no detection. An object gets its id after `min_hits` more frames with a detection. An object that stays hidden for more than `max_age` frames comes back with a new id.
+
+```python
+from nupyml.image import SortTracker
+
+tracker = SortTracker(min_hits=2)
+for t in range(5):
+    boxes, ids = tracker.update([[10 * t, 0, 10 * t + 20, 40],
+                                 [200 - 10 * t, 80, 220 - 10 * t, 120]])
+print(ids, tracker.n_ids_)
+# [0 1] 2
+```
 
 ## Notes on filters and segmentation
 

@@ -140,6 +140,7 @@ The check makes its data from the tag `input` of the class, in `_estimator_tags`
 | `"demand"` | 1-D float array with zeros between the demands | none |
 | `"multiseries"` | `(n_times, n_series)` float array | none |
 | `"panel"` | one series in each row | class of each series |
+| `"frames"` | list of `(n_boxes, 4)` float arrays, one for each video frame | none |
 
 `fit` gets `y` by name when it has a parameter `y` after the first. It gets `y` as the second argument when the second parameter has another name and no default. A class with `fit(X, y=None)` gets `y` and can ignore it. For `"series"`, `"multiseries"` and `"demand"` the checks call `forecast(5)` on a class with a `forecast` method. A class of these kinds with no `forecast` method gets `predict(X)`, which must give one row for each value of `X`. For `"sequence"` they join the label arrays of all sentences into one array.
 
