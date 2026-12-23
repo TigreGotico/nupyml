@@ -137,6 +137,18 @@ def test_a_false_detection_takes_no_id():
     assert ids.tolist() == [0] and tracker.n_ids_ == 1
 
 
+def test_ids_come_in_increasing_order_when_an_older_track_gets_its_id_later():
+    a, b = box(0, 0), box(500, 0)
+    tracker = SortTracker(max_age=3, min_hits=2)
+    for frame in [[a], [a, b], [b], [a, b]]:
+        tracker.update(frame)
+    # b has id 0 from frame 4; a lost its count in frame 3 and gets id 1 now
+    boxes, ids = tracker.update([a, b])
+    assert tracker.ids_.tolist() == [1, 0]
+    assert ids.tolist() == [0, 1]
+    np.testing.assert_allclose((boxes[:, 0] + boxes[:, 2]) / 2, [500, 0], atol=1e-6)
+
+
 @pytest.mark.parametrize("max_age", [0, 1, 3])
 def test_max_age_is_the_longest_gap_that_keeps_the_id(max_age):
     for gap, expected in [(max_age, 0), (max_age + 1, 1)]:
@@ -200,6 +212,9 @@ def test_two_equal_detections_make_two_tracks():
 @pytest.mark.parametrize("bad", [
     [[0, 0, 1]], [0, 0, 1, 1], np.zeros((0, 5)), [[0, 0, np.nan, 1]],
     [[0, 0, np.inf, 1]], [[1, 0, 0, 1]], [[0, 0, 1, 0]],
+    # the area or the ratio is outside the floats
+    [[0, 0, 1e300, 1e300]], [[0, 0, 1e-200, 1e-200]], [[0, 0, 1e200, 1e-200]],
+    [[0, 0, 1e155, 1e145]],
 ])
 def test_bad_boxes_raise_and_change_nothing(bad):
     tracker = SortTracker()

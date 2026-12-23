@@ -53,8 +53,9 @@ def _iou(a, b):
 
 
 class SortTracker(BaseEstimator):
-    """Online multi-object tracker (Bewley, Ge, Ott, Ramos and Upcroft, 2016,
-    "Simple online and realtime tracking").
+    """Online multi-object tracker SORT (Bewley et al., 2016).
+
+    Bewley, Ge, Ott, Ramos and Upcroft, "Simple online and realtime tracking".
 
     Call ``update`` once for each frame, in order, with the boxes of a detector,
     and call it for a frame with no detection too, or give ``fit`` all frames of
@@ -92,6 +93,10 @@ class SortTracker(BaseEstimator):
     keeps it through a gap without a new probation; the first frames of a
     video get no exemption from ``min_hits``; an id is given when the track is
     first reported, so false detections leave no holes in the numbers. The
+    pairs always come from one assignment over all overlaps, as in the paper;
+    the authors' code takes the pairs above the threshold at once when no box
+    has two of them, so it keeps a pair that the assignment gives up for two
+    pairs below the threshold with a larger sum. The
     values of ``max_age``, ``min_hits`` and ``iou_threshold``, and the noise of
     the filter, are those of the authors' code.
     """
@@ -191,6 +196,9 @@ class SortTracker(BaseEstimator):
             raise ValueError("detections contain NaN or infinity")
         if (boxes[:, 2:] <= boxes[:, :2]).any():
             raise ValueError("each box needs x2 > x1 and y2 > y1")
+        with np.errstate(all="ignore"):     # an area or a ratio outside the floats
+            if not np.isfinite(_to_boxes(_to_measurement(boxes))).all():
+                raise ValueError("a box is too large, too small or too thin for float64")
         return boxes
 
     def _predict(self):
