@@ -25,6 +25,7 @@ test = [
     "onnxruntime>=1.20",
 ]
 onnx = ["onnx>=1.17"]
+loom = ["torch>=2.4", "coremltools>=8", "gguf>=0.17"]
 
 [project.urls]
 Homepage = "https://github.com/TigreGotico/nupyml"

@@ -165,3 +165,21 @@ def test_unigram_tokenizer_encodes_both_forms_alike():
     pieces = tokenizer.encode("mãe")
     assert "".join(pieces) == "mãe"
     assert tokenizer.encode(unicodedata.normalize("NFD", "mãe")) == pieces
+
+
+def test_english_words_of_ascii_text():
+    assert words("Don't stop: foo_bar3baz, rock'n'roll well-known A-B") == Counter(
+        ["don't", "stop", "foo", "bar", "baz", "rock'n'roll", "well", "known", "a", "b"])
+
+
+def test_a_variation_selector_stays_in_its_word():
+    # U+E0100 is a mark (category Mn) that Japanese names use
+    name = "葛\U000e0100城"
+    assert words(name) == Counter([name])
+
+
+def test_keywords_of_both_spellings_of_an_accent_are_equal():
+    text = "Coração mãe não há pão"
+    split = unicodedata.normalize("NFD", text)
+    assert yake_keywords(split) == yake_keywords(text)
+    assert rake_keywords(split) == rake_keywords(text)
