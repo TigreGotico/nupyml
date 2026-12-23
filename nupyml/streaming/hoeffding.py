@@ -26,12 +26,20 @@ the node would wait forever. A ``tie_threshold`` forces a split once ``epsilon``
 itself is tiny -- if the two candidates are within a hair, it does not matter
 which you pick, so pick one and move on. Without it the tree stalls on ties.
 
+A NEW LEAF
+----------
+A split passes its class counts on: each new leaf starts with the counts of its side,
+and predicts the majority there before its own first example. These counts only
+predict. The next split test uses the examples that the leaf itself has seen.
+
 Domingos & Hulten (2000).
 """
 import numpy as np
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
-from ..utils import check_array
+from ..preprocessing import LabelEncoder
+from ..utils import check_X_y, check_array
+from ._labels import check_same_classes, class_index, stream_classes
 
 
 class _HoeffdingNode:
@@ -41,8 +49,10 @@ class _HoeffdingNode:
     __slots__ = ("class_counts", "feature_stats", "n_seen", "feature",
                  "threshold", "left", "right", "n_bins")
 
-    def __init__(self, n_classes, n_features, n_bins):
-        self.class_counts = np.zeros(n_classes)
+    def __init__(self, class_counts, n_features, n_bins):
+        n_classes = len(class_counts)
+        # the examples of this leaf, plus the counts that the split gave to it
+        self.class_counts = class_counts
         # counts[feature][bin][class] -- the sufficient statistics for a split,
         # which is all a leaf needs to keep instead of the data itself
         self.feature_stats = np.zeros((n_features, n_bins, n_classes))
@@ -62,6 +72,11 @@ class HoeffdingTree(BaseEstimator, ClassifierMixin):
     ``feature_ranges`` bins each numeric feature into ``n_bins`` so that split
     candidates can be tallied with fixed memory; without known ranges it adapts
     them from the first examples seen.
+
+    Labels can be of any kind. ``fit`` finds the classes in ``y`` and starts a new
+    tree. ``partial_fit(x, y, classes=None)`` adds one example. Its first call takes
+    all the classes in ``classes``, or uses 0 to ``n_classes - 1``. ``classes_`` stays
+    0 to ``n_classes - 1`` when these hold each label.
     """
 
     def __init__(self, n_classes=2, delta=1e-6, tie_threshold=0.05,
@@ -99,7 +114,8 @@ class HoeffdingTree(BaseEstimator, ClassifierMixin):
         Records the winning bin per feature so the node can split at the RIGHT
         threshold, not the range midpoint.
         """
-        parent_entropy = self._entropy(node.class_counts)
+        seen = node.feature_stats[0].sum(axis=0)     # without the inherited counts
+        parent_entropy = self._entropy(seen)
         n_features = node.feature_stats.shape[0]
         gains = np.zeros(n_features)
         self._best_bin = np.zeros(n_features, dtype=int)
@@ -115,7 +131,7 @@ class HoeffdingTree(BaseEstimator, ClassifierMixin):
             best_gain, best_b = 0.0, 0
             for b in range(self.n_bins - 1):
                 left = cum[b]
-                right = node.class_counts - left
+                right = seen - left
                 nl, nr = left.sum(), right.sum()
                 if nl == 0 or nr == 0:
                     continue
@@ -134,21 +150,32 @@ class HoeffdingTree(BaseEstimator, ClassifierMixin):
     def _hoeffding_bound(self, n):
         """epsilon: how close the observed gain gap is to the true one after n
         examples. Shrinks as 1/sqrt(n), so more data means a tighter bound."""
-        R = np.log2(self.n_classes)              # range of the information gain
+        R = np.log2(len(self.classes_))          # range of the information gain
         return np.sqrt(R ** 2 * np.log(1 / self.delta) / (2 * n))
 
-    def partial_fit(self, x, y):
+    def _start(self, x, classes):
+        """An empty tree for ``classes``, with ranges around the first example."""
+        self.classes_ = classes
+        if self.feature_ranges is not None:
+            self._ranges = np.array(self.feature_ranges, float)
+        else:
+            # seed ranges from the first example; widened as more arrive
+            self._ranges = np.column_stack([x - 1, x + 1])
+        self.root_ = _HoeffdingNode(np.zeros(len(classes)), len(x), self.n_bins)
+
+    def partial_fit(self, x, y, classes=None):
         x = np.asarray(x, float).ravel()
         if not hasattr(self, "root_"):
-            n_features = len(x)
-            if self.feature_ranges is not None:
-                self._ranges = np.asarray(self.feature_ranges, float)
-            else:
-                # seed ranges from the first example; widened as more arrive
-                self._ranges = np.column_stack([x - 1, x + 1])
-            self.root_ = _HoeffdingNode(self.n_classes, n_features, self.n_bins)
-            self.classes_ = np.arange(self.n_classes)
+            classes = (np.arange(self.n_classes) if classes is None
+                       else stream_classes(classes, self.n_classes))
+            class_index(classes, y)          # a refused label must leave no model
+            self._start(x, classes)
+        elif classes is not None:
+            check_same_classes(self.classes_, stream_classes(classes, self.n_classes))
+        return self._learn(x, class_index(self.classes_, y))
 
+    def _learn(self, x, y):
+        """Add one example of the class at position ``y`` in ``classes_``."""
         # adapt ranges to keep binning meaningful as the stream reveals its spread
         self._ranges[:, 0] = np.minimum(self._ranges[:, 0], x)
         self._ranges[:, 1] = np.maximum(self._ranges[:, 1], x)
@@ -183,26 +210,25 @@ class HoeffdingTree(BaseEstimator, ClassifierMixin):
             # bins are uniform, so boundary b sits at this fraction of the range
             lo, hi = self._ranges[best]
             node.threshold = lo + (hi - lo) * (self._best_bin[best] + 1) / self.n_bins
+            stats = node.feature_stats[best]
+            cut = self._best_bin[best] + 1
             nf, nb = node.feature_stats.shape[0], self.n_bins
-            node.left = _HoeffdingNode(self.n_classes, nf, nb)
-            node.right = _HoeffdingNode(self.n_classes, nf, nb)
+            node.left = _HoeffdingNode(stats[:cut].sum(axis=0), nf, nb)
+            node.right = _HoeffdingNode(stats[cut:].sum(axis=0), nf, nb)
 
     def fit(self, X, y):
-        X, y = check_array(X), np.asarray(y, int)
-        for xi, yi in zip(X, y):
-            self.partial_fit(xi, yi)
+        X, y = check_X_y(X, y)
+        self._start(X[0], stream_classes(y, self.n_classes))
+        encoder = LabelEncoder().fit(self.classes_)
+        for xi, yi in zip(X, encoder.transform(y)):
+            self._learn(xi, yi)
         return self
 
     def predict(self, X):
         check_is_fitted(self, "root_")
         X = check_array(X)
-        out = np.empty(len(X), dtype=int)
-        for i, x in enumerate(X):
-            leaf = self._leaf_for(x)
-            # majority class at the reached leaf; the counts ARE the model
-            out[i] = int(np.argmax(leaf.class_counts)) \
-                if leaf.class_counts.sum() > 0 else 0
-        return out
+        # majority class at the reached leaf; the counts ARE the model
+        return self.classes_[[int(np.argmax(self._leaf_for(x).class_counts)) for x in X]]
 
     def n_nodes(self):
         def count(node):

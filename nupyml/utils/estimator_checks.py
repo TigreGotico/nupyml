@@ -117,6 +117,9 @@ def _make_data(estimator):
     if kind == "pairs":
         words = ["ship", "shop", "fish", "dish", "cash", "hat", "that", "thin"] * 2
         return [(w, w.replace("sh", "S").replace("th", "T")) for w in words], None
+    if kind == "records":
+        X, y = _table(estimator)
+        return [{"group": "abc"[i % 3], "x": a, "y": b} for i, (a, b) in enumerate(X[:, :2].tolist())], y
     if kind == "ids":
         return _id_lists()
     if kind in ("graph", "edges"):

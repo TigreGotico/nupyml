@@ -153,8 +153,8 @@ def drop_path(x, drop_prob, training, rng=None):
     keep = 1 - drop_prob
     # one keep/drop mask per example, broadcast over the feature dims
     shape = (x.shape[0],) + (1,) * (x.ndim - 1)
-    mask = (rng.uniform(size=shape) < keep).astype(np.float64) / keep
-    return x * Tensor(mask)
+    mask = (rng.uniform(size=shape) < keep) / keep
+    return x * Tensor(mask, dtype=x.dtype)
 
 
 __all__ = ["mixup", "cutmix", "StochasticDepth", "drop_path"]

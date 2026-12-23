@@ -32,7 +32,7 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.ensemble](ensemble.md) | 42 | 4 |
 | [nupyml.evolutionary](evolutionary.md) | 34 | 6 |
 | [nupyml.explain](explain.md) | 6 | 8 |
-| [nupyml.export](export.md) | 3 | 10 |
+| [nupyml.export](export.md) | 4 | 12 |
 | [nupyml.fairness](fairness.md) | 4 | 6 |
 | [nupyml.feature_extraction](feature_extraction.md) | 6 | 0 |
 | [nupyml.feature_selection](feature_selection.md) | 10 | 7 |
@@ -76,7 +76,7 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.rl](rl.md) | 20 | 3 |
 | [nupyml.search](search.md) | 11 | 0 |
 | [nupyml.semi_supervised](semi_supervised.md) | 6 | 0 |
-| [nupyml.sequence](sequence.md) | 6 | 9 |
+| [nupyml.sequence](sequence.md) | 7 | 10 |
 | [nupyml.signal](signal.md) | 0 | 12 |
 | [nupyml.stats](stats.md) | 6 | 9 |
 | [nupyml.streaming](streaming.md) | 6 | 0 |
@@ -84,7 +84,7 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.svm](svm.md) | 5 | 0 |
 | [nupyml.tensor](tensor.md) | 0 | 11 |
 | [nupyml.text](text.md) | 8 | 14 |
-| [nupyml.timeseries](timeseries.md) | 32 | 7 |
+| [nupyml.timeseries](timeseries.md) | 32 | 8 |
 | [nupyml.topic](topic.md) | 6 | 3 |
 | [nupyml.tree](tree.md) | 5 | 0 |
 | [nupyml.tsclass](tsclass.md) | 7 | 3 |

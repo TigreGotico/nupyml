@@ -25,10 +25,8 @@ class GeneralizedCrossEntropy(Module):
 
     def forward(self, logits, target):
         target = _int(target)
-        p = F.softmax(logits, axis=-1)
-        n = p.shape[0]
-        p_true = p[np.arange(n), target]
-        return ((1.0 - p_true ** self.q) / self.q).mean()
+        log_p = F.log_softmax(logits, axis=-1)[np.arange(len(target)), target]
+        return ((1.0 - (self.q * log_p).exp()) / self.q).mean()     # p^q, also where p is 0
 
 
 __all__ = ["GeneralizedCrossEntropy"]

@@ -21,7 +21,7 @@ class CausalConv1d(Module):
         x = Tensor._wrap(x)
         pad = (self.k - 1) * self.dilation
         B, Ln, C = x.shape
-        xp = Tensor.concatenate([Tensor(np.zeros((B, pad, C))), x], axis=1)
+        xp = Tensor.concatenate([Tensor(np.zeros((B, pad, C)), dtype=x.dtype), x], axis=1)
         out = self.b
         for i in range(self.k):                          # sum the dilated taps
             sl = xp[:, i * self.dilation: i * self.dilation + Ln, :]

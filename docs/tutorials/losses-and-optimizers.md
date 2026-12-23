@@ -32,6 +32,8 @@ print(logits.grad.round(4))
 - `HuberLoss` is quadratic near zero and linear far away.
 - `CrossEntropyLoss` and `BCEWithLogitsLoss` take logits and apply the squashing inside. Softmax followed by a log underflows to `log(0) = -inf` for a confident wrong prediction, and the gradient becomes `nan`. The fused loss lets the log undo the exp algebraically.
 
+The target of a regression loss can be an array or a `Tensor`. A `Tensor` with `requires_grad=True`, or one that a model computed, gets a gradient like the prediction. Pass `target.detach()` to keep it constant, for example when the target comes from a second copy of the model.
+
 ## Loss families
 
 The `nn` package holds 66 classes whose names end in `Loss`, and several loss functions.
@@ -51,7 +53,7 @@ The `nn` package holds 66 classes whose names end in `Loss`, and several loss fu
 
 `SSIMLoss` compares images through an 11 by 11 Gaussian window. The two images have one shape, and its last two axes are the image.
 
-`CTCLoss` is infinite, with a NaN gradient, when the input is too short to spell a target. Set `zero_infinity=True` to give such a sequence loss 0 and gradient 0. `gradient_penalty` returns a float. It measures the penalty and cannot train the critic.
+`CTCLoss` is infinite, with a NaN gradient, when the input is too short to spell a target. Set `zero_infinity=True` to give such a sequence loss 0 and gradient 0. `gradient_penalty` returns a scalar tensor. Add it, times a factor, to the loss of the critic. The critic must give the same output for the same input, so it can have no active dropout.
 
 ## Optimizers
 
