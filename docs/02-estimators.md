@@ -87,7 +87,7 @@ print(MultinomialNB().fit(X, y).predict(X))
 
 A prediction of a linear model is a product with `X`, so `X` stays sparse. `BayesianRidge`, `RANSACRegressor`, `GaussianNB` and `CategoricalNB` make a dense copy to predict. `BernoulliNB` makes a dense copy when `binarize` is below 0, because each zero then becomes 1. A sparse `X` that contains NaN or infinity raises the same `ValueError` as a dense `X`. A 1-D sparse array given to one of these models raises the same `ValueError` as a 1-D dense array.
 
-The splitters of `nupyml.model_selection` and `train_test_split` accept CSR input. The folds are equal to the folds of the dense copy.
+The splitters of `nupyml.model_selection` accept CSR input. The folds are equal to the folds of the dense copy.
 
 `train_test_split`, `cross_val_score` and `cross_val_predict` accept each `scipy.sparse` format and give CSR parts. Each `permutation_importance`, in `nupyml.model_selection` and in `nupyml.explain`, takes a dense array only. It raises a `TypeError` for sparse input.
 
