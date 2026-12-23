@@ -27,6 +27,8 @@ from .pitch import yin
 from .filters import butterworth, sos_filter, SOSFilter, filtfilt_sos, kaiser_fir
 from .resample import resample_poly, Resampler
 from .echo import NLMSEchoCanceller, MultidelayEchoCanceller, KalmanEchoCanceller
+from .noise import (UnbiasedMMSENoiseTracker, MCRANoiseTracker, log_mmse_gain,
+                    OMLSAEnhancer)
 
 __all__ = ["dwt", "idwt", "wavelet_denoise",
            "stft", "spectrogram", "mel_spectrogram", "mfcc",
@@ -38,4 +40,6 @@ __all__ = ["dwt", "idwt", "wavelet_denoise",
            "detect_endpoints", "StatisticalVAD", "yin",
            "butterworth", "sos_filter", "SOSFilter", "filtfilt_sos", "kaiser_fir",
            "resample_poly", "Resampler",
-           "NLMSEchoCanceller", "MultidelayEchoCanceller", "KalmanEchoCanceller"]
+           "NLMSEchoCanceller", "MultidelayEchoCanceller", "KalmanEchoCanceller",
+           "UnbiasedMMSENoiseTracker", "MCRANoiseTracker", "log_mmse_gain",
+           "OMLSAEnhancer"]
