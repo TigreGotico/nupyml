@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-0 classes and 12 functions. Read the docstring of each name for its parameters.
+0 classes and 13 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
@@ -19,6 +19,7 @@ see: index.md
 | `istft` | function | `(S, frame_length=256, hop=None, window='hann')` | Invert :func:`stft` by weighted overlap-add (Griffin and Lim, 1984). |
 | `mel_spectrogram` | function | `(x, sr=16000, frame_length=256, hop=None, n_filters=26)` | Spectrogram warped onto the mel scale -- frequency as the ear hears it. |
 | `mfcc` | function | `(x, sr=16000, frame_length=256, hop=None, n_filters=26, n_coeffs=13)` | Mel-Frequency Cepstral Coefficients -- the classic speech feature. |
+| `permutation_entropy` | function | `(x, order=3, delay=1, normalize=False)` | Permutation entropy of a series, in bits (Bandt and Pompe, 2002). |
 | `spectrogram` | function | `(x, frame_length=256, hop=None, window='hann')` | Power spectrogram ``\|STFT\|^2`` -- energy at each time and frequency. |
 | `stft` | function | `(x, frame_length=256, hop=None, window='hann')` | Short-time Fourier transform: FFT of each windowed frame. |
 | `wavelet_denoise` | function | `(x, wavelet='db2', level=None, threshold=None)` | Denoise by SOFT-THRESHOLDING the detail coefficients. |

@@ -1530,7 +1530,7 @@
  },
  "signal": {
   "classes": 0,
-  "functions": 12,
+  "functions": 13,
   "class_names": [],
   "function_names": [
    "dwt",
@@ -1541,6 +1541,7 @@
    "istft",
    "mel_spectrogram",
    "mfcc",
+   "permutation_entropy",
    "spectrogram",
    "stft",
    "wavelet_denoise",

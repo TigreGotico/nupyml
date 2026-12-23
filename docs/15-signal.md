@@ -1,6 +1,6 @@
 # Signal processing
 <!-- agent-hint
-covers: nupyml.signal borders, windows, the inverse STFT, mel bands, peaks, and DTW on frames
+covers: nupyml.signal borders, windows, the inverse STFT, mel bands, peaks, permutation entropy, and DTW on frames
 source: nupyml/signal/, nupyml/sequence/distance.py, nupyml/nn/soft_dtw.py
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py tests/test_signal_repairs.py -q
@@ -62,6 +62,26 @@ A band that is narrower than the bin spacing contains no bin with either rule. T
 ## Peaks
 
 `find_peaks` accepts a flat top: a run of equal samples with a lower neighbour on each side. It gives the middle index, and the lower one of two middle indices. A run at an end of the signal is not a peak. With `distance`, two kept peaks are at least `distance` samples apart, and the result is that of `scipy.signal.find_peaks`.
+
+## Permutation entropy
+
+`permutation_entropy` measures how irregular a series is. It looks at each window of `order` values and records only the order of those values. The result is the Shannon entropy of these order patterns, in bits. A series that only rises has one pattern and gives 0. White noise gives a value near `log2(order!)`. With `normalize=True` the result is from 0 to 1.
+
+The measure is from C. Bandt and B. Pompe, "Permutation entropy: a natural complexity measure for time series", Physical Review Letters 88, 174102, 2002, [doi:10.1103/PhysRevLett.88.174102](https://doi.org/10.1103/PhysRevLett.88.174102). The example below is the worked example of that paper.
+
+```python
+from nupyml.signal import permutation_entropy
+
+x = [4, 7, 9, 10, 6, 11, 3]
+print(round(permutation_entropy(x, order=2), 3))
+print(round(permutation_entropy(x, order=3), 3))
+print(round(permutation_entropy(x, order=3, normalize=True), 3))
+# 0.918
+# 1.522
+# 0.589
+```
+
+Of two equal values, the earlier one counts as the smaller. A series with many equal values, such as a coarsely quantised recording, therefore looks more regular than it is. A count of patterns is poor unless the series is much longer than `order!`.
 
 ## DTW on frames
 
