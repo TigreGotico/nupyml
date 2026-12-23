@@ -279,7 +279,7 @@ class FactorizationMachine(BaseEstimator):
     bridge from recommendation to general sparse prediction.
 
     With ``task="classification"`` the target takes two labels of any kind, or
-    only 0 and 1. The columns of ``predict_proba`` follow ``classes_``.
+    numbers from 0 to 1: the probability of class 1. The columns of ``predict_proba`` follow ``classes_``.
 
     Rendle (2010).
     """
@@ -302,17 +302,16 @@ class FactorizationMachine(BaseEstimator):
         return linear + interaction
 
     def fit(self, X, y):
-        from ..utils import check_X_y
+        from ..utils import check_X_y, _binary_classes
         X, y = check_X_y(X, y, y_numeric=(self.task == "regression"))
         if self.task == "classification":
             found = np.unique(y)
-            if len(found) != 2:
-                if not np.isin(found, [0, 1]).all():
-                    raise ValueError("classification needs two classes in y, "
-                                     f"got {len(found)}")
-                found = np.array([0, 1])
-            self.classes_ = found
-            y = y == found[1]
+            # numbers from 0 to 1 are the probability of class 1
+            if found.dtype.kind in "biuf" and 0 <= found[0] and found[-1] <= 1:
+                self.classes_ = found if np.array_equal(found, [0, 1]) else np.array([0, 1])
+            else:
+                self.classes_ = _binary_classes(found)
+                y = y == self.classes_[1]
         rng = check_random_state(self.random_state)
         n, d = X.shape
         self.w0_ = 0.0
