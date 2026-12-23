@@ -1,0 +1,131 @@
+"""Every module, loss and function of the tape against differences of its value."""
+import copy
+import inspect
+import zlib
+
+import numpy as np
+import pytest
+
+from nupyml import nn
+from nupyml.autograd import Tensor, functional
+from nupyml.registry import all_modules
+
+from gradient_cases import CASES, NO_GRADIENT, Fixed
+from test_seeding import build
+
+
+class Run:
+    """One case as a scalar function of its parameters and its float inputs."""
+
+    def __init__(self, name, zero=False):
+        case = CASES[name]
+        self.call = case.call or (lambda model, *inputs: model(*inputs))
+        self.model = case.model() if case.model else build(name.split("/")[0], 0)
+        self.inputs = [x if isinstance(x, Fixed) else np.array(x) * (not zero)
+                       for x in case.inputs]
+        self.seed = zlib.crc32(name.encode())
+        self.leaves = dict(self.model.named_parameters())
+        if not zero:        # a bias that starts at 0 can put a ReLU exactly on its kink
+            noise = np.random.RandomState(self.seed)
+            for p in self.leaves.values():
+                p.data = p.data + 0.05 * noise.normal(size=p.shape)
+        self.leaves |= {f"input {i}": x for i, x in enumerate(self.inputs)
+                        if not isinstance(x, Fixed)}
+
+    def __call__(self):
+        """The output times random weights, and the leaves of this call."""
+        model = copy.deepcopy(self.model)            # with the same random state and buffers
+        inputs = [x.value if isinstance(x, Fixed) else Tensor(x.copy(), requires_grad=True)
+                  for x in self.inputs]
+        outputs = self.call(model, *inputs)
+        weights = np.random.RandomState(self.seed)
+        parts = _flat(outputs)
+        assert all(isinstance(out, Tensor) for out in parts), "an output is not a tensor"
+        total = sum((out * weights.choice([-1, 1], out.shape) * weights.uniform(1, 2, out.shape)
+                     ).sum() for out in parts)
+        leaves = dict(model.named_parameters())
+        leaves |= {f"input {i}": x for i, x in enumerate(inputs) if isinstance(x, Tensor)}
+        return total, leaves
+
+    def moved(self, leaf, step):
+        data = self.leaves[leaf]
+        data = data.data if isinstance(data, Tensor) else data
+        old = data.copy()
+        data += step
+        try:
+            return self()[0].item()
+        finally:
+            data[...] = old
+
+
+def _flat(outputs):
+    if isinstance(outputs, (tuple, list)):
+        return [x for out in outputs for x in _flat(out)]
+    return [outputs]
+
+
+@pytest.mark.parametrize("name", sorted(CASES))
+def test_gradient(name):
+    """Random directions: a wrong gradient of any size of tensor shows in one or two slopes."""
+    run = Run(name)
+    total, leaves = run()
+    total.backward()
+    rng = np.random.RandomState(run.seed)
+    wrong = {}
+    for leaf, tensor in leaves.items():
+        gradient = np.zeros(tensor.shape) if tensor.grad is None else tensor.grad
+        pairs = []
+        for _ in range(2):
+            direction = rng.normal(size=tensor.shape)
+            low, high = (run.moved(leaf, h * direction) for h in (-1e-6, 1e-6))
+            pairs.append((float((gradient * direction).sum()), (high - low) / 2e-6))
+        if not all(abs(a - b) <= 1e-5 * (abs(a) + abs(b)) + 1e-7 for a, b in pairs):
+            wrong[leaf] = pairs
+        elif all(a == 0 and abs(b) < 1e-8 for a, b in pairs):
+            wrong[leaf] = "no effect on the output"
+    by_design = CASES[name].by_design
+    unknown = {leaf: why for leaf, why in wrong.items() if not leaf.startswith(tuple(by_design))}
+    assert not unknown, f"(tape, difference): {unknown}"
+    old = [start for start in by_design if not any(leaf.startswith(start) for leaf in wrong)]
+    assert not old, f"the gradient is right, so remove from by_design: {old}"
+
+
+@pytest.mark.parametrize("name", sorted(CASES))
+def test_gradient_at_zero_input(name):
+    """Zero is where formulas with abs or relu break: activations, losses and functions.
+
+    Each kink is left out: only a slope that is the same on both sides and for two steps is
+    compared. A model with weights has nothing to check: the kinks of two ReLUs can cancel.
+    """
+    run = Run(name, zero=True)
+    if run.model.parameters():
+        return
+    total, leaves = run()
+    total.backward()
+    rng, value, wrong = np.random.RandomState(run.seed), total.item(), {}
+    for leaf, tensor in leaves.items():
+        if leaf.startswith(tuple(CASES[name].by_design)):
+            continue
+        gradient = np.zeros(tensor.shape) if tensor.grad is None else tensor.grad
+        for i in rng.permutation(tensor.data.size)[:4]:
+            step = np.zeros(tensor.shape)
+            step.flat[i] = 1
+            sides = [(run.moved(leaf, h * step) - value) / h for h in (-1e-5, -1e-6, 1e-6, 1e-5)]
+            mean, tape = np.mean(sides), gradient.flat[i]
+            if np.ptp(sides) < 1e-3 * (1 + abs(mean)) < abs(tape - mean) or np.isnan(tape):
+                wrong[leaf, int(i)] = (tape, mean)
+    assert np.isfinite(value) and not wrong, f"value {value}, (tape, difference): {wrong}"
+
+
+def test_every_public_name_has_a_case():
+    public = {name for name, _ in all_modules()}
+    for prefix, package, module, names in [
+            ("nn", "nn", nn, nn.__all__),
+            ("functional", "autograd", functional, vars(functional))]:
+        public |= {f"{prefix}.{n}" for n in names if inspect.isfunction(getattr(module, n))
+                   and not n.startswith("_")
+                   and getattr(module, n).__module__.startswith(f"nupyml.{package}")}
+    public |= {"nn.RotaryPositionalEmbedding", "nn.ModernHopfieldNetwork"}       # no modules
+    listed = {name.split("/")[0] for name in CASES} | NO_GRADIENT
+    assert not public - listed, f"add to tests/gradient_cases.py: {sorted(public - listed)}"
+    assert not listed - public, f"remove from tests/gradient_cases.py: {sorted(listed - public)}"
