@@ -7,6 +7,7 @@ recovers a SPARSE solution (exact zeros); basin-hopping escapes a local minimum.
 """
 import numpy as np
 import pytest
+from scipy.optimize import linprog
 
 from nupyml.optimize import (trust_region_newton_cg, interior_point_qp, spsa,
                              owlqn, basin_hopping, nelder_mead)
@@ -77,3 +78,65 @@ def test_basin_hopping_escapes_local_minimum():
                            random_state=0)
     assert multi(hopped) < multi(single)                # found a deeper basin
     assert multi(hopped) < 1.0                           # near the global minimum
+
+
+def _suboptimality(P, q, G, h, x):
+    """How far ``x`` can be from the optimum of a convex problem.
+
+    ``f(y) >= f(x) + g . (y - x)`` with ``g`` the gradient at ``x``, so the linear
+    program over the same region bounds the loss from above.
+    """
+    g = P @ x + q
+    return g @ x - linprog(g, G, h, bounds=(None, None)).fun
+
+
+@pytest.mark.parametrize("flat", [False, True], ids=["strictly-convex", "flat-directions"])
+def test_interior_point_qp_reaches_the_optimum(flat):
+    rng = np.random.RandomState(0)
+    for trial in range(100):
+        n, m = rng.randint(1, 5), rng.randint(1, 7)
+        L = rng.randn(n, rng.randint(0, n + 1) if flat else n)
+        P, q = L @ L.T + (0 if flat else 0.1) * np.eye(n), 3 * rng.randn(n)
+        inside = rng.uniform(-1, 1, n) * (trial % 2)     # even trials can start at 0
+        G = np.vstack([rng.randn(m, n), np.eye(n), -np.eye(n)])
+        h = np.append(G[:m] @ inside + rng.uniform(0.1, 1, m), np.full(2 * n, 3.0))
+        x = interior_point_qp(P, q, G, h)
+        assert np.all(G @ x <= h)
+        assert _suboptimality(P, q, G, h, x) < 1e-5
+
+
+@pytest.mark.parametrize("h", [[-1.0, -1.0], [1.0, -1.0]], ids=["empty", "no-interior"])
+def test_interior_point_qp_reports_that_no_start_exists(h):
+    with pytest.raises(ValueError, match="no point satisfies"):
+        interior_point_qp(np.eye(1), [0.0], [[1.0], [-1.0]], h)
+
+
+def test_interior_point_qp_finds_a_start_between_two_bounds():
+    x = interior_point_qp(np.eye(1), [0.0], [[1.0], [-1.0]], [5.0, -1.0])     # 1 <= x <= 5
+    assert x[0] == pytest.approx(1.0, abs=1e-6)
+
+
+def test_interior_point_qp_reports_an_objective_without_a_bound():
+    with pytest.raises(RuntimeError, match="unbounded"):
+        interior_point_qp(np.zeros((1, 1)), [-1.0], [[-1.0]], [1.0])
+
+
+def test_interior_point_qp_finds_a_start_for_a_problem_of_medium_size():
+    rng = np.random.RandomState(0)
+    G, inside = rng.randn(200, 60), 3 * rng.randn(60)
+    h = G @ inside + rng.uniform(0.1, 1, 200)
+    P, q = np.eye(60), rng.randn(60)
+    x = interior_point_qp(P, q, G, h)
+    assert np.all(G @ x <= h)
+    assert _suboptimality(P, q, G, h, x) < 1e-5
+
+
+def test_interior_point_qp_explains_a_singular_newton_system():
+    P = np.array([[5.29830675, 0.17285943], [0.17285943, 1.1401013]])
+    q, h = np.array([-742165.02040644, -333057.40144132]), np.array([-2308999.33740408])
+    G = np.array([[-0.85409574, -2.55298982]])
+    with pytest.raises(RuntimeError, match="scale the problem"):
+        interior_point_qp(P, q, G, h)
+    # the same problem in units of 1e6
+    x = interior_point_qp(P, q / 1e6, G, h / 1e6)
+    assert _suboptimality(P, q / 1e6, G, h / 1e6, x) < 1e-5
