@@ -37,13 +37,17 @@ def test_canny_marks_one_pixel_when_two_neighbours_tie():
     assert np.all(canny((xx >= 20).astype(float))[1:-1].sum(axis=1) == 1)
 
 
-def test_canny_joins_weak_edges_through_a_diagonal_step():
-    """The contrast of a diagonal edge falls from 1 to 0.3. All of it is above the
-    low threshold and connected to the strong end, so all of it stays."""
+@pytest.mark.parametrize("slope", [0.25, 1.0])
+def test_canny_joins_weak_edges_through_a_diagonal_step(slope):
+    """The contrast of an edge falls from 1 to 0.3. All of it is above the low
+    threshold and connected to the strong end, so all of it stays. An edge with a
+    low slope is one pixel thick, and only a diagonal step joins its rows."""
     yy, xx = np.mgrid[0:60, 0:60]
-    image = np.where(xx >= yy, np.linspace(1.0, 0.3, 60)[yy], 0.0)
+    image = np.where(yy >= 0.5 + slope * xx, np.linspace(1.0, 0.3, 60)[xx], 0.0)
     edges = canny(image, low=0.2, high=0.9)
-    assert all(edges[i, i - 2:i + 3].any() for i in range(5, 55))
+    for j in range(5, 50):
+        i = round(slope * j)
+        assert edges[max(0, i - 2):i + 4, j].any(), j
 
 
 # --- denoisers --------------------------------------------------------------
@@ -248,6 +252,7 @@ def test_slic_labels_are_connected(compactness):
     labels = slic(image, n_segments=49, compactness=compactness)
     found = np.unique(labels)
     assert np.array_equal(found, np.arange(found.size))
+    assert np.bincount(labels.ravel()).min() >= 7 * 7 / 4      # a quarter of a grid cell
     assert all(ndi.label(labels == k)[1] == 1 for k in found)
 
 
@@ -264,3 +269,11 @@ def test_slic_separates_colours_of_equal_grey():
     image[:, 17:, 1] = 1.0
     labels = slic(image, n_segments=16, compactness=0.1)
     assert not set(labels[:, :17].ravel()) & set(labels[:, 17:].ravel())
+
+
+def test_slic_colour_distance_is_euclidean():
+    """Three equal channels make each colour distance sqrt(3) times the grey one."""
+    grey = np.random.RandomState(0).rand(30, 30)
+    colour = np.repeat(grey[:, :, None], 3, axis=2)
+    assert np.array_equal(slic(colour, 25, compactness=0.5 * np.sqrt(3)),
+                          slic(grey, 25, compactness=0.5))
