@@ -60,6 +60,11 @@ class Pipeline(BaseEstimator):
         return self.steps[-1][1]
 
     @property
+    def _proba_first(self):
+        """Of the last step, see utils._reads_decision."""
+        return getattr(self._final, "_proba_first", False)
+
+    @property
     def _estimator_type(self):
         return getattr(self._final, "_estimator_type", None)
 
