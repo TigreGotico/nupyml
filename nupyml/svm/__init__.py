@@ -32,7 +32,9 @@ Unlike most models here, an SVM is a genuinely CONSTRAINED optimization -- box
 constraints on every variable plus one equality -- so gradient descent does not
 apply. ``_smo`` implements Sequential Minimal Optimization properly, and is
 worth reading as a worked example of solving such a problem: KKT conditions,
-working-set selection, and an incrementally maintained gradient.
+working-set selection, and an incrementally maintained gradient. The same loop
+solves the nu formulations and the one-class SVM. ``LinearSVC`` has no kernel
+matrix and uses an interior point method on the same dual.
 
 THE COST
 --------
@@ -44,7 +46,10 @@ scales linearly), or approximate the kernel explicitly with
 Note also that the margin is a distance, not a probability -- see
 ``probability=True`` and ``nupyml.calibration``.
 """
+import warnings
+
 import numpy as np
+from scipy.linalg import cho_factor, cho_solve
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitted
@@ -64,7 +69,8 @@ def _kernel_fn(kernel, gamma, degree, coef0):
     raise ValueError(f"Unknown kernel: {kernel!r}")
 
 
-def _smo(K, y, C, tol=1e-3, max_iter=-1):
+def _smo(K, y, C, tol=1e-3, max_iter=-1, p=None, alpha=None, per_class=False,
+         name="SVC"):
     """Sequential Minimal Optimization with second-order working-set selection.
 
     THE PROBLEM
@@ -72,9 +78,9 @@ def _smo(K, y, C, tol=1e-3, max_iter=-1):
     Training an SVM means solving this quadratic program over the dual
     variables ``alpha`` (one per training sample)::
 
-        minimize    0.5 * alpha' Q alpha  -  sum(alpha)
+        minimize    0.5 * alpha' Q alpha  +  p' alpha
         subject to  0 <= alpha_i <= C_i          (the "box" constraint)
-                    sum_i alpha_i * y_i = 0      (the "linear" constraint)
+                    sum_i alpha_i * y_i = const  (the "linear" constraint)
 
     where ``Q_ij = y_i * y_j * K(x_i, x_j)``. Q is dense and n-by-n, so for
     100k samples it would need 80 GB. Any practical solver therefore has to
@@ -124,6 +130,13 @@ def _smo(K, y, C, tol=1e-3, max_iter=-1):
 
     updates it exactly in O(n). This is what makes SMO practical.
 
+    THE NU FORMULATIONS
+    -------------------
+    nu-SVC and nu-SVR fix the sum of alpha of each class, not only the
+    difference of the two sums. A pair from one class keeps both sums, so
+    ``per_class`` selects both members of the pair inside one class. The
+    threshold then has one value for each class (Chang & Lin 2001).
+
     Selection is fully determined by the gradient, so the solver is
     deterministic -- it takes no random seed.
 
@@ -131,19 +144,31 @@ def _smo(K, y, C, tol=1e-3, max_iter=-1):
     ----------
     K : (n, n) array
         Precomputed kernel matrix.
-    y : (n,) array
-        Targets in {-1, +1}.
-    C : float or (n,) array
+    y : (m,) array
+        Signs in {-1, +1}. ``m`` is ``n``, or ``2n`` for regression, where
+        variables ``t`` and ``t + n`` share row ``t`` of ``K``.
+    C : float or (m,) array
         Upper bound on each alpha. Per-sample values implement sample weights.
     tol : float
-        Stop once the KKT violation falls below this.
+        Stop once the KKT violation is this small.
     max_iter : int
-        Cap on pair updates; <= 0 means run to convergence.
+        Cap on pair updates; <= 0 means a cap of at least ten million.
+    p : (m,) array, optional
+        Linear term. The default is -1 everywhere, the C-SVC dual.
+    alpha : (m,) array, optional
+        Feasible start. It fixes the constant of the linear constraint.
+    per_class : bool
+        Keep the sum of alpha of each sign separately.
+    name : str
+        What the warning calls this problem when the violation stays above
+        ``tol``.
 
     Returns
     -------
     (alpha, b, n_iter)
         The decision value for a new point is ``sum_i alpha_i y_i K(x, x_i) + b``.
+        With ``per_class`` two values follow: the margin ``r`` and the KKT
+        violation that is left.
 
     References
     ----------
@@ -151,44 +176,68 @@ def _smo(K, y, C, tol=1e-3, max_iter=-1):
     Fan, Chen & Lin (2005), "Working Set Selection Using Second Order
     Information for Training SVM", JMLR 6:1889-1918.
     """
-    n = len(y)
-    C = np.broadcast_to(np.asarray(C, dtype=np.float64), (n,)).astype(np.float64)
-    alpha = np.zeros(n)
-    # gradient of the dual objective; at alpha = 0 it is -e
-    G = -np.ones(n)
-    Kdiag = np.diag(K).copy()
-    tau = 1e-12
-    eps = 1e-12
+    m, n = len(y), len(K)
+    reps = m // n
+    C = np.broadcast_to(np.asarray(C, dtype=np.float64), (m,))
+    alpha = np.zeros(m) if alpha is None else alpha.copy()
+    linear = -np.ones(m) if p is None else p
+
+    def gradient():
+        """p + Q alpha, computed from scratch."""
+        coef = (alpha * y).reshape(reps, n).sum(axis=0)
+        used = coef != 0
+        return linear + y * np.tile(K[:, used] @ coef[used], reps)
+
+    G, exact = gradient(), True
+    Kdiag = np.tile(np.diag(K), reps)
+    rows = K if reps == 1 else np.tile(K, reps)     # row t % n of K, per variable
+    groups = (y > 0, y < 0) if per_class else (np.ones(m, dtype=bool),)
+    tau = 1e-12 * min(1.0, float(np.abs(Kdiag).max()))
     cap = max_iter if max_iter and max_iter > 0 else max(10_000_000, 100 * n)
 
     it = 0
     for it in range(1, cap + 1):
         neg_yG = -y * G
-        free_up = alpha < C - eps
-        free_low = alpha > eps
+        free_up = alpha < C
+        free_low = alpha > 0
         # I_up and I_low: the directions each alpha is still free to move in
         up = (free_up & (y > 0)) | (free_low & (y < 0))
         low = (free_low & (y > 0)) | (free_up & (y < 0))
-        if not up.any() or not low.any():
-            break
-        i = int(np.where(up, neg_yG, -np.inf).argmax())
-        m_up = neg_yG[i]
-        M_low = np.where(low, neg_yG, np.inf).min()
-        if m_up - M_low < tol:            # KKT satisfied within tolerance
-            break
+        # the pair comes from one group: all variables, or one class
+        gap, best, i, j = 0.0, 0.0, -1, -1
+        for group in groups:
+            g_up, g_low = up & group, low & group
+            if not g_up.any() or not g_low.any():
+                continue
+            t = int(np.where(g_up, neg_yG, -np.inf).argmax())
+            m_up = neg_yG[t]
+            gap = max(gap, m_up - np.where(g_low, neg_yG, np.inf).min())
+            # second-order pick of j: the candidate promising the biggest drop
+            # in the objective, not merely the biggest violation
+            b_t = m_up - neg_yG
+            cand = g_low & (b_t > 0)
+            if not cand.any():
+                continue
+            # Q_ii + Q_tt - 2 Q_it collapses to ||phi_i - phi_t||^2, always >= 0
+            a_t = np.maximum(Kdiag[t] + Kdiag - 2.0 * rows[t % n], tau)
+            obj = np.where(cand, -(b_t ** 2) / a_t, np.inf)
+            u = int(obj.argmin())
+            if obj[u] < best:
+                best, i, j = obj[u], t, u
+        if gap <= tol or i < 0:            # KKT satisfied within tolerance
+            if exact:
+                break
+            # the updated gradient drifts, so a fresh one has to agree
+            fresh, exact = gradient(), True
+            drift = np.abs(fresh - G).max()
+            if drift <= 0.1 * tol:
+                break
+            gap += 2 * drift        # a bound, if this was the last step
+            G = fresh
+            continue
 
-        # second-order pick of j: the candidate promising the biggest drop in
-        # the objective, not merely the biggest violation
-        b_t = m_up - neg_yG
-        # Q_ii + Q_tt - 2 Q_it collapses to ||phi_i - phi_t||^2, always >= 0
-        a_t = np.maximum(Kdiag[i] + Kdiag - 2.0 * K[i], tau)
-        cand = low & (b_t > 0)
-        if not cand.any():
-            break
-        obj = np.where(cand, -(b_t ** 2) / a_t, np.inf)
-        j = int(obj.argmin())
-
-        quad = max(Kdiag[i] + Kdiag[j] - 2.0 * K[i, j], tau)
+        K_i, K_j = rows[i % n], rows[j % n]
+        quad = max(Kdiag[i] + Kdiag[j] - 2.0 * K_i[j], tau)
         ai_old, aj_old = alpha[i], alpha[j]
         if y[i] != y[j]:
             # the pair moves along a_i - a_j = const
@@ -225,26 +274,45 @@ def _smo(K, y, C, tol=1e-3, max_iter=-1):
                 if ai < 0:
                     ai, aj = 0.0, total
         alpha[i], alpha[j] = ai, aj
+        exact = False
         # only coordinates i and j changed, so the gradient updates in O(n)
-        G += y * (K[i] * ((ai - ai_old) * y[i]) + K[j] * ((aj - aj_old) * y[j]))
+        G += y * (K_i * ((ai - ai_old) * y[i]) + K_j * ((aj - aj_old) * y[j]))
 
-    # rho from the free support vectors, falling back to the KKT bracket
-    yG = y * G
-    free = (alpha > eps) & (alpha < C - eps)
-    if free.any():
-        rho = float(yG[free].mean())
-    else:
-        at_upper, at_lower = alpha >= C - eps, alpha <= eps
-        ub_mask = (at_upper & (y < 0)) | (at_lower & (y > 0))
-        lb_mask = (at_upper & (y > 0)) | (at_lower & (y < 0))
-        ub = yG[ub_mask].min() if ub_mask.any() else np.inf
-        lb = yG[lb_mask].max() if lb_mask.any() else -np.inf
-        rho = float((ub + lb) / 2) if np.isfinite(ub + lb) else 0.0
-    return alpha, -rho, it
+    if gap > tol:
+        warnings.warn(
+            f"{name}: the solver stopped after {it} steps with a KKT violation "
+            f"of {gap:.2g}, where it needs {tol:.2g}. The model can be far from "
+            "the optimum. Scale the features or raise max_iter.", stacklevel=3)
+
+    at_upper, at_lower = alpha >= C, alpha <= 0
+    free = ~(at_upper | at_lower)
+
+    def threshold(v, sign, group):
+        """rho: the mean of v over the free variables, else the KKT bracket."""
+        group = group & (C > 0)        # a row of weight zero bounds nothing
+        if (free & group).any():
+            return float(v[free & group].mean())
+        ub = v[group & ((at_upper & (sign < 0)) | (at_lower & (sign > 0)))]
+        lb = v[group & ((at_upper & (sign > 0)) | (at_lower & (sign < 0)))]
+        ends = [f(side) for f, side in ((np.min, ub), (np.max, lb)) if len(side)]
+        return float(np.mean(ends)) if ends else 0.0
+
+    if not per_class:
+        return alpha, -threshold(y * G, y, groups[0]), it
+    r1, r2 = (threshold(G, np.ones(m), group) for group in groups)
+    return alpha, -(r1 - r2) / 2, it, (r1 + r2) / 2, gap
+
+
+def _fill(upper, total):
+    """A feasible start: fill variables to their bound, in order, up to total."""
+    return np.clip(total - (np.cumsum(upper) - upper), 0.0, upper)
 
 
 class SVC(BaseEstimator, ClassifierMixin):
-    """Kernel SVM classifier (one-vs-one for multiclass)."""
+    """Kernel SVM classifier (one-vs-one for multiclass).
+
+    ``max_iter`` counts SMO pair updates. A fit that stops above ``tol`` warns.
+    """
 
     def __init__(self, C=1.0, kernel="rbf", gamma="scale", degree=3, coef0=0.0,
                  tol=1e-3, probability=False, max_iter=-1,
@@ -287,16 +355,29 @@ class SVC(BaseEstimator, ClassifierMixin):
                 Xa = X[mask]
                 ya = np.where(y_idx[mask] == bcls, 1.0, -1.0)
                 K = kfn(Xa, Xa)
-                alpha, b, n_it = _smo(K, ya, self.C * w[mask], tol=self.tol,
-                                      max_iter=self.max_iter)
-                sv = alpha > 1e-8
-                self.n_iter_ = max(getattr(self, "n_iter_", 0), n_it)
-                self._models[(a, bcls)] = (Xa[sv], ya[sv] * alpha[sv], b)
+                name = (f"{type(self).__name__}, classes {self.classes_[a]} "
+                        f"and {self.classes_[bcls]}")
+                coef, b, n_it = self._solve(K, ya, w[mask], name)
+                self.n_iter_ = max(self.n_iter_, n_it)
+                if coef is None:
+                    warnings.warn(f"{name}: no margin (w = 0), so the pair "
+                                  "casts no vote", stacklevel=2)
+                    continue
+                sv = coef != 0
+                self._models[(a, bcls)] = (Xa[sv], coef[sv], b)
+        if k > 1 and not self._models:
+            raise ValueError("no pair of classes has a margin (w = 0)")
         self.support_vectors_ = np.vstack([m[0] for m in self._models.values()]) \
             if self._models else np.empty((0, X.shape[1]))
         if self.probability:
             self._fit_platt(X, y)
         return self
+
+    def _solve(self, K, t, w, name):
+        """One binary problem: the coefficient of each row, the bias, the steps."""
+        alpha, b, n_iter = _smo(K, t, self.C * w, tol=self.tol,
+                                max_iter=self.max_iter, name=name)
+        return t * alpha, b, n_iter
 
     def _fit_platt(self, X, y):
         """SVM margins are not probabilities; fit a sigmoid to cross-validated
@@ -419,8 +500,120 @@ class SVR(BaseEstimator, RegressorMixin):
         return self._kernel()(X, self._sv_X) @ self._sv_coef + self.intercept_
 
 
+def _factor(M):
+    """Cholesky factor of M scaled to a unit diagonal, with the scale.
+
+    None if M overflows or has no factor. Rounding can make an ill-conditioned M indefinite. A small shift of the
+    diagonal then costs some accuracy of one Newton step, not of the result.
+    """
+    scale = 1.0 / np.sqrt(M.diagonal())
+    M = M * scale * scale[:, None]
+    if not np.isfinite(M).all():
+        return None
+    for shift in (0.0, 1e-14, 1e-12, 1e-10, 1e-8, 1e-6):
+        try:
+            return scale, cho_factor(M + shift * np.eye(len(M)))
+        except np.linalg.LinAlgError:
+            pass
+    return None
+
+
+def _hinge_svm(Z, C, tol, max_iter):
+    """The L1-loss linear SVM by a primal-dual interior point method.
+
+    ``Z`` holds the rows ``t_i * x_i``. The problem and its dual are::
+
+        min_w  0.5 ||w||^2 + C sum max(0, 1 - Z w)
+        max_a  sum(a) - 0.5 ||Z' a||^2,   0 <= a <= C
+
+    with ``w = Z' a`` at the optimum. Each step is a Newton step on the KKT
+    conditions, where ``s`` and ``u`` are the multipliers of ``a >= 0`` and
+    ``a <= C`` (Ferris & Munson 2002). ``w`` is a variable of its own: with
+    large features and a large C, the terms of ``Z' a`` cancel, and a ``w``
+    computed from them is noise.
+
+    With D diagonal, a step solves ``(I + Z' D^-1 Z) dw = ...``, one unknown
+    for each column, or ``(D + Z Z') da = ...``, one for each row.
+
+    Returns ``(w, steps, gap)``. The duality gap, relative to the objective,
+    bounds the distance of ``w`` from the optimum.
+    """
+    n, d = Z.shape
+    w = np.zeros(d)
+    a, slack = np.full(n, C / 2), np.full(n, C / 2)      # slack = C - a
+    s, u = np.ones(n), np.full(n, 2.0)                   # s - u = Z w - 1
+    gram = Z @ Z.T if d >= n else None
+    best, best_w, lower = np.inf, w, -np.inf
+    for it in range(max_iter + 1):
+        margin = Z @ w
+        primal = 0.5 * w @ w + C * np.maximum(0.0, 1.0 - margin).sum()
+        v = Z.T @ a
+        lower = max(lower, a.sum() - 0.5 * v @ v)
+        if primal < best:
+            best, best_w = primal, w
+        if best - lower <= 0.01 * tol * best or it == max_iter:
+            break
+        D = s / a + u / slack
+        r_w = w - v
+        factor = _factor(np.eye(d) + Z.T @ (Z / D[:, None]) if gram is None
+                         else gram + np.diag(D))
+        if factor is None:
+            break
+        scale, chol = factor
+
+        def newton(mu, cross_s, cross_u):
+            rhs = 1.0 - margin + (mu - cross_s) / a - (mu - cross_u) / slack
+            if gram is None:
+                dw = scale * cho_solve(chol, scale * (Z.T @ (rhs / D) - r_w),
+                                       check_finite=False)
+                da = (rhs - Z @ dw) / D
+            else:
+                da = scale * cho_solve(chol, scale * (rhs + Z @ r_w),
+                                       check_finite=False)
+                dw = Z.T @ da - r_w
+            ds = (mu - cross_s - s * da) / a - s
+            du = (mu - cross_u + u * da) / slack - u
+            return dw, da, ds, du
+
+        def longest(da, ds, du):
+            step = 1.0
+            for value, change in ((a, da), (slack, -da), (s, ds), (u, du)):
+                falling = change < 0
+                if falling.any():
+                    step = min(step, 0.99 * (-value[falling] / change[falling]).min())
+            return step
+
+        # predictor (mu = 0) sets how far to aim, the corrector takes the step
+        _, da, ds, du = newton(0.0, 0.0, 0.0)
+        step = longest(da, ds, du)
+        mu = (s @ a + u @ slack) / (2 * n)
+        ahead = ((s + step * ds) @ (a + step * da)
+                 + (u + step * du) @ (slack - step * da)) / (2 * n)
+        dw, da, ds, du = newton(mu * (ahead / mu) ** 3, ds * da, -du * da)
+        step = longest(da, ds, du)
+        if not (np.isfinite(dw).all() and step > 1e-12):
+            break
+        w = w + step * dw
+        a += step * da
+        slack -= step * da
+        s += step * ds
+        u += step * du
+        # rounding must not put a variable on its bound, where D is infinite
+        np.maximum(a, 1e-300, out=a)
+        np.maximum(slack, 1e-300, out=slack)
+    return best_w, it, (best - lower) / best
+
+
 class LinearSVC(BaseEstimator, ClassifierMixin):
-    """Linear SVM via dual coordinate descent (Hsieh et al. 2008)."""
+    """Linear SVM with the hinge loss, one-vs-rest for multiclass.
+
+    The intercept is the weight of a constant column, so it is penalised too.
+    The solver is deterministic: ``random_state`` has no effect. ``max_iter``
+    counts interior point steps. The solver aims for a duality gap of
+    ``tol / 100`` of the objective, and warns when the gap stays above ``tol``.
+    """
+
+    n_iter_ = None          # a saved model can lack it
 
     def __init__(self, C=1.0, max_iter=1000, tol=1e-4, random_state=None):
         self.C = C
@@ -428,49 +621,29 @@ class LinearSVC(BaseEstimator, ClassifierMixin):
         self.tol = tol
         self.random_state = random_state
 
-    def _fit_binary(self, X, t, rng):
-        n, d = X.shape
-        alpha = np.zeros(n)
-        w = np.zeros(d)
-        Q_diag = (X ** 2).sum(axis=1) + 1.0  # +1 for bias via augmentation
-        Xb = np.hstack([X, np.ones((n, 1))])
-        w = np.zeros(d + 1)
-        for _ in range(self.max_iter):
-            max_pg = 0.0
-            for i in rng.permutation(n):
-                G = t[i] * (Xb[i] @ w) - 1.0
-                pg = G
-                if alpha[i] == 0:
-                    pg = min(G, 0.0)
-                elif alpha[i] == self.C:
-                    pg = max(G, 0.0)
-                if abs(pg) > 1e-12:
-                    old = alpha[i]
-                    alpha[i] = np.clip(old - G / Q_diag[i], 0, self.C)
-                    w += (alpha[i] - old) * t[i] * Xb[i]
-                    max_pg = max(max_pg, abs(pg))
-            if max_pg < self.tol:
-                break
-        return w[:-1], w[-1]
-
     def fit(self, X, y):
         X, y = check_X_y(X, y)
-        rng = check_random_state(self.random_state)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
-        k = len(self.classes_)
-        if k == 2:
-            t = np.where(y_idx == 1, 1.0, -1.0)
-            w, b = self._fit_binary(X, t, rng)
-            self.coef_ = w[None, :]
-            self.intercept_ = np.array([b])
-        else:  # one-vs-rest
-            self.coef_ = np.zeros((k, X.shape[1]))
-            self.intercept_ = np.zeros(k)
-            for c in range(k):
-                t = np.where(y_idx == c, 1.0, -1.0)
-                self.coef_[c], self.intercept_[c] = self._fit_binary(X, t, rng)
+        Xb = np.hstack([X, np.ones((len(X), 1))])
+        # two classes need one problem, more need one against the rest each
+        positive = [1] if len(self.classes_) == 2 else range(len(self.classes_))
+        W, self.n_iter_ = [], 0
+        for c in positive:
+            w, n_iter, gap = _hinge_svm(
+                np.where(y_idx == c, 1.0, -1.0)[:, None] * Xb, self.C,
+                self.tol, self.max_iter)
+            if gap > self.tol:
+                warnings.warn(
+                    f"LinearSVC, class {self.classes_[c]}: the solver stopped "
+                    f"after {n_iter} steps with a relative duality gap of "
+                    f"{gap:.2g}, above tol={self.tol:.2g}. Scale the features "
+                    "or raise max_iter.", stacklevel=2)
+            W.append(w)
+            self.n_iter_ = max(self.n_iter_, n_iter)
+        W = np.array(W)
+        self.coef_, self.intercept_ = W[:, :-1], W[:, -1]
         return self
 
     def decision_function(self, X):
@@ -485,44 +658,29 @@ class LinearSVC(BaseEstimator, ClassifierMixin):
         return self.classes_[np.argmax(scores, axis=1)]
 
 
-def _nu_svc_dual(K, t, nu, max_iter=500):
-    """Scholkopf's nu-SVC dual:
-
-        min 0.5 a'Qa   s.t. 0 <= a_i <= 1/n,  a'y = 0,  sum(a) >= nu
-
-    nu is then both an upper bound on the fraction of margin errors and a
-    lower bound on the fraction of support vectors.
-    """
-    import scipy.optimize
-    n = len(t)
-    Q = np.outer(t, t) * K
-
-    def obj(a):
-        Qa = Q @ a
-        return 0.5 * a @ Qa, Qa
-
-    # a feasible start: split nu evenly across each class
-    a0 = np.zeros(n)
-    for sign in (1.0, -1.0):
-        idx = np.where(t == sign)[0]
-        a0[idx] = min(nu / 2 / max(len(idx), 1), 1.0 / n)
-    res = scipy.optimize.minimize(
-        obj, a0, jac=True, method="SLSQP", bounds=[(0.0, 1.0 / n)] * n,
-        constraints=[
-            {"type": "eq", "fun": lambda a: a @ t, "jac": lambda a: t},
-            {"type": "ineq", "fun": lambda a: a.sum() - nu,
-             "jac": lambda a: np.ones_like(a)},
-        ],
-        options={"maxiter": max_iter, "ftol": 1e-9})
-    return np.clip(res.x, 0.0, 1.0 / n)
+def _check_nu(nu):
+    if not 0 < nu <= 1:
+        raise ValueError(f"nu must be in (0, 1], got {nu}")
 
 
 class NuSVC(SVC):
     """SVC parameterized by nu: an upper bound on the training-error fraction
-    and a lower bound on the support-vector fraction."""
+    and a lower bound on the support-vector fraction.
+
+    Scholkopf's nu-SVC dual, solved by SMO (Chang & Lin 2001)::
+
+        min 0.5 a'Qa   s.t. 0 <= a_i <= w_i,  a'y = 0,  sum(a) = nu sum(w)
+
+    where ``w`` is the sample weight. Dividing by the margin ``r`` gives
+    decision values of +-1 on the margin, as in ``SVC``, and ``tol`` applies
+    to the divided problem. ``max_iter`` counts SMO pair updates. A fit that
+    stops at this limit warns.
+    """
+
+    n_iter_ = None          # a saved model can lack it
 
     def __init__(self, nu=0.5, kernel="rbf", gamma="scale", degree=3,
-                 coef0=0.0, tol=1e-3, probability=False, max_iter=500,
+                 coef0=0.0, tol=1e-3, probability=False, max_iter=1_000_000,
                  random_state=None):
         super().__init__(C=1.0, kernel=kernel, gamma=gamma, degree=degree,
                          coef0=coef0, tol=tol, probability=probability,
@@ -534,55 +692,59 @@ class NuSVC(SVC):
         return ["coef0", "degree", "gamma", "kernel", "max_iter", "nu",
                 "probability", "random_state", "tol"]
 
-    def fit(self, X, y, sample_weight=None):
-        X, y = check_X_y(X, y)
-        self._le = LabelEncoder().fit(y)
-        self.classes_ = self._le.classes_
-        y_idx = self._le.transform(y)
-        self._gamma = self._gamma_value(X)
-        kfn = self._kernel()
-        k = len(self.classes_)
-        self._models = {}
-        for a_cls in range(k):
-            for b_cls in range(a_cls + 1, k):
-                mask = (y_idx == a_cls) | (y_idx == b_cls)
-                Xa = X[mask]
-                t = np.where(y_idx[mask] == b_cls, 1.0, -1.0)
-                K = kfn(Xa, Xa)
-                alpha = _nu_svc_dual(K, t, self.nu, self.max_iter)
-                sv = alpha > 1e-8
-                coef = (alpha * t)[sv]
-                f0 = K[:, sv] @ coef
-                # rho/b come from the margin SVs of each class
-                upper = 1.0 / len(t)
-                margin = sv & (alpha < upper - 1e-9)
-                pos = margin & (t > 0)
-                neg = margin & (t < 0)
-                if pos.any() and neg.any():
-                    b = -(f0[pos].mean() + f0[neg].mean()) / 2
-                else:
-                    b = -f0[sv].mean() if sv.any() else 0.0
-                self._models[(a_cls, b_cls)] = (Xa[sv], coef, float(b))
-        self.support_vectors_ = np.vstack([m[0] for m in self._models.values()]) \
-            if self._models else np.empty((0, X.shape[1]))
-        if self.probability:
-            self._fit_platt(X, y)
-        return self
+    def _solve(self, K, t, w, name):
+        _check_nu(self.nu)
+        total = self.nu * w.sum() / 2          # the sum of alpha of each class
+        if total > min(w[t > 0].sum(), w[t < 0].sum()):
+            raise ValueError("specified nu is infeasible")
+        alpha = np.zeros(len(t))
+        for sign in (1.0, -1.0):
+            alpha[t == sign] = _fill(w[t == sign], total)
+
+        # the margin r is only as exact as tol, so tol has to be small beside
+        # it: solve, and continue from alpha with a smaller tol until it is
+        rounding = 1e-13 * total * np.abs(np.diag(K)).max()
+        tol, steps = max(self.tol, rounding), 0
+        while True:
+            left = self.max_iter - steps if self.max_iter > 0 else -1
+            alpha, b, n_iter, r, gap = _smo(
+                K, t, w, tol, left, p=np.zeros(len(t)), alpha=alpha,
+                per_class=True, name=name)
+            steps += n_iter
+            target = max(self.tol * min(r, 1.0), rounding)
+            if tol <= 2 * target:
+                break
+            if n_iter == left:
+                if gap <= tol:          # else _smo has warned
+                    warnings.warn(
+                        f"{name}: the solver stopped at "
+                        f"max_iter={self.max_iter}, before its tolerance suited "
+                        "the margin. The model can be far from the optimum. "
+                        "Scale the features or raise max_iter.", stacklevel=3)
+                break
+            tol = max(target, tol * 1e-3)
+        if r > 10 * rounding:
+            return t * alpha / r, b / r, steps
+        if n_iter == left:        # stopped early, and warned: r says nothing yet
+            return t * alpha, b, steps
+        return None, 0.0, steps
 
 
 class NuSVR(SVR):
     """SVR where nu bounds the fraction of support vectors.
 
-    nu-SVR and epsilon-SVR have the same solution set (Chang & Lin 2002): for
-    each nu there is an epsilon giving the identical fit. Rather than solve the
-    harder nu dual directly, bisect epsilon until the support-vector fraction
-    matches nu, which reuses the well-conditioned epsilon-SVR solver.
+    The tube width is not a parameter: it is a result, ``epsilon_``. The dual
+    has ``2n`` variables (alpha, alpha*) with one sum for each half, so the
+    nu-SMO of ``NuSVC`` solves it (Chang & Lin 2002). ``max_iter`` counts SMO
+    pair updates. A fit that stops at this limit warns.
     """
 
+    n_iter_ = None          # a saved model can lack it
+
     def __init__(self, nu=0.5, C=1.0, kernel="rbf", gamma="scale", degree=3,
-                 coef0=0.0, max_iter=500, tol=1e-3):
-        super().__init__(C=C, epsilon=0.1, kernel=kernel, gamma=gamma,
-                         degree=degree, coef0=coef0, max_iter=max_iter)
+                 coef0=0.0, max_iter=1_000_000, tol=1e-3):
+        super().__init__(C=C, kernel=kernel, gamma=gamma, degree=degree,
+                         coef0=coef0, max_iter=max_iter)
         self.nu = nu
         self.tol = tol
 
@@ -591,37 +753,29 @@ class NuSVR(SVR):
         return ["C", "coef0", "degree", "gamma", "kernel", "max_iter", "nu",
                 "tol"]
 
-    def _sv_fraction(self, X, y, eps):
-        self.epsilon = eps
-        SVR.fit(self, X, y)
-        return len(self._sv_coef) / len(y)
-
     def fit(self, X, y):
         X, y = check_X_y(X, y, y_numeric=True)
-        lo, hi = 0.0, float(np.abs(y - np.median(y)).max())
-        # sv fraction falls monotonically as the tube widens
-        if self._sv_fraction(X, y, hi) > self.nu:
-            self.epsilon_ = self.epsilon
-            self.sv_fraction_ = len(self._sv_coef) / len(y)
-            return self          # even the widest tube keeps too many SVs
-        best_eps = lo
-        for _ in range(40):
-            mid = (lo + hi) / 2
-            frac = self._sv_fraction(X, y, mid)
-            if frac >= self.nu:
-                # nu lower-bounds the support fraction, so only tubes that
-                # keep enough SVs are admissible; the fraction is a step
-                # function of epsilon and bisection can otherwise settle on
-                # the wrong side of a jump
-                best_eps = mid
-                lo = mid
-                if frac - self.nu < self.tol:
-                    break
-            else:
-                hi = mid
-        self._sv_fraction(X, y, best_eps)
-        self.epsilon_ = best_eps
-        self.sv_fraction_ = len(self._sv_coef) / len(y)
+        _check_nu(self.nu)
+        n = len(y)
+        self._gamma = self._gamma_value(X)
+        K = self._kernel()(X, X)
+        upper = np.full(n, float(self.C))
+        start = _fill(upper, self.C * self.nu * n / 2)
+        # the gradient is in the units of y, so a small y needs a small tol
+        alpha, b, self.n_iter_, r, _ = _smo(
+            K, np.repeat([1.0, -1.0], n), np.tile(upper, 2),
+            self.tol * min(1.0, np.ptp(y)), self.max_iter, p=np.r_[-y, y],
+            alpha=np.tile(start, 2), per_class=True, name="NuSVR")
+        beta = alpha[:n] - alpha[n:]
+        sv = np.abs(beta) > 1e-12 * np.abs(beta).max()
+        self._sv_X = X[sv]
+        self._sv_coef = beta[sv]
+        self.support_ = np.where(sv)[0]
+        self.support_vectors_ = X[sv]
+        self.dual_coef_ = beta[sv][None, :]
+        self.intercept_ = b
+        self.epsilon_ = -r
+        self.sv_fraction_ = len(self.support_) / n
         return self
 
 
