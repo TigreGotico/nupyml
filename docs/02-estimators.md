@@ -69,6 +69,8 @@ Tags tell `check_estimator` which data an estimator accepts. `nupyml.base.DEFAUL
 
 The linear models (`nupyml.linear_model`) and the naive Bayes models (`nupyml.naive_bayes`) accept a `scipy.sparse` matrix or array in `fit`, `partial_fit` and each prediction method. How close the results are to the results on the dense copy depends on the model. See [Agreement with the dense copy](#agreement-with-the-dense-copy).
 
+Sparse input has two dimensions. `X[i]` of a sparse array is one-dimensional, and an estimator refuses it with a `ValueError`. For one row, use `X[[i]]`.
+
 ```python
 from scipy import sparse
 from nupyml.naive_bayes import MultinomialNB

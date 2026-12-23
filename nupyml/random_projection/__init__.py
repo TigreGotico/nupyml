@@ -36,6 +36,7 @@ import scipy.sparse as sp
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
 from ..utils import check_array, check_random_state
+from ..utils._index32 import narrow_indices
 
 
 def johnson_lindenstrauss_min_dim(n_samples, eps=0.1):
@@ -71,7 +72,9 @@ class _BaseRandomProjection(BaseEstimator, TransformerMixin):
     def transform(self, X):
         check_is_fitted(self, "components_")
         X = check_array(X, accept_sparse=True)
-        return np.asarray(X @ self.components_)
+        out = X @ self.components_
+        # sparse only when X and components_ are both sparse
+        return narrow_indices(sp.csr_array(out)) if sp.issparse(out) else out
 
 
 class GaussianRandomProjection(_BaseRandomProjection):
@@ -81,7 +84,12 @@ class GaussianRandomProjection(_BaseRandomProjection):
 
 
 class SparseRandomProjection(_BaseRandomProjection):
-    """Achlioptas/Li sparse projection: entries are 0 with probability 1-density."""
+    """Achlioptas/Li sparse projection: entries are 0 with probability 1-density.
+
+    With ``dense_output=False``, ``components_`` is a ``csr_array`` and
+    ``transform`` of a sparse input gives a ``csr_array``. A dense input always
+    gives a dense result.
+    """
 
     def __init__(self, n_components="auto", density="auto", eps=0.1,
                  dense_output=True, random_state=None):

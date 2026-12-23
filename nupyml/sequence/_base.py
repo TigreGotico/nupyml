@@ -18,6 +18,7 @@ import numpy as np
 from scipy import optimize, sparse
 
 from ..base import BaseEstimator, check_is_fitted
+from ..utils import check_array
 from ..utils._index32 import narrow_indices
 from . import _chain
 
@@ -36,6 +37,11 @@ def flatten(X, n_features=None):
     ``n_features`` is the table size. When it is None, the id form takes
     ``max id + 1`` and the other forms take their column count.
     """
+    if sparse.issparse(X) or any(sparse.issparse(s) for s in X):
+        # a 1-D sparse row would otherwise pass as a sentence of n_features tokens
+        for sentence in [X] if sparse.issparse(X) else X:
+            check_array(sentence, dtype=None, accept_sparse=True,
+                        force_all_finite=False)
     lengths = np.array([sentence.shape[0] for sentence in X])
     first = X[0]
     if sparse.issparse(first):
