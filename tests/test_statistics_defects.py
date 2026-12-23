@@ -1,5 +1,6 @@
 """Statistics estimators against brute force, closed forms, scipy and scikit-learn."""
 import itertools
+import warnings
 
 import numpy as np
 import pytest
@@ -9,11 +10,12 @@ from scipy.optimize import minimize
 
 from nupyml.causal import CausalForest, DoubleML, SyntheticControl
 from nupyml.copula import FrankCopula
-from nupyml.inference import NestedSampling, SequentialMonteCarlo
+from nupyml.inference import (MarkovSwitchingModel, NestedSampling,
+                              SequentialMonteCarlo)
 from nupyml.inference.mcmc import effective_sample_size
 from nupyml.nonparametric import BARTRegressor
 from nupyml.preprocessing import PowerTransformer
-from nupyml.stats import GLM
+from nupyml.stats import GLM, OLS
 from nupyml.survival import AalenAdditiveHazards, CoxPH, time_dependent_auc
 from nupyml.tree import DecisionTreeRegressor
 
@@ -331,8 +333,235 @@ def test_gamma_glm_exact_fit():
     np.testing.assert_allclose(model.params_, [np.log(2), 0], atol=1e-12)
 
 
-def test_nested_sampling_finds_a_region_no_live_point_is_in():
-    # the likelihood is 0 outside 2 % of the box, where the 10 live points start
-    ns = NestedSampling(lambda x: 0.0 if x[0] < 0.02 else -np.inf, ([0.0], [1.0]),
-                        n_live=10, random_state=0).run()
-    assert ns.log_evidence_ > -np.inf
+@pytest.mark.parametrize("share", [0.5, 0.1, 0.03])
+def test_nested_sampling_of_a_plateau(share):
+    # the evidence of 1 on a share of the box and 0 elsewhere is the share
+    z = [NestedSampling(lambda x: 0.0 if x[0] < share else -np.inf, ([0.0], [1.0]),
+                        random_state=s).run().log_evidence_ for s in range(20)]
+    assert np.mean(z) == pytest.approx(np.log(share), abs=0.25)
+
+
+def test_smc_likelihood_without_a_value_outside_the_prior():
+    def loglik(p):
+        assert p[0] > 0
+        return -10 * np.log(p[0]) - 10 / p[0]
+
+    smc = SequentialMonteCarlo(lambda p: -p[0] if p[0] > 0 else -np.inf, loglik,
+                               dim=1, n_particles=2000, random_state=0).fit()
+    grid = np.linspace(0.01, 20, 20000)
+    density = np.exp(-grid - 10 * np.log(grid) - 10 / grid)
+    mean = np.sum(grid * density) / density.sum()
+    assert smc.posterior_mean_[0] == pytest.approx(mean, abs=0.05)
+
+
+def test_smc_warns_when_the_start_cloud_misses_the_posterior():
+    with pytest.warns(RuntimeWarning, match="start cloud"):
+        SequentialMonteCarlo(lambda p: -0.5 * (p[0] - 1000) ** 2, lambda p: 0.0,
+                             dim=1, random_state=0).fit()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        SequentialMonteCarlo(lambda p: -0.5 * (p[0] - 10) ** 2, lambda p: 0.0,
+                             dim=1, random_state=0).fit()
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_gamma_glm_reaches_the_optimum_on_skewed_data(seed):
+    rng = np.random.RandomState(seed)
+    X = rng.normal(size=(40, 2))
+    y = np.maximum(rng.gamma(0.3, np.exp(X @ [1, -1]) / 0.3), 1e-300)
+    model = GLM(family="gamma").fit(X, y)
+    # the score of the coefficients is zero at the maximum of the likelihood
+    score = np.column_stack([np.ones(40), X]).T @ (y / model.mu_ - 1)
+    np.testing.assert_allclose(score, 0, atol=1e-3)
+
+
+def test_gamma_glm_when_log_y_has_no_trend():
+    model = GLM(family="gamma").fit([[0.0], [0], [1], [1]], [0.5, 2, 0.5, 2])
+    np.testing.assert_allclose(model.params_, [np.log(1.25), 0], atol=1e-8)
+    assert np.isfinite(model.llf_)
+
+
+def test_gaussian_glm_has_the_errors_and_deviance_of_ols():
+    rng = np.random.RandomState(0)
+    X = rng.normal(size=(50, 2))
+    y = X @ [1.0, -1] + 3 * rng.normal(size=50)
+    glm, ols = GLM().fit(X, y), OLS().fit(X, y)
+    np.testing.assert_allclose(glm.bse_, ols.bse_)
+    assert glm.deviance_ == pytest.approx(np.sum((y - ols.predict(X)) ** 2))
+
+
+@pytest.mark.parametrize("family", ["poisson", "binomial", "gamma"])
+def test_glm_deviance_against_the_saturated_likelihood(family):
+    rng = np.random.RandomState(0)
+    x = rng.normal(size=60)
+    mu = np.exp(0.5 * x)
+    y = {"poisson": rng.poisson(mu), "binomial": rng.uniform(size=60) < mu / (1 + mu),
+         "gamma": rng.gamma(2, mu / 2)}[family].astype(float)
+    model = GLM(family=family).fit(x[:, None], y)
+    logp = {"poisson": lambda m: stats.poisson.logpmf(y, m),
+            "binomial": lambda m: stats.bernoulli.logpmf(y, m),
+            "gamma": lambda m: stats.gamma.logpdf(y, 1.0, scale=m)}[family]
+    expected = 2 * np.sum(logp(y) - logp(model.mu_))
+    assert model.deviance_ == pytest.approx(expected)
+
+
+def test_markov_switching_reads_a_new_series():
+    rng = np.random.RandomState(0)
+    y = rng.normal(np.repeat([0, 8] * 5, 20), 1)
+    model = MarkovSwitchingModel().fit(y)
+    got = model.predict_regimes([8.0, 8, 0, 0, 1000])
+    assert got.shape == (5, 2)
+    np.testing.assert_allclose(got.sum(axis=1), 1)
+    assert got.argmax(axis=1).tolist() == [1, 1, 0, 0, 1]
+    np.testing.assert_allclose(model.predict_regimes(y), model.smoothed_, atol=0.05)
+
+
+def test_synthetic_control_with_donors_of_different_scale():
+    rng = np.random.RandomState(0)
+    Y = np.cumsum(rng.normal(size=(30, 6)), axis=0) * np.logspace(0, 4, 6)
+    treated = Y[:, :2] @ [0.5, 0.5]
+    w = SyntheticControl().fit(treated, Y).weights_
+    np.testing.assert_allclose(w, [0.5, 0.5, 0, 0, 0, 0], atol=1e-8)
+
+
+@pytest.mark.parametrize("scale", [1e-6, 1.0, 1e4])
+@pytest.mark.parametrize("power", [-1.5, 2.0])
+def test_box_cox_lambda_does_not_depend_on_the_unit(power, scale):
+    rng = np.random.RandomState(0)
+    x = (1 + power * 0.15 * rng.normal(size=300).clip(-3, 3)) ** (1 / power)
+    model = PowerTransformer(method="box-cox").fit(scale * x[:, None])
+    want = stats.boxcox_normmax(x, method="mle")
+    assert -2 < want < 3
+    assert model.lambdas_[0] == pytest.approx(want, abs=1e-3)
+
+
+def test_efron_baseline_hazard():
+    X = np.array([[0.5], [-1.0], [0.3], [1.2], [-0.4], [0.1]])
+    t, e = np.array([1.0, 1, 2, 2, 2, 3]), np.array([1, 1, 1, 1, 0, 1])
+    model = CoxPH(ties="efron").fit(X, t, e)
+    r = model.predict_risk(X)
+    want = (1 / r.sum() + 1 / (r.sum() - r[:2].sum() / 2)
+            + 1 / r[2:].sum() + 1 / (r[2:].sum() - r[2:4].sum() / 2))
+    np.testing.assert_allclose(-np.log(model.predict_survival(X, 2.0)), want * r)
+
+
+def test_smc_keeps_equal_weights_when_the_target_is_the_start():
+    smc = SequentialMonteCarlo(lambda p: -p[0] ** 2 / 18, lambda p: 0.0, dim=1,
+                               n_particles=4000, random_state=0).fit()
+    np.testing.assert_allclose(smc.weights_, 1 / 4000)
+    assert np.var(smc.particles_) == pytest.approx(9, rel=0.1)
+
+
+def test_nested_samples_stay_in_the_box():
+    ns = NestedSampling(lambda x: float(50 * np.sum(x)), ([0.0] * 3, [1.0] * 3),
+                        random_state=0).run()
+    assert ns.samples_.min() >= 0 and ns.samples_.max() <= 1
+    assert ns.log_evidence_ == pytest.approx(3 * (50 - np.log(50)), abs=1.0)
+
+
+def test_frank_theta_near_independence():
+    assert FrankCopula()._theta_from_tau(5e-4) == pytest.approx(0.0045)
+    assert FrankCopula()._theta_from_tau(-5e-4) == pytest.approx(-0.0045)
+
+
+def test_bart_keeps_only_the_draws_after_burn_in():
+    X = np.arange(20.0)[:, None]
+    model = BARTRegressor(n_trees=2, n_draws=3, burn_in=4, random_state=0).fit(X, X[:, 0])
+    assert len(model._draws) == len(model._trees[0]) == 3
+
+
+@pytest.mark.parametrize("unit", [1e-3, 1.0, 1e12])
+def test_gamma_glm_in_any_unit_and_on_slow_data(unit):
+    for seed in (12, 572, 815):       # Fisher scoring stops short on these
+        rng = np.random.RandomState(seed)
+        n = rng.randint(15, 61)
+        X = rng.normal(size=(n, 2))
+        y = unit * rng.gamma(0.3, np.exp(X @ [1, -1]) / 0.3)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            model = GLM(family="gamma").fit(X, y)
+        score = np.column_stack([np.ones(n), X]).T @ (y / model.mu_ - 1)
+        np.testing.assert_allclose(score, 0, atol=1e-5)
+
+
+def test_gamma_glm_warns_when_it_does_not_converge():
+    rng = np.random.RandomState(0)
+    X = rng.normal(size=(40, 2))
+    y = rng.gamma(0.3, np.exp(X @ [1, -1]) / 0.3)
+    with pytest.warns(RuntimeWarning, match="converge"):
+        GLM(family="gamma", max_iter=2).fit(X, y)
+
+
+@pytest.mark.parametrize("unit", [1e2, 1e3, 1e4])
+def test_yeo_johnson_lambda_of_large_values(unit):
+    rng = np.random.RandomState(0)
+    x = unit * (1 - 1.5 * 0.15 * rng.normal(size=300).clip(-3, 3)) ** (-1 / 1.5)
+    want = stats.yeojohnson_normmax(x)
+    assert -2 < want < 3
+    model = PowerTransformer().fit(x[:, None])
+    assert model.lambdas_[0] == pytest.approx(want, abs=1e-3)
+
+
+@pytest.mark.parametrize("prior_mean,prior_sd", [
+    (100.0, 1.0), (1000.0, 1.0), (10.0, 0.01), (0.0, 100.0)])
+def test_smc_starts_from_the_prior_sampler(prior_mean, prior_sd):
+    smc = SequentialMonteCarlo(
+        lambda p: -0.5 * ((p[0] - prior_mean) / prior_sd) ** 2, lambda p: 0.0,
+        dim=1, n_particles=2000, random_state=0,
+        prior_sampler=lambda rng: rng.normal(prior_mean, prior_sd)).fit()
+    mean = smc.weights_ @ smc.particles_[:, 0]
+    sd = np.sqrt(smc.weights_ @ (smc.particles_[:, 0] - mean) ** 2)
+    assert mean == pytest.approx(prior_mean, abs=0.1 * prior_sd)
+    assert sd == pytest.approx(prior_sd, rel=0.1)
+
+
+def test_smc_prior_sampler_with_a_bounded_prior():
+    smc = SequentialMonteCarlo(
+        lambda p: 0.0 if 8 < p[0] < 9 else -np.inf, lambda p: np.log(p[0] - 8),
+        dim=1, n_particles=2000, random_state=0,
+        prior_sampler=lambda rng: rng.uniform(8, 9)).fit()
+    assert smc.posterior_mean_[0] == pytest.approx(8 + 2 / 3, abs=0.02)
+
+
+def test_smc_moves_keep_the_target_in_ten_dimensions():
+    smc = SequentialMonteCarlo(lambda p: -p @ p / 18, lambda p: 0.0, dim=10,
+                               n_particles=2000, random_state=0).fit()
+    assert np.var(smc.particles_, axis=0).mean() == pytest.approx(9, rel=0.05)
+
+
+def test_smc_conjugate_posterior_in_five_dimensions():
+    smc = SequentialMonteCarlo(
+        lambda p: -0.5 * p @ p / 4, lambda p: -0.5 * np.sum((p - 3) ** 2) / 0.25,
+        dim=5, n_particles=4000, random_state=0).fit()
+    mean = smc.weights_ @ smc.particles_
+    var = smc.weights_ @ (smc.particles_ - mean) ** 2
+    np.testing.assert_allclose(mean, 3 * 4 / 4.25, atol=0.05)
+    assert var.mean() == pytest.approx(1 / 4.25, rel=0.05)
+
+
+def test_nested_sampling_stops_when_the_rest_cannot_count():
+    sd = 0.01
+
+    def loglik(x):
+        return float(-0.5 * ((x[0] - 0.5) / sd) ** 2 - np.log(sd * np.sqrt(2 * np.pi)))
+
+    ns = NestedSampling(loglik, ([0.0], [1.0]), random_state=0).run()
+    # the evidence is 1, so the run ends when max(log L) - removed / n_live < -8
+    removed = len(ns.samples_) - ns.n_live
+    assert removed == pytest.approx(ns.n_live * (8 + loglik([0.5])), abs=20)
+
+
+def test_causal_forest_leaves_have_both_arms_to_estimate_from():
+    rng = np.random.RandomState(0)
+    X = rng.normal(size=(200, 4))
+    t = (np.arange(200) % 8 == 0).astype(int)
+    forest = CausalForest(n_estimators=20, max_depth=4, random_state=0).fit(X, t, 5 * t)
+    np.testing.assert_allclose(forest.predict(X), 5)
+
+
+def test_smc_saved_without_a_prior_sampler():
+    smc = SequentialMonteCarlo(lambda p: -p[0] ** 2, lambda p: 0.0, dim=1,
+                               n_particles=50, random_state=0)
+    del smc.__dict__["prior_sampler"]
+    assert smc.get_params()["prior_sampler"] is None
+    assert np.isfinite(smc.fit().posterior_mean_).all()
