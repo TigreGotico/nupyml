@@ -7,6 +7,8 @@ fast optimisation-based posterior (VI), a population sampler for hard posteriors
 (SMC), inference with NO likelihood (ABC), and unsupervised nonlinear embedding
 with uncertainty (GPLVM).
 """
+import warnings
+
 import numpy as np
 
 from ..base import BaseEstimator
@@ -91,16 +93,27 @@ class SequentialMonteCarlo(BaseEstimator):
     kernel. The gradual tempering is what lets it cross regions a cold chain never
     would. ``particles_`` and ``weights_`` are the weighted posterior sample.
 
-    Only the log density of the prior is given, so the particles start from a
-    normal distribution ``q`` with a standard deviation of 3, and the path is
+    ``prior_sampler(rng) -> theta`` draws one point from the prior. With it the
+    particles start from the prior and the path is
+    ``p(theta) * likelihood^beta``. Give it when you can.
+
+    Without it the particles start from a normal distribution ``q`` with mean 0
+    and a standard deviation of 3, and the path is
     ``q^(1-beta) * (p(theta) * likelihood)^beta`` (the geometric path of Del
     Moral, Doucet & Jasra, 2006). The first factor of each weight removes ``q``
-    again. The particles must reach the region of the posterior: centre and
-    scale the parameters so that ``q`` covers it.
+    again. The particles must then reach the region of the posterior: centre and
+    scale the parameters so that ``q`` covers it. A posterior much wider than
+    ``q`` comes out too narrow with no warning.
+
+    A step that leaves fewer than 5 effective particles gives a warning. The
+    likelihood is called only where the prior is above zero.
     """
 
+    prior_sampler = None     # for a model saved without the parameter
+
     def __init__(self, log_prior, log_likelihood, dim, n_particles=500,
-                 n_steps=20, random_state=None):
+                 n_steps=20, random_state=None, prior_sampler=None):
+        self.prior_sampler = prior_sampler
         self.log_prior = log_prior
         self.log_likelihood = log_likelihood
         self.dim = dim
@@ -113,12 +126,22 @@ class SequentialMonteCarlo(BaseEstimator):
         n = self.n_particles
 
         def log_start(x):
-            return -0.5 * np.sum(x ** 2, axis=1) / 9
+            if self.prior_sampler is None:
+                return -0.5 * np.sum(x ** 2, axis=1) / 9
+            return np.array([float(self.log_prior(p)) for p in x])
 
         def log_posterior(x):
-            return np.array([self.log_prior(p) + self.log_likelihood(p) for p in x])
+            prior = np.array([float(self.log_prior(p)) for p in x])
+            # the likelihood need not exist where the prior is zero
+            for i in np.flatnonzero(prior > -np.inf):
+                prior[i] += self.log_likelihood(x[i])
+            return prior
 
-        parts = rng.randn(n, self.dim) * 3
+        if self.prior_sampler is None:
+            parts = rng.randn(n, self.dim) * 3
+        else:
+            parts = np.array([self.prior_sampler(rng) for _ in range(n)],
+                             float).reshape(n, self.dim)
         target = log_posterior(parts)
         weights = np.full(n, 1.0 / n)
         betas = np.linspace(0, 1, self.n_steps + 1)
@@ -130,7 +153,13 @@ class SequentialMonteCarlo(BaseEstimator):
                 raise ValueError("no particle has a finite posterior density")
             weights = np.exp(logw - logw.max())
             weights /= weights.sum()
-            if 1 / np.sum(weights ** 2) < n / 2:      # resample on a low ESS
+            ess = 1 / np.sum(weights ** 2)
+            if ess < 5:
+                warnings.warn("fewer than 5 effective particles: the start cloud "
+                              "does not reach the posterior, so the result can be "
+                              "wrong; give prior_sampler, centre and scale the "
+                              "parameters or raise n_steps", RuntimeWarning)
+            if ess < n / 2:                           # resample on a low ESS
                 idx = rng.choice(n, n, p=weights)
                 parts, target = parts[idx], target[idx]
                 weights = np.full(n, 1.0 / n)
@@ -140,8 +169,12 @@ class SequentialMonteCarlo(BaseEstimator):
             for _ in range(3):
                 prop = parts + rng.randn(*parts.shape) * scale
                 prop_target = log_posterior(prop)
-                log_ratio = (betas[k] * (prop_target - target)
-                             + (1 - betas[k]) * (log_start(prop) - log_start(parts)))
+                with np.errstate(invalid="ignore"):     # outside the prior
+                    log_ratio = np.where(
+                        prop_target > -np.inf,
+                        betas[k] * (prop_target - target)
+                        + (1 - betas[k]) * (log_start(prop) - log_start(parts)),
+                        -np.inf)
                 accept = np.log(rng.rand(n)) < log_ratio
                 parts[accept], target[accept] = prop[accept], prop_target[accept]
         self.particles_, self.weights_ = parts, weights
