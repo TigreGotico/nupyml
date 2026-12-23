@@ -53,8 +53,7 @@ def test_cross_mapping_keeps_the_direction_of_a_coupled_logistic_map():
     assert x_from_y[-1] > y_from_x[-1] + 0.1
 
 
-@pytest.mark.parametrize("regression", ["c", pytest.param("ct", marks=pytest.mark.xfail(
-    strict=True, reason="kpss_test ct uses the critical values of the test with no trend"))])
+@pytest.mark.parametrize("regression", ["c", "ct"])
 def test_kpss_rejects_a_stationary_series_at_the_stated_rate(regression):
     rng = np.random.RandomState(0)
     p = np.array([kpss_test(rng.randn(200), regression)[1]

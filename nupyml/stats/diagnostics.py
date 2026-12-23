@@ -180,7 +180,12 @@ def kpss_test(x, regression="c"):
     is stationary those partial sums stay bounded, and a large statistic
     (unbounded drift) rejects stationarity.
 
-    Returns ``(kpss_statistic, approximate_p_value)``.
+    ``regression="c"`` tests stationarity about a level, ``"ct"`` about a linear
+    trend. Each has its own critical values: Table 1 of Kwiatkowski et al.
+    (1992), as quoted by Kagalwala, Stata Journal 22(2), 269 (2022).
+
+    Returns ``(kpss_statistic, approximate_p_value)``. The p-value is one of
+    0.01, 0.05, 0.10 (the level that the statistic passes) or 0.5 (none).
     """
     x = np.asarray(x, float)
     n = len(x)
@@ -199,7 +204,10 @@ def kpss_test(x, regression="c"):
         w = 1 - k / (lag + 1)
         s2 += 2 * w * (resid[:-k] @ resid[k:]) / n
     stat = np.sum(S ** 2) / (n ** 2 * s2)
-    crit = {0.10: 0.347, 0.05: 0.463, 0.01: 0.739}
+    if regression == "ct":
+        crit = {0.10: 0.119, 0.05: 0.146, 0.01: 0.216}
+    else:
+        crit = {0.10: 0.347, 0.05: 0.463, 0.01: 0.739}
     if stat >= crit[0.01]:
         p = 0.01
     elif stat >= crit[0.05]:
