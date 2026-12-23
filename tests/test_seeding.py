@@ -108,18 +108,6 @@ SEEDED = {name: cls for name, cls in all_modules()
           if {"rng", "random_state"} & set(inspect.signature(cls).parameters)}
 
 
-# Open pull request #76 gives these their seed; the marks go when it merges.
-PENDING = {"nn.MixtureDensityNetwork", "nn.StateSpaceModel", "embed.EntityEmbeddingEncoder",
-           "embed.LabelGuidedEmbeddings", "gaussian_process.DeepKernelGP"}
-
-
-def cases(names):
-    """One case for each name."""
-    mark = [pytest.mark.xfail(reason="pull request #76")]
-    return [pytest.param(name, id=name, marks=mark if name in PENDING else [])
-            for name in sorted(names)]
-
-
 def build(name, seed):
     cls = SEEDED[name]
     keyword = "rng" if "rng" in inspect.signature(cls).parameters else "random_state"
@@ -140,7 +128,7 @@ def same_stream(a, b):
                                 rtol=1e-12, atol=0)
 
 
-@pytest.mark.parametrize("name", cases(MODULES))
+@pytest.mark.parametrize("name", sorted(MODULES))
 def test_one_seed_gives_each_parameter_its_own_draws(name):
     # zero and constant initial values are not random draws
     drawn = [(path, p.data) for path, p in build(name, 0).named_parameters()
@@ -161,8 +149,8 @@ def test_a_module_draws_from_one_generator(name):
         assert not any(same(snapshot(g), fresh) for g in held.values())
 
 
-# Initial values that spread over a range and are not draws: the identity transform, and
-# those that pull request #76 sets.
+# Initial values that spread over a range and are not draws: the identity transform, the
+# means of the mixture and the time constants of the state-space model.
 FIXED = {"nn.SpatialTransformer": {"loc.bias"},
          "nn.MixtureDensityNetwork": {"mu.bias"}, "nn.StateSpaceModel": {"a.bias"}}
 
@@ -199,7 +187,7 @@ ESTIMATORS = {name: cls for name, cls in all_estimators()
 
 
 @pytest.mark.filterwarnings("ignore")
-@pytest.mark.parametrize("name", cases(ESTIMATORS))
+@pytest.mark.parametrize("name", sorted(ESTIMATORS))
 def test_only_the_seed_decides_a_fit(name):
     (first, second), moved = under_two_global_seeds(lambda: run(name, ESTIMATORS[name]))
     assert same(first, second) and not moved
