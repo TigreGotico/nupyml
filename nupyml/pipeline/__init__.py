@@ -49,6 +49,8 @@ class Pipeline(BaseEstimator):
     @property
     def classes_(self):
         """The labels of a fitted final classifier."""
+        if not self.steps:
+            raise AttributeError("an empty pipeline has no classes_")
         return self._final.classes_
 
     @property

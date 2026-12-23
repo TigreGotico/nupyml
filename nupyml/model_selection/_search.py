@@ -125,6 +125,8 @@ class _BaseSearchCV(BaseEstimator):
         if self.refit:
             self.best_estimator_ = clone(self.estimator).set_params(**best_params)
             self.best_estimator_.fit(X, y)
+        else:
+            self.__dict__.pop("best_estimator_", None)  # of an older fit
         return self
 
     def _refitted(self):
@@ -138,6 +140,8 @@ class _BaseSearchCV(BaseEstimator):
     @property
     def classes_(self):
         """The labels of the refitted classifier."""
+        if not self.refit:
+            raise AttributeError("classes_ needs refit=True")
         return self.best_estimator_.classes_
 
     def predict(self, X):
