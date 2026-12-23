@@ -58,5 +58,32 @@ print(SPRING(threshold=1.0).fit([1.0, 5, 2]).find(stream))
 # [(0.0, 2, 5)]
 ```
 
+## Stream sketches
+
+A sketch reads a stream once and keeps a summary of bounded size. `nupyml.search` has these sketches also.
+
+| Question | Sketch |
+| :--- | :--- |
+| Which items are frequent? | `MisraGries`, `SpaceSaving` |
+| How often did an item occur, with no bias? | `CountSketch` |
+| How skewed is the stream? | `AMSSketch` |
+| What is a quantile? | `GKQuantiles` (guaranteed rank error), `KLLSketch` (mergeable) |
+| Which items make a weighted sample? | `WeightedReservoirSampler` |
+| Is an item in the set, with deletion? | `CuckooFilter` |
+| How many events, in very few bits? | `MorrisCounter` |
+| Which directions hold most of the rows? | `FrequentDirections` |
+
+A hashed sketch reads a NumPy scalar (also inside a tuple or a frozenset) as the Python value that it holds. It tells other items apart by type and value: `1`, `1.0` and `True` are three items. `nupyml.save` takes estimators only; use `pickle` to keep a sketch.
+
+```python
+from nupyml.search import SpaceSaving
+
+sketch = SpaceSaving(k=3)
+for word in "a b a c a b d a".split():
+    sketch.add(word)
+print(sketch.top(2))
+# [('a', 4), ('b', 2)]
+```
+
 ---
 [← AutoML searchers and meta-learning](automl-and-meta.md) · [Home](../index.md)
