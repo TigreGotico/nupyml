@@ -28,6 +28,8 @@ from .meteor import meteor
 from .plsa import PLSA
 from .aho_corasick import AhoCorasick
 from .phonetic import soundex, metaphone
+from .phone_distance import (ipa_segments, phone_distance, phonetic_distance,
+                             nearest_names)
 from .yake import yake_keywords
 from .langid import LanguageDetector
 from .good_turing import good_turing_smoothing
@@ -37,5 +39,6 @@ __all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "bleu", "rouge_n", "rouge_l",
            "text_tiling", "pmi_collocations", "SpellCorrector", "chrf",
            "meteor",
-           "PLSA", "AhoCorasick", "soundex", "metaphone", "yake_keywords",
+           "PLSA", "AhoCorasick", "soundex", "metaphone",
+           "ipa_segments", "phone_distance", "phonetic_distance", "nearest_names", "yake_keywords",
            "LanguageDetector", "good_turing_smoothing"]
