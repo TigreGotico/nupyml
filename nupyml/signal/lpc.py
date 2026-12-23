@@ -34,7 +34,7 @@ def levinson_durbin(r, order=None):
             break
         k[i - 1] = -np.dot(a[:i], r[i:0:-1]) / error
         a[1:i + 1] += k[i - 1] * a[i - 1::-1]
-        error *= 1.0 - k[i - 1] ** 2
+        error *= max(1.0 - k[i - 1] ** 2, 0.0)
     return a, k, error
 
 
