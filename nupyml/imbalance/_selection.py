@@ -23,6 +23,10 @@ class CondensedNearestNeighbour(BaseEstimator):
     ``fit_resample(X, y)`` returns the store; ``sample_indices_`` are its rows.
     """
 
+    def fit(self, X, y):
+        self.fit_resample(X, y)
+        return self
+
     def fit_resample(self, X, y):
         X, y = check_X_y(X, y)
         store = np.zeros(len(y), dtype=bool)
@@ -61,6 +65,10 @@ class EditedNearestNeighbours(BaseEstimator):
 
     def __init__(self, n_neighbors=3):
         self.n_neighbors = n_neighbors
+
+    def fit(self, X, y):
+        self.fit_resample(X, y)
+        return self
 
     def fit_resample(self, X, y):
         X, y = check_X_y(X, y)

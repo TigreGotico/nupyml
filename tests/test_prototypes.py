@@ -166,3 +166,13 @@ def test_lvq1_passes_run_before_the_window_variants(variant):
     start = LVQClassifier(max_iter=10, shuffle=False).fit(X, y)
     none = LVQClassifier(variant, max_iter=0, init_iter=10, shuffle=False).fit(X, y)
     np.testing.assert_array_equal(none.prototypes_, start.prototypes_)
+
+
+@pytest.mark.parametrize("model", [CondensedNearestNeighbour(), EditedNearestNeighbours()],
+                         ids=lambda m: type(m).__name__)
+def test_fit_stores_the_rows_that_fit_resample_keeps(model):
+    X, y = load_wine(return_X_y=True)
+    expected = type(model)()
+    expected.fit_resample(X, y)
+    assert model.fit(X, y) is model
+    np.testing.assert_array_equal(model.sample_indices_, expected.sample_indices_)
