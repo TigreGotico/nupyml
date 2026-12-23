@@ -91,6 +91,7 @@ def test_parameter_count_and_initial_values():
     np.testing.assert_array_equal(cell.b_h.data, np.ones(100))
     assert cell.zeta.data.item() == 1.0 and cell.nu.data.item() == -4.0
     assert cell.W.data.std() == pytest.approx(0.1, rel=0.05)
+    assert cell.U.data.std() == pytest.approx(0.1, rel=0.05)
 
 
 @pytest.mark.parametrize("ranks", [(None, None), (2, 2)])
