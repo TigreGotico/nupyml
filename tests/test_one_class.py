@@ -105,7 +105,7 @@ def test_rocket_classifier_gives_the_one_class():
 OTHER_DATA = {
     "embed.LabelGuidedEmbeddings", "fairness.ExponentiatedGradientReduction",
     "fairness.ThresholdOptimizer", "multiclass.ClassifierChain",
-    "multiclass.MultiOutputClassifier", "tsclass.BOSS", "tsclass.ShapeletTransformClassifier",
+    "multiclass.MultiOutputClassifier", "text.GzipClassifier", "tsclass.BOSS", "tsclass.ShapeletTransformClassifier",
 }
 # Open defects, in a folder that another change rewrites.
 NOT_YET = {"svm.LinearSVC"}
