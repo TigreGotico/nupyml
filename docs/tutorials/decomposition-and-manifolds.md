@@ -36,7 +36,7 @@ print(pca.transform(X).shape)
 
 PCA components are uncorrelated. That constrains only second-order statistics. Independence is stronger. For two people who talk at the same time, PCA gives the two loudest orthogonal directions and ICA gives the two voices.
 
-With signs allowed, one component can cancel another. Forbid negative values and the only way to build data is to add pieces. NMF on faces gives noses and eyebrows where PCA gives whole-face templates. The problem is then not convex, so the initialisation matters.
+With signs allowed, one component can cancel another. Forbid negative values and the only way to build data is to add pieces. NMF on faces gives noses and eyebrows where PCA gives whole-face templates. The problem is then not convex, so the initialisation matters. `NMF(init="nndsvd")` starts from the SVD of the data, not from random numbers. Its start has exact zeros, and the updates keep them. The factors are sparser, and the error can stay above the error of a random start.
 
 Kernel PCA is PCA in a feature space that is never built. PCA depends only on inner products, so replacing them with `k(x, x')` gives PCA in the kernel's space.
 

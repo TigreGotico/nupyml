@@ -11,7 +11,7 @@ see: index.md
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
-| `LinearDiscriminantAnalysis` | class | `(n_components=None, reg=1e-06)` |  |
+| `LinearDiscriminantAnalysis` | class | `(n_components=None, reg=1e-06, shrinkage=None)` | One Gaussian for each class, with one covariance for all classes. |
 | `QuadraticDiscriminantAnalysis` | class | `(reg_param=1e-06)` |  |
 | `RegularizedDiscriminantAnalysis` | class | `(pooling=0.5, shrinkage=0.0)` | Friedman's regularised discriminant analysis (Friedman, 1989). |
 

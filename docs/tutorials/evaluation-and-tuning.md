@@ -69,7 +69,7 @@ Tuning on cross-validation and then reporting the same score is overfitting. Wit
 The metric declares what counts as a mistake. Choose it first.
 
 - `accuracy_score` fails under imbalance. On 99 percent negatives, "always negative" scores 99 percent. Use `balanced_accuracy_score`.
-- `precision_score` answers "can I trust an alarm". `recall_score` answers "how many did I miss". `f1_score` is their harmonic mean.
+- `precision_score` answers "can I trust an alarm". `recall_score` answers "how many did I miss". `f1_score` is their harmonic mean. A class that is never predicted has no precision, and a class with no sample has no recall. `zero_division` sets the score of such a class: 0 (the default), 1, or NaN to leave the class out of the mean.
 - The `average` argument decides what counts: `macro` gives each class equal weight, `micro` gives each sample equal weight, and `weighted` weights by support.
 - `roc_auc_score` and `average_precision_score` judge the ranking and ignore the threshold. On skewed data, `average_precision_score` is the honest choice, because ROC uses the false-positive rate, which barely moves when negatives are plentiful.
 - `log_loss` and `brier_score_loss` score the probabilities. A model can have an AUC of 1.0 and still be badly calibrated. See `nupyml.calibration`.

@@ -42,7 +42,7 @@ print("lasso zero coefficients:", int((lasso.coef_ == 0).sum()))
 
 ## Discriminant analysis
 
-`discriminant` holds `LinearDiscriminantAnalysis` (a classifier and a transform) and `QuadraticDiscriminantAnalysis`. `RegularizedDiscriminantAnalysis` lies between the two: `pooling` mixes the covariance of a class with that of all classes, and `shrinkage` pulls it towards a multiple of the identity. Use it when a class has too few samples for QDA.
+`discriminant` holds `LinearDiscriminantAnalysis` (a classifier and a transform) and `QuadraticDiscriminantAnalysis`. With few samples and many features, use `LinearDiscriminantAnalysis(shrinkage="auto")`, which blends the covariance with a scaled identity (Ledoit and Wolf 2004). `RegularizedDiscriminantAnalysis` lies between the two: `pooling` mixes the covariance of a class with that of all classes, and `shrinkage` pulls it towards a multiple of the identity. Use it when a class has too few samples for QDA.
 
 ## Sample weights
 

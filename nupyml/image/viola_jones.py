@@ -1,6 +1,7 @@
 """Detect objects with a boosted cascade of Haar features (Viola & Jones, 2001)."""
 import numpy as np
 from ..base import BaseEstimator
+from ..utils import _binary_classes
 from . import integral_image, rectangle_sum
 
 
@@ -34,6 +35,9 @@ class ViolaJones(BaseEstimator):
     the resulting stumps as a CASCADE lets the easy negatives be rejected in the
     first cheap stages. Here: Haar features over the integral image + an AdaBoost
     stump classifier trained to detect a pattern (e.g. a bright central region).
+
+    ``y`` takes two labels of any kind, or only 0 and 1. The object is the second
+    label in ``classes_``.
     """
 
     def __init__(self, window=24, n_rounds=30, step=4):
@@ -47,7 +51,9 @@ class ViolaJones(BaseEstimator):
 
     def fit(self, images, y):
         X = self._features(images)
-        y = np.where(np.asarray(y) > 0, 1.0, -1.0)
+        y = np.asarray(y)
+        self.classes_ = _binary_classes(y)
+        y = np.where(y == self.classes_[1], 1.0, -1.0)
         n, m = X.shape
         w = np.ones(n) / n
         self.stumps_ = []
@@ -77,7 +83,9 @@ class ViolaJones(BaseEstimator):
         return score
 
     def predict(self, images):
-        return (self.decision_function(images) > 0).astype(int)
+        # a model saved without ``classes_`` has the labels 0 and 1
+        labels = vars(self).get("classes_", np.array([0, 1]))
+        return labels[(self.decision_function(images) > 0).astype(int)]
 
 
 __all__ = ["ViolaJones"]

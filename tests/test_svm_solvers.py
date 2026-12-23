@@ -203,3 +203,13 @@ def test_a_model_saved_without_a_step_count_still_works(model, tmp_path):
         nupyml.save(old, tmp_path / "again.npz")
         np.testing.assert_array_equal(
             nupyml.load(tmp_path / "again.npz").predict(X), expected)
+
+
+@pytest.mark.parametrize("label", [7, "yes"])
+def test_linear_svc_refuses_one_class(label):
+    X = np.random.default_rng(0).standard_normal((20, 3))
+    y = np.full(20, label)
+    with pytest.raises(ValueError, match="(?i)classes"):
+        sksvm.LinearSVC().fit(X, y)
+    with pytest.raises(ValueError, match="at least two classes"):
+        LinearSVC().fit(X, y)

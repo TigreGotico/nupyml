@@ -8,12 +8,15 @@ quantify that.
 """
 import numpy as np
 
-from ..utils import check_array
+from ..utils import _decision, check_array
 
 
 def _predict(model, X):
     if hasattr(model, "predict_proba"):
         return model.predict_proba(X)[:, -1]
+    if hasattr(model, "decision_function"):
+        d = _decision(model, X)
+        return d if d.ndim == 1 else d[:, -1]
     return model.predict(X)
 
 

@@ -6,6 +6,8 @@ miss; frequent-subgraph mining finds a planted triangle motif. The last two also
 with a search over all itemsets and over all connected edge sets.
 """
 from collections import Counter
+from decimal import Decimal
+from fractions import Fraction
 from itertools import combinations, permutations
 
 import numpy as np
@@ -95,6 +97,82 @@ def test_high_utility_bound_stops_the_search():
     txns = [{i: 1} for i in range(60)]
     assert high_utility_itemsets(txns, dict.fromkeys(range(60), 5), 5) == [
         ((i,), 5) for i in range(60)]
+
+
+def test_high_utility_reaches_a_limit_that_rounding_misses():
+    # 0.7 + 0.7 + 0.7 is 2.0999999999999996 in float
+    mined = high_utility_itemsets([{"a": 1}] * 3, {"a": 0.7}, 2.1)
+    assert [itemset for itemset, _ in mined] == [("a",)]
+
+
+@pytest.mark.parametrize("unit", [0.1, 0.7, 1 / 3, 0.07])
+def test_high_utility_equal_to_the_limit_is_returned(unit):
+    for n in range(1, 51):
+        txns = [{"a": 1}] * n
+        mined = high_utility_itemsets(txns, {"a": unit}, n * unit)
+        assert [itemset for itemset, _ in mined] == [("a",)], n
+        assert high_utility_itemsets(txns, {"a": unit}, n * unit * (1 + 1e-6)) == [], n
+
+
+@pytest.mark.parametrize("total", [3, 10 ** 9, 10 ** 15])
+def test_high_utility_compares_integers_exactly(total):
+    txns = [{"a": 1}]
+    assert high_utility_itemsets(txns, {"a": total}, total) == [(("a",), total)]
+    assert high_utility_itemsets(txns, {"a": total - 1}, total) == []
+
+
+@pytest.mark.parametrize("number", [np.int64, Fraction])
+def test_high_utility_compares_exact_number_types_exactly(number):
+    total = 10 ** 15
+    assert high_utility_itemsets([{"a": 1}], {"a": number(total)}, total) == [(("a",), total)]
+    assert high_utility_itemsets([{"a": 1}], {"a": number(total - 1)}, total) == []
+
+
+def test_high_utility_keeps_a_fraction_below_the_limit_out():
+    profit = {"a": Fraction(7, 10) - Fraction(1, 10 ** 10)}
+    assert high_utility_itemsets([{"a": 1}] * 3, profit, Fraction(21, 10)) == []
+
+
+def test_high_utility_reaches_a_negative_limit_that_rounding_misses():
+    loss = -(0.1 + 0.2)                                      # -0.30000000000000004
+    assert high_utility_itemsets([{"a": 1}], {"a": loss}, -0.3) == [(("a",), loss)]
+    assert high_utility_itemsets([{"a": 1}], {"a": loss}, -0.3 * (1 - 1e-6)) == []
+
+
+@pytest.mark.parametrize("unit", [0.7, Decimal("0.7")])
+def test_high_utility_accepts_a_decimal_limit(unit):
+    txns, profit = [{"a": 1}] * 3, {"a": unit}
+    mined = high_utility_itemsets(txns, profit, Decimal("2.1"))
+    assert [itemset for itemset, _ in mined] == [("a",)]
+    assert high_utility_itemsets(txns, profit, Decimal("2.10001")) == []
+
+
+def test_high_utility_integer_limit_above_the_float_range():
+    txns, profit = [{"a": 1}] * 3, {"a": 0.7}
+    assert high_utility_itemsets(txns, profit, 10 ** 400) == []
+    assert len(high_utility_itemsets(txns, profit, -10 ** 400)) == 1
+
+
+def test_high_utility_infinite_limit_prunes_at_once(monkeypatch):
+    calls = []
+
+    def counted_sum(values):
+        calls.append(1)
+        assert len(calls) <= 100, "the search does not prune"
+        return sum(values)
+
+    monkeypatch.setattr("nupyml.patterns.high_utility_itemset.sum", counted_sum,
+                        raising=False)
+    txns = [dict.fromkeys(range(25), 1)]
+    profit = dict.fromkeys(range(25), 0.5)
+    assert high_utility_itemsets(txns, profit, float("inf")) == []
+    assert len(calls) == 26          # one row total, then one bound for each item
+
+
+@pytest.mark.parametrize("profit", [1, 0.5])
+def test_high_utility_refuses_a_nan_limit(profit):
+    with pytest.raises(ValueError, match="min_utility"):
+        high_utility_itemsets([{"a": 1}], {"a": profit}, float("nan"))
 
 
 def _form(labels, edges):

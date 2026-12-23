@@ -88,7 +88,17 @@ from ..preprocessing import LabelEncoder
 from ..tree import DecisionTreeClassifier, DecisionTreeRegressor
 from ..utils import (_as_rows, _as_rows_y, _as_weights, _fit_weighted, _hstack, _proba_for,
                      check_X_y, check_array, check_random_state, softmax)
-from ._hist_gb import HistGradientBoostingClassifier, HistGradientBoostingRegressor
+from ._hist_gb import (HistGradientBoostingClassifier, HistGradientBoostingRegressor,
+                       _weights)
+
+
+def _redraw(rng, idx, w, replace):
+    """``idx``, or a draw among the rows of positive weight if ``idx`` has none."""
+    if w is None or (w[idx] > 0).any():
+        return idx
+    positive = np.flatnonzero(w > 0)
+    size = len(idx) if replace else min(len(idx), len(positive))
+    return rng.choice(positive, size=size, replace=replace)
 
 
 class _BaseBagging(BaseEstimator):
@@ -99,6 +109,9 @@ class _BaseBagging(BaseEstimator):
     ``(1 - 1/n)^n``, which tends to ``1/e ~ 0.368``. The ~37% left out are that
     tree's "out-of-bag" set: data it never saw, and therefore a free validation
     set requiring no holdout at all. That is what ``oob_score`` uses.
+
+    No member gets a draw of weight 0 only: such a draw is made again among the
+    rows of positive weight.
     """
 
     def __init__(self, estimator=None, n_estimators=10, max_samples=1.0,
@@ -115,7 +128,7 @@ class _BaseBagging(BaseEstimator):
         n_draw = int(self.max_samples * n) if isinstance(self.max_samples, float) \
             else int(self.max_samples)
         base = self.estimator if self.estimator is not None else default
-        w = None if sample_weight is None else _as_weights(sample_weight, n)
+        w = None if sample_weight is None else _weights(_as_weights(sample_weight, n))
         self.estimators_ = []
         for _ in range(self.n_estimators):
             idx = rng.randint(0, n, size=n_draw) if self.bootstrap \
@@ -123,6 +136,7 @@ class _BaseBagging(BaseEstimator):
             est = clone(base)
             if "random_state" in est.get_params():
                 est.set_params(random_state=rng.randint(0, 2 ** 31 - 1))
+            idx = _redraw(rng, idx, w, self.bootstrap)
             self.estimators_.append(
                 _fit_weighted(est, X[idx], y[idx], None if w is None else w[idx]))
 
@@ -186,6 +200,9 @@ class _BaseForest(BaseEstimator):
 
     ``sqrt(d)`` features is the usual default for classification, ``d`` for
     regression, where there is typically less to gain.
+
+    A bootstrap sample with weight 0 in each row is drawn again among the rows of
+    positive weight.
     """
 
     def __init__(self, n_estimators=100, criterion=None, max_depth=None,
@@ -231,8 +248,7 @@ class _BaseForest(BaseEstimator):
             self._oob_idx = []
         n = len(X)
         self.estimators_ = list(existing)
-        w = None if sample_weight is None else np.asarray(sample_weight,
-                                                          dtype=np.float64)
+        w = _weights(sample_weight)
         for _ in range(self.n_estimators - len(existing)):
             tree = tree_cls(
                 criterion=criterion, max_depth=self.max_depth,
@@ -245,7 +261,7 @@ class _BaseForest(BaseEstimator):
             )
             tree._random_cuts = self._random_cuts
             if self.bootstrap:
-                idx = rng.randint(0, n, size=n)
+                idx = _redraw(rng, rng.randint(0, n, size=n), w, True)
                 tree.fit(X[idx], y[idx], sample_weight=None if w is None else w[idx])
                 self._oob_idx.append(np.setdiff1d(np.arange(n), idx))
             else:
@@ -510,7 +526,8 @@ class GradientBoostingRegressor(BaseEstimator, RegressorMixin):
 
     ``subsample`` < 1 fits each tree on a random portion of the data
     ("stochastic gradient boosting"), which both decorrelates the trees and
-    speeds things up.
+    speeds things up. A portion with weight 0 in each row is drawn again among
+    the rows of positive weight.
 
     ``max_depth`` caps interaction order: depth 1 (a stump) is an additive
     model with no interactions at all, depth 2 allows pairwise, and so on.
@@ -530,8 +547,7 @@ class GradientBoostingRegressor(BaseEstimator, RegressorMixin):
     def fit(self, X, y, sample_weight=None):
         X, y = check_X_y(X, y, y_numeric=True)
         n = len(X)
-        w = None if sample_weight is None else np.asarray(sample_weight,
-                                                          dtype=np.float64)
+        w = _weights(sample_weight)
         if self.warm_start and hasattr(self, "estimators_"):
             rng = self._rng
             pred = self.init_ + self.learning_rate * np.sum(
@@ -549,7 +565,7 @@ class GradientBoostingRegressor(BaseEstimator, RegressorMixin):
                 max_depth=self.max_depth, min_samples_leaf=self.min_samples_leaf,
                 random_state=rng.randint(0, 2 ** 31 - 1))
             if self.subsample < 1.0:
-                idx = rng.choice(n, size=n_sub, replace=False)
+                idx = _redraw(rng, rng.choice(n, size=n_sub, replace=False), w, False)
                 tree.fit(X[idx], resid[idx],
                          sample_weight=None if w is None else w[idx])
             else:

@@ -5,6 +5,7 @@ DISTRIBUTION itself, encode categories using the target, or wrap arbitrary
 functions into the transformer contract.
 """
 import numpy as np
+import scipy.sparse as sp
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
 from ..utils import check_array, check_random_state
@@ -274,6 +275,9 @@ class FunctionTransformer(BaseEstimator, TransformerMixin):
     honest note: because it holds no state, putting data-dependent logic in the
     function (like standardising by the batch's own mean) silently leaks between
     train and test -- keep the function truly stateless.
+
+    The function gets a sparse ``X`` as a CSR matrix, not as a dense copy, so it
+    must be a function that a sparse matrix accepts. ``np.log1p`` is one.
     """
 
     def __init__(self, func=None, inverse_func=None):
@@ -281,17 +285,17 @@ class FunctionTransformer(BaseEstimator, TransformerMixin):
         self.inverse_func = inverse_func
 
     def fit(self, X, y=None):
-        check_array(X)
+        check_array(X, accept_sparse=True)
         return self
 
     def transform(self, X):
-        X = check_array(X)
+        X = check_array(X, accept_sparse=True)
         return X if self.func is None else self.func(X)
 
     def inverse_transform(self, X):
-        if self.inverse_func is None:
-            return np.asarray(X)
-        return self.inverse_func(np.asarray(X))
+        if not sp.issparse(X):
+            X = np.asarray(X)
+        return X if self.inverse_func is None else self.inverse_func(X)
 
 
 __all__ = ["PowerTransformer", "QuantileTransformer", "TargetEncoder",

@@ -2,9 +2,11 @@ timeseries.AutoRegressive | Autoregressive model | 1927 | Yule | On a Method of 
 timeseries.ARMA ARIMA SARIMA | ARIMA and seasonal ARIMA | 1970 | Box; Jenkins | Time Series Analysis: Forecasting and Control | Autoregressive integrated moving average |  | Predicts a series from its past values, its past errors and its season. |
 timeseries.AutoETS | Automatic exponential smoothing | 2000 | Hyndman; Koehler; Snyder; Grose | A state space framework for automatic forecasting using exponential smoothing methods | Exponential smoothing | url:https://ideas.repec.org/p/msh/ebswps/2000-9.html | Tries many kinds of exponential smoothing and picks one by its score. |
 + 2002 | Hyndman; Koehler; Snyder; Grose | A state space framework for automatic forecasting using exponential smoothing methods | 
-timeseries.BayesianStructuralTimeSeries | Bayesian structural time series | 2013 | Scott; Varian | Predicting the present with Bayesian structural time series | Bayesian structural time series | doi:10.2139/ssrn.2304426 | Follows level, trend and season as hidden parts of a series. |
-+ 2014 | Scott; Varian | Predicting the present with Bayesian structural time series | 
+timeseries.BayesianStructuralTimeSeries | Structural time series model | 1983 | Harvey; Todd | Forecasting Economic Time Series With Structural and Box-Jenkins Models: A Case Study | Bayesian structural time series | doi:10.1080/07350015.1983.10509355 | Follows level, trend and season as hidden parts of a series. |
++ 1976 | Harrison; Stevens | Bayesian Forecasting | doi:10.1111/j.2517-6161.1976.tb01586.x
 + 1989 | Harvey | Forecasting, Structural Time Series Models and the Kalman Filter | 
++ 2013 | Scott; Varian | Predicting the present with Bayesian structural time series | doi:10.2139/ssrn.2304426
++ 2014 | Scott; Varian | Predicting the present with Bayesian structural time series | 
 timeseries.BayesianVAR | Bayesian vector autoregression | 1979 | Litterman | Techniques of Forecasting Using Vector Autoregressions | Bayesian vector autoregression |  | Predicts several series together and starts from the idea that each one stays where it is. |
 + 1986 | Litterman | Forecasting With Bayesian Vector Autoregressions: Five Years of Experience | 
 timeseries.block_bootstrap | Block bootstrap | 1989 | Künsch | The Jackknife and the Bootstrap for General Stationary Observations | Bootstrapping (statistics) |  | Makes new samples of a series from whole blocks, so that the order inside stays. |

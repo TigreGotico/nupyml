@@ -95,6 +95,31 @@ An estimator that holds another estimator does not check `X`. It selects rows an
 
 `train_test_split`, `cross_val_score` and `cross_val_predict` accept each `scipy.sparse` format and give CSR parts. Each `permutation_importance`, in `nupyml.model_selection` and in `nupyml.explain`, takes a dense array only. It raises a `TypeError` for sparse input.
 
+### Neighbours, linear SVM, factors and topics
+
+These models keep a sparse `X` sparse in `fit` and in each prediction method. Their memory grows with the number of stored values, not with the number of columns. The table gives the size of the dense arrays that a model keeps.
+
+| Model | Sparse `X` | Dense arrays |
+| :--- | :--- | :--- |
+| `KNeighborsClassifier`, `KNeighborsRegressor`, `NearestNeighbors` | `metric="euclidean"` or `"cosine"`, by brute force | None. A block of queries uses about 100 MB. A model that was fitted on a dense `X` makes sparse Euclidean queries dense, one block at a time. |
+| `NearestCentroid` | `metric="euclidean"`, `"cosine"` or `"cityblock"`. All other metrics raise a `ValueError`. | Classes by features |
+| `LinearSVC` | Both losses. Newton steps for 200 columns or fewer, dual coordinate descent for more. | Classes by features. The fit also needs columns by columns for Newton steps, and rows by classes for coordinate descent. |
+| `NMF` | Both values of `init` | Rows by components, components by features |
+| `LatentDirichletAllocation` of `nupyml.decomposition` | Many documents at once | Rows by topics, topics by features |
+
+`FunctionTransformer` gives a sparse `X` to its function as a CSR matrix. The function must accept one. `np.log1p` does.
+
+`CalibratedClassifierCV` gives a sparse `X` to its base classifier as CSR. Use it to get probabilities from `LinearSVC`. A base classifier that needs a dense `X` raises its own error.
+
+These rules apply to special rows:
+
+- The cosine distance of a row of zeros to each row is 1. This is the distance of two rows that share no feature. A sentence with no known word is such a row. `NearestCentroid` gives it the first class.
+- For a sparse `X`, training rows at the same distance are in the order of the training data. The KD-tree of a dense Euclidean fit has no such rule, so the two fits can select different rows from a tie. Distances that are equal only in exact arithmetic can differ by rounding.
+- `n_neighbors` above the number of training rows raises a `ValueError`, for dense input too.
+- `LatentDirichletAllocation` gives a document with no known word the same weight for each topic.
+
+`LinearSVC` solves a sparse `X` with more than 200 columns with another method than a dense `X`. The two agree to the duality gap that `tol` sets. With the default `tol`, coefficients differ by about 0.001. With 200 columns or fewer, the method is the same. The other models agree with the dense fit to rounding.
+
 ### Agreement with the dense copy
 
 The naive Bayes models and the models that make a dense copy to fit agree with the dense fit to 1e-10. `tests/test_sparse_input.py` checks this on a small random matrix, and on iris, wine and breast_cancer from scikit-learn, raw and standardised.
@@ -119,9 +144,9 @@ These linear regressors accept `y` of shape `(n_samples, n_targets)`: `LinearReg
 
 ## A target with one class
 
-A training part of cross-validation can hold one class. `LogisticRegression`, `LogisticRegressionCV`, `RidgeClassifier`, the naive Bayes models and the tree and neighbour classifiers give that class for each row. So does `nupyml.ensemble.ExplainableBoostingClassifier`. `predict_proba` of `LogisticRegression` then has one column, of ones. `neg_log_loss` and `neg_brier_score` give each label that the model did not see a probability of 0. `OneVsRestClassifier` and the multilabel classifiers also give the constant class. So does `PUClassifier`: without a labelled positive its probabilities are NaN, and with positives only they are 1.
+A training part of cross-validation can hold one class. `LogisticRegression`, `LogisticRegressionCV`, `RidgeClassifier`, the naive Bayes models and the tree and neighbour classifiers give that class for each row. So does `nupyml.ensemble.ExplainableBoostingClassifier`. `predict_proba` of `LogisticRegression` then has one column, of ones. `neg_log_loss` and `neg_brier_score` give each label that the model did not see a probability of 0. `OneVsRestClassifier` and the multilabel classifiers also give the constant class, and so does `ThresholdOptimizer` when its estimator fits one class. So does `PUClassifier`: without a labelled positive its probabilities are NaN, and with positives only they are 1.
 
-`SGDClassifier`, `Perceptron`, `ExpectationPropagationClassifier`, `OrdinalLogistic` and `nupyml.explain.ExplainableBoostingClassifier` need two classes and raise a `ValueError` in `fit`. A meta-estimator or a cross-validation helper that fits one of them on one class raises this error too.
+`SGDClassifier`, `Perceptron`, `LinearSVC`, `ExpectationPropagationClassifier`, `OrdinalLogistic` and `nupyml.explain.ExplainableBoostingClassifier` need two classes and raise a `ValueError` in `fit`. A meta-estimator or a cross-validation helper that fits one of them on one class raises this error too.
 
 ## Check your own estimator
 
@@ -209,7 +234,7 @@ print(model.predict(["lights on", "songs"]))
 
 `StackingClassifier` and `StackingRegressor` with `passthrough=True` join the columns of `X` to the predictions, so they refuse text. `nupyml.multiclass.ClassifierChain` also joins columns to `X`. Both accept CSR input and then make a `csr_array`. `nupyml.multilabel.ClassifierChain` is another class, and it takes only a dense table.
 
-A `Pipeline` has `classes_`, `decision_function` and `transform` only when its last step has them. A last step with the value `"passthrough"` or `None` gives the output of the step before it in `transform`.
+A `Pipeline` has `classes_`, `predict`, `predict_proba`, `decision_function` and `score` only when its last step has them, and `transform` only when each step transforms. A search has `classes_` and the methods of its estimator. A last step with the value `"passthrough"` or `None` gives the output of the step before it in `transform`.
 
 `fit` of the bagging classes and of `CalibratedClassifierCV` takes `sample_weight`, and gives each inner estimator the weights of its rows. `CalibratedClassifierCV` also uses them for the calibration map. An inner estimator whose `fit` has no such argument, such as a `Pipeline`, raises `ValueError`.
 
