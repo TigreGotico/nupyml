@@ -145,14 +145,18 @@ class BaseEstimator:
 
 
 def clone(estimator):
-    """Return an unfitted copy of ``estimator`` with the same parameters."""
-    if isinstance(estimator, (list, tuple)):
+    """Return an unfitted copy of ``estimator`` with the same parameters.
+
+    Estimators in lists, tuples and dicts are cloned too.
+    """
+    if type(estimator) in (list, tuple):
         return type(estimator)(clone(e) for e in estimator)
-    if not hasattr(estimator, "get_params"):
+    if type(estimator) is dict:
+        return {k: clone(v) for k, v in estimator.items()}
+    if isinstance(estimator, type) or not hasattr(estimator, "get_params"):
         return copy.deepcopy(estimator)
     params = estimator.get_params(deep=False)
-    return type(estimator)(**{k: clone(v) if hasattr(v, "get_params") else copy.deepcopy(v)
-                              for k, v in params.items()})
+    return type(estimator)(**{k: clone(v) for k, v in params.items()})
 
 
 def is_fitted(estimator):
