@@ -7,7 +7,8 @@ search.BloomFilter | Bloom filter | 1970 | Bloom | Space/time trade-offs in hash
 search.CountMinSketch | Count-min sketch | 2004 | Cormode; Muthukrishnan | An Improved Data Stream Summary: The Count-Min Sketch and Its Applications | Count–min sketch | doi:10.1007/978-3-540-24698-5_7 | Counts items of a stream in a small table. |
 + 2005 | Cormode; Muthukrishnan | An improved data stream summary: the count-min sketch and its applications | 
 search.HyperLogLog | HyperLogLog | 2007 | Flajolet; Fusy; Gandouet; Meunier | HyperLogLog: the analysis of a near-optimal cardinality estimation algorithm | HyperLogLog |  | Estimates the number of different items in a stream with little memory. |
-search.ReservoirSampler | Reservoir sampling | 1985 | Vitter | Random sampling with a reservoir | Reservoir sampling |  | Draws a fair sample from a stream of unknown length. |
+search.ReservoirSampler | Reservoir sampling | 1985? | Vitter | Random sampling with a reservoir | Reservoir sampling |  | Draws a fair sample from a stream of unknown length. |
++ 1962 | Fan; Muller; Rezucha | Development of Sampling Plans by Using Sequential (Item by Item) Selection Techniques and Digital Computers | doi:10.1080/01621459.1962.10480667
 search.TDigest | t-digest | 2019 | Dunning; Ertl | Computing Extremely Accurate Quantiles Using t-Digests | Quantile | arxiv:1902.04023 | Estimates quantiles of a stream, most exactly at both ends. |
 patterns.apriori association_rules | Apriori | 1994 | Agrawal; Srikant | Fast Algorithms for Mining Association Rules | Apriori algorithm |  | Finds products that are often bought together, from small sets to large ones. |
 + 1993 | Agrawal; Imielinski; Swami | Mining association rules between sets of items in large databases | 
@@ -24,6 +25,7 @@ recommend.SLIM | SLIM | 2011 | Ning; Karypis | SLIM: Sparse Linear Methods for T
 recommend.SlopeOne | Slope One | 2005 | Lemire; Maclachlan | Slope One Predictors for Online Rating-Based Collaborative Filtering | Slope One | arxiv:cs/0702144 | Predicts a rating from the average difference between two items. |
 recommend.CoClusteringCF | Co-clustering for recommendation | 2005 | George; Merugu | A Scalable Collaborative Filtering Framework Based on Co-Clustering | Collaborative filtering |  | Groups users and items at the same time and predicts from the groups. |
 recommend.MatrixFactorization | Matrix factorization for ratings | 2007 | Paterek | Improving regularized singular value decomposition for collaborative filtering | Matrix factorization (recommender systems) |  | Describes users and items with a few hidden numbers whose product is the rating. |
++ 2006 | Funk, Simon | Netflix Update: Try This at Home | url:https://sifter.org/~simon/journal/20061211.html
 + 2009 | Koren; Bell; Volinsky | Matrix Factorization Techniques for Recommender Systems | 
 recommend.ALS | Alternating least squares | 2008 | Zhou; Wilkinson; Schreiber; Pan | Large-Scale Parallel Collaborative Filtering for the Netflix Prize | Matrix factorization (recommender systems) |  | Solves for users and items in turns, each time exactly. |
 recommend.SVDpp | SVD++ | 2008 | Koren | Factorization meets the neighborhood: a multifaceted collaborative filtering model | Matrix factorization (recommender systems) |  | Also uses which items a person rated, not only the ratings. |

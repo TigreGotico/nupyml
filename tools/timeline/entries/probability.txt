@@ -3,7 +3,8 @@ inference.MetropolisHastings | Metropolis-Hastings algorithm | 1953 | Metropolis
 inference.GibbsSampler | Gibbs sampling | 1984 | Geman; Geman | Stochastic Relaxation, Gibbs Distributions, and the Bayesian Restoration of Images | Gibbs sampling |  | Draws one variable at a time, with all the others fixed. |
 inference.HamiltonianMC | Hamiltonian Monte Carlo | 1987 | Duane; Kennedy; Pendleton; Roweth | Hybrid Monte Carlo | Hamiltonian Monte Carlo |  | Uses the gradient to make far steps that are still accepted. |
 inference.NUTS | No-U-Turn sampler | 2014 | Hoffman; Gelman | The No-U-Turn Sampler: Adaptively Setting Path Lengths in Hamiltonian Monte Carlo | Hamiltonian Monte Carlo | arxiv:1111.4246 | Chooses the length of each Hamiltonian path by itself: it stops when the path turns back. |
-inference.SliceSampler | Slice sampling | 2000 | Neal | Slice Sampling | Slice sampling | arxiv:physics/0009028 | Draws a random height under the density and then a random point at that height. |
+inference.SliceSampler | Slice sampling | 1997 | Neal | Markov chain Monte Carlo methods based on 'slicing' the density function | Slice sampling | url:https://glizen.com/radfordneal/slice.abstract.html | Draws a random height under the density and then a random point at that height. |
++ 2000 | Neal | Slice Sampling | arxiv:physics/0009028
 + 2003 | Neal | Slice sampling | 
 inference.SequentialMonteCarlo | Sequential Monte Carlo sampler | 2002 | Del Moral; Doucet | Sequential Monte Carlo Samplers | Particle filter | arxiv:cond-mat/0212648 | Moves a cloud of samples from an easy distribution to the wanted one. |
 + 2006 | Del Moral; Doucet; Jasra | Sequential Monte Carlo samplers | 

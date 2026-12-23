@@ -1547,6 +1547,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1007/bfb0067703": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1007/s10115-011-0463-8": {
   "state": "ok",
   "status": 200
@@ -2011,6 +2015,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1080/01621459.1962.10480667": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1080/01621459.1963.10500845": {
   "state": "ok",
   "status": 200
@@ -2184,6 +2192,10 @@
   "status": 200
  },
  "https://doi.org/10.1101/120378": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1108/eb005587": {
   "state": "ok",
   "status": 200
  },
@@ -3300,6 +3312,10 @@
   "status": 200
  },
  "https://doi.org/10.21437/icslp.1990-282": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.21437/interspeech.2013-552": {
   "state": "ok",
   "status": 200
  },
@@ -5831,6 +5847,10 @@
   "state": "refused",
   "status": 401
  },
+ "https://glizen.com/radfordneal/slice.abstract.html": {
+  "state": "ok",
+  "status": 200
+ },
  "https://hal.science/hal-03953027": {
   "state": "ok",
   "status": 200
@@ -5880,8 +5900,8 @@
   "status": 200
  },
  "https://openlibrary.org/works/OL5264669W": {
-  "state": "unknown",
-  "status": 0
+  "state": "ok",
+  "status": 200
  },
  "https://papers.nips.cc/paper/1866-using-the-nystrom-method-to-speed-up-kernel-machines.pdf": {
   "state": "ok",
@@ -5999,6 +6019,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://proceedings.neurips.cc/paper/1996/hash/39e4973ba3321b80f37d9b55f63ed8b8-Abstract.html": {
+  "state": "ok",
+  "status": 200
+ },
  "https://proceedings.neurips.cc/paper_files/paper/1996/hash/d38901788c533e8286cb6400b40b386d-Abstract.html": {
   "state": "ok",
   "status": 200
@@ -6032,8 +6056,8 @@
   "status": 200
  },
  "https://pub.uni-bielefeld.de/record/2715511": {
-  "state": "unknown",
-  "status": 0
+  "state": "refused",
+  "status": 403
  },
  "https://publications.aston.ac.uk/id/eprint/373/": {
   "state": "ok",
@@ -6042,6 +6066,10 @@
  "https://research-information.bris.ac.uk/en/publications/3483ea10-2e04-40b2-a1f9-98074937ef1f": {
   "state": "refused",
   "status": 403
+ },
+ "https://sifter.org/~simon/journal/20061211.html": {
+  "state": "ok",
+  "status": 200
  },
  "https://stacks.stanford.edu/file/druid:rq916rn6924/rq916rn6924.pdf": {
   "state": "ok",
@@ -6052,6 +6080,10 @@
   "status": 200
  },
  "https://statistics.berkeley.edu/tech-reports/666": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://web.archive.org/web/20110218062857/http://homepages.sover.net:80/~nichael/nlc-publications/icga85/index.html": {
   "state": "ok",
   "status": 200
  },

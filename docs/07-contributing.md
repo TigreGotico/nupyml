@@ -65,7 +65,7 @@ print(est.predict(np.zeros((2, 2))))
 
 ## Add a timeline entry
 
-A new algorithm needs an entry on [the timeline page](https://tigregotico.github.io/nupyml/) with its source. `tests/test_timeline.py` fails when a public class or function has no entry and is not in `tools/timeline/helpers.txt`.
+A new algorithm needs an entry on [the timeline page](https://tigregotico.github.io/nupyml/) with its source. `tests/test_timeline.py` fails when a public class or function has no entry and is not in `tools/timeline/helpers.txt`. The pull request that adds a public name also adds its timeline entry, or adds the name to `helpers.txt`.
 
 The source is the earliest public work that gives the algorithm in the form that nupyml has. Put an older work that has only a part of the idea, and a later version of the source, on `+` lines. For example, the source of the random forest is Breiman (2001), because the class uses bootstrap samples and random features at each split. The random decision forests of Ho (1995) are on a `+` line.
 

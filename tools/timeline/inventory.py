@@ -16,7 +16,7 @@ from nupyml.registry import public_classes
 
 HOW = """\
 Each public name of nupyml has one place in the timeline.
-An algorithm: add a line to tools/timeline/entries/<family>.txt, with its first source:
+An algorithm: add a line to tools/timeline/entries/<family>.txt, with its source:
 
     package.Name | Plain name | year | Surname; Surname | Title of the source | Wikipedia page | doi:... arxiv:... | What it does, in one sentence. |
 

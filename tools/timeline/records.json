@@ -485,6 +485,23 @@
    "year": 2008
   }
  ],
+ "a fast algorithm for nonlinearly constrained optimization calculations|powell|1978": [
+  {
+   "authors": [
+    "M. J. D. Powell"
+   ],
+   "doi": "10.1007/bfb0067703",
+   "issue": "",
+   "pages": "144-157",
+   "publisher": "Springer Berlin Heidelberg",
+   "title": "A fast algorithm for nonlinearly constrained optimization calculations",
+   "type": "book-chapter",
+   "venue": "Lecture Notes in Mathematics",
+   "via": "crossref",
+   "volume": "",
+   "year": 1978
+  }
+ ],
  "a fast algorithm for the minimum covariance determinant estimator|rousseeuw|1999": [
   {
    "authors": [
@@ -1577,6 +1594,20 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2018
+  }
+ ],
+ "a representation for the adaptive generation of simple sequential programs|cramer|1985": [
+  {
+   "authors": [
+    "Nichael Lynn Cramer"
+   ],
+   "pages": "183-187",
+   "title": "A Representation for the Adaptive Generation of Simple Sequential Programs",
+   "type": "proceedings-article",
+   "url": "https://web.archive.org/web/20110218062857/http://homepages.sover.net:80/~nichael/nlc-publications/icga85/index.html",
+   "venue": "Proceedings of an International Conference on Genetic Algorithms and their Applications",
+   "via": "read",
+   "year": 1985
   }
  ],
  "a scalable collaborative filtering framework based on co clustering|george|2005": [
@@ -2900,6 +2931,19 @@
    "year": 1964
   }
  ],
+ "an application of the method of gradient descent to the solution of the network transporta|shor|1962": [
+  {
+   "authors": [
+    "N. Z. Shor"
+   ],
+   "pages": "9-17",
+   "title": "An application of the method of gradient descent to the solution of the network transportation problem",
+   "type": "article",
+   "venue": "Notes of the Scientific Seminar on Theoretical and Applied Problems of Cybernetics and Operations Research, issue 1, Academy of Sciences of the Ukrainian SSR, Kiev",
+   "via": "reference",
+   "year": 1962
+  }
+ ],
  "an approach to time series smoothing and forecasting using the em algorithm|shumway|1982": [
   {
    "authors": [
@@ -4103,6 +4147,23 @@
    "via": "crossref",
    "volume": "",
    "year": 2008
+  }
+ ],
+ "beagle a darwinian approach to pattern recognition|forsyth|1981": [
+  {
+   "authors": [
+    "RICHARD FORSYTH"
+   ],
+   "doi": "10.1108/eb005587",
+   "issue": "3",
+   "pages": "159-166",
+   "publisher": "Emerald",
+   "title": "BEAGLE—A DARWINIAN APPROACH TO PATTERN RECOGNITION",
+   "type": "journal-article",
+   "venue": "Kybernetes",
+   "via": "crossref",
+   "volume": "10",
+   "year": 1981
   }
  ],
  "beta calibration a well founded and easily implemented improvement on logistic calibration|kull|2017": [
@@ -5954,6 +6015,25 @@
    "via": "crossref",
    "volume": "17",
    "year": 1981
+  }
+ ],
+ "development of sampling plans by using sequential item by item selection techniques and di|fan|1962": [
+  {
+   "authors": [
+    "C. T. Fan",
+    "Mervin E. Muller",
+    "Ivan Rezucha"
+   ],
+   "doi": "10.1080/01621459.1962.10480667",
+   "issue": "298",
+   "pages": "387-402",
+   "publisher": "Informa UK Limited",
+   "title": "Development of Sampling Plans by Using Sequential (Item by Item) Selection Techniques and Digital Computers",
+   "type": "journal-article",
+   "venue": "Journal of the American Statistical Association",
+   "via": "crossref",
+   "volume": "57",
+   "year": 1962
   }
  ],
  "diagnosis of multiple cancer types by shrunken centroids of gene expression|tibshirani|2002": [
@@ -12029,6 +12109,19 @@
    "year": 2015
   }
  ],
+ "markov chain monte carlo methods based on slicing the density function|neal|1997": [
+  {
+   "authors": [
+    "Radford M. Neal"
+   ],
+   "title": "Markov chain Monte Carlo methods based on 'slicing' the density function",
+   "type": "report",
+   "url": "https://glizen.com/radfordneal/slice.abstract.html",
+   "venue": "Technical Report 9722, Department of Statistics, University of Toronto",
+   "via": "read",
+   "year": 1997
+  }
+ ],
  "masked autoencoders are scalable vision learners|he|2021": [
   {
    "arxiv": "2111.06377",
@@ -13311,6 +13404,19 @@
    "year": 2004
   }
  ],
+ "netflix update try this at home|funk|2006": [
+  {
+   "authors": [
+    "Simon Funk"
+   ],
+   "title": "Netflix Update: Try This at Home",
+   "type": "webpage",
+   "url": "https://sifter.org/~simon/journal/20061211.html",
+   "venue": "",
+   "via": "read",
+   "year": 2006
+  }
+ ],
  "network embedding as matrix factorization unifying deepwalk line pte and node2vec|qiu|2017": [
   {
    "arxiv": "1710.02971",
@@ -13381,6 +13487,21 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2017
+  }
+ ],
+ "neural learning in structured parameter spaces natural riemannian gradient|amari|1996": [
+  {
+   "authors": [
+    "Shun-ichi Amari"
+   ],
+   "pages": "127-133",
+   "title": "Neural Learning in Structured Parameter Spaces - Natural Riemannian Gradient",
+   "type": "proceedings-article",
+   "url": "https://proceedings.neurips.cc/paper/1996/hash/39e4973ba3321b80f37d9b55f63ed8b8-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "read",
+   "volume": "9",
+   "year": 1996
   }
  ],
  "neural machine translation by jointly learning to align and translate|bahdanau|2014": [
@@ -16218,6 +16339,25 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2018
+  }
+ ],
+ "restructuring of deep neural network acoustic models with singular value decomposition|xue|2013": [
+  {
+   "authors": [
+    "Jian Xue",
+    "Jinyu Li",
+    "Yifan Gong"
+   ],
+   "doi": "10.21437/interspeech.2013-552",
+   "issue": "",
+   "pages": "2365-2369",
+   "publisher": "ISCA",
+   "title": "Restructuring of deep neural network acoustic models with singular value decomposition",
+   "type": "proceedings-article",
+   "venue": "Interspeech 2013",
+   "via": "crossref",
+   "volume": "",
+   "year": 2013
   }
  ],
  "rethinking the inception architecture for computer vision|szegedy|2015": [

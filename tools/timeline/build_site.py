@@ -66,6 +66,7 @@ def import_lines(names, public):
 def tidy_title(claimed, found):
     """Return the title of the record, or the typed one when only case, spaces or a few letters differ."""
     found = re.sub(r"^[IVXLC]+\.\s*[-—]*\s*(?=\w)", "", found.rstrip(".")).replace("\u2010", "-")
+    found = re.sub(r"\.\s+Transl\. from .*", "", found)  # a remark of zbMATH
     a, b = norm(claimed).replace(" ", ""), norm(found).replace(" ", "")
     return claimed if difflib.SequenceMatcher(None, a, b).ratio() >= 0.95 or len(b) < 0.6 * len(a) else found
 
@@ -105,6 +106,8 @@ ARCHIVES = re.compile(r"\((?:\w+ of|University|[\w ]+ University|University [\w 
 def tidy_venue(name):
     if ARCHIVES.search(name):  # OpenAlex gives the archive that holds a copy, not the journal
         return ""
+    if name == "neural information processing systems":
+        return "Advances in Neural Information Processing Systems"
     return re.sub(r"\s*\((?:IEEE )?Cat\. No\.[^)]*\)", "", name).replace("Procedings", "Proceedings")
 
 

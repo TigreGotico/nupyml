@@ -10,7 +10,7 @@ linear_model.LogisticRegression LogisticRegressionCV stats.Logit | Logistic regr
 + 1958 | Cox | The Regression Analysis of Binary Sequences | 
 stats.Probit | Probit regression | 1934 | Bliss | The Method of Probits | Probit model |  | Predicts a yes or no outcome through the normal distribution function. |
 stats.GLM Poisson linear_model.PoissonRegressor GammaRegressor | Generalized linear model | 1972 | Nelder; Wedderburn | Generalized Linear Models | Generalized linear model |  | Extends linear regression to counts, rates and other targets with one fitting method. |
-linear_model.TweedieRegressor nn.TweedieLoss | Tweedie regression | 1987 | Jorgensen | Exponential Dispersion Models | Tweedie distribution |  | Models a target that is often exactly zero and otherwise positive, such as an insurance claim. |
+linear_model.TweedieRegressor nn.TweedieLoss | Tweedie regression | 1987 | Jørgensen | Exponential Dispersion Models | Tweedie distribution |  | Models a target that is often exactly zero and otherwise positive, such as an insurance claim. |
 + 1984 | Tweedie, M. C. K. | An Index Which Distinguishes between Some Important Exponential Families | 
 linear_model.Perceptron | Perceptron | 1958 | Rosenblatt | The perceptron: A probabilistic model for information storage and organization in the brain | Perceptron |  | Learns a linear classifier: each mistake moves the weights toward the correct side. |
 + 1957 | Rosenblatt, Frank | The Perceptron: A Perceiving and Recognizing Automaton | 
