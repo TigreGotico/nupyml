@@ -47,5 +47,13 @@ print(ii[-1, -1], img.sum())
 | Geometry | `estimate_homography`, `ransac_homography`, `fundamental_matrix`, `ransac_fundamental` |
 | Detection | `ViolaJones` |
 
+## Notes on filters and segmentation
+
+- The denoisers read no pixel from outside the image. `anisotropic_diffusion` keeps the mean of the image.
+- `total_variation_denoise` minimises `0.5 * ||u - f||^2 + weight * TV(u)`. This is the energy of `denoise_tv_chambolle` in scikit-image. More iterations bring the result closer to the minimum. Keep `step` below 0.25.
+- `slic` takes grey and colour images, and each label is one connected region. `compactness` is in the units of the image. The default of 0.1 fits an image in [0, 1]. For CIELAB or 0 to 255, pass 10.
+- `watershed` divides a flat area between the markers by distance.
+- A positive `balloon` force makes the curve of `active_contour` grow. A negative force makes it shrink.
+
 ---
 [← Encoders and feature engineering](encoders.md) · [Home](../index.md) · [Imbalanced data and recommenders →](imbalance-and-recommenders.md)
