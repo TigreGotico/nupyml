@@ -174,3 +174,70 @@ def test_bocpd_pruning_bounds_the_work_of_a_step(monkeypatch):
     assert max(sizes) < 1500
     with pytest.raises(ValueError):
         bocpd(x, prune=0.01)
+
+
+def _damped_recursion(y, m, a, b, g, phi):
+    """Hyndman and Athanasopoulos, 3rd ed., section 8.3, seasonal index by index."""
+    trend = (y[m] - y[0]) / m
+    level = y[:m].mean() - trend * (m + 1) / 2
+    season = [y[i] - level - trend * (i + 1) for i in range(m)]
+    sse = 0.0
+    for t in range(len(y)):
+        s = season[t]
+        sse += (y[t] - level - phi * trend - s) ** 2
+        new = a * (y[t] - s) + (1 - a) * (level + phi * trend)
+        trend = b * (new - level) + (1 - b) * phi * trend
+        season.append(g * (y[t] - new) + (1 - g) * s)
+        level = new
+    return sse, level, trend, season
+
+
+def test_autoets_recursion_and_forecast_equal_the_damped_seasonal_equations():
+    rng = np.random.RandomState(0)
+    for n, m, phi in ((23, 4, 0.8), (30, 7, 0.95), (17, 5, 1.0)):
+        y = 20 + rng.randn(n).cumsum()
+        model = AutoETS(season_length=m)
+        sse, state = model._run(y, 0.3, 0.2, 0.1, phi, True, True)
+        expected_sse, level, trend, season = _damped_recursion(y, m, 0.3, 0.2, 0.1, phi)
+        assert sse == pytest.approx(expected_sse, rel=1e-10)
+        model.state_, model.phi_ = state, phi
+        model.trend_ = model.season_ = True
+        expected = [level + trend * sum(phi ** j for j in range(1, h + 1))
+                    + season[n + (h - 1) % m] for h in range(1, 2 * m)]
+        np.testing.assert_allclose(model.forecast(2 * m - 1), expected)
+
+
+def test_autoets_aic_counts_the_damping_factor_and_the_initial_states():
+    rng = np.random.RandomState(0)
+    t = np.arange(96)
+    y = 60 - 40 * 0.9 ** t + 4 * np.sin(2 * np.pi * t / 12) + rng.randn(96)
+    model = AutoETS(season_length=12).fit(y)
+    aic, a, b, g = model.best_[:4]
+    assert model.trend_ and model.season_ and model.phi_ < 1
+    sse = _damped_recursion(y, 12, a, b, g, model.phi_)[0]
+    # alpha, beta, gamma, phi and the variance; level, slope and 11 seasons
+    assert aic == pytest.approx(96 * np.log(sse / 96) + 2 * (5 + 13))
+
+
+def test_autoets_finds_the_season_on_a_damped_trend():
+    rng = np.random.RandomState(0)
+    t = np.arange(150)
+    y = 60 - 40 * 0.92 ** t + 4 * np.sin(2 * np.pi * t / 12) + rng.randn(150)
+    model = AutoETS(season_length=12).fit(y[:126])
+    assert model.season_ and np.sqrt(np.mean((model.forecast(24) - y[126:]) ** 2)) < 2
+
+
+def test_autoets_saved_before_the_phase_was_stored_warns():
+    model = AutoETS(season_length=4).fit(np.tile([1.0, 2, 3, 4], 6))
+    del model.phi_
+    with pytest.warns(UserWarning, match="fit again"):
+        model.forecast(4)
+
+
+def test_bad_input_of_the_series_functions():
+    x = np.random.RandomState(0).randn(60)
+    assert len(bocpd(x, hazard=0)) == 60             # no change is expected
+    with pytest.raises(ValueError):
+        convergent_cross_mapping(x, x, theiler=-1)
+    with pytest.raises(ValueError):
+        ProphetForecaster().fit(np.full(20, np.nan))

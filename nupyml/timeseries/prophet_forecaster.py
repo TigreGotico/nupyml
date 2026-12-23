@@ -39,6 +39,8 @@ class ProphetForecaster(BaseEstimator):
         self.changepoints_ = np.linspace(0, self.n_, self.n_changepoints + 2)[1:-1]
         X = self._design(t)
         seen = ~np.isnan(y)
+        if not seen.any():
+            raise ValueError("the series has no value that is not NaN")
         self.coef_, *_ = np.linalg.lstsq(X[seen], y[seen], rcond=None)
         return self
 

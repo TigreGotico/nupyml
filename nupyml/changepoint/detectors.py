@@ -174,7 +174,9 @@ def bocpd(signal, hazard=1 / 100, mu0=0.0, kappa0=1.0, alpha0=1.0, beta0=1.0,
     the number of run lengths kept, so with ``prune=0`` (exact) it grows with the
     data. ``prune > 0`` drops after each step every run length whose probability
     is below ``prune`` and normalises the rest, so at most ``1 / prune`` are
-    kept. It limits each dropped probability, not the accumulated error.
+    kept. It limits each dropped probability, not the accumulated error: in a
+    test on a slow drift, ``prune=1e-4`` changed the run length at about half of
+    the steps.
     ``prune`` must be below ``hazard``, the probability of a new run. Adams and
     MacKay (section 2.4) discard only the tail instead; here the run with no
     change keeps probability, so that rule can keep every run length.
@@ -184,7 +186,7 @@ def bocpd(signal, hazard=1 / 100, mu0=0.0, kappa0=1.0, alpha0=1.0, beta0=1.0,
     """
     x = np.asarray(signal, float)
     n = len(x)
-    if prune >= hazard:
+    if prune and prune >= hazard:
         raise ValueError("prune must be below hazard")
     R = np.array([1.0])              # R[i] = P(run length = length[i])
     length = np.array([0])

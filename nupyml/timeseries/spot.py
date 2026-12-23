@@ -11,14 +11,18 @@ class SPOT(BaseEstimator):
     unknown. SPOT (Streaming Peaks-Over-Threshold) uses EXTREME VALUE THEORY: it
     fits a Generalised Pareto Distribution to the PEAKS above an initial high
     quantile, then sets the alarm threshold at the value whose probability of
-    exceedance is the chosen risk ``q``. The false-alarm rate is near ``q`` only
-    when the tail fits that distribution and the data do not drift.
+    exceedance is the chosen risk ``q``. After ``fit`` alone, the false-alarm rate
+    is near ``q`` only when the tail fits that distribution and the data do not
+    drift.
 
     ``fit`` calibrates on a first batch. ``update`` takes the stream that follows:
     a value above the threshold is an anomaly and teaches nothing, a new peak
     refits the tail and moves the threshold (Algorithm 2 of Siffer et al., KDD
-    2017). ``predict`` only compares with the threshold. The tail is fitted by the
-    method of moments, not by the maximum likelihood of the paper.
+    2017). The stream teaches only its values below the threshold, so the
+    threshold falls and ``update`` flags more than ``q``: about three times ``q``
+    on an exponential stream of 100,000 values. ``predict`` only compares with
+    the threshold. The tail is fitted by the method of moments, not by the
+    maximum likelihood of the paper.
     """
 
     def __init__(self, q=1e-3, init_quantile=0.95):

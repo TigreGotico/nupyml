@@ -1,4 +1,6 @@
 """Pick the exponential-smoothing model by information criterion (Hyndman, 2002)."""
+import warnings
+
 import numpy as np
 from ..base import BaseEstimator, RegressorMixin
 
@@ -11,7 +13,8 @@ class AutoETS(BaseEstimator, RegressorMixin):
     one with the best AIC (Hyndman and Athanasopoulos, Forecasting: Principles
     and Practice, 3rd ed., chapter 8). The initial states come from the first
     season and the smoothing parameters from a coarse grid; neither is fitted by
-    maximum likelihood. ``phi_`` is the damping factor, 1 for no damping.
+    maximum likelihood. The AIC counts both. ``phi_`` is the damping factor: 1
+    for no damping, else 0.8, 0.9, 0.95 or 0.98.
     ``season_length=1`` disables seasonality.
     """
 
@@ -34,7 +37,9 @@ class AutoETS(BaseEstimator, RegressorMixin):
                 for g in gammas:
                     for phi in phis:
                         sse, params = self._run(y, a, b, g, phi, trend, season)
+                        # smoothing parameters, variance, then the initial states
                         k = 1 + trend + season + (phi < 1) + 1
+                        k += 1 + trend + (m - 1) * season
                         aic = n * np.log(sse / n + 1e-12) + 2 * k
                         if best is None or aic < best[0]:
                             best = (aic, a, b, g, trend, season, params, phi)
@@ -44,7 +49,10 @@ class AutoETS(BaseEstimator, RegressorMixin):
         m = self.season_length
         level = y[0]
         tr = (y[m] - y[0]) / m if trend and len(y) > m else 0.0
-        seas = list(y[:m] - y[:m].mean()) if season else [0.0] * max(m, 1)
+        seas = [0.0] * max(m, 1)
+        if season:                     # the trend line through the first season
+            level = y[:m].mean() - tr * (m + 1) / 2
+            seas = list(y[:m] - level - tr * np.arange(1, m + 1))
         sse = 0.0
         for t in range(len(y)):
             s = seas[t % len(seas)] if season else 0.0
@@ -77,6 +85,9 @@ class AutoETS(BaseEstimator, RegressorMixin):
 
     def forecast(self, steps=10):
         level, tr, seas = self.state_
+        if self.season_ and "phi_" not in vars(self):
+            warnings.warn("this saved model does not hold the season of its last point, "
+                          "so the season can be shifted; fit again", UserWarning, stacklevel=2)
         out = np.empty(steps)
         damped = np.cumsum(self.phi_ ** np.arange(1, steps + 1))
         for h in range(steps):

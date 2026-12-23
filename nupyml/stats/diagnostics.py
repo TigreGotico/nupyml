@@ -182,7 +182,8 @@ def kpss_test(x, regression="c"):
 
     ``regression="c"`` tests stationarity about a level, ``"ct"`` about a linear
     trend. Each has its own critical values: Table 1 of Kwiatkowski et al.
-    (1992), as quoted by Kagalwala, Stata Journal 22(2), 269 (2022).
+    (1992), as quoted by Kagalwala, Stata Journal 22(2), 269 (2022). The long-run
+    variance uses Bartlett weights over ``int(4 * (n / 100) ** 0.25)`` lags.
 
     Returns ``(kpss_statistic, approximate_p_value)``. The p-value is one of
     0.01, 0.05, 0.10 (the level that the statistic passes) or 0.5 (none).

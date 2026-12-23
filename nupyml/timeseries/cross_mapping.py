@@ -14,6 +14,9 @@ def convergent_cross_mapping(x, y, embed_dim=3, tau=1, lib_sizes=None,
     by time-delay embedding, cross-predicts one from the other's neighbours, and reports
     the skill vs library size. Returns cross-map skill for each library size.
 
+    ``convergent_cross_mapping(x, y)`` estimates ``x`` from the delays of ``y``:
+    a skill that is high and grows with the library says that ``x`` drives ``y``.
+
     A point is never its own neighbour. ``theiler`` also leaves out the library
     points at most that many steps away (the exclusion radius of rEDM), because
     neighbours in time make an autocorrelated series look predictable. Each
@@ -21,6 +24,8 @@ def convergent_cross_mapping(x, y, embed_dim=3, tau=1, lib_sizes=None,
 
     Sugihara et al., Science 338, 496 (2012).
     """
+    if theiler < 0:
+        raise ValueError("theiler must be 0 or more")
     x = np.asarray(x, float); y = np.asarray(y, float)
     if lib_sizes is None:
         lib_sizes = [20, len(x) // 2, len(x) - embed_dim * tau - 1]
