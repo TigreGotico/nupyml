@@ -64,5 +64,7 @@ print(gradcheck(lambda a: (a @ a.T).sum(), [w]))
 
 `nupyml.autograd.functional` holds convolution as a matrix product (im2col) and the numerically stable softmax and log-softmax. The `no_grad` context stops recording, and `is_grad_enabled` reports the state.
 
+The convolution copies each patch of the image only during a matrix product. The tape keeps a view of the padded image. `benchmarks/conv_windows.py` compares convolution, max pooling and embedding with the same functions made of index arrays and `np.add.at`, and writes `benchmarks/results/conv_windows.json`.
+
 ---
 [← Evaluation, metrics and tuning](evaluation-and-tuning.md) · [Home](../index.md) · [Layers and architectures →](layers-and-architectures.md)
