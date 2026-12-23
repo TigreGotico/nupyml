@@ -22,6 +22,8 @@ class FastText(BaseEstimator):
     hashed into ``bucket`` buckets to bound memory.
     """
 
+    _estimator_tags = {"input": "tokens"}
+
     def __init__(self, dim=32, min_n=3, max_n=5, bucket=2000, epochs=20, lr=0.025,
                  n_negative=5, window=2, random_state=None):
         self.dim = dim

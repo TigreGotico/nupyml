@@ -75,6 +75,8 @@ class TSFeatureExtractor(BaseEstimator, TransformerMixin):
     strong, cheap, interpretable time-series model.
     """
 
+    _estimator_tags = {"input": "panel"}
+
     def fit(self, X, y=None):
         check_array(X)
         self.feature_names_ = list(FEATURE_NAMES)

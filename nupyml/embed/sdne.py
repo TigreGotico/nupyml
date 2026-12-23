@@ -23,6 +23,8 @@ class SDNE(BaseEstimator):
     observed edges; ``alpha`` weights the first-order term.
     """
 
+    _estimator_tags = {"input": "graph"}
+
     def __init__(self, dim=16, hidden=64, epochs=200, lr=0.01, alpha=0.2, beta=5.0,
                  random_state=None):
         self.dim = dim

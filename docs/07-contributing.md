@@ -47,13 +47,14 @@ print(est.predict(np.zeros((2, 2))))
 1. Put the class in the subpackage of its family. Subclass `BaseEstimator` and the mixin for its kind.
 2. Store each parameter unchanged in `__init__`. Add no validation there.
 3. Learn in `fit` only. End each learned attribute with an underscore. Return `self`.
-4. Run `check_estimator` on the class. See [Estimators](02-estimators.md).
+4. When `fit` takes input that is not a table of numbers, set the tag `input` in `_estimator_tags`, for example `_estimator_tags = {"input": "text"}`. Run `check_estimator` on the class. See [Estimators](02-estimators.md) for the input kinds.
 5. Export the name in the `__all__` of the subpackage. [The API reference](api/index.md) and `nupyml.registry` are built from `__all__`. Run `PYTHONPATH=. python docs/api/generate.py` to rebuild the reference. A class is public when no part of its module path and no part of its name starts with an underscore, or when a public package holds it under a public name. `tests/test_registry_contract.py` fails when a public class is not in `__all__`. Give an internal class a name that starts with an underscore, and do not import it into a public package under a public name.
 6. Update the class counts in `tests/test_registry.py`. That test runs `check_estimator` on the class. A class that needs a constructor argument gets an entry in `ARGUMENTS` of `tests/registry_cases.py`. When the class fails a check, run `benchmarks/conformance_report.py --only <subpackage>` to list it in `tests/conformance_xfail.json`.
 7. Run `python benchmarks/registry_count.py`. It writes the class counts to `benchmarks/results/registry_count.json`.
 8. Run `PYTHONPATH=. python docs/img/plot_library_map.py`. It writes the figure and its data. Then copy the new counts into the alt text and the table of [the library map](04-library-map.md).
 9. Add a test file `tests/test_<topic>.py`. One file covers one topic.
-10. Add a [timeline entry](#add-a-timeline-entry) with the source of the algorithm.
+10. When you add a public function to `nupyml.feature_selection`, `nupyml.metrics`, `nupyml.ranking.metrics`, `nupyml.sequence.distance` or `nupyml.utils`, a saved file can name it, and `tests/test_persistence.py` fails. Check that the function reads and writes no file, starts no process and imports nothing outside `nupyml`, `numpy`, `scipy` and the standard library. Then run `PYTHONPATH=. python tests/test_persistence.py`. It writes `tests/loadable_functions.json`. See [Save and load](13-save-load.md).
+11. Add a [timeline entry](#add-a-timeline-entry) with the source of the algorithm.
 
 ## Add a layer
 

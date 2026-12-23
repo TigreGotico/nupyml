@@ -17,6 +17,8 @@ class DynamicFactorModel(BaseEstimator):
     the number of common drivers.
     """
 
+    _estimator_tags = {"input": "multiseries"}
+
     def __init__(self, n_factors=2, var_order=1):
         self.n_factors = n_factors
         self.var_order = var_order

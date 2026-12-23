@@ -16,6 +16,8 @@ class MarkovSwitchingModel(BaseEstimator):
     EM. ``predict_regimes`` returns the smoothed regime probabilities.
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, n_regimes=2, max_iter=100, tol=1e-4, random_state=None):
         self.n_regimes = n_regimes
         self.max_iter = max_iter
