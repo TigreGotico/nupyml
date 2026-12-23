@@ -79,7 +79,7 @@ Each row lists what a package adds to the packages above.
 | `decomposition`, `manifold`, `cluster` | `ProbabilisticPCA`. `DiffusionMap` and `PHATE`. `DPMeans`, `PossibilisticCMeans`, `SparseSubspaceClustering`, `SpectralCoclustering`, `DensityPeakClustering` and `ConsensusClustering` |
 | `hmm`, `pgm` | `HiddenSemiMarkovModel`. `loopy_belief_propagation` and `GaussianBayesianNetwork` |
 | `anomaly`, `meta` | `ExtendedIsolationForest`, `IsolationKernel`, `DeepSVDD` and `energy_score`. `PrototypicalNetwork`, `MatchingNetwork`, `Reptile`, `MAML` and `extract_meta_features`. Also `LODA`, `FeatureBaggingDetector`, `HalfSpaceTrees`, `MahalanobisDetector`, `PCAReconstructionDetector` and the score thresholds |
-| `graph`, `optimal_transport`, `survival`, `signal`, `tensor`, `matrix` | Link prediction, `degree_assortativity`, `girvan_newman`, `max_flow`, `min_cut`, `shortest_path_kernel`, `random_walk_kernel` and `LINE`. `sinkhorn_unbalanced`, `sliced_wasserstein`, `gromov_wasserstein` and `ot_mapping`. `AalenAdditiveHazards`, `AalenJohansen`, `WeibullAFT`, `integrated_brier_score` and `time_dependent_auc`. `dwt`, `wavelet_denoise`, `stft`, `mel_spectrogram`, `mfcc`, `emd`, `find_peaks`, `envelope` and `zero_crossing_rate`. `delta`, `shifted_delta_cepstra`, `cmvn`, `PCEN`, `levinson_durbin`, `lpc`, `lpc_to_cepstrum`, `real_cepstrum`, `lpc_to_lsf`, `lsf_to_lpc`, `preemphasis`, `rasta_filter`, `plp`, `detect_endpoints`, `StatisticalVAD` and `yin`. `cp_decomposition`, `tucker_decomposition`, `tensor_train` and `non_negative_cp`. `RobustPCA` and `SoftImpute` |
+| `graph`, `optimal_transport`, `survival`, `signal`, `tensor`, `matrix` | Link prediction, `degree_assortativity`, `girvan_newman`, `max_flow`, `min_cut`, `shortest_path_kernel`, `random_walk_kernel` and `LINE`. `sinkhorn_unbalanced`, `sliced_wasserstein`, `gromov_wasserstein` and `ot_mapping`. `AalenAdditiveHazards`, `AalenJohansen`, `WeibullAFT`, `integrated_brier_score` and `time_dependent_auc`. `dwt`, `wavelet_denoise`, `stft`, `istft`, `mel_spectrogram`, `mfcc`, `emd`, `find_peaks`, `envelope` and `zero_crossing_rate`. `delta`, `shifted_delta_cepstra`, `cmvn`, `PCEN`, `levinson_durbin`, `lpc`, `lpc_to_cepstrum`, `real_cepstrum`, `lpc_to_lsf`, `lsf_to_lpc`, `preemphasis`, `rasta_filter`, `plp`, `detect_endpoints`, `StatisticalVAD` and `yin`. `cp_decomposition`, `tucker_decomposition`, `tensor_train` and `non_negative_cp`. `RobustPCA` and `SoftImpute` |
 | `ordinal`, `linear_model`, `patterns` | `OrdinalLogistic` and `OrdinalRidge`. `MultiTaskElasticNet`. `prefixspan`, `gsp`, `high_utility_itemsets` and `frequent_subgraphs` |
 
 ## Where the interesting implementation is
@@ -101,6 +101,41 @@ Each row lists what a package adds to the packages above.
 | `nn/soft_dtw.py` | Soft-DTW: replacing the hard `min` of DTW with a `-gamma * logsumexp` soft minimum so that alignment becomes differentiable |
 | `evolutionary/neat.py` | NEAT: why growing a network needs a forward pass in topological order, because a new hidden node can outrank the output that it feeds |
 | `utils/estimator_checks.py` | The estimator contract as a specification. See [Estimators](02-estimators.md) |
+
+## An audio front end
+
+A recording goes through `nupyml.signal` in blocks. `Resampler` brings it to 16 kHz, `KalmanEchoCanceller` or `MultidelayEchoCanceller` removes what the loudspeaker plays, `SOSFilter` with a `butterworth` design limits the band, and `OMLSAEnhancer` lowers the noise in the frames of `stft`, which `istft` takes back to samples. Each object keeps its state between calls, and `nupyml.save` writes it. `nupyml.text.nearest_names` then matches the sounds of a heard name against a list.
+
+```python
+import numpy as np
+from nupyml.signal import Resampler
+from nupyml.text import nearest_names
+
+stream = Resampler(up=1, down=3)        # 48 kHz to 16 kHz
+audio = np.zeros(4800)
+blocks = [stream.process(audio[i:i + 480]) for i in range(0, 4800, 480)]
+print(len(np.concatenate(blocks + [stream.flush()])))
+print(nearest_names("ˈbiːtə", {"Peter": "ˈpiːtə", "Bob": "bɒb"})[0][0])
+# 1600
+# Peter
+```
+
+`StatisticalVAD` learns the noise slowly, and only from frames that look like noise. After a sudden rise of the noise it can report speech for a long time. `MCRANoiseTracker` returns the noise power of each frame and bin for the same power spectrogram, and the detector takes it as `noise_power`. Do not use `UnbiasedMMSENoiseTracker` for this, because it reads about 1 dB low in steady noise. The tracker adds its own error, so the threshold must be higher than the default: 1.0 in the example. On 20 white noise signals with a step of 10 dB and 15 dB, the detector then reported false speech for a median of 1.5 s and 2.1 s, and at most 3.2 s and 4.0 s. The first 2 s of the tracker (two windows) are less reliable: there the detector took 20 % of steady noise for speech, and about 80 % at the default threshold of 0.2. After that it took almost none.
+
+```python
+import numpy as np
+from nupyml.signal import MCRANoiseTracker, StatisticalVAD, spectrogram
+
+x = 0.01 * np.random.default_rng(0).standard_normal(16000 * 14)
+x[16000 * 4:] *= 10 ** (15 / 20)                  # the noise rises 15 dB at 4 s
+power = spectrogram(x, frame_length=256, hop=128)   # frames 8 ms apart
+vad = StatisticalVAD(threshold=1.0).fit(power[:40])
+noise = MCRANoiseTracker().process(power)
+for said in (vad.predict(power), vad.predict(power, noise_power=noise)):
+    print(round(float(said.sum()) * 128 / 16000), "s reported as speech")
+# 10 s reported as speech
+# 2 s reported as speech
+```
 
 ## Speed
 

@@ -29,6 +29,8 @@ from .translation_edit_rate import translation_edit_rate
 from .plsa import PLSA
 from .aho_corasick import AhoCorasick
 from .phonetic import soundex, metaphone
+from .phone_distance import (ipa_segments, phone_distance, phonetic_distance,
+                             nearest_names)
 from .yake import yake_keywords
 from .langid import LanguageDetector
 from .good_turing import good_turing_smoothing
@@ -60,4 +62,5 @@ __all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "simplified_lesk", "luhn_scores", "luhn_summary", "c99", "LangID",
            "snowball_stem", "HeLI",
            "number_to_words", "words_to_number",
-           "GzipClassifier", "normalized_compression_distance"]
+           "GzipClassifier", "normalized_compression_distance",
+           "ipa_segments", "phone_distance", "phonetic_distance", "nearest_names"]
