@@ -87,16 +87,8 @@ from ..base import (BaseEstimator, ClassifierMixin, RegressorMixin, clone,
 from ..preprocessing import LabelEncoder
 from ..tree import DecisionTreeClassifier, DecisionTreeRegressor
 from ..utils import check_X_y, check_array, check_random_state, softmax
-from ._hist_gb import HistGradientBoostingClassifier, HistGradientBoostingRegressor
-
-
-def _weights(sample_weight):
-    if sample_weight is None:
-        return None
-    w = np.asarray(sample_weight, dtype=np.float64)
-    if not (w > 0).any():
-        raise ValueError("sample_weight is 0 for each row")
-    return w
+from ._hist_gb import (HistGradientBoostingClassifier, HistGradientBoostingRegressor,
+                       _weights)
 
 
 def _redraw(rng, idx, w, replace):
