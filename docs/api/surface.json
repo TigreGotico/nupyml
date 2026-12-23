@@ -450,20 +450,23 @@
   ]
  },
  "export": {
-  "classes": 3,
-  "functions": 10,
+  "classes": 4,
+  "functions": 12,
   "class_names": [
    "Graph",
    "GraphBuilder",
+   "NltkVocabulary",
    "OnnxModule"
   ],
   "function_names": [
    "estimator_graph",
+   "from_nltk",
    "graph_to_onnx",
    "load_onnx",
    "predict_linear_table",
    "read_linear_table",
    "to_linear_table",
+   "to_nltk",
    "to_onnx",
    "to_torch",
    "trace",
@@ -1632,9 +1635,10 @@
   "function_names": []
  },
  "sequence": {
-  "classes": 6,
-  "functions": 9,
+  "classes": 7,
+  "functions": 10,
   "class_names": [
+   "BrillTagger",
    "HMMTagger",
    "HashedLinearTagger",
    "LinearChainCRF",
@@ -1644,6 +1648,7 @@
   ],
   "function_names": [
    "damerau_levenshtein",
+   "default_templates",
    "dtw_distance",
    "dtw_path",
    "hamming",
@@ -1869,7 +1874,7 @@
  },
  "timeseries": {
   "classes": 32,
-  "functions": 7,
+  "functions": 8,
   "class_names": [
    "ARIMA",
    "ARMA",
@@ -1911,7 +1916,8 @@
    "fourier_features",
    "reconcile_forecasts",
    "sax",
-   "seasonal_decompose"
+   "seasonal_decompose",
+   "select_tbats"
   ]
  },
  "topic": {

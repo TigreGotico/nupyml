@@ -229,8 +229,11 @@ def effective_sample_size(samples):
 
     MCMC samples are autocorrelated, so ``n`` of them carry less information than
     ``n`` independent ones. ESS estimates the equivalent independent count by
-    summing the autocorrelation until it goes negative. A chain of 10,000 with an
-    ESS of 200 is a warning: it has explored far less than its length suggests.
+    Geyer's initial positive sequence: it sums the autocorrelations in pairs of
+    lags, ``rho(2m) + rho(2m+1)``, up to the first pair that is not positive (see
+    Vehtari et al., arXiv:1903.08008). The result is never more than ``n``. A
+    chain of 10,000 with an ESS of 200 is a warning: it has explored far less than
+    its length suggests.
     """
     samples = np.asarray(samples)
     if samples.ndim == 1:
@@ -239,18 +242,16 @@ def effective_sample_size(samples):
     ess = np.zeros(samples.shape[1])
     for d in range(samples.shape[1]):
         x = samples[:, d] - samples[:, d].mean()
-        var = x @ x / n
-        if var == 0:
+        if x @ x == 0:
             ess[d] = n
             continue
-        # sum autocorrelations until the first negative one (Geyer's rule)
-        rho_sum = 0.0
-        for lag in range(1, min(n, 1000)):
-            rho = (x[:-lag] @ x[lag:]) / (n * var)
-            if rho < 0:
-                break
-            rho_sum += rho
-        ess[d] = n / (1 + 2 * rho_sum)
+        # every autocovariance at once, by the FFT of the zero-padded chain
+        f = np.fft.rfft(x, 2 * n)
+        rho = np.fft.irfft(f * f.conj())[:n] / (x @ x)
+        pairs = rho[:n - n % 2].reshape(-1, 2).sum(axis=1)
+        stop = np.flatnonzero(pairs <= 0)
+        tau = 2 * pairs[:stop[0] if len(stop) else len(pairs)].sum() - 1
+        ess[d] = n / max(tau, 1.0)
     return ess
 
 

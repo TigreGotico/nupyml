@@ -41,6 +41,8 @@ nn.SequenceTagger | BiLSTM-CRF tagger | 2015 | Huang; Xu; Yu | Bidirectional LST
 + 2016 | Ma; Hovy | End-to-end Sequence Labeling via Bi-directional LSTM-CNNs-CRF | arxiv:1603.01354
 sequence.MEMM | Maximum-entropy Markov model | 2000 | McCallum; Freitag; Pereira | Maximum Entropy Markov Models for Information Extraction and Segmentation | Maximum-entropy Markov model |  | Labels each word with a classifier that also sees the label before. |
 sequence.HMMTagger | Hidden Markov tagger | 1988 | Church | A Stochastic Parts Program and Noun Phrase Parser for Unrestricted Text | Part-of-speech tagging | acl:A88-1019 | Labels words from counts of label pairs and of words for each label. |
+sequence.BrillTagger default_templates | Brill tagger | 1992 | Brill | A Simple Rule-Based Part of Speech Tagger | Brill tagger | acl:A92-1021 | Gives each word its usual label, then corrects the labels with rules that it learned from its errors. |
++ 1995 | Brill | Transformation-Based Error-Driven Learning and Natural Language Processing: A Case Study in Part-of-Speech Tagging | acl:J95-4004
 sequence.StructuredPerceptron | Structured perceptron | 2002 | Collins | Discriminative Training Methods for Hidden Markov Models: Theory and Experiments with Perceptron Algorithms | Structured prediction | acl:W02-1001 | Labels a sentence and corrects its weights when the labels are wrong. |
 sequence.HashedLinearTagger | Passive-aggressive tagger | 2003 | Shalev-Shwartz; Crammer; Dekel; Singer | Online Passive-Aggressive Algorithms | Online machine learning |  | Labels each word alone, with fast weights in a hash table. |
 + 2006 | Crammer; Dekel; Keshet; Shalev-Shwartz; Singer | Online Passive-Aggressive Algorithms | url:https://www.jmlr.org/papers/v7/crammer06a.html

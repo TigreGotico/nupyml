@@ -48,7 +48,8 @@ class GCNLayer(Module):
 
     def forward(self, X, A_norm):
         # aggregate over the normalised graph, then apply the shared linear map
-        aggregated = Tensor(A_norm) @ Tensor._wrap(X)
+        X = Tensor._wrap(X)
+        aggregated = Tensor(A_norm, dtype=X.dtype) @ X
         return self.linear(aggregated)
 
 

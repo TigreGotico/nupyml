@@ -153,7 +153,7 @@ see: index.md
 | `Nadam` | class | `(params, lr=0.002, betas=(0.9, 0.999), eps=1e-08)` | Adam with Nesterov momentum: look ahead before you step. |
 | `NaturalGradient` | class | `(params, lr=0.1, damping=0.001, decay=0.95)` | Precondition the gradient by the (diagonal) FISHER information. |
 | `NeuralODE` | class | `(dim, hidden=32, n_steps=10, rng=None)` | Continuous-depth network: the hidden state evolves by an ODE (Chen, 2018). |
-| `NeuralSplineFlow` | class | `(dim, n_flows=4, n_bins=8, hidden=32, rng=None)` | A normalizing flow with expressive SPLINE couplings (Durkan et al., 2019). |
+| `NeuralSplineFlow` | class | `(dim, n_flows=4, n_bins=8, hidden=32, rng=None, min_bin=0.001)` | A normalizing flow with expressive SPLINE couplings (Durkan et al., 2019). |
 | `NeuralTuringMachine` | class | `(n_slots=16, slot_dim=8, input_dim=8, controller_dim=32, rng=None)` | A controller with an addressable external MEMORY (Graves et al., 2014). |
 | `NoisePredictor` | class | `(n_features, hidden=(128, 128), time_dim=32, rng=None)` | eps_theta(x_t, t): given a noisy sample and its noise level, name the noise. |
 | `NonSaturatingGANLoss` | class | `()` | The fix everyone actually uses: flip the generator's objective. |
@@ -189,7 +189,7 @@ see: index.md
 | `SSIMLoss` | class | `(c1=0.0001, c2=0.0009)` | Optimise for perceived STRUCTURE, not per-pixel error (Wang et al., 2004). |
 | `SWA` | class | `(params)` | Stochastic Weight Averaging -- average the weights along the SGD trajectory. |
 | `ScaleNorm` | class | `(dim, eps=1e-05)` | ``g * x / \|x\|`` along the last axis, with one learned length ``g``. |
-| `SeesawLoss` | class | `(class_counts, p=0.8)` | Rebalance the punishment of negative classes for long-tailed data |
+| `SeesawLoss` | class | `(class_counts, p=0.8, q=2.0)` | Rebalance the punishment of negative classes for long-tailed data |
 | `SequenceTagger` | class | `(num_words, num_labels, embed_dim=64, hidden_size=64, num_layers=1, cell='lstm', num_chars=None, char_dim=16, char_filters=32, char_kernel=3, dropout=0.0, crf=True, rng=None)` | One label for each token: embedding, BiLSTM or BiGRU stack, linear, CRF. |
 | `Sequential` | class | `(*layers)` |  |
 | `SetTransformer` | class | `(in_dim, embed_dim=32, num_heads=4, out_dim=1, rng=None)` | Attention-based set model with pooling-by-attention (Lee et al., 2019). |

@@ -161,14 +161,14 @@ print(model.spans("toca the dark side of the moon na sala"))
 | `text_tiling` | Topic segmentation |
 | `rake_keywords`, `pmi_collocations`, `yake_keywords` | Keyphrase extraction |
 | `beam_search` | Beam-search decoding |
-| `SpellCorrector` | The Norvig corrector. Its alphabet is that of the training text |
+| `SpellCorrector` | A noisy channel. The most frequent word wins, or the errors come from `(typo, word)` pairs |
 | `word_movers_distance` | Optimal transport over word embeddings |
 | `bleu`, `rouge_n`, `rouge_l`, `chrf`, `meteor`, `translation_edit_rate` | Generation metrics. `meteor` matches exact words and takes the alignment with the fewest chunks. For `translation_edit_rate`, lower is better |
 | `GzipClassifier`, `normalized_compression_distance` | Classify and compare texts with a compressor, with no features |
 | `PLSA`, `AhoCorasick`, `soundex`, `metaphone`, `LanguageDetector`, `good_turing_smoothing` | Topics by EM, multi-pattern matching, phonetic codes, language identification and smoothing |
 | `number_to_words`, `words_to_number` | Cardinal numbers in English, Spanish and European and Brazilian Portuguese |
 
-The functions of `text` that take a string split it into words in the same way. A word is a run of letters of any script, in lower case, with its accents and its apostrophes. The two Unicode spellings of an accented letter give the same word. `yake_keywords` also keeps hyphens. Text without spaces between words, such as Chinese or Thai, gives one word for each run of letters, so split it first.
+The functions of `text` that take a string split it into words in the same way. A word is a run of letters of any script, in lower case, with its accents. An apostrophe belongs to a word only between letters, so `don't` and `d'água` stay whole. The typographic apostrophe counts as `'`. A mark at the start or the end of a word is read as a quotation mark: `'deposit'` gives `deposit`, and `dogs'` gives `dogs`. The two Unicode spellings of an accented letter give the same word. `yake_keywords` also keeps hyphens. Text without spaces between words, such as Chinese or Thai, gives one word for each run of letters, so split it first.
 
 `soundex` and `metaphone` are defined on the English alphabet only. They read an accented letter as its base letter and skip a letter that has none.
 
@@ -181,7 +181,41 @@ print(number_to_words(1100, "pt-PT"), "|", words_to_number("vinte e três", "pt-
 
 To decode the output of a CTC speech network, use `nn.CTCBeamSearch`. It takes a language model and a list of names to favour.
 
+## Scores for one sentence
+
+`bleu` is defined over a corpus. For one sentence, one n-gram order with no match gives 0. `smoothing` selects a method of Chen and Cherry (2014), from 1 to 7. `chrf` compares character n-grams, so it gives credit for a shared stem.
+
+```python
+from nupyml.text import bleu, chrf
+
+reference, candidate = "o gato sentou no tapete", "o gato está no tapete"
+print(round(bleu(reference, candidate), 3), round(bleu(reference, candidate, smoothing=2), 3))
+print(round(chrf("кот сидит на коврике", "кот сидел на ковре"), 3))
+# 0.0 0.447
+# 0.484
+```
+
+## Smoothed counts and phonetic keys
+
+`good_turing_smoothing` gives a part of the probability to the items that did not occur. `metaphone` gives an English sound key.
+
+```python
+from nupyml.text import good_turing_smoothing, metaphone
+
+p0, p = good_turing_smoothing({"gato": 3, "pato": 2, "sapo": 1, "rato": 1})
+print(round(p0, 3), round(p0 + sum(p.values()), 3))
+print(metaphone("knight"), metaphone("night"))
+# 0.286 1.0
+# NT NT
+```
+
+`beam_search` returns the most probable sequence that it finds, which favours short output. `length_penalty` sets the `alpha` of the length normalisation of Wu et al. (2016). They use 0.2 in their experiments.
+
 The taggers are in `sequence`. See [Sequence labelling](../09-sequence-labelling.md).
+
+`rake_keywords` and `yake_keywords` have a short English list of stopwords, so give `stopwords` for each other language.
+
+`LanguageDetector` compares the probability of character n-grams. With `method="rank"` it compares lists of the most frequent n-grams, as in the paper of Cavnar and Trenkle.
 
 ---
 [← Anomaly detection and drift](anomaly-and-drift.md) · [Home](../index.md) · [Multi-label and active learning →](multilabel-and-active.md)

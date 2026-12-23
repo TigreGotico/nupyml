@@ -107,3 +107,18 @@ def test_dqn_target_network_syncs():
     # after >target_sync updates the target has been resynced to the online net
     assert np.allclose(list(dqn.target.parameters())[0].data,
                        list(dqn.q.parameters())[0].data)
+
+
+def test_ppo_values_the_part_of_the_episode_after_the_batch():
+    """Each step pays 1 for ever, so the value is 1 / (1 - gamma) = 10."""
+    ppo = PPO(1, 1, gamma=0.9, lr=1e-2, random_state=0)
+    batch = np.ones((8, 1)), np.zeros(8, int), np.ones(8), np.zeros(8)
+    for _ in range(400):
+        ppo.update(*batch, last_state=[1.0])
+    assert ppo.critic(np.ones((1, 1))).data.item() == pytest.approx(10.0, abs=0.05)
+
+
+def test_ppo_ignores_the_state_after_the_end_of_an_episode():
+    batch = np.ones((4, 1)), np.zeros(4, int), np.ones(4), [0, 0, 0, 1]
+    losses = [PPO(1, 1, random_state=0).update(*batch, last_state=s) for s in (None, [5.0])]
+    assert losses[0] == losses[1]

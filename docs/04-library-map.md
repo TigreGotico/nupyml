@@ -21,7 +21,7 @@ print(nupyml.cluster.__doc__.splitlines()[0])
 # Clustering: finding structure without labels.
 ```
 
-![Public classes by library area: Neural networks has the most at 237, and Export has the fewest at 3. The library has 892 public classes in 78 modules. Bars add the public functions of each area.](img/library_map.png)
+![Public classes by library area: Neural networks has the most at 237, and Export has the fewest at 4. The library has 894 public classes in 78 modules. Bars add the public functions of each area.](img/library_map.png)
 
 `img/plot_library_map.py` makes this figure from `api/surface.json`.
 
@@ -36,7 +36,7 @@ Counts are public classes. A public name is an entry of `__all__`.
 | Statistics and probabilistic models | `stats`, `inference`, `pgm`, `hmm`, `causal`, `survival`, `changepoint`, `copula` | 73 | Regression with inference, MCMC, conformal prediction, graphical models, causal and survival methods. |
 | Unsupervised learning | `cluster`, `mixture`, `decomposition`, `manifold`, `cross_decomposition`, `covariance`, `matrix`, `tensor` | 57 | Clustering, mixtures, factorisation, embeddings, covariance estimates and low-rank recovery. |
 | Other supervised learning | `neighbors`, `naive_bayes`, `multiclass`, `multilabel`, `semi_supervised`, `calibration`, `active`, `imbalance`, `meta` | 56 | Neighbours, naive Bayes, multi-class and multi-label wrappers, calibration, resampling, active and few-shot learning. |
-| Time series and sequences | `timeseries`, `tsclass`, `sequence`, `signal` | 55 | Forecasting, series classification, sequence taggers, sequence distances and signal transforms. |
+| Time series and sequences | `timeseries`, `tsclass`, `sequence`, `signal` | 56 | Forecasting, series classification, sequence taggers, sequence distances and signal transforms. |
 | Optimisation and decision making | `optimize`, `evolutionary`, `rl` | 54 | Numerical optimisation, evolutionary search and reinforcement learning. |
 | Text and embeddings | `text`, `topic`, `embed` | 51 | Language models, topic models and embeddings. |
 | Data preparation | `preprocessing`, `feature_extraction`, `impute`, `feature_selection`, `encoders`, `datasets` | 48 | Scalers, encoders, vectorisers, imputers, feature selectors and data sets. |
@@ -48,7 +48,7 @@ Counts are public classes. A public name is an entry of `__all__`.
 | Estimator contract | `base`, `utils`, `dummy`, `registry`, `persistence` | 8 | Base classes, input checks, baseline estimators, the list of public classes and save and load without pickle. |
 | Graphs and transport | `graph`, `optimal_transport`, `metric_learning` | 8 | Graph algorithms, optimal transport and learned distances. |
 | Vision | `image` | 6 | Descriptors, filters, segmentation and geometry. |
-| Export | `export` | 3 | ONNX files for modules, taggers and estimators, and the int16 weight table of a tagger. |
+| Export | `export` | 4 | ONNX files for modules, taggers and estimators, the int16 weight table of a tagger and the NLTK converter. |
 
 ## How to find a class
 

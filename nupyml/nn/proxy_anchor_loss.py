@@ -1,6 +1,7 @@
 """Metric learning against learnable class PROXIES (Kim et al., 2020)."""
 import numpy as np
 from ..autograd import Tensor
+from ..autograd.tensor import _array
 from ..autograd import functional as F
 from .module import Module
 
@@ -30,14 +31,14 @@ class ProxyAnchorLoss(Module):
 
     def forward(self, embeddings, labels):
         sim = F.pairwise_cosine(Tensor._wrap(embeddings), self.proxies)  # (batch, n_classes)
-        labels = np.asarray(labels)
+        labels = _array(labels, np.int64)
         onehot = np.eye(self.n_classes)[labels]           # (batch, n_classes)
-        pos = Tensor(onehot); neg = Tensor(1.0 - onehot)
+        pos = Tensor(onehot, dtype=sim.dtype); neg = Tensor(1.0 - onehot, dtype=sim.dtype)
         # positive term: pull samples toward their proxy (hard positives weighted)
         pos_exp = (-self.alpha * (sim - self.margin)).exp() * pos
         pos_term = (1.0 + pos_exp.sum(axis=0)).log()
         has_pos = onehot.sum(axis=0) > 0
-        pos_loss = (pos_term * Tensor(has_pos.astype(float))).sum() \
+        pos_loss = (pos_term * Tensor(has_pos, dtype=sim.dtype)).sum() \
             / max(has_pos.sum(), 1)
         # negative term: push non-matching samples away from each proxy
         neg_exp = (self.alpha * (sim + self.margin)).exp() * neg
