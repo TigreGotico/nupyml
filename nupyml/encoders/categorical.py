@@ -41,6 +41,8 @@ class WOEEncoder(BaseEstimator, TransformerMixin):
     label in sorted order, or 1.
     """
 
+    _estimator_tags = {"binary_only": True}
+
     def __init__(self, smoothing=0.5):
         self.smoothing = smoothing
 
