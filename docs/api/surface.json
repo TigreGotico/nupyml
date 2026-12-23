@@ -1634,12 +1634,14 @@
   ]
  },
  "text": {
-  "classes": 8,
+  "classes": 10,
   "functions": 14,
   "class_names": [
    "AhoCorasick",
    "KneserNeyLM",
    "LanguageDetector",
+   "LevenshteinAutomaton",
+   "LevenshteinDictionary",
    "LexRank",
    "PLSA",
    "SpellCorrector",

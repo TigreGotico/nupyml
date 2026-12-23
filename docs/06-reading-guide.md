@@ -73,7 +73,7 @@ Each row lists what a package adds to the packages above.
 | `image` | Harris corners, `canny`, `match_template`, `lucas_kanade`, `chamfer_distance_transform`, `non_max_suppression` and `slic`. Pyramids, `watershed`, `active_contour`, `orb_descriptors`, `BagOfVisualWords` and `seam_carving`. `sift`, `horn_schunck`, `felzenszwalb`, `estimate_homography` and `ViolaJones`. `fast_corners`, `blob_detection`, `hough_circles`, `fundamental_matrix` and `MeanShiftSegmentation`. `bilateral_filter`, `non_local_means`, `total_variation_denoise`, `anisotropic_diffusion`, `graph_cut_segmentation` and `hu_moments` |
 | `timeseries` | `Croston`, `Theta`, `SSA`, `sax`, `dtw_barycenter_averaging` and `fourier_features`. `GARCH`, `VAR`, `AutoETS`, `ProphetForecaster` and `MSTL`. `SARIMA`, `TBATS`, `reconcile_forecasts` and `NBeats`. `VECM`, `DynamicFactorModel`, `CrostonSBA`, `CrostonTSB`, `KalmanEM` and `DeepAR`. `BayesianStructuralTimeSeries`. `KShape`, `convergent_cross_mapping`, `SPOT`, `BayesianVAR` and `block_bootstrap` |
 | `tsclass` | `Rocket`, `ShapeletTransform`, `BOSS`, `KNeighborsTimeSeriesClassifier`, `TSFeatureExtractor` and `matrix_profile` for motifs and discords |
-| `text` | `KneserNeyLM`, `TextRank`, `LexRank`, `rake_keywords`. `UnigramTokenizer`, `beam_search`, `word_movers_distance`, `bleu` and `rouge_n`. `text_tiling`, `pmi_collocations`, `SpellCorrector`, `chrf` and `meteor`. `PLSA`, `AhoCorasick`, `soundex`, `metaphone`, `yake_keywords`, `LanguageDetector` and `good_turing_smoothing` |
+| `text` | `KneserNeyLM`, `TextRank`, `LexRank`, `rake_keywords`. `UnigramTokenizer`, `beam_search`, `word_movers_distance`, `bleu` and `rouge_n`. `text_tiling`, `pmi_collocations`, `SpellCorrector`, `chrf` and `meteor`. `PLSA`, `AhoCorasick`, `soundex`, `metaphone`, `yake_keywords`, `LanguageDetector` and `good_turing_smoothing`. `LevenshteinAutomaton` and `LevenshteinDictionary` |
 | `decomposition`, `manifold`, `cluster` | `ProbabilisticPCA`. `DiffusionMap` and `PHATE`. `DPMeans`, `PossibilisticCMeans`, `SparseSubspaceClustering`, `SpectralCoclustering`, `DensityPeakClustering` and `ConsensusClustering` |
 | `hmm`, `pgm` | `HiddenSemiMarkovModel`. `loopy_belief_propagation` and `GaussianBayesianNetwork` |
 | `anomaly`, `meta` | `ExtendedIsolationForest`, `IsolationKernel`, `DeepSVDD` and `energy_score`. `PrototypicalNetwork`, `MatchingNetwork`, `Reptile`, `MAML` and `extract_meta_features`. Also `LODA`, `FeatureBaggingDetector`, `HalfSpaceTrees`, `MahalanobisDetector`, `PCAReconstructionDetector` and the score thresholds |
@@ -84,6 +84,7 @@ Each row lists what a package adds to the packages above.
 
 | File | What it teaches |
 | :--- | :--- |
+| `text/levenshtein_automaton.py` | Why a set of few positions is enough to tell whether a word is within k edits of another, and how that prunes a trie |
 | `autograd/tensor.py` | Reverse-mode autodiff in about 750 lines: why reverse mode, why a tape and why topological order |
 | `autograd/functional.py` | Convolution as a matrix product (im2col), and the numerically stable softmax and log-softmax |
 | `svm/__init__.py` | SMO with second-order working-set selection: the violating pair, the working set of two variables and the incremental gradient that keeps each step O(n) |
