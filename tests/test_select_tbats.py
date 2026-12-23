@@ -29,6 +29,27 @@ def test_two_seasons_with_their_waves():
     assert model.n_harmonics == (2, 1)
 
 
+@pytest.mark.parametrize("seed, periods, waves, trend, aic", [
+    (0, (7, 30), (3, 1), "linear", 1335.0),
+    (1, (12,), (2,), None, 1308.4),
+])
+def test_against_the_choice_of_the_tbats_package(seed, periods, waves, trend, aic):
+    """``TBATS(seasonal_periods=periods).fit(y)`` of ``tbats`` 1.2.1 chose these parts.
+
+    It prefers no trend for the second series. Here a damped trend has a lower AIC.
+    """
+    t = np.arange(240)
+    if seed == 0:
+        y = 100 + .5 * t + 6 * wave(1, 7, t) + 8 * np.cos(2 * np.pi * t / 30)
+    else:
+        y = 100 + 6 * wave(1, 12, t) + 4 * np.cos(4 * np.pi * t / 12)
+    model = select_tbats(np.round(y + noise(seed, 240), 3), periods)
+    assert model.n_harmonics == waves
+    assert model.arma_order == (0, 0)
+    assert model.trend == ("linear" if trend else "damped")
+    assert model.aic_ < aic
+
+
 def test_noise_has_no_season():
     assert select_tbats(100 + noise(0)).periods == ()
 
