@@ -43,7 +43,7 @@ see: index.md
 | `Bidirectional` | class | `(input_size, hidden_size, cell='lstm', rng=None)` | Read a sequence BOTH ways and combine (Schuster & Paliwal, 1997). |
 | `BoundaryLoss` | class | `()` | Weight errors by their distance to the true BOUNDARY (Kervadec et al., 2019). |
 | `BoxRegressionLoss` | class | `(mode='ciou')` | IoU-family losses for bounding boxes: the metric IS the objective |
-| `BoxRegressionLoss2` | class | `(mode='eiou')` | Refined IoU box-regression losses: EIoU and SIoU (Zhang 2021, Gevorgyan 2022). |
+| `BoxRegressionLoss2` | class | `(mode='eiou')` | ``BoxRegressionLoss`` with EIoU as the default mode (Zhang 2021). |
 | `CRF` | class | `(num_labels, reduction='mean')` | Scores whole label paths on top of the emissions of a network. |
 | `CTCLoss` | class | `(blank=0, reduction='mean')` | CTC loss over log-probabilities, summing across every valid alignment. |
 | `CapsuleLayer` | class | `(n_in, d_in, n_out, d_out, routing_iters=3, rng=None)` | Vector neurons routed by AGREEMENT, not by pooling (Sabour et al., 2017). |
