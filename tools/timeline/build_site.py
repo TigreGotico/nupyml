@@ -15,15 +15,16 @@ import re
 
 from entries import FAMILIES, HERE, read_entries, read_helpers
 from inventory import HOW, problems, public_names
-from verify import RECORDS, key, norm
+from verify import RECORDS, key, norm, same_person, surname
 
 from nupyml.version import VERSION_STR
 
 PAGE_DATA = HERE.parent.parent / "site" / "data" / "algorithms.json"
 
-ORDER = ["read", "acl", "crossref", "page", "zbmath", "semanticscholar", "openalex", "arxiv", "openlibrary",
+ORDER = ["read", "reference", "acl", "crossref", "datacite", "page", "zbmath", "semanticscholar", "openalex", "arxiv", "openlibrary",
          "wikipedia"]
-CHECKED_WITH = {"read": "the text of the source", "acl": "ACL Anthology", "crossref": "Crossref",
+CHECKED_WITH = {"read": "the text of the source", "reference": "a text that cites the source",
+                "acl": "ACL Anthology", "crossref": "Crossref", "datacite": "DataCite",
                 "page": "the publisher's page", "zbmath": "zbMATH Open", "semanticscholar": "Semantic Scholar",
                 "openalex": "OpenAlex", "arxiv": "arXiv", "openlibrary": "Open Library",
                 "wikipedia": "the reference list of the Wikipedia article"}
@@ -69,16 +70,32 @@ def tidy_title(claimed, found):
     return claimed if difflib.SequenceMatcher(None, a, b).ratio() >= 0.95 or len(b) < 0.6 * len(a) else found
 
 
+def written(author):
+    """Return "Xiaojin Zhu" for the typed "Zhu, Xiaojin", and a typed surname as it is."""
+    return " ".join(reversed(author.split(", ")))
+
+
 def tidy_authors(claimed, found):
-    if len(found) < len(claimed) or any("¶" in name for name in found):
-        return claimed
+    """Return the names of the record with the typed surnames, which are the correct ones."""
+    found = [name for name in found if name != "Individual"]  # Google Patents names a patent without a company so
+    if len(found) != len(claimed) or any("¶" in name for name in found):
+        return [written(c) for c in claimed]
     names = []
-    for name in found:
+    for typed, name in zip(claimed, found):
         last, comma, first = name.partition(", ")
         name = f"{first} {last}" if comma and not first.startswith("Jr") else name
         name = name.replace("\u2010", "-")
-        names.append(name.title() if name.isupper() and len(name) > 5 else name)
-    return [n for n in names if n != "Individual"]  # Google Patents names a patent without a company so
+        name = name.title() if name.isupper() and len(name) > 5 else name
+        if not same_person(typed, name):  # the two lists have another order
+            typed = next((c for c in claimed if same_person(c, name)), name)
+        if ", " in typed:
+            name = written(typed)
+        else:
+            words = name.split()
+            covered = [k for k in range(1, len(words) + 1) if surname(typed).endswith(norm(" ".join(words[-k:])))]
+            name = " ".join([*words[:len(words) - max(covered)], typed]) if covered else name
+        names.append(name)
+    return names
 
 
 ARCHIVES = re.compile(r"\((?:\w+ of|University|[\w ]+ University|University [\w ]+)[\w ]*\)$|^(zbMATH Open|HAL|Lirias|E-Periodica)$"
@@ -105,8 +122,9 @@ def citation(claim, records):
     in_acl = any(r["via"] == "acl" for r in kept)  # Crossref has a wrong year for some papers of the Anthology
     dated = [r for r in kept if r["via"] not in LATE_OR_LOOSE and not (in_acl and r["via"] == "crossref")]
     cited = {
-        "year": min([claim["year"], *(r["year"] for r in dated)]),
-        "authors": tidy_authors(claim["authors"], best["authors"]) if best else claim["authors"],
+        "year": min([claim["year"], *(r.get("online", r["year"]) for r in dated)]),
+        "authors": tidy_authors(claim["authors"], best["authors"]) if best
+        else [written(c) for c in claim["authors"]],
         "title": tidy_title(claim["title"], best["title"]) if best else claim["title"],
         "venue": "", "volume": "", "issue": "", "pages": "", "publisher": "",
         "published": best["year"] if best and best["via"] not in LATE_OR_LOOSE else claim["year"],
@@ -144,14 +162,15 @@ def build():
         algorithms.append({
             "id": norm(entry["name"]).replace(" ", "-"), "name": entry["name"], "family": entry["family"],
             "names": entry["names"], "imports": import_lines(entry["names"], public),
-            "summary": entry["summary"], "note": entry["note"], **cited, "also": also,
+            "summary": entry["summary"], "note": entry["note"], "older": entry["source"]["older"], **cited, "also": also,
         })
     algorithms.sort(key=lambda a: (a["year"], a["name"].lower()))
     return {
         "nupyml_version": VERSION_STR, "families": FAMILIES,
         "counts": {"names": len(public), "names_in_entries": sum(len(e["names"]) for e in entries),
                    "names_in_helpers": len(helpers), "algorithms": len(algorithms),
-                   "verified": sum(a["verified"] for a in algorithms)},
+                   "verified": sum(a["verified"] for a in algorithms),
+                   "older": sum(a["older"] for a in algorithms)},
         "helpers": helpers, "algorithms": algorithms,
     }
 

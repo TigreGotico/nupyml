@@ -57,6 +57,8 @@ def problems(public, entries, helpers):
     found = [f"no timeline entry: {n}" for n in public if n not in used]
     found += [f"not a public name of nupyml: {n}" for n in sorted(used) if n not in public]
     found += [f"used {c} times: {n}" for n, c in sorted(used.items()) if c > 1]
+    plain = Counter(e["name"] for e in entries)
+    found += [f"{c} entries have the plain name {n!r}" for n, c in plain.items() if c > 1]
     for entry in entries:
         for source in (entry["source"], *entry["also"]):
             missing = [f for f in ("year", "authors", "title") if not source[f]]

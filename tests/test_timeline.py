@@ -9,11 +9,14 @@ from nupyml.registry import public_classes
 from nupyml.version import VERSION_STR
 
 ROOT = Path(__file__).resolve().parents[1]
+if not (ROOT / "tools" / "timeline").is_dir():
+    pytest.skip("the source distribution has no tools/timeline", allow_module_level=True)
 sys.path.insert(0, str(ROOT / "tools" / "timeline"))
 
 import build_site  # noqa: E402
 import entries  # noqa: E402
 import inventory  # noqa: E402
+import verify  # noqa: E402
 
 LINKS = {
     "doi": r"https://doi\.org/10\.\d{4,9}/\S+",
@@ -39,6 +42,25 @@ def test_the_check_reports_each_kind_of_defect():
         "used 2 times: text.a",
         "text.txt:1: a source of 'A' has no year and no authors",
     ]
+
+
+def test_a_record_of_another_work_is_refused():
+    claim = {"year": 1993, "authors": ["Iglewicz", "Hoaglin"], "title": "How to Detect and Handle Outliers"}
+    book = {"title": claim["title"], "year": 1993, "authors": ["Boris Iglewicz", "David C. Hoaglin"], "type": "book"}
+    others = [
+        book | {"authors": ["Teri Crosby", "Boris Iglewicz", "David C. Hoaglin"]},
+        book | {"authors": ["B. I.", "Boris Iglewicz"]},
+        book | {"type": "book-review"},
+        book | {"type": "erratum"},
+        book | {"pages": "S10-S11"},
+    ]
+    assert verify.matches(claim, [book, *others]) == [book]
+
+
+def test_the_typed_surname_corrects_the_record():
+    names = build_site.tidy_authors(["Potter", "De Jong", "Zhu, Xiaojin"],
+                                    ["Mitchell A. Potter", "Kenneth A. Jong", "Xiongjie Zhu"])
+    assert names == ["Mitchell A. Potter", "Kenneth A. De Jong", "Xiaojin Zhu"]
 
 
 def test_page_data():
@@ -67,7 +89,7 @@ def test_page_data():
 def test_page_loads_nothing_from_another_host_and_uses_relative_paths(name):
     text = (ROOT / "site" / name).read_text(encoding="utf-8")
     assert not re.search(r"""src\s*=\s*["']?(?:https?:)?//|<link[^>]+href=["'](?:https?:)?//|@import"""
-                         r"""|(?:url|fetch|import)\s*\(\s*["'`]?(?:https?:)?//|XMLHttpRequest|sendBeacon""", text, re.I)
+                         r"""|(?:url|fetch|import)\s*\(\s*["'`]?(?:https?:)?//|XMLHttpRequest|sendBeacon|innerHTML""", text, re.I)
     if name == "index.html":
         for path in re.findall(r"""(?:src|href)=["']([^"'#]+)["']""", text):
             if not path.startswith("https://") and path != "data/algorithms.json":

@@ -2,14 +2,16 @@
 
     python tools/timeline/verify.py [--retry] [--only TEXT]
 
-Known ids go to the arXiv API, Crossref, the ACL Anthology and the page of the
+Known ids go to the arXiv API, Crossref, DataCite, the ACL Anthology and the page of the
 source (``citation_*`` tags). The search then asks the NeurIPS proceedings,
 zbMATH Open, Semantic Scholar, Crossref, OpenAlex, Open Library and last the
 reference list of the Wikipedia article, until one record agrees. A record is
-kept only when its title and an author match the claim. The records go to
+kept only when its title matches, its first author is the first author of the
+claim and the claim names each of its authors. The records go to
 records.json, so a second run asks only for the sources that are new.
 ``--retry`` asks again for the sources with no record of the claimed year. A
-record with ``"via": "read"`` was typed after a reading of the source.
+record with ``"via": "read"`` was typed after a reading of the source, and one
+with ``"via": "reference"`` after a reading of a text that cites the source.
 """
 import argparse
 import difflib
@@ -90,9 +92,37 @@ def same_title(a, b):
     return re.findall(r"\d+", a) == re.findall(r"\d+", b) and difflib.SequenceMatcher(None, a, b).ratio() >= 0.9
 
 
-def same_author(claimed, found):
-    found = " ".join(norm(f) for f in found)
-    return any(f" {norm(c)} " in f" {found} " for c in claimed[:2])
+def surname(author):
+    return norm(author.split(",")[0])
+
+
+def same_person(claimed, found):
+    """Compare a typed surname with the full name of a record. Two transliterations of a name can differ."""
+    words, found = surname(claimed).split(), norm(found)
+    return " ".join(words) in found or any(
+        a[0] == b[0] and difflib.SequenceMatcher(None, a, b).ratio() >= 0.8
+        for a in words for b in found.split() if len(a) > 3)
+
+
+def same_authors(claimed, found):
+    """The first author is the same, and the record names no person that the claim does not name.
+
+    A book review has the title and the author of the book, but its reviewer comes first.
+    """
+    found = [f for f in found if f != "Individual"]  # Google Patents names a patent without a company so
+    return bool(found) and same_person(claimed[0], found[0]) and all(
+        any(same_person(c, f) for c in claimed) for f in found)
+
+
+BY_HAND = {"read", "reference"}
+NOT_THE_WORK = {"book-review", "erratum", "retraction", "peer-review", "supplementary-materials"}
+
+
+def is_the_work(record):
+    """Refuse a review, an erratum and an abstract in the supplement of a journal (pages S10-S11)."""
+    first, *last = re.findall(r"\bS(\d+)", record.get("pages") or "") or [None]
+    is_abstract = first is not None and int((last or [first])[0]) - int(first) <= 1
+    return record.get("type") not in NOT_THE_WORK and not is_abstract
 
 
 def crossref_record(item):
@@ -105,7 +135,7 @@ def crossref_record(item):
     subtitle = (item.get("subtitle") or [""])[0]
     if subtitle and norm(subtitle) not in norm(title):
         title = f"{title}: {subtitle}"
-    return {
+    record = {
         "via": "crossref", "doi": item["DOI"], "title": clean(title),
         "authors": [clean(" ".join(filter(None, (a.get("given"), a.get("family") or a.get("name")))))
                     for a in item.get("author") or item.get("editor") or []],
@@ -114,6 +144,9 @@ def crossref_record(item):
         "volume": item.get("volume", ""), "issue": item.get("issue", ""), "pages": item.get("page", ""),
         "publisher": item.get("publisher", ""), "type": item.get("type", ""),
     }
+    if issued and printed and issued < printed:
+        record["online"] = issued
+    return record
 
 
 def clean(text):
@@ -129,6 +162,17 @@ def by_dois(dois):
         if status == 200:
             found.update((i["DOI"].lower(), crossref_record(i)) for i in json.loads(text)["message"]["items"])
     return found
+
+
+def by_datacite(claim):
+    status, text = fetch(f"https://api.datacite.org/dois/{claim['ids']['doi']}", tries=2)
+    if status != 200:
+        return []
+    item = json.loads(text)["data"]["attributes"]
+    return [{"via": "datacite", "doi": item["doi"], "title": clean(item["titles"][0]["title"]),
+             "authors": [" ".join(reversed(a["name"].split(", "))) for a in item["creators"]],
+             "year": item["publicationYear"], "venue": clean((item.get("container") or {}).get("title")),
+             "publisher": item["publisher"], "type": item["types"].get("schemaOrg", "")}]
 
 
 def by_crossref(claim):
@@ -293,7 +337,7 @@ def by_wikipedia(claim, page):
         flat = norm(re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]", r"\1", piece))
         shared = len(words & set(flat.split())) / max(len(words), 1)
         if (shared >= 0.7 and len(flat) < 700 and str(claim["year"]) in flat.split()
-                and any(norm(a) in flat for a in claim["authors"][:2])):
+                and any(surname(a) in flat for a in claim["authors"][:2])):
             return [{"via": "wikipedia", "url": "https://en.wikipedia.org/wiki/" + pages[0]["title"].replace(" ", "_"),
                      "title": claim["title"], "authors": claim["authors"], "year": claim["year"], "venue": "",
                      "type": "reference"}]
@@ -303,9 +347,9 @@ def by_wikipedia(claim, page):
 def matches(claim, records):
     kept = []
     for record in records:
-        if record["title"] and same_title(claim["title"], record["title"]) and record["year"]:
-            if same_author(claim["authors"], record["authors"]):
-                kept.append(record)
+        if (record["title"] and record["year"] and same_title(claim["title"], record["title"])
+                and same_authors(claim["authors"], record["authors"]) and is_the_work(record)):
+            kept.append(record)
     kept.sort(key=lambda r: abs(r["year"] - claim["year"]))
     return kept[:3]
 
@@ -315,12 +359,14 @@ def year_agrees(claim, records):
 
 
 def key(claim):
-    return f"{norm(claim['title'])[:90]}|{norm(claim['authors'][0])}|{claim['year']}"
+    return f"{norm(claim['title'])[:90]}|{surname(claim['authors'][0])}|{claim['year']}"
 
 
 def look_up(claim, wikis, known, crossref_first):
     ids = claim["ids"]
     records = matches(claim, [known[i] for i in (ids.get("arxiv"), ids.get("doi", "").lower()) if i in known])
+    if "doi" in ids and ids["doi"].lower() not in known:
+        records += matches(claim, by_datacite(claim))
     if "acl" in ids:
         records += matches(claim, by_acl(claim))
     if "url" in ids:
@@ -365,7 +411,9 @@ def main():
             item[0]["ids"].update(claim["ids"])
             if entry["wiki"]:
                 item[1].append(entry["wiki"])
-    store = {k: v for k, v in store.items() if k in claims}
+    store = {k: [r for r in v if r["via"] in BY_HAND or matches(claims[k][0], [r])]
+             for k, v in store.items() if k in claims}
+    store = {k: v for k, v in store.items() if v}
     todo = [k for k in claims if args.only in k and
             (k not in store or (args.retry and not year_agrees(claims[k][0], store[k])))]
     print(f"sources: {len(claims)}, to look up: {len(todo)}", flush=True)

@@ -5,10 +5,12 @@ An entry is one line with nine fields, separated by ``|``:
     names | plain name | year | authors | title | Wikipedia page | ids | summary | note
 
 ``names`` are nupyml names such as ``cluster.KMeans``. A name without a dot
-takes the package of the name before it. ``authors`` are surnames, separated by
-``;``. ``ids`` are ``doi:``, ``arxiv:``, ``acl:`` or ``url:`` values. A line
-that starts with ``+`` adds another source to the entry above it, with the
-fields year, authors, title and ids. A note states only what a source of the
+takes the package of the name before it. ``authors`` are the surnames of all
+authors, separated by ``;``. Write ``Zhu, Xiaojin`` when a bibliography has a
+wrong given name. A year such as ``1981?`` tells that an older source can exist,
+and the page then shows a warning. ``ids`` are ``doi:``, ``arxiv:``, ``acl:`` or ``url:`` values.
+A line that starts with ``+`` adds another source to the entry above it, with
+the fields year, authors, title and ids. A note states only what a source of the
 entry confirms.
 """
 from pathlib import Path
@@ -53,7 +55,8 @@ def split_names(text):
 
 def source(year, authors, title, ids):
     return {
-        "year": int(year) if year.isdigit() else None,
+        "year": int(year.rstrip("?")) if year.rstrip("?").isdigit() else None,
+        "older": year.endswith("?"),
         "authors": [a.strip() for a in authors.split(";") if a.strip()],
         "title": title.strip(),
         "ids": dict(i.split(":", 1) for i in ids.split()),

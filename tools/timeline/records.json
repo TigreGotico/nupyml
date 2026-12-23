@@ -523,6 +523,42 @@
    "year": 2002
   }
  ],
+ "a fast clustering algorithm to cluster very large categorical data sets in data mining|huang|1997": [
+  {
+   "authors": [
+    "J. Huang"
+   ],
+   "doi": "",
+   "pages": "0-",
+   "title": "A Fast Clustering Algorithm to Cluster Very Large Categorical Data Sets in Data Mining",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/a17726899429fc6c8a92779556efe43d9472b7b5",
+   "venue": "Workshop on Research Issues on Data Mining and Knowledge Discovery",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 1997
+  }
+ ],
+ "a fast elitist non dominated sorting genetic algorithm for multi objective optimization ns|deb|2000": [
+  {
+   "authors": [
+    "Kalyanmoy Deb",
+    "Samir Agrawal",
+    "Amrit Pratap",
+    "T Meyarivan"
+   ],
+   "doi": "10.1007/3-540-45356-3_83",
+   "issue": "",
+   "pages": "849-858",
+   "publisher": "Springer Berlin Heidelberg",
+   "title": "A Fast Elitist Non-dominated Sorting Genetic Algorithm for Multi-objective Optimization: NSGA-II",
+   "type": "book-chapter",
+   "venue": "Lecture Notes in Computer Science",
+   "via": "crossref",
+   "volume": "",
+   "year": 2000
+  }
+ ],
  "a fast fixed point algorithm for independent component analysis|hyvarinen|1997": [
   {
    "authors": [
@@ -636,6 +672,7 @@
    ],
    "doi": "10.1007/s10851-010-0251-1",
    "issue": "1",
+   "online": 2010,
    "pages": "120-145",
    "publisher": "Springer Science and Business Media LLC",
    "title": "A First-Order Primal-Dual Algorithm for Convex Problems with Applications to Imaging",
@@ -705,6 +742,7 @@
    ],
    "doi": "10.1007/s10791-009-9124-x",
    "issue": "4",
+   "online": 2009,
    "pages": "375-397",
    "publisher": "Springer Science and Business Media LLC",
    "title": "A general approximation framework for direct optimization of information retrieval measures",
@@ -838,6 +876,24 @@
    "year": 1980
   }
  ],
+ "a k nearest neighbor based algorithm for multi label classification|zhang|2005": [
+  {
+   "authors": [
+    "Min-Ling Zhang",
+    "Zhi-Hua Zhou"
+   ],
+   "doi": "10.1109/grc.2005.1547385",
+   "issue": "",
+   "pages": "718-721 Vol. 2",
+   "publisher": "IEEE",
+   "title": "A k-nearest neighbor based algorithm for multi-label classification",
+   "type": "proceedings-article",
+   "venue": "2005 IEEE International Conference on Granular Computing",
+   "via": "crossref",
+   "volume": "",
+   "year": 2005
+  }
+ ],
  "a kernel two sample test|gretton|2012": [
   {
    "authors": [
@@ -964,6 +1020,23 @@
    "year": 1978
   }
  ],
+ "a model for nonparametric regression analysis of counting processes|aalen|1980": [
+  {
+   "authors": [
+    "Odd Aalen"
+   ],
+   "doi": "10.1007/978-1-4615-7397-5_1",
+   "issue": "",
+   "pages": "1-25",
+   "publisher": "Springer New York",
+   "title": "A Model for Nonparametric Regression Analysis of Counting Processes",
+   "type": "book-chapter",
+   "venue": "Lecture Notes in Statistics",
+   "via": "crossref",
+   "volume": "",
+   "year": 1980
+  }
+ ],
  "a multilinear singular value decomposition|de lathauwer|2000": [
   {
    "authors": [
@@ -1022,6 +1095,24 @@
    "year": 1990
   }
  ],
+ "a neural probabilistic language model|bengio|2000": [
+  {
+   "authors": [
+    "Yoshua Bengio",
+    "Réjean Ducharme",
+    "Pascal Vincent"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "A Neural Probabilistic Language Model",
+   "type": "article",
+   "url": "https://papers.nips.cc/paper_files/paper/2000/hash/728f206c2a01bf572b5940d7d9a8fa4c-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "13",
+   "year": 2000
+  }
+ ],
  "a neural probabilistic language model|bengio|2003": [
   {
    "authors": [
@@ -1055,6 +1146,25 @@
    "via": "semanticscholar",
    "volume": "12",
    "year": 1994
+  }
+ ],
+ "a new approach for filtering nonlinear systems|julier|1995": [
+  {
+   "authors": [
+    "S.J. Julier",
+    "J.K. Uhlmann",
+    "H.F. Durrant-Whyte"
+   ],
+   "doi": "10.1109/acc.1995.529783",
+   "issue": "",
+   "pages": "1628-1632",
+   "publisher": "American Autom Control Council",
+   "title": "A new approach for filtering nonlinear systems",
+   "type": "proceedings-article",
+   "venue": "Proceedings of 1995 American Control Conference - ACC'95",
+   "via": "crossref",
+   "volume": "3",
+   "year": 1995
   }
  ],
  "a new approach to linear filtering and prediction problems|kalman|1960": [
@@ -2102,6 +2212,23 @@
    "year": 2013
   }
  ],
+ "accelerating the convergence of evolutionary algorithms by fitness landscape approximation|ratle|1998": [
+  {
+   "authors": [
+    "Alain Ratle"
+   ],
+   "doi": "10.1007/bfb0056852",
+   "issue": "",
+   "pages": "87-96",
+   "publisher": "Springer Berlin Heidelberg",
+   "title": "Accelerating the convergence of evolutionary algorithms by fitness landscape approximation",
+   "type": "book-chapter",
+   "venue": "Lecture Notes in Computer Science",
+   "via": "crossref",
+   "volume": "",
+   "year": 1998
+  }
+ ],
  "acceleration of stochastic approximation by averaging|polyak|1992": [
   {
    "authors": [
@@ -2358,6 +2485,24 @@
    "year": 1975
   }
  ],
+ "adapting arbitrary normal mutation distributions in evolution strategies the covariance ma|hansen|1996": [
+  {
+   "authors": [
+    "N. Hansen",
+    "A. Ostermeier"
+   ],
+   "doi": "10.1109/icec.1996.542381",
+   "issue": "",
+   "pages": "312-317",
+   "publisher": "IEEE",
+   "title": "Adapting arbitrary normal mutation distributions in evolution strategies: the covariance matrix adaptation",
+   "type": "proceedings-article",
+   "venue": "Proceedings of IEEE International Conference on Evolutionary Computation",
+   "via": "crossref",
+   "volume": "",
+   "year": 1996
+  }
+ ],
  "adapting boosting for information retrieval measures|wu|2010": [
   {
    "authors": [
@@ -2368,6 +2513,7 @@
    ],
    "doi": "10.1007/s10791-009-9112-1",
    "issue": "3",
+   "online": 2009,
    "pages": "254-270",
    "publisher": "Springer Science and Business Media LLC",
    "title": "Adapting boosting for information retrieval measures",
@@ -2448,6 +2594,21 @@
    "via": "crossref",
    "volume": "3",
    "year": 1991
+  }
+ ],
+ "adaptive subgradient methods for online learning and stochastic optimization|duchi|2010": [
+  {
+   "authors": [
+    "John Duchi",
+    "Elad Hazan",
+    "Yoram Singer"
+   ],
+   "title": "Adaptive Subgradient Methods for Online Learning and Stochastic Optimization",
+   "type": "report",
+   "url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2010/EECS-2010-24.html",
+   "venue": "Technical Report UCB/EECS-2010-24, University of California, Berkeley",
+   "via": "read",
+   "year": 2010
   }
  ],
  "adaptive subgradient methods for online learning and stochastic optimization|duchi|2011": [
@@ -2549,6 +2710,7 @@
    ],
    "doi": "10.1007/978-1-4419-7747-2_8",
    "issue": "",
+   "online": 2010,
    "pages": "129-146",
    "publisher": "Springer New York",
    "title": "Age-Fitness Pareto Optimization",
@@ -2809,6 +2971,22 @@
    "year": 2018
   }
  ],
+ "an empirical study of the efficiency of learning boolean functions using a cartesian genet|miller|1999": [
+  {
+   "authors": [
+    "J. Miller"
+   ],
+   "doi": "",
+   "pages": "1135-1142",
+   "title": "An empirical study of the efficiency of learning boolean functions using a Cartesian Genetic Programming approach",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/1a372d7bf6c7010bc5a26c942231f6af57bfc0da",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 1999
+  }
+ ],
  "an empirical transition matrix for non homogeneous markov chains based on censored observa|aalen|1978": [
   {
    "authors": [
@@ -2853,6 +3031,24 @@
    "year": 2020
   }
  ],
+ "an improved data stream summary the count min sketch and its applications|cormode|2004": [
+  {
+   "authors": [
+    "Graham Cormode",
+    "S. Muthukrishnan"
+   ],
+   "doi": "10.1007/978-3-540-24698-5_7",
+   "issue": "",
+   "pages": "29-38",
+   "publisher": "Springer Berlin Heidelberg",
+   "title": "An Improved Data Stream Summary: The Count-Min Sketch and Its Applications",
+   "type": "book-chapter",
+   "venue": "Lecture Notes in Computer Science",
+   "via": "crossref",
+   "volume": "",
+   "year": 2004
+  }
+ ],
  "an improved data stream summary the count min sketch and its applications|cormode|2005": [
   {
    "authors": [
@@ -2869,6 +3065,19 @@
    "via": "crossref",
    "volume": "55",
    "year": 2005
+  }
+ ],
+ "an index which distinguishes between some important exponential families|tweedie|1984": [
+  {
+   "authors": [
+    "Tweedie"
+   ],
+   "title": "An Index Which Distinguishes between Some Important Exponential Families",
+   "type": "reference",
+   "url": "https://en.wikipedia.org/wiki/Tweedie_distribution",
+   "venue": "",
+   "via": "wikipedia",
+   "year": 1984
   }
  ],
  "an introduction to variational methods for graphical models|jordan|1999": [
@@ -3049,6 +3258,24 @@
    "via": "crossref",
    "volume": "26",
    "year": 1996
+  }
+ ],
+ "application of ridge analysis to regression problems|hoerl|1962": [
+  {
+   "authors": [
+    "A. E. Hoerl",
+    "A. E. Hoerl",
+    "C. Hoerl"
+   ],
+   "doi": "",
+   "pages": "",
+   "title": "Application of ridge analysis to regression problems",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/809672c19835f14ed8d84cd25d1bc0c7c4f8f47f",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 1962
   }
  ],
  "application of statistical filter theory to the optimal estimation of position and velocit|smith|1962": [
@@ -3286,6 +3513,18 @@
    "year": 2017
   }
  ],
+ "authoritative sources in a hyperlinked environment|kleinberg|1997": [
+  {
+   "authors": [
+    "Jon M. Kleinberg"
+   ],
+   "title": "Authoritative sources in a hyperlinked environment",
+   "type": "report",
+   "venue": "IBM Research Report RJ 10076",
+   "via": "reference",
+   "year": 1997
+  }
+ ],
  "authoritative sources in a hyperlinked environment|kleinberg|1999": [
   {
    "authors": [
@@ -3373,6 +3612,23 @@
    "year": 2010
   }
  ],
+ "automatic variational inference in stan|kucukelbir|2015": [
+  {
+   "arxiv": "1506.03431",
+   "authors": [
+    "Alp Kucukelbir",
+    "Rajesh Ranganath",
+    "Andrew Gelman",
+    "David M. Blei"
+   ],
+   "journal_ref": "",
+   "title": "Automatic Variational Inference in Stan",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2015
+  }
+ ],
  "autoregressive conditional heteroscedasticity with estimates of the variance of united kin|engle|1982": [
   {
    "authors": [
@@ -3445,6 +3701,19 @@
    "via": "crossref",
    "volume": "1",
    "year": 1989
+  }
+ ],
+ "bagging predictors|breiman|1994": [
+  {
+   "authors": [
+    "Leo Breiman"
+   ],
+   "title": "Bagging Predictors",
+   "type": "report",
+   "url": "https://www.stat.berkeley.edu/tech-reports/421.pdf",
+   "venue": "Technical Report 421, Department of Statistics, University of California, Berkeley",
+   "via": "read",
+   "year": 1994
   }
  ],
  "bagging predictors|breiman|1996": [
@@ -3665,6 +3934,24 @@
    "year": 1998
   }
  ],
+ "bayesian ensemble learning|chipman|2006": [
+  {
+   "authors": [
+    "Hugh Chipman",
+    "Edward George",
+    "Robert Mcculloch"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "Bayesian Ensemble Learning",
+   "type": "article",
+   "url": "https://papers.nips.cc/paper_files/paper/2006/hash/1706f191d760c78dfcec5012e43b6714-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "19",
+   "year": 2006
+  }
+ ],
  "bayesian interpolation|mackay|1992": [
   {
    "authors": [
@@ -3750,6 +4037,22 @@
    "via": "crossref",
    "volume": "",
    "year": 1996
+  }
+ ],
+ "bayesian non linear modelling for the prediction competition|mackay|1994": [
+  {
+   "authors": [
+    "David J. C. MacKay"
+   ],
+   "issue": "2",
+   "pages": "1053-1062",
+   "title": "Bayesian Non-Linear Modelling for the Prediction Competition",
+   "type": "article",
+   "url": "https://www.inference.org.uk/mackay/abstracts/pred.html",
+   "venue": "ASHRAE Transactions",
+   "via": "reference",
+   "volume": "100",
+   "year": 1994
   }
  ],
  "bayesian online changepoint detection|adams|2007": [
@@ -4111,6 +4414,25 @@
    "year": 2009
   }
  ],
+ "building classifiers with independency constraints|calders|2009": [
+  {
+   "authors": [
+    "Toon Calders",
+    "Faisal Kamiran",
+    "Mykola Pechenizkiy"
+   ],
+   "doi": "10.1109/icdmw.2009.83",
+   "issue": "",
+   "pages": "13-18",
+   "publisher": "IEEE",
+   "title": "Building Classifiers with Independency Constraints",
+   "type": "proceedings-article",
+   "venue": "2009 IEEE International Conference on Data Mining Workshops",
+   "via": "crossref",
+   "volume": "",
+   "year": 2009
+  }
+ ],
  "cartesian genetic programming|miller|2000": [
   {
    "authors": [
@@ -4289,46 +4611,6 @@
    "via": "openalex",
    "volume": "",
    "year": 1984
-  },
-  {
-   "authors": [
-    "A. D. Gordon",
-    "L. Breiman",
-    "J. H. Friedman",
-    "R. A. Olshen",
-    "C. J. Stone"
-   ],
-   "doi": "10.2307/2530946",
-   "issue": "3",
-   "openalex": "W1594031697",
-   "pages": "874",
-   "title": "Classification and Regression Trees.",
-   "type": "article",
-   "url": "https://doi.org/10.2307/2530946",
-   "venue": "Biometrics",
-   "via": "openalex",
-   "volume": "40",
-   "year": 1984
-  },
-  {
-   "authors": [
-    "John Van Ryzin",
-    "Leo Breiman",
-    "Jerome H. Friedman",
-    "Richard A. Olshen",
-    "Charles J. Stone"
-   ],
-   "doi": "10.2307/2288003",
-   "issue": "393",
-   "openalex": "W3085162807",
-   "pages": "253",
-   "title": "Classification and Regression Trees.",
-   "type": "article",
-   "url": "https://doi.org/10.2307/2288003",
-   "venue": "Journal of the American Statistical Association",
-   "via": "openalex",
-   "volume": "81",
-   "year": 1986
   }
  ],
  "classification with valid and adaptive coverage|romano|2020": [
@@ -4715,6 +4997,20 @@
    "year": 2018
   }
  ],
+ "conditional probability density and regression estimators|rosenblatt|1969": [
+  {
+   "authors": [
+    "Murray Rosenblatt"
+   ],
+   "pages": "25-31",
+   "publisher": "Academic Press",
+   "title": "Conditional Probability Density and Regression Estimators",
+   "type": "book-chapter",
+   "venue": "Multivariate Analysis II",
+   "via": "reference",
+   "year": 1969
+  }
+ ],
  "conditional random fields probabilistic models for segmenting and labeling sequence data|lafferty|2001": [
   {
    "authors": [
@@ -4804,6 +5100,21 @@
    "via": "crossref",
    "volume": "52",
    "year": 2003
+  }
+ ],
+ "consistent feature attribution for tree ensembles|lundberg|2017": [
+  {
+   "arxiv": "1706.06060",
+   "authors": [
+    "Scott M. Lundberg",
+    "Su-In Lee"
+   ],
+   "journal_ref": "",
+   "title": "Consistent feature attribution for tree ensembles",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2017
   }
  ],
  "consistent individualized feature attribution for tree ensembles|lundberg|2018": [
@@ -5185,6 +5496,7 @@
    ],
    "doi": "10.1007/s10115-011-0463-8",
    "issue": "1",
+   "online": 2011,
    "pages": "1-33",
    "publisher": "Springer Science and Business Media LLC",
    "title": "Data preprocessing techniques for classification without discrimination",
@@ -5595,6 +5907,20 @@
    "year": 2012
   }
  ],
+ "determining optical flow|horn|1980": [
+  {
+   "authors": [
+    "Berthold K. P. Horn",
+    "Brian G. Schunck"
+   ],
+   "title": "Determining Optical Flow",
+   "type": "report",
+   "url": "https://people.csail.mit.edu/bkph/AIM/AIM-572.pdf",
+   "venue": "A.I. Memo 572, Massachusetts Institute of Technology",
+   "via": "read",
+   "year": 1980
+  }
+ ],
  "determining optical flow|horn|1981": [
   {
    "authors": [
@@ -5631,6 +5957,36 @@
    "via": "crossref",
    "volume": "99",
    "year": 2002
+  }
+ ],
+ "differential evolution a simple and efficient adaptive scheme for global optimization over|storn|1995": [
+  {
+   "authors": [
+    "Rainer Storn",
+    "Kenneth Price"
+   ],
+   "doi": "10.1023/a:1008202821328",
+   "issue": "4",
+   "pages": "341-359",
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Differential Evolution – A Simple and Efficient Heuristic for global Optimization over Continuous Spaces",
+   "type": "journal-article",
+   "venue": "Journal of Global Optimization",
+   "via": "crossref",
+   "volume": "11",
+   "year": 1997
+  },
+  {
+   "authors": [
+    "Storn",
+    "Price"
+   ],
+   "title": "Differential Evolution - A simple and efficient adaptive scheme for global optimization over continuous spaces",
+   "type": "reference",
+   "url": "https://en.wikipedia.org/wiki/Differential_evolution",
+   "venue": "",
+   "via": "wikipedia",
+   "year": 1995
   }
  ],
  "differential evolution a simple and efficient heuristic for global optimization over conti|storn|1997": [
@@ -6014,6 +6370,22 @@
    "year": 2004
   }
  ],
+ "distributed and parallel time series feature extraction for industrial big data applicatio|christ|2016": [
+  {
+   "arxiv": "1610.07717",
+   "authors": [
+    "Maximilian Christ",
+    "Andreas W. Kempa-Liehr",
+    "Michael Feindt"
+   ],
+   "journal_ref": "",
+   "title": "Distributed and parallel time series feature extraction for industrial big data applications",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2016
+  }
+ ],
  "distributed genetic algorithms|tanese|1989": [
   {
    "authors": [
@@ -6049,6 +6421,21 @@
    "via": "crossref",
    "volume": "3",
    "year": 2011
+  }
+ ],
+ "distributed optimization by ant colonies|colorni|1991": [
+  {
+   "authors": [
+    "Colorni",
+    "Dorigo",
+    "Maniezzo"
+   ],
+   "title": "Distributed Optimization by Ant Colonies",
+   "type": "reference",
+   "url": "https://en.wikipedia.org/wiki/Ant_colony_optimization_algorithms",
+   "venue": "",
+   "via": "wikipedia",
+   "year": 1991
   }
  ],
  "distributed representations of sentences and documents|le|2014": [
@@ -6360,6 +6747,24 @@
    "year": 2022
   }
  ],
+ "efficient additive kernels via explicit feature maps|vedaldi|2010": [
+  {
+   "authors": [
+    "Andrea Vedaldi",
+    "Andrew Zisserman"
+   ],
+   "doi": "10.1109/cvpr.2010.5539949",
+   "issue": "",
+   "pages": "3539-3546",
+   "publisher": "IEEE",
+   "title": "Efficient additive kernels via explicit feature maps",
+   "type": "proceedings-article",
+   "venue": "2010 IEEE Computer Society Conference on Computer Vision and Pattern Recognition",
+   "via": "crossref",
+   "volume": "",
+   "year": 2010
+  }
+ ],
  "efficient additive kernels via explicit feature maps|vedaldi|2012": [
   {
    "authors": [
@@ -6478,6 +6883,26 @@
    "via": "crossref",
    "volume": "59",
    "year": 2004
+  }
+ ],
+ "efficient learning of sparse representations with an energy based model|ranzato|2006": [
+  {
+   "authors": [
+    "Marc'Aurelio Ranzato",
+    "Christopher Poultney",
+    "Sumit Chopra",
+    "Yann LeCun"
+   ],
+   "doi": "10.7551/mitpress/7503.003.0147",
+   "issue": "",
+   "pages": "1137-1144",
+   "publisher": "The MIT Press",
+   "title": "Efficient Learning of Sparse Representations with an Energy-Based Model",
+   "type": "book-chapter",
+   "venue": "Advances in Neural Information Processing Systems 19",
+   "via": "crossref",
+   "volume": "",
+   "year": 2007
   }
  ],
  "efficient non maximum suppression|neubeck|2006": [
@@ -6777,6 +7202,23 @@
    "via": "crossref",
    "volume": "13",
    "year": 1967
+  }
+ ],
+ "error correcting output codes a general method for improving multiclass inductive learning|dietterich|1991": [
+  {
+   "authors": [
+    "Thomas G. Dietterich",
+    "Ghulum Bakiri"
+   ],
+   "doi": "",
+   "pages": "572-577",
+   "title": "Error-Correcting Output Codes: A General Method for Improving Multiclass Inductive Learning Programs",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/2ce4103e5bc275498adc81c422777ea404b5e599",
+   "venue": "AAAI Conference on Artificial Intelligence",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 1991
   }
  ],
  "error detecting and error correcting codes|hamming|1950": [
@@ -7269,6 +7711,19 @@
    "year": 1987
   }
  ],
+ "exponential smoothing for predicting demand|brown|1956": [
+  {
+   "authors": [
+    "Brown"
+   ],
+   "title": "Exponential Smoothing for Predicting Demand",
+   "type": "reference",
+   "url": "https://en.wikipedia.org/wiki/Exponential_smoothing",
+   "venue": "",
+   "via": "wikipedia",
+   "year": 1956
+  }
+ ],
  "extended isolation forest|hariri|2018": [
   {
    "arxiv": "1811.02141",
@@ -7524,23 +7979,6 @@
    "via": "openalex",
    "volume": "",
    "year": 1994
-  },
-  {
-   "authors": [
-    "Ramakrishnan Srikant",
-    "Jeffrey F. Naughton"
-   ],
-   "doi": "",
-   "issue": "",
-   "openalex": "W1531957620",
-   "pages": "",
-   "title": "Fast algorithms for mining association rules and sequential patterns",
-   "type": "article",
-   "url": "http://dl.acm.org/citation.cfm?id=924822&coll=DL&dl=GUIDE",
-   "venue": "",
-   "via": "openalex",
-   "volume": "",
-   "year": 1996
   }
  ],
  "fast and accurate deep network learning by exponential linear units elus|clevert|2015": [
@@ -7617,15 +8055,29 @@
    "authors": [
     "J. P. Lewis"
    ],
-   "doi": "",
-   "pages": "",
    "title": "Fast Normalized Cross-Correlation",
+   "type": "proceedings-article",
+   "url": "http://scribblethink.org/Work/nvisionInterface/nip.pdf",
+   "venue": "Vision Interface",
+   "via": "read",
+   "year": 1995
+  }
+ ],
+ "fast subtree kernels on graphs|shervashidze|2009": [
+  {
+   "authors": [
+    "Nino Shervashidze",
+    "Karsten Borgwardt"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "Fast subtree kernels on graphs",
    "type": "article",
-   "url": "https://www.semanticscholar.org/paper/b482ddd4ddfdd33a709f7f0663d3e5c116ff4d52",
-   "venue": "",
-   "via": "semanticscholar",
-   "volume": "",
-   "year": 2010
+   "url": "https://papers.nips.cc/paper_files/paper/2009/hash/0a49e3c3a03ebde64f85c0bacd8a08e2-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "22",
+   "year": 2009
   }
  ],
  "fast unfolding of communities in large networks|blondel|2008": [
@@ -7783,6 +8235,22 @@
    "year": 2003
   }
  ],
+ "finding edges and lines in images|canny|1983": [
+  {
+   "authors": [
+    "J. Canny"
+   ],
+   "doi": "",
+   "pages": "16",
+   "title": "Finding Edges and Lines in Images",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/9cbd5a66c1198d5a14f13e03483b69321024444b",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 1983
+  }
+ ],
  "finding scientific topics|griffiths|2004": [
   {
    "authors": [
@@ -7907,6 +8375,22 @@
    "year": 2017
   }
  ],
+ "follow the regularized leader and mirror descent equivalence theorems and l1 regularizatio|mcmahan|2011": [
+  {
+   "authors": [
+    "Brendan McMahan"
+   ],
+   "issue": "",
+   "pages": "525-533",
+   "title": "Follow-the-Regularized-Leader and Mirror Descent: Equivalence Theorems and L1 Regularization",
+   "type": "article",
+   "url": "https://proceedings.mlr.press/v15/mcmahan11b.html",
+   "venue": "Proceedings of the Fourteenth International Conference on Artificial Intelligence and Statistics",
+   "via": "page",
+   "volume": "",
+   "year": 2011
+  }
+ ],
  "fonctions de repartition a n dimensions et leurs marges|sklar|1959": [
   {
    "authors": [
@@ -7953,6 +8437,24 @@
    "via": "crossref",
    "volume": "23",
    "year": 1972
+  }
+ ],
+ "forecasting at scale|taylor|2017": [
+  {
+   "authors": [
+    "Sean J Taylor",
+    "Benjamin Letham"
+   ],
+   "doi": "10.7287/peerj.preprints.3190v2",
+   "issue": "",
+   "pages": "",
+   "publisher": "PeerJ",
+   "title": "Forecasting at scale",
+   "type": "posted-content",
+   "venue": "",
+   "via": "crossref",
+   "volume": "",
+   "year": 2017
   }
  ],
  "forecasting at scale|taylor|2018": [
@@ -8292,6 +8794,26 @@
    "year": 1986
   }
  ],
+ "gambling in a rigged casino the adversarial multi armed bandit problem|auer|1995": [
+  {
+   "authors": [
+    "P. Auer",
+    "N. Cesa-Bianchi",
+    "Y. Freund",
+    "R.E. Schapire"
+   ],
+   "doi": "10.1109/sfcs.1995.492488",
+   "issue": "",
+   "pages": "322-331",
+   "publisher": "IEEE Comput. Soc. Press",
+   "title": "Gambling in a rigged casino: The adversarial multi-armed bandit problem",
+   "type": "proceedings-article",
+   "venue": "Proceedings of IEEE 36th Annual Foundations of Computer Science",
+   "via": "crossref",
+   "volume": "",
+   "year": 1995
+  }
+ ],
  "gauss and the invention of least squares|stigler|1981": [
   {
    "authors": [
@@ -8355,6 +8877,22 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2013
+  }
+ ],
+ "gaussian process latent variable models for visualisation of high dimensional data|lawrence|2003": [
+  {
+   "authors": [
+    "Neil Lawrence"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "Gaussian Process Latent Variable Models for Visualisation of High Dimensional Data",
+   "type": "article",
+   "url": "https://papers.nips.cc/paper_files/paper/2003/hash/9657c1fffd38824e5ab0472e022e577e-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "16",
+   "year": 2003
   }
  ],
  "gaussian processes for regression|williams|1995": [
@@ -8459,6 +8997,56 @@
    "via": "crossref",
    "volume": "",
    "year": 1961
+  }
+ ],
+ "generalized additive models|hastie|1984": [
+  {
+   "authors": [
+    "T. Hastie",
+    "R. Tibshirani"
+   ],
+   "doi": "10.21236/ada147454",
+   "issue": "",
+   "pages": "",
+   "publisher": "Defense Technical Information Center",
+   "title": "Generalized Additive Models",
+   "type": "report",
+   "venue": "",
+   "via": "crossref",
+   "volume": "",
+   "year": 1984
+  },
+  {
+   "authors": [
+    "T.J. Hastie",
+    "R.J. Tibshirani"
+   ],
+   "doi": "10.1201/9780203753781-6",
+   "issue": "",
+   "pages": "136-173",
+   "publisher": "Routledge",
+   "title": "Generalized additive models",
+   "type": "book-chapter",
+   "venue": "Generalized Additive Models",
+   "via": "crossref",
+   "volume": "",
+   "year": 2017
+  },
+  {
+   "authors": [
+    "T.J. Hastie",
+    "R.J. Tibshirani"
+   ],
+   "doi": "10.1201/9780203753781",
+   "issue": "",
+   "pages": "",
+   "publisher": "Routledge",
+   "title": "Generalized Additive Models",
+   "type": "book",
+   "venue": "",
+   "via": "crossref",
+   "volume": "",
+   "year": 2017
   }
  ],
  "generalized additive models|hastie|1986": [
@@ -8619,22 +9207,6 @@
   },
   {
    "authors": [
-    "P. McCullagh",
-    "J.A. Nelder"
-   ],
-   "doi": "10.1201/9780203753736",
-   "issue": "",
-   "pages": "",
-   "publisher": "Routledge",
-   "title": "Generalized Linear Models",
-   "type": "book",
-   "venue": "",
-   "via": "crossref",
-   "volume": "",
-   "year": 2019
-  },
-  {
-   "authors": [
     "J. A. Nelder",
     "R. W. M. Wedderburn"
    ],
@@ -8649,23 +9221,6 @@
    "via": "openalex",
    "volume": "135",
    "year": 1972
-  },
-  {
-   "authors": [
-    "P. McCullagh",
-    "J. A. Nelder"
-   ],
-   "doi": "10.1007/978-1-4899-3242-6",
-   "issue": "",
-   "openalex": "W4301861531",
-   "pages": "",
-   "title": "Generalized Linear Models",
-   "type": "book",
-   "url": "https://doi.org/10.1007/978-1-4899-3242-6",
-   "venue": "Springer eBooks",
-   "via": "openalex",
-   "volume": "",
-   "year": 1989
   }
  ],
  "generative adversarial networks|goodfellow|2014": [
@@ -8913,6 +9468,64 @@
    "year": 2015
   }
  ],
+ "greedy function approximation a gradient boosting machine|friedman|1999": [
+  {
+   "authors": [
+    "Jerome H. Friedman"
+   ],
+   "doi": "10.1214/aos/1013203451",
+   "issue": "5",
+   "pages": "1189-1232",
+   "publisher": "",
+   "title": "Greedy function approximation: A gradient boosting machine.",
+   "type": "article",
+   "url": "https://zbmath.org/1829052",
+   "venue": "The Annals of Statistics",
+   "via": "zbmath",
+   "volume": "29",
+   "year": 2001
+  },
+  {
+   "authors": [
+    "J. Friedman"
+   ],
+   "doi": "10.1214/AOS/1013203451",
+   "pages": "1189-1232",
+   "title": "Greedy function approximation: A gradient boosting machine.",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/1679beddda3a183714d380e944fe6bf586c083cd",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "29",
+   "year": 2001
+  },
+  {
+   "authors": [
+    "Jerome H. Friedman"
+   ],
+   "doi": "10.1214/aos/1013203451",
+   "issue": "5",
+   "pages": "1189-1232",
+   "publisher": "Institute of Mathematical Statistics",
+   "title": "Greedy function approximation: A gradient boosting machine.",
+   "type": "journal-article",
+   "venue": "The Annals of Statistics",
+   "via": "crossref",
+   "volume": "29",
+   "year": 2001
+  },
+  {
+   "authors": [
+    "Friedman"
+   ],
+   "title": "Greedy Function Approximation: A Gradient Boosting Machine",
+   "type": "reference",
+   "url": "https://en.wikipedia.org/wiki/Gradient_boosting",
+   "venue": "",
+   "via": "wikipedia",
+   "year": 1999
+  }
+ ],
  "greedy function approximation a gradient boosting machine|friedman|2001": [
   {
    "authors": [
@@ -9070,6 +9683,23 @@
    "year": 2017
   }
  ],
+ "hazard plotting for incomplete failure data|nelson|1969": [
+  {
+   "authors": [
+    "Wayne Nelson"
+   ],
+   "doi": "10.1080/00224065.1969.11980344",
+   "issue": "1",
+   "pages": "27-52",
+   "publisher": "Informa UK Limited",
+   "title": "Hazard Plotting for Incomplete Failure Data",
+   "type": "journal-article",
+   "venue": "Journal of Quality Technology",
+   "via": "crossref",
+   "volume": "1",
+   "year": 1969
+  }
+ ],
  "hidden semi markov models|yu|2010": [
   {
    "authors": [
@@ -9085,6 +9715,22 @@
    "via": "crossref",
    "volume": "174",
    "year": 2010
+  }
+ ],
+ "hierarchical genetic algorithms operating on populations of computer programs|koza|1989": [
+  {
+   "authors": [
+    "J. Koza"
+   ],
+   "doi": "",
+   "pages": "768-774",
+   "title": "Hierarchical Genetic Algorithms Operating on Populations of Computer Programs",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/ffa885d3b7a551f50e35ceb1cec37e8b1ede4aae",
+   "venue": "International Joint Conference on Artificial Intelligence",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 1989
   }
  ],
  "hierarchical grouping to optimize an objective function|ward|1963": [
@@ -9238,21 +9884,15 @@
  "how to detect and handle outliers|iglewicz|1993": [
   {
    "authors": [
-    "Teri Crosby",
     "Boris Iglewicz",
     "David C. Hoaglin"
    ],
-   "doi": "10.1080/00401706.1994.10485810",
-   "issue": "3",
-   "openalex": "W2067086051",
-   "pages": "315-316",
    "title": "How to Detect and Handle Outliers",
-   "type": "book-review",
-   "url": "https://doi.org/10.1080/00401706.1994.10485810",
-   "venue": "Technometrics",
-   "via": "openalex",
-   "volume": "36",
-   "year": 1994
+   "type": "book",
+   "venue": "The ASQC Basic References in Quality Control: Statistical Techniques",
+   "via": "reference",
+   "volume": "16",
+   "year": 1993
   }
  ],
  "human level control through deep reinforcement learning|mnih|2015": [
@@ -9605,6 +10245,22 @@
    "year": 1997
   }
  ],
+ "improving regularized singular value decomposition for collaborative filtering|paterek|2007": [
+  {
+   "authors": [
+    "Arkadiusz Paterek"
+   ],
+   "doi": "",
+   "pages": "",
+   "title": "Improving regularized singular value decomposition for collaborative filtering",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/f732d0f69fe4e84a95c32706b28b9e4ef1753c61",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 2007
+  }
+ ],
  "in defense of one vs all classification|rifkin|2004": [
   {
    "authors": [
@@ -9701,6 +10357,7 @@
    ],
    "doi": "10.1007/s11263-007-0075-7",
    "issue": "1-3",
+   "online": 2007,
    "pages": "125-141",
    "publisher": "Springer Science and Business Media LLC",
    "title": "Incremental Learning for Robust Visual Tracking",
@@ -9709,6 +10366,25 @@
    "via": "crossref",
    "volume": "77",
    "year": 2008
+  }
+ ],
+ "incremental learning for visual tracking|lim|2004": [
+  {
+   "authors": [
+    "Jongwoo Lim",
+    "David Ross",
+    "Ruei-sung Lin",
+    "Ming-Hsuan Yang"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "Incremental Learning for Visual Tracking",
+   "type": "article",
+   "url": "https://papers.nips.cc/paper_files/paper/2004/hash/f21e255f89e0f258accbe4e984eef486-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "17",
+   "year": 2004
   }
  ],
  "indexing by latent semantic analysis|deerwester|1990": [
@@ -9888,6 +10564,28 @@
    "year": 1990
   }
  ],
+ "integrating structured biological data by kernel maximum mean discrepancy|borgwardt|2006": [
+  {
+   "authors": [
+    "Karsten M. Borgwardt",
+    "Arthur Gretton",
+    "Malte J. Rasch",
+    "Hans-Peter Kriegel",
+    "Bernhard Schölkopf",
+    "Alex J. Smola"
+   ],
+   "doi": "10.1093/bioinformatics/btl242",
+   "issue": "14",
+   "pages": "e49-e57",
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Integrating structured biological data by Kernel Maximum Mean Discrepancy",
+   "type": "journal-article",
+   "venue": "Bioinformatics",
+   "via": "crossref",
+   "volume": "22",
+   "year": 2006
+  }
+ ],
  "intelligible models for classification and regression|lou|2012": [
   {
    "authors": [
@@ -9959,6 +10657,24 @@
    "via": "crossref",
    "volume": "37",
    "year": 1969
+  }
+ ],
+ "ir evaluation methods for retrieving highly relevant documents|jarvelin|2000": [
+  {
+   "authors": [
+    "Kalervo Järvelin",
+    "Jaana Kekäläinen"
+   ],
+   "doi": "10.1145/345508.345545",
+   "issue": "",
+   "pages": "41-48",
+   "publisher": "ACM",
+   "title": "IR evaluation methods for retrieving highly relevant documents",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 23rd annual international ACM SIGIR conference on Research and development in information retrieval",
+   "via": "crossref",
+   "volume": "",
+   "year": 2000
   }
  ],
  "isolation forest|liu|2008": [
@@ -10079,6 +10795,7 @@
    ],
    "doi": "10.1007/s11222-008-9111-x",
    "issue": "2",
+   "online": 2009,
    "pages": "231-252",
    "publisher": "Springer Science and Business Media LLC",
    "title": "Joint covariate selection and joint subspace selection for multiple classification problems",
@@ -10147,7 +10864,39 @@
    "year": 2024
   }
  ],
- "knn approach to unbalanced data distributions a case study involving information extractio|mani|2003": [],
+ "kernel principal component analysis|scholkopf|1997": [
+  {
+   "authors": [
+    "Bernhard Schölkopf",
+    "Alexander Smola",
+    "Klaus-Robert Müller"
+   ],
+   "doi": "10.1007/bfb0020217",
+   "issue": "",
+   "pages": "583-588",
+   "publisher": "Springer Berlin Heidelberg",
+   "title": "Kernel principal component analysis",
+   "type": "book-chapter",
+   "venue": "Lecture Notes in Computer Science",
+   "via": "crossref",
+   "volume": "",
+   "year": 1997
+  }
+ ],
+ "knn approach to unbalanced data distributions a case study involving information extractio|zhang|2003": [
+  {
+   "authors": [
+    "Jianping Zhang",
+    "Inderjeet Mani"
+   ],
+   "title": "kNN approach to unbalanced data distributions: a case study involving information extraction",
+   "type": "proceedings-article",
+   "url": "https://www.site.uottawa.ca/~nat/Workshop2003/jzhang.pdf",
+   "venue": "Workshop on Learning from Imbalanced Datasets II, ICML",
+   "via": "read",
+   "year": 2003
+  }
+ ],
  "language modeling with gated convolutional networks|dauphin|2016": [
   {
    "arxiv": "1612.08083",
@@ -10163,6 +10912,23 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2016
+  }
+ ],
+ "laplacian eigenmaps and spectral techniques for embedding and clustering|belkin|2001": [
+  {
+   "authors": [
+    "Mikhail Belkin",
+    "Partha Niyogi"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "Laplacian Eigenmaps and Spectral Techniques for Embedding and Clustering",
+   "type": "article",
+   "url": "https://papers.nips.cc/paper_files/paper/2001/hash/f106b7f99d2cb30c3db1c3cc0fde9ccb-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "14",
+   "year": 2001
   }
  ],
  "laplacian eigenmaps for dimensionality reduction and data representation|belkin|2003": [
@@ -10241,6 +11007,24 @@
    "year": 2008
   }
  ],
+ "latent dirichlet allocation|blei|2001": [
+  {
+   "authors": [
+    "David Blei",
+    "Andrew Ng",
+    "Michael Jordan"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "Latent Dirichlet Allocation",
+   "type": "article",
+   "url": "https://papers.nips.cc/paper_files/paper/2001/hash/296472c9542ad4d4788d543508116cbc-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "14",
+   "year": 2001
+  }
+ ],
  "latent dirichlet allocation|blei|2003": [
   {
    "authors": [
@@ -10273,6 +11057,23 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2016
+  }
+ ],
+ "learning a distance metric from relative comparisons|schultz|2003": [
+  {
+   "authors": [
+    "Matthew Schultz",
+    "Thorsten Joachims"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "Learning a Distance Metric from Relative Comparisons",
+   "type": "article",
+   "url": "https://papers.nips.cc/paper_files/paper/2003/hash/d3b1fb02964aa64e257f9f26a31f72cf-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "16",
+   "year": 2003
   }
  ],
  "learning a mahalanobis metric from equivalence constraints|bar hillel|2005": [
@@ -10316,6 +11117,25 @@
    "via": "crossref",
    "volume": "",
    "year": 2019
+  }
+ ],
+ "learning bayesian networks the combination of knowledge and statistical data|heckerman|1994": [
+  {
+   "authors": [
+    "David Heckerman",
+    "Dan Geiger",
+    "David M. Chickering"
+   ],
+   "doi": "10.1016/b978-1-55860-332-5.50042-0",
+   "issue": "",
+   "pages": "293-301",
+   "publisher": "Elsevier",
+   "title": "Learning Bayesian Networks: The Combination of Knowledge and Statistical Data",
+   "type": "book-chapter",
+   "venue": "Uncertainty Proceedings 1994",
+   "via": "crossref",
+   "volume": "",
+   "year": 1994
   }
  ],
  "learning bayesian networks the combination of knowledge and statistical data|heckerman|1995": [
@@ -10636,23 +11456,21 @@
    "year": 1999
   }
  ],
- "learning to forget continual prediction with lstm|gers|2000": [
+ "learning to forget continual prediction with lstm|gers|1999": [
   {
    "authors": [
-    "Felix A. Gers",
-    "Jürgen Schmidhuber",
-    "Fred Cummins"
+    "F.A. Gers"
    ],
-   "doi": "10.1162/089976600300015015",
-   "issue": "10",
-   "pages": "2451-2471",
-   "publisher": "MIT Press",
-   "title": "Learning to Forget: Continual Prediction with LSTM",
-   "type": "journal-article",
-   "venue": "Neural Computation",
+   "doi": "10.1049/cp:19991218",
+   "issue": "",
+   "pages": "850-855",
+   "publisher": "IEE",
+   "title": "Learning to forget: continual prediction with LSTM",
+   "type": "proceedings-article",
+   "venue": "9th International Conference on Artificial Neural Networks: ICANN '99",
    "via": "crossref",
-   "volume": "12",
-   "year": 2000
+   "volume": "1999",
+   "year": 1999
   }
  ],
  "learning to rank from pairwise approach to listwise approach|cao|2007": [
@@ -10808,6 +11626,23 @@
    "year": 1982
   }
  ],
+ "least squares regression with censored data|miller|1976": [
+  {
+   "authors": [
+    "RUPERT G. MILLER"
+   ],
+   "doi": "10.1093/biomet/63.3.449",
+   "issue": "3",
+   "pages": "449-464",
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Least squares regression with censored data",
+   "type": "journal-article",
+   "venue": "Biometrika",
+   "via": "crossref",
+   "volume": "63",
+   "year": 1976
+  }
+ ],
  "lecture 6e rmsprop divide the gradient by a running average of its recent magnitude|hinton|2012": [
   {
    "authors": [
@@ -10943,6 +11778,7 @@
    ],
    "doi": "10.1007/s10994-015-5521-0",
    "issue": "2",
+   "online": 2015,
    "pages": "275-304",
    "publisher": "Springer Science and Business Media LLC",
    "title": "Loda: Lightweight on-line detector of anomalies",
@@ -10989,6 +11825,20 @@
    "via": "crossref",
    "volume": "29",
    "year": 2000
+  }
+ ],
+ "long short term memory|hochreiter|1995": [
+  {
+   "authors": [
+    "Sepp Hochreiter",
+    "Jürgen Schmidhuber"
+   ],
+   "title": "Long Short Term Memory",
+   "type": "report",
+   "url": "https://people.idsia.ch/~juergen/FKI-207-95ocr.pdf",
+   "venue": "Report FKI-207-95, Technische Universität München",
+   "via": "read",
+   "year": 1995
   }
  ],
  "long short term memory|hochreiter|1997": [
@@ -11075,6 +11925,24 @@
    "via": "semanticscholar",
    "volume": "",
    "year": 1999
+  }
+ ],
+ "lower bounds for the partitioning of graphs|donath|1973": [
+  {
+   "authors": [
+    "W. E. Donath",
+    "A. J. Hoffman"
+   ],
+   "doi": "10.1147/rd.175.0420",
+   "issue": "5",
+   "pages": "420-425",
+   "publisher": "IBM",
+   "title": "Lower Bounds for the Partitioning of Graphs",
+   "type": "journal-article",
+   "venue": "IBM Journal of Research and Development",
+   "via": "crossref",
+   "volume": "17",
+   "year": 1973
   }
  ],
  "machine learning for high speed corner detection|rosten|2006": [
@@ -11336,6 +12204,24 @@
    "year": 2002
   }
  ],
+ "mean shift analysis and applications|comaniciu|1999": [
+  {
+   "authors": [
+    "D. Comaniciu",
+    "P. Meer"
+   ],
+   "doi": "10.1109/iccv.1999.790416",
+   "issue": "",
+   "pages": "1197-1203 vol.2",
+   "publisher": "IEEE",
+   "title": "Mean shift analysis and applications",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the Seventh IEEE International Conference on Computer Vision",
+   "via": "crossref",
+   "volume": "",
+   "year": 1999
+  }
+ ],
  "memoire sur la theorie des deblais et des remblais|monge|1781": [
   {
    "authors": [
@@ -11442,22 +12328,6 @@
   }
  ],
  "meteor an automatic metric for mt evaluation with improved correlation with human judgment|banerjee|2005": [
-  {
-   "authors": [
-    "Alon Lavie",
-    "Abhaya Agarwal"
-   ],
-   "doi": "10.3115/1626355.1626389",
-   "issue": "",
-   "pages": "228-231",
-   "publisher": "Association for Computational Linguistics",
-   "title": "Meteor: an automatic metric for MT evaluation with high levels of correlation with human judgments",
-   "type": "proceedings-article",
-   "venue": "Proceedings of the Second Workshop on Statistical Machine Translation - StatMT '07",
-   "via": "crossref",
-   "volume": "",
-   "year": 2007
-  },
   {
    "authors": [
     "Satanjeev Banerjee",
@@ -11574,6 +12444,41 @@
    "via": "zbmath",
    "volume": "",
    "year": 1979
+  }
+ ],
+ "minimization of unsmooth functionals|polyak|1969": [
+  {
+   "authors": [
+    "B.T. Polyak"
+   ],
+   "doi": "10.1016/0041-5553(69)90061-5",
+   "issue": "3",
+   "pages": "14-29",
+   "publisher": "Elsevier BV",
+   "title": "Minimization of unsmooth functionals",
+   "type": "journal-article",
+   "venue": "USSR Computational Mathematics and Mathematical Physics",
+   "via": "crossref",
+   "volume": "9",
+   "year": 1969
+  }
+ ],
+ "minimum redundancy feature selection from microarray gene expression data|ding|2003": [
+  {
+   "authors": [
+    "C. Ding",
+    "H. Peng"
+   ],
+   "doi": "10.1109/csb.2003.1227396",
+   "issue": "",
+   "pages": "523-528",
+   "publisher": "IEEE Comput. Soc",
+   "title": "Minimum redundancy feature selection from microarray gene expression data",
+   "type": "proceedings-article",
+   "venue": "Computational Systems Bioinformatics. CSB2003. Proceedings of the 2003 IEEE Bioinformatics Conference. CSB2003",
+   "via": "crossref",
+   "volume": "",
+   "year": 2003
   }
  ],
  "minimum wages and employment a case study of the fast food industry in new jersey and penn|card|1994": [
@@ -11845,6 +12750,40 @@
    "year": 2017
   }
  ],
+ "model selection and accounting for model uncertainty in graphical models using occam s win|madigan|1991": [
+  {
+   "authors": [
+    "David Madigan",
+    "Adrian E. Raftery"
+   ],
+   "doi": "10.21236/ada241408",
+   "issue": "",
+   "pages": "",
+   "publisher": "Defense Technical Information Center",
+   "title": "Model Selection and Accounting for Model Uncertainty in Graphical Models Using OCCAM's Window",
+   "type": "report",
+   "venue": "",
+   "via": "crossref",
+   "volume": "",
+   "year": 1991
+  },
+  {
+   "authors": [
+    "David Madigan",
+    "Adrian E. Raftery"
+   ],
+   "doi": "10.1080/01621459.1994.10476894",
+   "issue": "428",
+   "pages": "1535-1546",
+   "publisher": "Informa UK Limited",
+   "title": "Model Selection and Accounting for Model Uncertainty in Graphical Models Using Occam's Window",
+   "type": "journal-article",
+   "venue": "Journal of the American Statistical Association",
+   "via": "crossref",
+   "volume": "89",
+   "year": 1994
+  }
+ ],
  "model selection and accounting for model uncertainty in graphical models using occam s win|madigan|1994": [
   {
    "authors": [
@@ -11979,6 +12918,37 @@
    "via": "semanticscholar",
    "volume": "",
    "year": 1993
+  }
+ ],
+ "multi paragraph segmentation of expository text|hearst|1994": [
+  {
+   "acl": "P94-1002",
+   "authors": [
+    "Marti A. Hearst"
+   ],
+   "doi": "10.3115/981732.981734",
+   "pages": "9-16",
+   "publisher": "Association for Computational Linguistics",
+   "title": "Multi-Paragraph Segmentation Expository Text",
+   "type": "proceedings-article",
+   "venue": "32nd Annual Meeting of the Association for Computational Linguistics",
+   "via": "acl",
+   "year": 1994
+  },
+  {
+   "authors": [
+    "Marti A. Hearst"
+   ],
+   "doi": "10.3115/981732.981734",
+   "issue": "",
+   "pages": "9-16",
+   "publisher": "Association for Computational Linguistics",
+   "title": "Multi-paragraph segmentation of expository text",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 32nd annual meeting on Association for Computational Linguistics -",
+   "via": "crossref",
+   "volume": "",
+   "year": 1994
   }
  ],
  "multi similarity loss with general pair weighting for deep metric learning|wang|2019": [
@@ -12534,6 +13504,25 @@
    "year": 1983
   }
  ],
+ "new algorithms for fast discovery of association rules|zaki|1997": [
+  {
+   "authors": [
+    "Mohammed J. Zaki",
+    "S. Parthasarathy",
+    "M. Ogihara",
+    "Wei Li"
+   ],
+   "doi": "",
+   "pages": "283-286",
+   "title": "New Algorithms for Fast Discovery of Association Rules",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/c3959ae38f879803c2ec0b9c7d06da64e50fa9f1",
+   "venue": "Knowledge Discovery and Data Mining",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 1997
+  }
+ ],
  "new extension of the kalman filter to nonlinear systems|julier|1997": [
   {
    "authors": [
@@ -12638,6 +13627,21 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2015
+  }
+ ],
+ "nonlinear component analysis as a kernel eigenvalue problem|scholkopf|1996": [
+  {
+   "authors": [
+    "Bernhard Schölkopf",
+    "Alexander Smola",
+    "Klaus-Robert Müller"
+   ],
+   "title": "Nonlinear Component Analysis as a Kernel Eigenvalue Problem",
+   "type": "report",
+   "url": "https://www.face-rec.org/algorithms/Kernel/kernelPCA_scholkopf.pdf",
+   "venue": "Technical Report 44, Max-Planck-Institut für biologische Kybernetik",
+   "via": "read",
+   "year": 1996
   }
  ],
  "nonlinear component analysis as a kernel eigenvalue problem|scholkopf|1998": [
@@ -12961,6 +13965,23 @@
    "via": "crossref",
    "volume": "226",
    "year": 1927
+  }
+ ],
+ "on bayesian methods for seeking the extremum|mockus|1975": [
+  {
+   "authors": [
+    "J. Močkus"
+   ],
+   "doi": "10.1007/3-540-07165-2_55",
+   "issue": "",
+   "pages": "400-404",
+   "publisher": "Springer Berlin Heidelberg",
+   "title": "On bayesian methods for seeking the extremum",
+   "type": "book-chapter",
+   "venue": "Lecture Notes in Computer Science",
+   "via": "crossref",
+   "volume": "",
+   "year": 1975
   }
  ],
  "on calibration of modern neural networks|guo|2017": [
@@ -13382,6 +14403,20 @@
    "year": 2006
   }
  ],
+ "on the use of gromov hausdorff distances for shape comparison|memoli|2007": [
+  {
+   "authors": [
+    "Facundo Memoli"
+   ],
+   "doi": "10.2312/spbg/spbg07/081-090",
+   "publisher": "The Eurographics Association",
+   "title": "On the use of Gromov-Hausdorff Distances for Shape Comparison",
+   "type": "CreativeWork",
+   "venue": "Eurographics Symposium on Point-Based Graphics",
+   "via": "datacite",
+   "year": 2007
+  }
+ ],
  "on the variance of the adaptive learning rate and beyond|liu|2019": [
   {
    "arxiv": "1908.03265",
@@ -13454,6 +14489,25 @@
    "via": "page",
    "volume": "7",
    "year": 2006
+  }
+ ],
+ "online passive aggressive algorithms|shalev shwartz|2003": [
+  {
+   "authors": [
+    "Shai Shalev-shwartz",
+    "Koby Crammer",
+    "Ofer Dekel",
+    "Yoram Singer"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "Online Passive-Aggressive Algorithms",
+   "type": "article",
+   "url": "https://papers.nips.cc/paper_files/paper/2003/hash/4ebd440d99504722d80de606ea8507da-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "16",
+   "year": 2003
   }
  ],
  "optics ordering points to identify the clustering structure|ankerst|1999": [
@@ -13539,6 +14593,7 @@
    ],
    "doi": "10.1080/01621459.2018.1448825",
    "issue": "526",
+   "online": 2018,
    "pages": "804-819",
    "publisher": "Informa UK Limited",
    "title": "Optimal Forecast Reconciliation for Hierarchical and Grouped Time Series Through Trace Minimization",
@@ -13828,6 +14883,25 @@
    "year": 1983
   }
  ],
+ "performance evaluation of texture measures with classification based on kullback discrimin|ojala|1994": [
+  {
+   "authors": [
+    "T. Ojala",
+    "M. Pietikainen",
+    "D. Harwood"
+   ],
+   "doi": "10.1109/icpr.1994.576366",
+   "issue": "",
+   "pages": "582-585",
+   "publisher": "IEEE Comput. Soc. Press",
+   "title": "Performance evaluation of texture measures with classification based on Kullback discrimination of distributions",
+   "type": "proceedings-article",
+   "venue": "Proceedings of 12th International Conference on Pattern Recognition",
+   "via": "crossref",
+   "volume": "1",
+   "year": 1994
+  }
+ ],
  "playing atari with deep reinforcement learning|mnih|2013": [
   {
    "arxiv": "1312.5602",
@@ -13932,6 +15006,24 @@
    "via": "crossref",
    "volume": "5",
    "year": 1994
+  }
+ ],
+ "positive tensor factorization|welling|2001": [
+  {
+   "authors": [
+    "Max Welling",
+    "Markus Weber"
+   ],
+   "doi": "10.1016/s0167-8655(01)00070-8",
+   "issue": "12",
+   "pages": "1255-1261",
+   "publisher": "Elsevier BV",
+   "title": "Positive tensor factorization",
+   "type": "journal-article",
+   "venue": "Pattern Recognition Letters",
+   "via": "crossref",
+   "volume": "22",
+   "year": 2001
   }
  ],
  "practical bayesian optimization of machine learning algorithms|snoek|2012": [
@@ -14107,6 +15199,19 @@
    "year": 2005
   }
  ],
+ "probabilistic outputs for support vector machines and comparisons to regularized likelihoo|platt|1999": [
+  {
+   "authors": [
+    "Platt"
+   ],
+   "title": "Probabilistic Outputs for Support Vector Machines and Comparisons to Regularized Likelihood Methods",
+   "type": "reference",
+   "url": "https://en.wikipedia.org/wiki/Platt_scaling",
+   "venue": "",
+   "via": "wikipedia",
+   "year": 1999
+  }
+ ],
  "probabilistic principal component analysis|tipping|1999": [
   {
    "authors": [
@@ -14162,51 +15267,14 @@
  "probability and the weighing of evidence|good|1950": [
   {
    "authors": [
-    "P. A. M.",
-    "I. J. Good"
+    "Good, I. J."
    ],
-   "doi": "10.2307/2981046",
-   "issue": "2",
-   "pages": "250",
-   "publisher": "JSTOR",
-   "title": "Probability and the Weighing of Evidence.",
-   "type": "journal-article",
-   "venue": "Journal of the Royal Statistical Society. Series A (General)",
-   "via": "crossref",
-   "volume": "113",
-   "year": 1950
-  },
-  {
-   "authors": [
-    "J. B. Milner",
-    "I. J. Good"
-   ],
-   "doi": "10.2307/824220",
-   "issue": "1",
-   "pages": "159",
-   "publisher": "JSTOR",
    "title": "Probability and the Weighing of Evidence",
-   "type": "journal-article",
-   "venue": "The University of Toronto Law Journal",
-   "via": "crossref",
-   "volume": "9",
-   "year": 1951
-  },
-  {
-   "authors": [
-    "L. J. Savage",
-    "I. J. Good"
-   ],
-   "doi": "10.2307/2280518",
-   "issue": "255",
-   "pages": "383",
-   "publisher": "JSTOR",
-   "title": "Probability and the Weighing of Evidence.",
-   "type": "journal-article",
-   "venue": "Journal of the American Statistical Association",
-   "via": "crossref",
-   "volume": "46",
-   "year": 1951
+   "type": "reference",
+   "url": "https://en.wikipedia.org/wiki/I._J._Good",
+   "venue": "",
+   "via": "wikipedia",
+   "year": 1950
   }
  ],
  "probability of error of some adaptive pattern recognition machines|scudder|1965": [
@@ -14226,24 +15294,7 @@
    "year": 1965
   }
  ],
- "problem complexity and method efficiency in optimization|nemirovski|1983": [
-  {
-   "authors": [
-    "A. S. Nemirovskij",
-    "D. B. Yudin"
-   ],
-   "doi": "",
-   "issue": "",
-   "pages": "",
-   "publisher": "",
-   "title": "Problem complexity and method efficiency in optimization. Transl. from the Russian by E. R. Dawson",
-   "type": "book",
-   "url": "https://zbmath.org/3790208",
-   "venue": "",
-   "via": "zbmath",
-   "volume": "",
-   "year": 1983
-  },
+ "problem complexity and method efficiency in optimization|nemirovski|1979": [
   {
    "authors": [
     "A. S. Nemirovskij",
@@ -14936,6 +15987,21 @@
    "year": 1996
   }
  ],
+ "regret bounds for sleeping experts and bandits|kleinberg|2008": [
+  {
+   "authors": [
+    "Robert Kleinberg",
+    "Alexandru Niculescu-Mizil",
+    "Yogeshwer Sharma"
+   ],
+   "title": "Regret Bounds for Sleeping Experts and Bandits",
+   "type": "proceedings-article",
+   "url": "http://colt2008.cs.helsinki.fi/papers/114-Kleinberg.pdf",
+   "venue": "21st Annual Conference on Learning Theory (COLT)",
+   "via": "read",
+   "year": 2008
+  }
+ ],
  "regret bounds for sleeping experts and bandits|kleinberg|2010": [
   {
    "authors": [
@@ -15087,6 +16153,24 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2015
+  }
+ ],
+ "retrospectives who invented instrumental variable regression|stock|2003": [
+  {
+   "authors": [
+    "James H Stock",
+    "Francesco Trebbi"
+   ],
+   "doi": "10.1257/089533003769204416",
+   "issue": "3",
+   "pages": "177-194",
+   "publisher": "American Economic Association",
+   "title": "Retrospectives: Who Invented Instrumental Variable Regression?",
+   "type": "journal-article",
+   "venue": "Journal of Economic Perspectives",
+   "via": "crossref",
+   "volume": "17",
+   "year": 2003
   }
  ],
  "reverend bayes on inference engines a distributed hierarchical approach|pearl|1982": [
@@ -15722,6 +16806,21 @@
    "year": 1994
   }
  ],
+ "sequential monte carlo samplers|del moral|2002": [
+  {
+   "arxiv": "cond-mat/0212648",
+   "authors": [
+    "Pierre Del Moral",
+    "Arnaud Doucet"
+   ],
+   "journal_ref": "",
+   "title": "Sequential monte carlo samplers",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2002
+  }
+ ],
  "sequential monte carlo samplers|del moral|2006": [
   {
    "authors": [
@@ -16051,6 +17150,38 @@
    "via": "crossref",
    "volume": "34",
    "year": 2012
+  }
+ ],
+ "slic superpixels|achanta|2010": [
+  {
+   "authors": [
+    "Radhakrishna Achanta",
+    "Appu Shaji",
+    "Kevin Smith",
+    "Aurelien Lucchi",
+    "Pascal Fua",
+    "Sabine Süsstrunk"
+   ],
+   "title": "SLIC Superpixels",
+   "type": "report",
+   "url": "https://infoscience.epfl.ch/handle/20.500.14299/50758",
+   "venue": "EPFL Technical Report",
+   "via": "read",
+   "year": 2010
+  }
+ ],
+ "slice sampling|neal|2000": [
+  {
+   "arxiv": "physics/0009028",
+   "authors": [
+    "Radford M. Neal"
+   ],
+   "journal_ref": "",
+   "title": "Slice Sampling",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2000
   }
  ],
  "slice sampling|neal|2003": [
@@ -17207,6 +18338,26 @@
    "year": 2020
   }
  ],
+ "support vector method for novelty detection|scholkopf|1999": [
+  {
+   "authors": [
+    "Bernhard Schölkopf",
+    "Robert C. Williamson",
+    "Alex Smola",
+    "John Shawe-Taylor",
+    "John Platt"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "Support Vector Method for Novelty Detection",
+   "type": "article",
+   "url": "https://papers.nips.cc/paper_files/paper/1999/hash/8725fb777f25776ffa9076e44fcfd776-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "12",
+   "year": 1999
+  }
+ ],
  "support vector networks|cortes|1995": [
   {
    "authors": [
@@ -17261,6 +18412,24 @@
    "via": "openalex",
    "volume": "9",
    "year": 1996
+  }
+ ],
+ "sur l approximation par elements finis d ordre un et la resolution par penalisation dualit|glowinski|1975": [
+  {
+   "authors": [
+    "R. Glowinski",
+    "A. Marroco"
+   ],
+   "doi": "10.1051/m2an/197509r200411",
+   "issue": "R2",
+   "pages": "41-76",
+   "publisher": "EDP Sciences",
+   "title": "Sur l'approximation, par éléments finis d'ordre un, et la résolution, par pénalisation-dualité d'une classe de problèmes de Dirichlet non linéaires",
+   "type": "journal-article",
+   "venue": "Revue française d'automatique, informatique, recherche opérationnelle. Analyse numérique",
+   "via": "crossref",
+   "volume": "9",
+   "year": 1975
   }
  ],
  "sur la division des corps materiels en parties|steinhaus|1956": [
@@ -17380,6 +18549,23 @@
    "year": 1976
   }
  ],
+ "techniques of forecasting using vector autoregressions|litterman|1979": [
+  {
+   "authors": [
+    "Robert B. Litterman"
+   ],
+   "doi": "10.21034/wp.115",
+   "issue": "",
+   "pages": "",
+   "publisher": "Federal Reserve Bank of Minneapolis",
+   "title": "Techniques of Forecasting Using Vector Autoregressions",
+   "type": "posted-content",
+   "venue": "",
+   "via": "crossref",
+   "volume": "",
+   "year": 1979
+  }
+ ],
  "tensor train decomposition|oseledets|2011": [
   {
    "authors": [
@@ -17395,6 +18581,23 @@
    "via": "crossref",
    "volume": "33",
    "year": 2011
+  }
+ ],
+ "testing for equal distributions in high dimension|szekely|2004": [
+  {
+   "authors": [
+    "G. Székely",
+    "Maria L. Rizzo"
+   ],
+   "doi": "",
+   "pages": "",
+   "title": "TESTING FOR EQUAL DISTRIBUTIONS IN HIGH DIMENSION",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/2049d4bada598c4dc9fd37ad19f1e0dd89772b50",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 2004
   }
  ],
  "testing for serial correlation in least squares regression i|durbin|1950": [
@@ -17601,6 +18804,7 @@
    ],
    "doi": "10.1007/s10618-014-0377-7",
    "issue": "6",
+   "online": 2014,
    "pages": "1505-1530",
    "publisher": "Springer Science and Business Media LLC",
    "title": "The BOSS is concerned with time series classification in the presence of noise",
@@ -17644,6 +18848,25 @@
    "via": "crossref",
    "volume": "7",
    "year": 1975
+  }
+ ],
+ "the compact genetic algorithm|harik|1998": [
+  {
+   "authors": [
+    "G.R. Harik",
+    "F.G. Lobo",
+    "D.E. Goldberg"
+   ],
+   "doi": "10.1109/icec.1998.700083",
+   "issue": "",
+   "pages": "523-528",
+   "publisher": "IEEE",
+   "title": "The compact genetic algorithm",
+   "type": "proceedings-article",
+   "venue": "1998 IEEE International Conference on Evolutionary Computation Proceedings. IEEE World Congress on Computational Intelligence (Cat. No.98TH8360)",
+   "via": "crossref",
+   "volume": "",
+   "year": 1998
   }
  ],
  "the compact genetic algorithm|harik|1999": [
@@ -17728,6 +18951,24 @@
    "url": "https://www.semanticscholar.org/paper/8430c0b9afa478ae660398704b11dca1221ccf22",
    "venue": "",
    "via": "semanticscholar",
+   "volume": "",
+   "year": 2001
+  }
+ ],
+ "the economic costs of conflict a case control study for the basque country|abadie|2001": [
+  {
+   "authors": [
+    "Alberto Abadie",
+    "Javier Gardeazabal"
+   ],
+   "doi": "10.3386/w8478",
+   "issue": "",
+   "pages": "",
+   "publisher": "National Bureau of Economic Research",
+   "title": "The Economic Costs of Conflict: A Case-Control Study for the Basque Country",
+   "type": "report",
+   "venue": "",
+   "via": "crossref",
    "volume": "",
    "year": 2001
   }
@@ -17864,34 +19105,14 @@
  "the harpy speech recognition system|lowerre|1976": [
   {
    "authors": [
-    "B. Lowerre",
-    "R. Reddy"
+    "Bruce T. Lowerre"
    ],
-   "doi": "10.1121/1.2003089",
-   "issue": "S1",
-   "pages": "S10-S11",
-   "publisher": "Acoustical Society of America (ASA)",
-   "title": "The Harpy Speech Recognition System: performance with large vocabularies",
-   "type": "journal-article",
-   "venue": "The Journal of the Acoustical Society of America",
-   "via": "crossref",
-   "volume": "60",
+   "title": "The HARPY Speech Recognition System",
+   "type": "dissertation",
+   "url": "https://stacks.stanford.edu/file/druid:rq916rn6924/rq916rn6924.pdf",
+   "venue": "Thesis, Carnegie Mellon University",
+   "via": "read",
    "year": 1976
-  },
-  {
-   "authors": [
-    "B. Lowerre"
-   ],
-   "doi": "10.1109/icassp.1977.1170359",
-   "issue": "",
-   "pages": "788-790",
-   "publisher": "Institute of Electrical and Electronics Engineers",
-   "title": "Dynamic speaker adaptation in the Harpy speech recognition system",
-   "type": "proceedings-article",
-   "venue": "ICASSP '77. IEEE International Conference on Acoustics, Speech, and Signal Processing",
-   "via": "crossref",
-   "volume": "2",
-   "year": 1977
   }
  ],
  "the jackknife and the bootstrap for general stationary observations|kunsch|1989": [
@@ -18065,6 +19286,19 @@
    "year": 1985
   }
  ],
+ "the perceptron a perceiving and recognizing automaton|rosenblatt|1957": [
+  {
+   "authors": [
+    "Rosenblatt"
+   ],
+   "title": "The Perceptron: A Perceiving and Recognizing Automaton",
+   "type": "reference",
+   "url": "https://en.wikipedia.org/wiki/Perceptron",
+   "venue": "",
+   "via": "wikipedia",
+   "year": 1957
+  }
+ ],
  "the perceptron a probabilistic model for information storage and organization in the brain|rosenblatt|1958": [
   {
    "authors": [
@@ -18212,6 +19446,22 @@
    "year": 1959
   }
  ],
+ "the relevance vector machine|tipping|1999": [
+  {
+   "authors": [
+    "Michael Tipping"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "The Relevance Vector Machine",
+   "type": "article",
+   "url": "https://papers.nips.cc/paper_files/paper/1999/hash/f3144cefe89a60d6a1afaf7859c5076b-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "12",
+   "year": 1999
+  }
+ ],
  "the representation of the cumulative rounding error of an algorithm as a taylor expansion |linnainmaa|1970": [
   {
    "authors": [
@@ -18260,6 +19510,25 @@
    "via": "openalex",
    "volume": "",
    "year": 1928
+  }
+ ],
+ "the theory of signal detectability|peterson|1954": [
+  {
+   "authors": [
+    "W. Peterson",
+    "T. Birdsall",
+    "W. Fox"
+   ],
+   "doi": "10.1109/tit.1954.1057460",
+   "issue": "4",
+   "pages": "171-212",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "The theory of signal detectability",
+   "type": "journal-article",
+   "venue": "Transactions of the IRE Professional Group on Information Theory",
+   "via": "crossref",
+   "volume": "4",
+   "year": 1954
   }
  ],
  "the theta model a decomposition approach to forecasting|assimakopoulos|2000": [
@@ -18512,24 +19781,6 @@
    "via": "zbmath",
    "volume": "",
    "year": 1976
-  },
-  {
-   "authors": [
-    "George E. P. Box",
-    "Gwilym M. Jenkins",
-    "Gregory C. Reinsel"
-   ],
-   "doi": "",
-   "issue": "",
-   "pages": "xvi, 598~p.",
-   "publisher": "Englewood Cliffs, NJ: Prentice Hall",
-   "title": "Time series analysis. Forecasting and control.",
-   "type": "book",
-   "url": "https://zbmath.org/842531",
-   "venue": "",
-   "via": "zbmath",
-   "volume": "",
-   "year": 1994
   }
  ],
  "time series feature extraction on basis of scalable hypothesis tests tsfresh a python pack|christ|2018": [
@@ -18879,6 +20130,43 @@
    "year": 1972
   }
  ],
+ "use of watersheds in contour detection|beucher|1979": [
+  {
+   "authors": [
+    "S. Beucher"
+   ],
+   "doi": "",
+   "pages": "",
+   "title": "Use of watersheds in contour detection",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/a20974c101f6baf22bda94c4b2d91dc4163d5be7",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 1979
+  }
+ ],
+ "using latent semantic analysis to improve access to textual information|dumais|1988": [
+  {
+   "authors": [
+    "S. T. Dumais",
+    "G. W. Furnas",
+    "T. K. Landauer",
+    "S. Deerwester",
+    "R. Harshman"
+   ],
+   "doi": "10.1145/57167.57214",
+   "issue": "",
+   "pages": "281-285",
+   "publisher": "ACM Press",
+   "title": "Using latent semantic analysis to improve access to textual information",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the SIGCHI conference on Human factors in computing systems - CHI '88",
+   "via": "crossref",
+   "volume": "",
+   "year": 1988
+  }
+ ],
  "using random forest to learn imbalanced data|chen|2004": [
   {
    "authors": [
@@ -18893,6 +20181,24 @@
    "via": "semanticscholar",
    "volume": "",
    "year": 2004
+  }
+ ],
+ "using the longitudinal structure of earnings to estimate the effect of training programs|ashenfelter|1984": [
+  {
+   "authors": [
+    "Orley Ashenfelter",
+    "David Card"
+   ],
+   "doi": "10.3386/w1489",
+   "issue": "",
+   "pages": "",
+   "publisher": "National Bureau of Economic Research",
+   "title": "Using the Longitudinal Structure of Earnings to Estimate the Effect of Training Programs",
+   "type": "report",
+   "venue": "",
+   "via": "crossref",
+   "volume": "",
+   "year": 1984
   }
  ],
  "using the nystrom method to speed up kernel machines|williams|2000": [
@@ -18947,7 +20253,19 @@
    "year": 2016
   }
  ],
- "variable duration models for speech|ferguson|1980": [],
+ "variable duration models for speech|ferguson|1980": [
+  {
+   "authors": [
+    "J. D. Ferguson"
+   ],
+   "pages": "143-179",
+   "title": "Variable duration models for speech",
+   "type": "proceedings-article",
+   "venue": "Symposium on the Application of Hidden Markov Models to Text and Speech",
+   "via": "reference",
+   "year": 1980
+  }
+ ],
  "variational graph auto encoders|kipf|2016": [
   {
    "arxiv": "1611.07308",
@@ -19148,6 +20466,35 @@
    "via": "page",
    "volume": "9",
    "year": 2008
+  }
+ ],
+ "visualizing structure and transitions for biological data exploration|moon|2017": [
+  {
+   "authors": [
+    "Kevin R. Moon",
+    "David van Dijk",
+    "Zheng Wang",
+    "Scott Gigante",
+    "Daniel B. Burkhardt",
+    "William S. Chen",
+    "Kristina Yim",
+    "Antonia van den Elzen",
+    "Matthew J. Hirn",
+    "Ronald R. Coifman",
+    "Natalia B. Ivanova",
+    "Guy Wolf",
+    "Smita Krishnaswamy"
+   ],
+   "doi": "10.1101/120378",
+   "issue": "",
+   "pages": "",
+   "publisher": "openRxiv",
+   "title": "Visualizing Structure and Transitions for Biological Data Exploration",
+   "type": "posted-content",
+   "venue": "",
+   "via": "crossref",
+   "volume": "",
+   "year": 2017
   }
  ],
  "visualizing structure and transitions in high dimensional biological data|moon|2019": [
@@ -19354,6 +20701,39 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2017
+  }
+ ],
+ "word association norms mutual information and lexicography|church|1989": [
+  {
+   "acl": "P89-1010",
+   "authors": [
+    "Kenneth Ward Church",
+    "Patrick Hanks"
+   ],
+   "doi": "10.3115/981623.981633",
+   "pages": "76-83",
+   "publisher": "Association for Computational Linguistics",
+   "title": "Word Association Norms, Mutual Information, and Lexicography",
+   "type": "proceedings-article",
+   "venue": "27th Annual Meeting of the Association for Computational Linguistics",
+   "via": "acl",
+   "year": 1989
+  },
+  {
+   "authors": [
+    "Kenneth Ward Church",
+    "Patrick Hanks"
+   ],
+   "doi": "10.3115/981623.981633",
+   "issue": "",
+   "pages": "76-83",
+   "publisher": "Association for Computational Linguistics",
+   "title": "Word association norms, mutual information, and lexicography",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 27th annual meeting on Association for Computational Linguistics -",
+   "via": "crossref",
+   "volume": "",
+   "year": 1989
   }
  ],
  "word association norms mutual information and lexicography|church|1990": [

@@ -3,6 +3,10 @@
   "state": "refused",
   "status": 202
  },
+ "http://colt2008.cs.helsinki.fi/papers/114-Kleinberg.pdf": {
+  "state": "ok",
+  "status": 200
+ },
  "http://discovery.ucl.ac.uk/185718/": {
   "state": "broken",
   "status": 404
@@ -19,11 +23,11 @@
   "state": "refused",
   "status": 403
  },
- "http://jmlr.org/papers/volume10/weinberger09a/weinberger09a.pdf": {
+ "http://projecteuclid.org/euclid.bsmsp/1200512992": {
   "state": "ok",
   "status": 200
  },
- "http://projecteuclid.org/euclid.bsmsp/1200512992": {
+ "http://scribblethink.org/Work/nvisionInterface/nip.pdf": {
   "state": "ok",
   "status": 200
  },
@@ -52,6 +56,14 @@
   "status": 200
  },
  "https://aclanthology.org/P02-1040/": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://aclanthology.org/P89-1010/": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://aclanthology.org/P94-1002/": {
   "state": "ok",
   "status": 200
  },
@@ -371,6 +383,14 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/1506.03431": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1508.01991": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/1508.07909": {
   "state": "ok",
   "status": 200
@@ -412,6 +432,14 @@
   "status": 200
  },
  "https://arxiv.org/abs/1603.00788": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1603.01354": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1603.01360": {
   "state": "ok",
   "status": 200
  },
@@ -504,6 +532,10 @@
   "status": 200
  },
  "https://arxiv.org/abs/1610.07524": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1610.07717": {
   "state": "ok",
   "status": 200
  },
@@ -632,6 +664,10 @@
   "status": 200
  },
  "https://arxiv.org/abs/1706.05721": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1706.06060": {
   "state": "ok",
   "status": 200
  },
@@ -1151,6 +1187,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/cond-mat/0212648": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/cond-mat/0305641": {
   "state": "ok",
   "status": 200
@@ -1176,6 +1216,10 @@
   "status": 200
  },
  "https://arxiv.org/abs/math/0406456": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/physics/0009028": {
   "state": "ok",
   "status": 200
  },
@@ -1267,11 +1311,19 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1007/3-540-07165-2_55": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1007/3-540-36755-1_29": {
   "state": "ok",
   "status": 200
  },
  "https://doi.org/10.1007/3-540-44816-0_31": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1007/3-540-45356-3_83": {
   "state": "ok",
   "status": 200
  },
@@ -1311,6 +1363,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1007/978-1-4615-7397-5_1": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1007/978-1-4757-0450-1": {
   "state": "ok",
   "status": 200
@@ -1324,6 +1380,10 @@
   "status": 200
  },
  "https://doi.org/10.1007/978-3-319-76941-7_80": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1007/978-3-540-24698-5_7": {
   "state": "ok",
   "status": 200
  },
@@ -1471,7 +1531,15 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1007/bfb0020217": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1007/bfb0055930": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1007/bfb0056852": {
   "state": "ok",
   "status": 200
  },
@@ -1547,6 +1615,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1016/0041-5553(69)90061-5": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1016/0165-1684(94)90060-4": {
   "state": "ok",
   "status": 200
@@ -1608,6 +1680,10 @@
   "status": 200
  },
  "https://doi.org/10.1016/b978-1-55860-141-3.50030-4": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1016/b978-1-55860-332-5.50042-0": {
   "state": "ok",
   "status": 200
  },
@@ -1676,6 +1752,10 @@
   "status": 200
  },
  "https://doi.org/10.1016/s0047-259x(03)00096-4": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1016/s0167-8655(01)00070-8": {
   "state": "ok",
   "status": 200
  },
@@ -1835,11 +1915,19 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1049/cp:19991218": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1049/ip-f-2.1993.0015": {
   "state": "ok",
   "status": 200
  },
  "https://doi.org/10.1049/ji-3-2.1946.0074": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1051/m2an/197509r200411": {
   "state": "ok",
   "status": 200
  },
@@ -1875,6 +1963,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1080/00224065.1969.11980344": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1080/00401706.1962.10490022": {
   "state": "ok",
   "status": 200
@@ -1892,10 +1984,6 @@
   "status": 200
  },
  "https://doi.org/10.1080/00401706.1983.10487848": {
-  "state": "ok",
-  "status": 200
- },
- "https://doi.org/10.1080/00401706.1994.10485810": {
   "state": "ok",
   "status": 200
  },
@@ -2015,6 +2103,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1093/bioinformatics/btl242": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1093/biomet/25.3-4.285": {
   "state": "ok",
   "status": 200
@@ -2032,6 +2124,10 @@
   "status": 200
  },
  "https://doi.org/10.1093/biomet/57.1.97": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1093/biomet/63.3.449": {
   "state": "ok",
   "status": 200
  },
@@ -2080,6 +2176,10 @@
   "status": 200
  },
  "https://doi.org/10.1098/rsta.1927.0007": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1101/120378": {
   "state": "ok",
   "status": 200
  },
@@ -2147,6 +2247,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/acc.1995.529783": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/acssc.1993.342465": {
   "state": "ok",
   "status": 200
@@ -2156,6 +2260,10 @@
   "status": 200
  },
  "https://doi.org/10.1109/cec.2013.6557555": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/csb.2003.1227396": {
   "state": "ok",
   "status": 200
  },
@@ -2183,11 +2291,19 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/cvpr.2010.5539949": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/cvpr.2019.01190": {
   "state": "ok",
   "status": 200
  },
  "https://doi.org/10.1109/dsaa.2015.7344858": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/grc.2005.1547385": {
   "state": "ok",
   "status": 200
  },
@@ -2204,6 +2320,10 @@
   "status": 200
  },
  "https://doi.org/10.1109/iccv.1999.790410": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/iccv.1999.790416": {
   "state": "ok",
   "status": 200
  },
@@ -2259,11 +2379,27 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/icdmw.2009.83": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/icec.1996.542381": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/icec.1998.700083": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/icip.1994.413553": {
   "state": "ok",
   "status": 200
  },
  "https://doi.org/10.1109/icnn.1995.488968": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/icpr.1994.576366": {
   "state": "ok",
   "status": 200
  },
@@ -2284,6 +2420,10 @@
   "status": 200
  },
  "https://doi.org/10.1109/sequen.1997.666900": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/sfcs.1995.492488": {
   "state": "ok",
   "status": 200
  },
@@ -2308,6 +2448,10 @@
   "status": 200
  },
  "https://doi.org/10.1109/tip.2003.819861": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/tit.1954.1057460": {
   "state": "ok",
   "status": 200
  },
@@ -2487,10 +2631,6 @@
   "state": "ok",
   "status": 200
  },
- "https://doi.org/10.1121/1.2003089": {
-  "state": "ok",
-  "status": 200
- },
  "https://doi.org/10.1126/science.1136800": {
   "state": "ok",
   "status": 200
@@ -2516,6 +2656,10 @@
   "status": 200
  },
  "https://doi.org/10.1126/science.79.2037.38": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1134/s1064562409040115": {
   "state": "ok",
   "status": 200
  },
@@ -2799,6 +2943,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1145/345508.345545": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1145/347090.347107": {
   "state": "ok",
   "status": 200
@@ -2851,6 +2999,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1145/57167.57214": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1145/582415.582418": {
   "state": "ok",
   "status": 200
@@ -2867,15 +3019,15 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1147/rd.175.0420": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1148/radiology.143.1.7063747": {
   "state": "ok",
   "status": 200
  },
  "https://doi.org/10.1162/089976600300014908": {
-  "state": "ok",
-  "status": 200
- },
- "https://doi.org/10.1162/089976600300015015": {
   "state": "ok",
   "status": 200
  },
@@ -3055,6 +3207,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1257/089533003769204416": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1287/mnsc.22.10.1087": {
   "state": "ok",
   "status": 200
@@ -3115,7 +3271,19 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.21034/wp.115": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.21236/ada147454": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.21236/ada164453": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.21236/ada241408": {
   "state": "ok",
   "status": 200
  },
@@ -3195,7 +3363,7 @@
   "state": "ok",
   "status": 200
  },
- "https://doi.org/10.2307/2981046": {
+ "https://doi.org/10.2312/spbg/spbg07/081-090": {
   "state": "ok",
   "status": 200
  },
@@ -3219,7 +3387,15 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.3115/981623.981633": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.3115/981658.981684": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.3115/981732.981734": {
   "state": "ok",
   "status": 200
  },
@@ -3227,7 +3403,15 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.3386/w1489": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.3386/w4509": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.3386/w8478": {
   "state": "ok",
   "status": 200
  },
@@ -3263,7 +3447,15 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.7287/peerj.preprints.3190v2": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.7551/mitpress/7503.003.0128": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.7551/mitpress/7503.003.0147": {
   "state": "ok",
   "status": 200
  },
@@ -4782,6 +4974,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Named-entity_recognition": {
+  "final": "https://en.wikipedia.org/wiki/Named-entity_recognition",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Nearest_centroid_classifier": {
   "final": "https://en.wikipedia.org/wiki/Nearest_centroid_classifier",
   "state": "ok",
@@ -5630,6 +5827,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://infoscience.epfl.ch/handle/20.500.14299/50758": {
+  "state": "ok",
+  "status": 200
+ },
  "https://ir.cwi.nl/pub/18446/18446A.pdf": {
   "state": "ok",
   "status": 200
@@ -5674,11 +5875,59 @@
   "state": "ok",
   "status": 200
  },
+ "https://papers.nips.cc/paper_files/paper/1999/hash/8725fb777f25776ffa9076e44fcfd776-Abstract.html": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://papers.nips.cc/paper_files/paper/1999/hash/f3144cefe89a60d6a1afaf7859c5076b-Abstract.html": {
+  "state": "ok",
+  "status": 200
+ },
  "https://papers.nips.cc/paper_files/paper/2000/hash/44968aece94f667e4095002d140b5896-Abstract.html": {
   "state": "ok",
   "status": 200
  },
+ "https://papers.nips.cc/paper_files/paper/2000/hash/728f206c2a01bf572b5940d7d9a8fa4c-Abstract.html": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://papers.nips.cc/paper_files/paper/2001/hash/296472c9542ad4d4788d543508116cbc-Abstract.html": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://papers.nips.cc/paper_files/paper/2001/hash/f106b7f99d2cb30c3db1c3cc0fde9ccb-Abstract.html": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://papers.nips.cc/paper_files/paper/2003/hash/4ebd440d99504722d80de606ea8507da-Abstract.html": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://papers.nips.cc/paper_files/paper/2003/hash/9657c1fffd38824e5ab0472e022e577e-Abstract.html": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://papers.nips.cc/paper_files/paper/2003/hash/d3b1fb02964aa64e257f9f26a31f72cf-Abstract.html": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://papers.nips.cc/paper_files/paper/2004/hash/f21e255f89e0f258accbe4e984eef486-Abstract.html": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://papers.nips.cc/paper_files/paper/2005/hash/a7f592cef8b130a6967a90617db5681b-Abstract.html": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://papers.nips.cc/paper_files/paper/2006/hash/1706f191d760c78dfcec5012e43b6714-Abstract.html": {
+  "state": "ok",
+  "status": 200
+ },
  "https://papers.nips.cc/paper_files/paper/2007/hash/4daa3db355ef2b0e64b472968cb70f0d-Abstract.html": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://papers.nips.cc/paper_files/paper/2009/hash/0a49e3c3a03ebde64f85c0bacd8a08e2-Abstract.html": {
   "state": "ok",
   "status": 200
  },
@@ -5711,6 +5960,22 @@
   "status": 200
  },
  "https://patents.google.com/patent/US1261167A/en": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://people.csail.mit.edu/bkph/AIM/AIM-572.pdf": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://people.idsia.ch/~juergen/FKI-207-95ocr.pdf": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://proceedings.mlr.press/v15/mcmahan11b.html": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://proceedings.mlr.press/v54/kull17a.html": {
   "state": "ok",
   "status": 200
  },
@@ -5758,6 +6023,10 @@
   "state": "refused",
   "status": 403
  },
+ "https://stacks.stanford.edu/file/druid:rq916rn6924/rq916rn6924.pdf": {
+  "state": "ok",
+  "status": 200
+ },
  "https://stars.library.ucf.edu/scopus2000/9505": {
   "state": "ok",
   "status": 200
@@ -5771,6 +6040,14 @@
   "status": 200
  },
  "https://www.cs.toronto.edu/~tijmen/csc321/slides/lecture_slides_lec6.pdf": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://www.face-rec.org/algorithms/Kernel/kernelPCA_scholkopf.pdf": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://www.inference.org.uk/mackay/abstracts/pred.html": {
   "state": "ok",
   "status": 200
  },
@@ -5850,11 +6127,11 @@
   "state": "refused",
   "status": 202
  },
- "https://www.semanticscholar.org/paper/164ef1014ca14c54a723598e47016c957d6eeeff": {
+ "https://www.semanticscholar.org/paper/19908640236767427ebf0524dc3a4bb09d65145e": {
   "state": "refused",
   "status": 202
  },
- "https://www.semanticscholar.org/paper/19908640236767427ebf0524dc3a4bb09d65145e": {
+ "https://www.semanticscholar.org/paper/1a372d7bf6c7010bc5a26c942231f6af57bfc0da": {
   "state": "refused",
   "status": 202
  },
@@ -5866,11 +6143,19 @@
   "state": "refused",
   "status": 202
  },
+ "https://www.semanticscholar.org/paper/2049d4bada598c4dc9fd37ad19f1e0dd89772b50": {
+  "state": "refused",
+  "status": 202
+ },
  "https://www.semanticscholar.org/paper/2747577a61c70bc3874380130615e15aff76339e": {
   "state": "refused",
   "status": 202
  },
  "https://www.semanticscholar.org/paper/2bdf35c191cb4df4dcfb7fb18d6582cd032d1c40": {
+  "state": "refused",
+  "status": 202
+ },
+ "https://www.semanticscholar.org/paper/2ce4103e5bc275498adc81c422777ea404b5e599": {
   "state": "refused",
   "status": 202
  },
@@ -5926,6 +6211,10 @@
   "state": "refused",
   "status": 202
  },
+ "https://www.semanticscholar.org/paper/809672c19835f14ed8d84cd25d1bc0c7c4f8f47f": {
+  "state": "refused",
+  "status": 202
+ },
  "https://www.semanticscholar.org/paper/8430c0b9afa478ae660398704b11dca1221ccf22": {
   "state": "refused",
   "status": 202
@@ -5938,7 +6227,19 @@
   "state": "refused",
   "status": 202
  },
+ "https://www.semanticscholar.org/paper/9cbd5a66c1198d5a14f13e03483b69321024444b": {
+  "state": "refused",
+  "status": 202
+ },
  "https://www.semanticscholar.org/paper/a06547951c97b2a32f23a6c2b5f79c8c75c9b9bd": {
+  "state": "refused",
+  "status": 202
+ },
+ "https://www.semanticscholar.org/paper/a17726899429fc6c8a92779556efe43d9472b7b5": {
+  "state": "refused",
+  "status": 202
+ },
+ "https://www.semanticscholar.org/paper/a20974c101f6baf22bda94c4b2d91dc4163d5be7": {
   "state": "refused",
   "status": 202
  },
@@ -5962,15 +6263,15 @@
   "state": "refused",
   "status": 202
  },
- "https://www.semanticscholar.org/paper/b482ddd4ddfdd33a709f7f0663d3e5c116ff4d52": {
-  "state": "refused",
-  "status": 202
- },
  "https://www.semanticscholar.org/paper/b9cbf264042dcbb04ac421697620268ccd382727": {
   "state": "refused",
   "status": 202
  },
  "https://www.semanticscholar.org/paper/bece46ed303f8eaef2affae2cba4e0aef51fe636": {
+  "state": "refused",
+  "status": 202
+ },
+ "https://www.semanticscholar.org/paper/c3959ae38f879803c2ec0b9c7d06da64e50fa9f1": {
   "state": "refused",
   "status": 202
  },
@@ -6013,6 +6314,26 @@
  "https://www.semanticscholar.org/paper/f4de6082e2af026b5925810f7e7a1b04736496e2": {
   "state": "refused",
   "status": 202
+ },
+ "https://www.semanticscholar.org/paper/f732d0f69fe4e84a95c32706b28b9e4ef1753c61": {
+  "state": "refused",
+  "status": 202
+ },
+ "https://www.semanticscholar.org/paper/ffa885d3b7a551f50e35ceb1cec37e8b1ede4aae": {
+  "state": "refused",
+  "status": 202
+ },
+ "https://www.site.uottawa.ca/~nat/Workshop2003/jzhang.pdf": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://www.stat.berkeley.edu/tech-reports/421.pdf": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2010/EECS-2010-24.html": {
+  "state": "ok",
+  "status": 200
  },
  "https://zbmath.org/2168212": {
   "state": "refused",
@@ -6082,7 +6403,7 @@
   "state": "refused",
   "status": 403
  },
- "https://zbmath.org/3790208": {
+ "https://zbmath.org/3790207": {
   "state": "refused",
   "status": 403
  },

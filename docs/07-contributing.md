@@ -53,7 +53,7 @@ print(est.predict(np.zeros((2, 2))))
 7. Run `python benchmarks/registry_count.py`. It writes the class counts to `benchmarks/results/registry_count.json`.
 8. Run `PYTHONPATH=. python docs/img/plot_library_map.py`. It writes the figure and its data. Then copy the new counts into the alt text and the table of [the library map](04-library-map.md).
 9. Add a test file `tests/test_<topic>.py`. One file covers one topic.
-10. Add a [timeline entry](#add-a-timeline-entry) with the first source of the algorithm.
+10. Add a [timeline entry](#add-a-timeline-entry) with the source of the algorithm.
 
 ## Add a layer
 
@@ -64,7 +64,9 @@ print(est.predict(np.zeros((2, 2))))
 
 ## Add a timeline entry
 
-A new algorithm needs an entry on [the timeline page](https://tigregotico.github.io/nupyml/) with its first source. `tests/test_timeline.py` fails when a public class or function has no entry and is not in `tools/timeline/helpers.txt`.
+A new algorithm needs an entry on [the timeline page](https://tigregotico.github.io/nupyml/) with its source. `tests/test_timeline.py` fails when a public class or function has no entry and is not in `tools/timeline/helpers.txt`.
+
+The source is the earliest public work that gives the algorithm in the form that nupyml has. Put an older work that has only a part of the idea, and a later version of the source, on `+` lines. For example, the source of the random forest is Breiman (2001), because the class uses bootstrap samples and random features at each split. The random decision forests of Ho (1995) are on a `+` line.
 
 1. Add a line to `tools/timeline/entries/<family>.txt`, next to a related algorithm:
 
@@ -72,8 +74,8 @@ A new algorithm needs an entry on [the timeline page](https://tigregotico.github
    cluster.KMeans | k-means | 1967 | MacQueen | Some methods for classification and analysis of multivariate observations | K-means clustering | | Splits the points into k groups and moves each centre to the mean of its group until nothing changes. |
    ```
 
-   The fields are the names, the plain name, the year, the surnames, the title, the Wikipedia page, the ids, one sentence and a note. The ids are `doi:`, `arxiv:`, `acl:` or `url:` values. A line that starts with `+` adds another source: year, surnames, title, ids. Write a note only when one of the sources confirms it.
-2. Look up the source. The script asks public bibliographies for each new source and prints `ok`, `YEAR` or `NONE`. Commit `tools/timeline/records.json` with the entry. The page marks a source with no matching record.
+   The fields are the names, the plain name, the year, the surnames of all authors, the title, the Wikipedia page, the ids, one sentence and a note. The ids are `doi:`, `arxiv:`, `acl:` or `url:` values. A line that starts with `+` adds another source: year, surnames, title, ids. Write a note only when one of the sources confirms it. Write `1981?` for the year when an older source can exist. The page then shows a warning.
+2. Look up the source. The script asks public bibliographies for each new source and prints `ok`, `YEAR` or `NONE`. It refuses a book review, an abstract and a record with an author that the entry does not name, so read the record that it found. Commit `tools/timeline/records.json` with the entry. The page marks a source with no matching record.
 
    ```bash
    python tools/timeline/verify.py

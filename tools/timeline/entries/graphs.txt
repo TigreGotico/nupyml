@@ -1,5 +1,6 @@
 graph.pagerank | PageRank | 1998 | Brin; Page | The anatomy of a large-scale hypertextual Web search engine | PageRank |  | A page is important when important pages link to it. |
-graph.hits | HITS | 1999 | Kleinberg | Authoritative sources in a hyperlinked environment | HITS algorithm |  | Finds good sources and good lists of links, which define each other. |
+graph.hits | HITS | 1997 | Kleinberg, Jon M. | Authoritative sources in a hyperlinked environment | HITS algorithm |  | Finds good sources and good lists of links, which define each other. | The first version is an IBM report of May 1997. A version is in the proceedings of SODA 1998.
++ 1999 | Kleinberg | Authoritative sources in a hyperlinked environment | 
 graph.centrality | Network centrality | 1978 | Freeman | Centrality in social networks conceptual clarification | Centrality |  | Measures how central a node is by its links, its distances and the paths through it. |
 graph.adamic_adar_index | Adamic-Adar index | 2003 | Adamic; Adar | Friends and neighbors on the Web | Adamic–Adar index |  | Predicts a link from common neighbours, where rare ones count more. |
 graph.common_neighbors preferential_attachment | Common neighbours and preferential attachment | 2001 | Newman | Clustering and preferential attachment in growing networks | Link prediction | arxiv:cond-mat/0104209 | Predicts a link from the shared neighbours, or from the number of links of both nodes. |
@@ -13,7 +14,8 @@ graph.label_propagation | Label propagation for communities | 2007 | Raghavan; A
 graph.girvan_newman | Girvan-Newman algorithm | 2002 | Girvan; Newman | Community structure in social and biological networks | Girvan–Newman algorithm | arxiv:cond-mat/0112110 | Finds groups by cutting the links that most paths use. |
 graph.max_flow min_cut | Edmonds-Karp maximum flow | 1972 | Edmonds; Karp | Theoretical Improvements in Algorithmic Efficiency for Network Flow Problems | Edmonds–Karp algorithm |  | Finds how much can flow through a network, and where it is narrowest. |
 + 1956 | Ford; Fulkerson | Maximal Flow Through a Network | 
-graph.weisfeiler_lehman_kernel | Weisfeiler-Lehman kernel | 2011 | Shervashidze; Schweitzer; van Leeuwen; Mehlhorn; Borgwardt | Weisfeiler-Lehman Graph Kernels | Weisfeiler Leman graph isomorphism test | url:https://www.jmlr.org/papers/v12/shervashidze11a.html | Compares two graphs by the patterns around their nodes. |
+graph.weisfeiler_lehman_kernel | Weisfeiler-Lehman kernel | 2009 | Shervashidze; Borgwardt | Fast subtree kernels on graphs | Weisfeiler Leman graph isomorphism test |  | Compares two graphs by the patterns around their nodes. |
++ 2011 | Shervashidze; Schweitzer; van Leeuwen; Mehlhorn; Borgwardt | Weisfeiler-Lehman Graph Kernels | url:https://www.jmlr.org/papers/v12/shervashidze11a.html
 graph.random_walk_kernel | Random walk graph kernel | 2003 | Gärtner; Flach; Wrobel | On Graph Kernels: Hardness Results and Efficient Alternatives | Graph kernel |  | Compares two graphs by the walks that they have in common. |
 graph.shortest_path_kernel | Shortest-path graph kernel | 2005 | Borgwardt; Kriegel | Shortest-Path Kernels on Graphs | Graph kernel |  | Compares two graphs by the lengths of their shortest paths. |
 graph.DeepWalk | DeepWalk | 2014 | Perozzi; Al-Rfou; Skiena | DeepWalk: online learning of social representations | Knowledge graph embedding#- | arxiv:1403.6652 | Walks through a graph at random and learns node vectors as if the walks were sentences. |

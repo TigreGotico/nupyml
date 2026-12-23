@@ -43,7 +43,7 @@ Run only the test files that your change touches. The full suite takes 10 to
   Learned attributes end in an underscore.
 - Each test compares with an independent source: scikit-learn, scipy or a
   closed form. A test never reads its expected value from the code under test.
-- A new algorithm needs a timeline entry with its first source, in
+- A new algorithm needs a timeline entry with its source, in
   `tools/timeline/entries/<family>.txt`. Run `python tools/timeline/verify.py`
   to look up the source, and commit `records.json` with the entry.
 - Use conventional commits. Mark a breaking change with `!`.

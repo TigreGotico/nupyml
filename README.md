@@ -56,7 +56,7 @@ print(search.best_params_, search.score(Xte, yte))
 | [Save and load](docs/13-save-load.md) | Write a fitted estimator to one file with no pickle |
 | [Tutorials](docs/tutorials/index.md) | One page per family of algorithms |
 | [API reference](docs/api/index.md) | Every public class and function |
-| [Timeline](https://tigregotico.github.io/nupyml/) | The algorithms by year, each with its first source |
+| [Timeline](https://tigregotico.github.io/nupyml/) | The algorithms by year, each with its source |
 
 ## License
 
