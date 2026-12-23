@@ -45,6 +45,8 @@ class FeatureHasher(BaseEstimator, TransformerMixin):
     Weinberger et al. (2009).
     """
 
+    _estimator_tags = {"input": "tokens"}
+
     def __init__(self, n_features=1024, alternate_sign=True):
         self.n_features = n_features
         self.alternate_sign = alternate_sign
@@ -121,6 +123,8 @@ class HashingVectorizer(BaseEstimator, TransformerMixin):
     is the same as FeatureHasher's: token collisions, made unbiased by the signed
     hash, and no way to map a column back to its word.
     """
+
+    _estimator_tags = {"input": "text"}
 
     def __init__(self, n_features=2 ** 18, alternate_sign=True):
         self.n_features = n_features

@@ -38,6 +38,8 @@ class HMMTagger(ChainTagger):
     ``transitions_``, ``start_`` and ``end_`` (log probabilities).
     """
 
+    _estimator_tags = {"input": "sequence"}
+
     def __init__(self, alpha=1.0, n_features=None, n_labels=None, word_slot=0):
         self.alpha = alpha
         self.n_features = n_features

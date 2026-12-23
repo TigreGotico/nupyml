@@ -15,6 +15,8 @@ class SSA(BaseEstimator):
     to denoise. ``n_components`` sets how many leading components to keep.
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, window=None, n_components=2):
         self.window = window
         self.n_components = n_components

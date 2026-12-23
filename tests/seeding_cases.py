@@ -8,6 +8,7 @@ from scipy import sparse
 from nupyml import datasets, ensemble, evolutionary, explain, feature_selection, graph, image
 from nupyml import model_selection, nn, optimal_transport, optimize, tensor, timeseries
 from nupyml.autograd import Tensor, functional
+from nupyml.base import get_tags
 from nupyml.embed import feature_hashing
 from nupyml.linear_model import LogisticRegression, Ridge
 from nupyml.utils.estimator_checks import _fit, _make_data
@@ -385,7 +386,8 @@ def run(name, cls):
     if name in RUN:
         return snapshot((RUN[name](estimator), estimator))
     X, y = _make_data(estimator)
-    X, y = X[::3], y[::3]
+    if get_tags(estimator)["input"] not in ("graph", "edges"):    # rows of a graph are not samples
+        X, y = X[::3], None if y is None else y[::3]
     _fit(estimator, X, y)
     outputs = {}
     for method in ("predict", "predict_proba", "decision_function", "transform", "score_samples"):

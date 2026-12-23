@@ -57,6 +57,8 @@ class KneserNeyLM(BaseEstimator):
     and takes any order.
     """
 
+    _estimator_tags = {"input": "text"}
+
     def __init__(self, discount=0.75):
         self.discount = discount
 
