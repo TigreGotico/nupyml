@@ -54,7 +54,9 @@ def permutation_entropy(x, order=3, delay=1, normalize=False):
         raise ValueError(f"order must be an integer of 2 or more, got {order!r}")
     if not isinstance(delay, Integral) or delay < 1:
         raise ValueError(f"delay must be a positive integer, got {delay!r}")
-    x = check_array(x, ensure_2d=False)
+    integers = np.asarray(x)
+    # float64 cannot order integers above 2**53
+    x = integers if integers.dtype.kind in "iu" else check_array(x, ensure_2d=False)
     if x.ndim != 1:
         raise ValueError(f"x must be 1-D, got {x.ndim}-D")
     span = (order - 1) * delay + 1
@@ -69,5 +71,6 @@ def permutation_entropy(x, order=3, delay=1, normalize=False):
     p = counts / counts.sum()
     entropy = float(-np.sum(p * np.log2(p))) + 0.0      # no negative zero
     if normalize:
-        entropy /= math.lgamma(order + 1) / math.log(2)
+        # rounding can put the quotient one step above 1
+        entropy = min(entropy / (math.lgamma(order + 1) / math.log(2)), 1.0)
     return entropy

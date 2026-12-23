@@ -73,6 +73,24 @@ def test_all_patterns_once_gives_the_maximum():
     assert permutation_entropy(x, normalize=True) == pytest.approx(1.0)
 
 
+def test_normalized_result_is_at_most_one():
+    # as many rises as falls: H(2) is 1 bit, and log2(2!) is 1
+    assert permutation_entropy([0, 1, 0], order=2, normalize=True) == 1.0
+    for order in (2, 3, 4):
+        for seed in range(40):
+            x = np.random.RandomState(seed).rand(24 * 4 + order - 1)
+            assert permutation_entropy(x, order, normalize=True) <= 1.0
+
+
+def test_large_integers_keep_their_order():
+    # float64 cannot tell 2**53 + 1 from 2**53
+    small = np.array([3, 1, 2, 5, 4, 7, 6, 9, 8, 11], dtype=np.int64)
+    large = small + 2 ** 53
+    expected = brute_force([int(v) for v in large], 2, 1)
+    assert permutation_entropy(large, order=2) == pytest.approx(expected)
+    assert permutation_entropy(large, order=2) == permutation_entropy(small, order=2)
+
+
 def test_white_noise_is_near_the_maximum():
     x = np.random.RandomState(0).rand(20000)
     assert 0.999 < permutation_entropy(x, order=4, normalize=True) <= 1.0
