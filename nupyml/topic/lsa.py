@@ -38,6 +38,8 @@ class LatentSemanticAnalysis(BaseEstimator, TransformerMixin):
     vector.
     """
 
+    _estimator_tags = {"input": "text"}
+
     def __init__(self, n_topics=10):
         self.n_topics = n_topics
 

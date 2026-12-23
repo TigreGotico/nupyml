@@ -16,6 +16,8 @@ class DeepAR(BaseEstimator):
     a lag window here.
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, lookback=10, hidden=32, epochs=300, lr=0.01,
                  random_state=None):
         self.lookback = lookback

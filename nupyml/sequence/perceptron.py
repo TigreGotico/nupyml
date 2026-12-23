@@ -26,6 +26,8 @@ class StructuredPerceptron(ChainTagger):
     sentences in a new random order.
     """
 
+    _estimator_tags = {"input": "sequence"}
+
     def __init__(self, max_iter=10, n_features=None, n_labels=None,
                  random_state=None):
         self.max_iter = max_iter

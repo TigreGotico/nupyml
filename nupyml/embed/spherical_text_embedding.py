@@ -18,6 +18,8 @@ class SphericalTextEmbedding(BaseEstimator):
     each step. ``fit`` takes tokenised sentences; ``similarity`` gives cosine similarity.
     """
 
+    _estimator_tags = {"input": "tokens"}
+
     def __init__(self, dim=64, window=5, epochs=5, lr=0.1, n_negative=5, min_count=1,
                  random_state=None):
         self.dim = dim

@@ -58,6 +58,8 @@ def _dft_coeffs(window, word_length):
 class BOSS(BaseEstimator, ClassifierMixin):
     """1-NN over BOSS word histograms, using the (asymmetric) BOSS distance."""
 
+    _estimator_tags = {"input": "panel"}
+
     def __init__(self, window_size=None, word_length=4, alphabet_size=4,
                  random_state=None):
         self.window_size = window_size

@@ -75,6 +75,8 @@ class LinearChainCRF(ChainTagger):
     a sentence is the weight of that sentence.
     """
 
+    _estimator_tags = {"input": "sequence"}
+
     def __init__(self, solver="lbfgs", l2=1.0, max_iter=100, tol=1e-5,
                  batch_size=512, learning_rate=0.1, n_features=None,
                  n_labels=None, random_state=None):
