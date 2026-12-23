@@ -77,6 +77,7 @@ def test_page_data():
             exec(line, {})
         for source in (a, *a["also"]):
             assert source["verified"] == bool(source["checked_with"]), a["id"]
+            assert not re.search(r"~|p\.|vol|-$", source.get("pages", ""), re.I), (a["id"], source["pages"])
             for kind, url in source["links"].items():
                 assert re.fullmatch(LINKS[kind], url), (a["id"], url)
             arxiv = re.search(r"/(?:[a-z-]+(?:\.[A-Z]{2})?/)?(\d\d)\d\d(?:\.\d{4,5}|\d{3})$",

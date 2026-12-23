@@ -111,6 +111,13 @@ def tidy_venue(name):
     return re.sub(r"\s*\((?:IEEE )?Cat\. No\.[^)]*\)", "", name).replace("Procedings", "Proceedings")
 
 
+def tidy_pages(pages):
+    """Return a page or a range of pages, and nothing for a page count such as "XIV, 552 p."."""
+    pages = re.sub(r"\s*vol\.\s*\d+$", "", pages, flags=re.I)
+    page = r"(?:[IVXLC]+-)?[A-Za-z]?\d[\d.]*"
+    return pages if re.fullmatch(rf"{page}(?:\s*[-–]\s*{page})?", pages) else ""
+
+
 LATE_OR_LOOSE = ("semanticscholar", "openalex", "openlibrary")  # their years are often a year off
 
 
@@ -142,6 +149,7 @@ def citation(claim, records):
         if best["via"] == "arxiv" and best.get("journal_ref"):
             cited["venue"] = "arXiv; " + best["journal_ref"]
         cited["venue"] = tidy_venue(cited["venue"])
+        cited["pages"] = tidy_pages(cited["pages"])
     return {k: v for k, v in cited.items() if v != ""}
 
 

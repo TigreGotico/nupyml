@@ -183,7 +183,7 @@ function bibtex(a) {
   const fields = {
     title: `{${a.title}}`, author: a.authors.join(" and "),
     [{ article: "journal", inproceedings: "booktitle", incollection: "booktitle" }[kind] ?? "howpublished"]: a.venue,
-    year, volume: a.volume, number: a.issue, pages: a.pages?.replace(/(\w)[-–](\w)/, "$1--$2"), publisher: a.publisher,
+    year, volume: a.volume, number: a.issue, pages: a.pages?.replace(/^((?:[IVXLC]+-)?[\w.]+)[-–](\w)/, "$1--$2"), publisher: a.publisher,
     doi: a.links.doi?.replace("https://doi.org/", ""),
     eprint: a.links.arxiv?.replace("https://arxiv.org/abs/", ""), archivePrefix: a.links.arxiv && "arXiv",
     url: a.links.doi || a.links.arxiv ? null : a.links.acl ?? a.links.other,
