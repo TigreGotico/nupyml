@@ -709,7 +709,10 @@ def test_fitted_tagger_gives_equal_results(path, name):
     model = TAGGERS[name]().fit(X, y)
     loaded = roundtrip(model, path)
     check_same_results(model, loaded, X)
-    assert same(dict(loaded.get_params()), dict(model.get_params()))
+    # a base estimator compares by identity; its parameters are in base__*
+    plain = [{k: v for k, v in m.get_params().items() if not isinstance(v, BaseEstimator)}
+             for m in (loaded, model)]
+    assert same(*plain)
     X2, y2 = ids(20, 8, 3, seed=2, holes=name not in ("HMMTagger", "BrillTagger_on_a_base"))
     model.fit(X2, y2)
     loaded.fit(X2, y2)

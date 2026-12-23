@@ -47,7 +47,7 @@ print(header["format"], [o["__estimator__"] for o in header["objects"]])
 # 1 ['pipeline.Pipeline', 'preprocessing.StandardScaler', 'decomposition.PCA', 'linear_model.LogisticRegression', 'preprocessing.LabelEncoder']
 ```
 
-`save(obj, path)` takes a fitted `BaseEstimator`: a classic estimator, a `Pipeline` or a tagger of `nupyml.sequence`. `load(path)` takes no other argument. `save` adds no suffix to `path`.
+`save(obj, path)` takes a fitted `BaseEstimator`: a classic estimator, a `Pipeline` or a tagger of `nupyml.sequence`. It also takes a `nupyml.export.NltkVocabulary`, the ids of a tagger that comes from NLTK. `load(path)` takes no other argument. `save` adds no suffix to `path`.
 
 ## What the file holds
 
