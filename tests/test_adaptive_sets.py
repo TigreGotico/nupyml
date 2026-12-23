@@ -260,3 +260,43 @@ def test_a_saved_model_orders_equal_probabilities_as_before():
         order = np.argsort(-p)
         expected.append(set(order[:np.argmax(np.cumsum(p[order]) >= 0.5) + 1]))
     assert model.predict_set(X) == expected
+
+
+def test_a_saved_model_must_be_fitted_again_to_use_random_numbers():
+    X, y = _data(np.random.RandomState(6), 80)
+    model = _make(APS, random_state=0).fit(X, y)
+    _forget_the_new_attributes(model)
+    with pytest.raises(RuntimeError, match="fit"):
+        model.set_params(randomized=True).predict_set(X)
+    assert model.fit(X, y).predict_set(X)
+
+
+def test_a_refused_fit_keeps_the_sets_of_a_saved_model():
+    class Broken(Given):
+        def fit(self, X, y):
+            raise ValueError("no")
+
+    X, y = _data(np.random.RandomState(6), 80)
+    model = _make(RAPS, random_state=0).fit(X, y)
+    _forget_the_new_attributes(model)
+    model.k_reg = 1
+    before = model.predict_set(X)
+    with pytest.raises(ValueError, match="no"):
+        model.set_params(estimator=Broken()).fit(X, y)
+    assert model.predict_set(X) == before
+
+
+@pytest.mark.parametrize("cls", [APS, RAPS])
+def test_no_set_is_empty_by_default(cls):
+    X, y = _data(np.random.RandomState(1), 80, spread=0.1)
+    model = cls(Given(), 0.3, calibration_fraction=0.5, random_state=0).fit(X, y)
+    assert all(model.predict_set(_data(np.random.RandomState(2), 300, spread=0.1)[0]))
+
+
+def test_raps_adds_one_penalty_to_each_label():
+    # the sums are .4 .8 1.1 1.3, and with the penalties of all ranks .4 .8 1.2 1.6
+    X, y = _data(np.random.RandomState(6), 80)
+    model = RAPS(Given(), k_reg=1, lam=0.1, calibration_fraction=0.5, random_state=0,
+                 randomized=False).fit(X, y)
+    model.tau_ = 1.15
+    assert len(model.predict_set(np.array([[0.4, 0.3, 0.2, 0.1, 0.0]]))[0]) == 4

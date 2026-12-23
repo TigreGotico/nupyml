@@ -34,7 +34,8 @@ class APS(BaseEstimator):
 
     A label of probability 0 comes after all the others. When the true label has
     probability 0 in more than ``alpha`` of the rows, as with a deep tree, no smaller
-    set has the coverage, and each set holds every class.
+    set has the coverage, and each set holds every class. ``RAPS`` adds its penalty to
+    these labels too, so its sets can be smaller.
 
     With fewer than ``(1 - alpha) / alpha`` calibration rows (9 for ``alpha=0.1``) no
     threshold has the coverage, and each set holds every class.
@@ -68,6 +69,9 @@ class APS(BaseEstimator):
         p = np.take_along_axis(proba, order, axis=1)
         scores = self._sums(p)
         if self.randomized:
+            if self._first_version:
+                raise RuntimeError("This model was saved without randomized=True. "
+                                   "Call 'fit' again to use it.")
             scores -= p * self._rng.uniform(size=(len(p), 1))
         if not self._first_version:
             # above each other label: the sum alone ties with the last positive one
@@ -76,7 +80,6 @@ class APS(BaseEstimator):
 
     def fit(self, X, y):
         X, y = check_X_y(X, y)
-        self._first_version = False
         self._rng = rng = check_random_state(self.random_state)
         n = len(y)
         n_cal = max(1, int(self.calibration_fraction * n))
@@ -86,6 +89,7 @@ class APS(BaseEstimator):
         self.classes_ = self.estimator_.classes_
         c2i = {c: i for i, c in enumerate(self.classes_)}
         true = np.array([c2i[label] for label in y[cal]])
+        self._first_version = False      # only now: a refused fit keeps the old rules
         order, scores = self._ranked_scores(self.estimator_.predict_proba(X[cal]))
         self.tau_ = _conformal_quantile(scores[order == true[:, None]], 1 - self.alpha)
         return self

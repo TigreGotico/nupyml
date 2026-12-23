@@ -108,7 +108,7 @@ Conformal prediction wraps any model and gives prediction intervals or label set
 | `allow_empty=True` | At most `1 / (n + 1)` above the target for `n` calibration rows, when no two scores are equal | The smallest sets. Some are empty |
 | `randomized=False` | Often near 1 | The largest sets, never empty |
 
-The first two forms use random numbers, so a second `predict_set` call can give another set for the same row. A model with the same seed gives the same sequence of sets. When the classifier gives probability 0 to the true label in more than `alpha` of the rows, each set holds every class.
+The first two forms use random numbers, so a second `predict_set` call can give another set for the same row. A model with the same seed gives the same sequence of sets. When the classifier gives probability 0 to the true label in more than `alpha` of the rows, each `APS` set holds every class. `RAPS` adds these labels by rank, so its sets can be smaller.
 
 `ConformalRegressor(estimator, calibration_fraction=0.3)` holds out part of the data to calibrate. The call `predict_interval(X, coverage=0.9)` returns the lower and upper bounds. The guarantee is on the average over data sets. The coverage of one data set is close to the target but not equal to it.
 
