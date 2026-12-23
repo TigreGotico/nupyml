@@ -167,6 +167,15 @@ def test_equal_points_are_clusters_with_full_strength():
     np.testing.assert_array_equal(h.probabilities_, [1.0] * 13 + [0.0])
 
 
+def test_a_cluster_as_stable_as_its_parts_stays():
+    # Gaps of 0.5, 1 and 2 are lambdas of 2, 1 and 0.5. The first 8 points live from 0.5
+    # to 1, a stability of 8 * 0.5 = 4. Their two pairs live to 2: (2 + 2) * 1 = 4.
+    X = np.array([0, 0.5, 1.5, 2, 3, 4, 5, 6, 8, 8.5])[:, None]
+    h = HDBSCAN(2, 1).fit(X)
+    np.testing.assert_array_equal(h.labels_, [0] * 8 + [1] * 2)
+    np.testing.assert_array_equal(h.probabilities_, np.ones(10))
+
+
 @pytest.mark.parametrize("X", [np.zeros((20, 2)), np.arange(20.0)[:, None],
                                np.array([[0.0], [1.0]])])
 def test_no_real_split_is_all_noise(X):
