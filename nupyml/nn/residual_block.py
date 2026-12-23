@@ -1,4 +1,5 @@
 """A pre-norm residual MLP block: ``x + FF(norm(x))``."""
+from ..utils import check_random_state
 from .module import Module
 from .layers import Linear, LayerNorm, Embedding, Dropout, ReLU, GELU
 
@@ -19,6 +20,7 @@ class ResidualBlock(Module):
 
     def __init__(self, dim, hidden=None, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         hidden = hidden or 4 * dim
         self.norm = LayerNorm(dim)
         self.fc1 = Linear(dim, hidden, rng=rng)
