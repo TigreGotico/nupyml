@@ -97,19 +97,42 @@ def test_neural_ode_trains_a_mapping():
 
 # --- state-space model ----------------------------------------------------
 
-@pytest.mark.xfail(reason="the model has no seed, so the result changes between runs: issue #16",
-                   raises=AssertionError, strict=False)
 def test_state_space_model_has_long_range_memory():
-    """A copy task: the output at the LAST step must recall the FIRST input --
-    information carried across the whole sequence by the linear recurrence."""
-    rng = np.random.RandomState(0)
-    T = 30
-    u = rng.randn(200, T, 1)
-    y = u[:, 0, 0]                                     # target = the first input
-    ssm = nn.StateSpaceModel(1, state_dim=16, out_dim=1)
-    first, last = _fit(ssm, lambda: ssm(u)[:, -1, 0], y, ssm.parameters(),
-                       steps=300, lr=0.02)
-    assert last < 0.5 * first                          # learns to carry it forward
+    """Recall a value from 99 steps back: one pulse, then zeros. A model that
+    returns 0, or that has no slow state, has an error of 1."""
+    def pulses(seed):
+        u = np.zeros((64, 100, 1))
+        u[:, 0, 0] = np.random.RandomState(seed).randn(64)
+        return u
+
+    u, held_out = pulses(0), pulses(1)
+    for seed in range(3):
+        ssm = nn.StateSpaceModel(1, state_dim=16, out_dim=1, rng=seed)
+        # the value of the pulse is the input at step 0 and the target at the end
+        _fit(ssm, lambda: ssm(u)[:, -1, 0], u[:, 0, 0], ssm.parameters(),
+             steps=60, lr=0.02)
+        error = ((ssm(held_out).data[:, -1, 0] - held_out[:, 0, 0]) ** 2).mean()
+        assert error < 0.1 * held_out[:, 0, 0].var()
+
+
+def test_state_space_model_learns_a_short_memory_task_fast():
+    u = np.random.RandomState(0).randn(200, 20, 1)
+    held_out = np.random.RandomState(1).randn(200, 20, 1)
+    for seed in range(3):
+        ssm = nn.StateSpaceModel(1, state_dim=16, out_dim=1, rng=seed)
+        _fit(ssm, lambda: ssm(u)[:, :, 0], u[:, :, 0], ssm.parameters(),
+             steps=150, lr=0.02)
+        error = ((ssm(held_out).data - held_out) ** 2).mean()
+        assert error < 0.02 * held_out.var()
+
+
+def test_state_space_model_layers_draw_different_weights():
+    ssm = nn.StateSpaceModel(1, state_dim=16, out_dim=1, rng=0)
+    # equal draws differ only by the Kaiming bound of each layer
+    fast = slice(0, 12)
+    assert not np.allclose(
+        ssm.encode.weight.data.ravel()[fast] / np.sqrt(6 / 1),
+        ssm.decode.weight.data.ravel()[fast] / np.sqrt(6 / 16))
 
 
 # --- KAN ------------------------------------------------------------------
