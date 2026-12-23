@@ -56,7 +56,7 @@ nn.crps_ensemble energy_score | Continuous ranked probability and energy score |
 + 2007 | Gneiting; Raftery | Strictly Proper Scoring Rules, Prediction, and Estimation | 
 metrics.det_curve equal_error_rate | DET curve | 1997 | Martin; Doddington; Kamm; Ordowski; Przybocki | The DET Curve in Assessment of Detection Task Performance | Detection error tradeoff |  | Shows misses against false alarms of a detector. |
 metrics.chunk_f1 | CoNLL chunk F1 | 2000 | Tjong Kim Sang; Buchholz | Introduction to the CoNLL-2000 Shared Task: Chunking | F-score | doi:10.3115/1117601.1117631 | Scores tagged phrases that must match from end to end. |
-metrics.si_sdr | SI-SDR | 2019 | Le Roux; Wisdom; Erdogan; Hershey | SDR – Half-baked or Well Done? | Source separation | arxiv:1811.02508 | Measures the quality of separated sound, whatever its volume. |
+metrics.si_sdr | SI-SDR | 2019 | Le Roux; Wisdom; Erdogan; Hershey | SDR – Half-baked or Well Done? | Signal separation | arxiv:1811.02508 | Measures the quality of separated sound, whatever its volume. |
 metrics.fleiss_kappa | Fleiss' kappa | 1971 | Fleiss | Measuring Nominal Scale Agreement among Many Raters | Fleiss's kappa | doi:10.1037/h0031619 | Measures agreement of many raters beyond chance. |
 metrics.krippendorff_alpha | Krippendorff's alpha | 1970 | Krippendorff | Estimating the Reliability, Systematic Error and Random Error of Interval Data | Krippendorff's alpha | doi:10.1177/001316447003000105 | Measures agreement of raters, also with missing ratings. |
 metrics.pk | Pk segmentation error | 1999 | Beeferman; Berger; Lafferty | Statistical Models for Text Segmentation | Text segmentation | doi:10.1023/a:1007506220214 | Scores where a text is cut into topics. |
