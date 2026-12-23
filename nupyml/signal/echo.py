@@ -202,13 +202,16 @@ class KalmanEchoCanceller(_BlockCanceller):
     explain, so it takes no step size and no double-talk detector, and it does
     not diverge when the user talks, though the path estimate gets worse. The path
     follows ``h(t+1) = transition * h(t) + noise``; a ``transition`` nearer 1
-    means a room that changes less.
+    means a room that changes less. Where the far end is silent or the user talks,
+    the model lets the learned path fade by ``transition`` in each block: with the
+    defaults at 16 kHz, half of it is gone after 5.5 s of silence. ``0.9999`` keeps
+    it for minutes, but then a sudden change of the path takes far longer to learn.
 
     Diagonal approximation, as in the paper: each bin of each partition has one
     variance. ``smoothing`` averages the error power, the observation noise.
     ``initial_uncertainty`` is the variance of each bin of the unknown path, so
     near the squared gain that the path can have. The equations follow the
-    summary of Seidel, Enzner, Mowlaee and Fingscheidt (2025, "Neural Kalman
+    summary of Seidel, Enzner, Mowlaee and Fingscheidt (2024, "Neural Kalman
     filters for acoustic echo cancellation"), with their process noise model.
 
     ``process`` and ``fit`` are as in ``MultidelayEchoCanceller``.

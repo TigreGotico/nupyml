@@ -245,3 +245,64 @@ def test_digital_silence_at_the_start(tracker):
     assert abs(db(noise[-300:].mean() / 0.01)) < 1.5    # found the noise again
     enhanced = OMLSAEnhancer(tracker()).process(np.sqrt(frames) + 0j)
     assert np.isfinite(enhanced).all()
+
+
+def test_omlsa_equals_the_equations():
+    # Cohen and Berdugo (2001), equations 9, 16 and 23 to 28, with Table 1
+    rng = np.random.default_rng(4)
+    n_bins = 40
+    frames = rng.standard_normal((160, n_bins)) + 1j * rng.standard_normal((160, n_bins))
+    frames[40:60, 8:16] *= 6.0
+    frames[60:90] *= np.linspace(3, 1, 30)[:, None]
+    frames[110:130, 20:] *= 12.0
+    noise = MCRANoiseTracker().process(np.abs(frames) ** 2)
+
+    def soft(value, low, high):
+        return float(np.clip(np.log(max(value, 1e-300) / low) / np.log(high / low), 0, 1))
+
+    def average(zeta, k, half):
+        lags = np.arange(-half, half + 1)
+        hann = 0.5 * (1 + np.cos(np.pi * lags / (half + 1)))
+        return hann @ zeta[np.clip(k + lags, 0, n_bins - 1)] / hann.sum()
+
+    zeta, before, peak = np.zeros(n_bins), 0.0, 1.0
+    want, seen = [], set()
+    for t in range(len(frames)):
+        gamma = np.abs(frames[t]) ** 2 / noise[t]
+        now = np.maximum(gamma - 1, 0)
+        if t:
+            zeta = 0.7 * zeta + 0.3 * xi
+        xi = np.maximum(0.92 * (clean if t else now) + 0.08 * now, 10 ** -2.5)
+        v = gamma * xi / (1 + xi)
+        g1 = log_mmse_gain(xi, gamma)
+        clean = g1 ** 2 * gamma
+        mean = zeta.mean()
+        if mean <= 0.1:
+            whole = 0.0
+        elif mean > before:
+            whole, peak = 1.0, min(max(mean, 1.0), 10.0)
+        else:
+            whole = soft(mean / peak, 0.1, 10 ** -0.5)
+        before = mean
+        seen.add((peak == 10.0, 0 < whole < 1))
+        for k in range(n_bins):
+            q = 1 - whole * (soft(average(zeta, k, 1), 0.1, 10 ** -0.5)
+                             * soft(average(zeta, k, 15), 0.1, 10 ** -0.5))
+            q = min(max(q, 1e-12), 0.95)
+            p = 1 / (1 + q / (1 - q) * (1 + xi[k]) * np.exp(-v[k]))
+            want.append(frames[t, k] * g1[k] ** p * 10 ** (-1.25 * (1 - p)))
+    assert (True, True) in seen                       # each branch was in use
+    tracker = MCRANoiseTracker()
+    tracker.process(np.abs(frames) ** 2)              # its state must not be used
+    got = OMLSAEnhancer(tracker).process(frames)
+    np.testing.assert_allclose(got, np.reshape(want, frames.shape), rtol=1e-9)
+
+
+def test_mcra_default_window_is_125_frames():
+    # The minimum restarts each 125 frames and keeps the last window too, so a
+    # step at frame 10 is taken as noise only from the second restart, frame 250.
+    power = np.ones((300, 5))
+    power[10:] = 100.0
+    noise = MCRANoiseTracker().process(power)[:, 2]
+    assert noise[240] < 3          # the first frames of the step let about 1.2 in
+    assert noise[270] > 20

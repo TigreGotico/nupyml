@@ -7,7 +7,7 @@ from numpy.lib.stride_tricks import sliding_window_view
 from ..base import BaseEstimator
 from .filters import _signal
 
-_CHUNK = 1 << 16          # outputs for each matrix product, to bound the memory
+_CHUNK = 1 << 22          # numbers in each matrix product, to bound the memory
 
 
 def _design(up, down, taps):
@@ -49,8 +49,9 @@ def _interpolate(phases, x, first, at):
     padded = np.r_[np.zeros(before), x, np.zeros(after)]
     windows = sliding_window_view(padded, length)
     out = np.empty(len(at))
-    for start in range(0, len(at), _CHUNK):
-        part = slice(start, start + _CHUNK)
+    rows = max(_CHUNK // length, 1)
+    for start in range(0, len(at), rows):
+        part = slice(start, start + rows)
         out[part] = np.einsum("ij,ij->i", windows[newest[part] + before - length + 1],
                               phases[at[part] % up])
     return out

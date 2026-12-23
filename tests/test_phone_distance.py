@@ -34,6 +34,24 @@ def test_values_that_follow_from_the_weights():
     assert phone_distance("i", "y") == pytest.approx(0.15)
     assert phone_distance("a", "k") == 1.0
     assert phone_distance("g", "ɡ") == 0.0
+    assert phone_distance("θ", "s") == pytest.approx(0.1)
+    assert phone_distance("ə", "ɘ") == pytest.approx(0.4 / 6)
+    assert phone_distance("w", "ɰ") == pytest.approx(0.1)
+    assert phone_distance("ɨ", "i") == pytest.approx(0.15)
+    assert phone_distance("t̪", "θ") == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize("plain, marked", [("n", "nʲ"), ("k", "kʼ"), ("k", "kʰ"),
+                                           ("k", "kʷ"), ("l", "ɫ"), ("t", "tˠ"), ("a", "aː")])
+def test_one_mark_costs_a_tenth(plain, marked):
+    assert phone_distance(plain, marked) == pytest.approx(0.1)
+
+
+def test_no_two_symbols_of_the_chart_are_equal():
+    symbols = "pbʈɖcɟkɡqɢʔmɱnɳɲŋɴʙⱱrɽʀɸβfvθðszʃʒʂʐçʝxɣχʁħʕhɦɬɮʋɹɻjɰlɭʎʟɾwʍɥɕʑɫ" \
+              "iyɨʉɯuɪʏʊeøɘɵɤoəɛœɜɞʌɔæɐaɶɑɒ"
+    for a, b in itertools.combinations(symbols, 2):
+        assert phone_distance(a, b) > 0, a + b
 
 
 def test_phones_form_a_metric():
@@ -66,6 +84,9 @@ def test_unknown_symbols_raise(bad):
 
 
 def test_double_articulation_raises():
+    for word in ("k͡pa", "t͡s͡ʃ"):
+        with pytest.raises(ValueError, match="plosive and a fricative"):
+            ipa_segments(word)
     with pytest.raises(ValueError):
         phonetic_distance("k͡pa", "ka")
     with pytest.raises(ValueError):
@@ -109,3 +130,11 @@ def test_nearest_names():
     assert nearest_names("ˈpiːtɚ", names)[0] == ("Peter", 0.0)
     assert [w for w, _ in nearest_names("ta", ["ka", "da", "pa"], 3)] == ["da", "pa", "ka"]
     assert nearest_names("a", [], 3) == []
+
+
+def test_nearest_names_leaves_out_a_name_that_it_cannot_read():
+    names = {"Peter": "ˈpiːtə", "Odd": ["bɒb", "ɓɒb"], "Bob": "bɒb"}
+    with pytest.warns(UserWarning, match="Odd"):
+        assert [n for n, _ in nearest_names("bɒb", names, 3)] == ["Bob", "Peter"]
+    with pytest.raises(ValueError, match="unknown IPA symbol"):
+        nearest_names("ɓa", ["ba"])

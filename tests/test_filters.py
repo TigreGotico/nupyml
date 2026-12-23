@@ -83,6 +83,15 @@ def test_filtfilt_equals_scipy(order, cutoff, btype):
     np.testing.assert_allclose(filtfilt_sos(sos, x), want, atol=1e-8)
 
 
+def test_filtfilt_of_the_shortest_signal_equals_scipy():
+    sos = butterworth(2, 0.3)                           # default padlen 9
+    x = noise(10)
+    np.testing.assert_allclose(filtfilt_sos(sos, x), signal.sosfiltfilt(sos, x))
+    for padlen in (0, 4, 9):
+        np.testing.assert_allclose(filtfilt_sos(sos, x, padlen),
+                                   signal.sosfiltfilt(sos, x, padlen=padlen))
+
+
 def test_filtfilt_has_no_delay_and_squares_the_gain():
     fs = 16000
     t = np.arange(4000) / fs

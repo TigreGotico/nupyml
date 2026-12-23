@@ -118,7 +118,7 @@ print(nearest_names("ˈbiːtə", {"Peter": "ˈpiːtə", "Bob": "bɒb"})[0][0])
 # Peter
 ```
 
-`StatisticalVAD` learns the noise slowly, and only from frames that look like noise. After a sudden rise of the noise it can report speech for a long time. `MCRANoiseTracker` returns the noise power of each frame and bin for the same power spectrogram, and the detector takes it as `noise_power`. The tracker adds its own error, so the threshold must be higher than the default: 1.0 in the example. On white noise with a step of 10 dB and 15 dB, the detector then reported false speech for 1.5 s and 2.0 s. At the default threshold of 0.2 it reported 18 % of steady noise as speech.
+`StatisticalVAD` learns the noise slowly, and only from frames that look like noise. After a sudden rise of the noise it can report speech for a long time. `MCRANoiseTracker` returns the noise power of each frame and bin for the same power spectrogram, and the detector takes it as `noise_power`. Do not use `UnbiasedMMSENoiseTracker` for this, because it reads about 1 dB low in steady noise. The tracker adds its own error, so the threshold must be higher than the default: 1.0 in the example. On 20 white noise signals with a step of 10 dB and 15 dB, the detector then reported false speech for a median of 1.5 s and 2.1 s, and at most 3.2 s and 4.0 s. The first 2 s of the tracker (two windows) are less reliable: there the detector took 20 % of steady noise for speech, and about 80 % at the default threshold of 0.2. After that it took almost none.
 
 ```python
 import numpy as np

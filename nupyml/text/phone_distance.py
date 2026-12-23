@@ -7,6 +7,7 @@ height, backness and rounding for vowels. The numbers on those features are
 choices of this module, not of the chart.
 """
 import unicodedata
+import warnings
 from functools import lru_cache
 
 # Places, in the order of the columns of the chart.
@@ -46,6 +47,7 @@ _VOWELS = {
 }
 _CONSONANT_WEIGHTS = {"place": 0.1, "closed": 1.0, "voiced": 0.2, "nasal": 0.25,
                       "lateral": 0.2, "vibrant": 0.2, "round": 0.1, "palatal": 0.1,
+                      "velarized": 0.1,
                       "aspirated": 0.1, "ejective": 0.1, "long": 0.1}
 _VOWEL_WEIGHTS = {"height": 0.4, "back": 0.3, "round": 0.15, "nasal": 0.25,
                   "vibrant": 0.2, "long": 0.1}
@@ -73,7 +75,7 @@ def _table():
     table["ɥ"] = _consonant(PALATAL, 0.75, 1, round=1)
     table["ɕ"] = _consonant(RETROFLEX, 0.5, 0, palatal=1)     # alveolo-palatal:
     table["ʑ"] = _consonant(RETROFLEX, 0.5, 1, palatal=1)     # between PA and PAL
-    table["ɫ"] = dict(table["l"], place=VELAR)
+    table["ɫ"] = dict(table["l"], velarized=1)
     for (height, back), pair in _VOWELS.items():
         for rounded, symbol in enumerate(pair.split()):
             if symbol != "-":
@@ -84,7 +86,8 @@ def _table():
 
 _TABLE = _table()
 _MARKS = {"ː": ("long", 1), "ˑ": ("long", 0.5), "ʰ": ("aspirated", 1),
-          "ʲ": ("palatal", 1), "ʷ": ("round", 1), "ʼ": ("ejective", 1),
+          "ʲ": ("palatal", 1), "ˠ": ("velarized", 1),
+          "ʷ": ("round", 1), "ʼ": ("ejective", 1),
           "\u0303": ("nasal", 1),       # tilde above
           "\u0325": ("voiced", 0),      # ring below
           "\u030a": ("voiced", 0),      # ring above
@@ -127,6 +130,8 @@ def ipa_segments(text):
             raise ValueError(f"unknown IPA symbol {char!r} (U+{ord(char):04X})")
     if tied:
         raise ValueError("a tie bar joins two sounds")
+    for segment in segments:
+        _features(segment)                  # raises for a pair that has no place here
     return segments
 
 
@@ -141,8 +146,8 @@ def _features(segment):
     if len(bases) == 1:
         features = dict(bases[0])
     else:
-        stop, friction = bases
-        if not (stop.get("closed") == 0 and not stop["nasal"]
+        stop, friction = bases[0], bases[-1]
+        if not (len(bases) == 2 and stop.get("closed") == 0 and not stop["nasal"]
                 and friction.get("closed") == 0.5):
             raise ValueError(f"{segment!r}: only a plosive and a fricative can be tied")
         features = dict(friction, closed=0.25)
@@ -165,7 +170,8 @@ def phone_distance(a, b):
 
     The weighted sum of the differences of their features, at most 1; a
     consonant and a vowel are at distance 1. Columns of the chart next to each
-    other differ by 0.1, voicing by 0.2.
+    other differ by 0.1, voicing by 0.2: the weights are choices of this module. A
+    mark that has no feature for the sound (a voiceless vowel) changes nothing.
     """
     parts = ipa_segments(a), ipa_segments(b)
     if len(parts[0]) != 1 or len(parts[1]) != 1:
@@ -206,13 +212,27 @@ def nearest_names(query, names, n=1, indel=0.5, normalize=True):
     string, or a list of the ways to say it), or a list of IPA words. The
     distance is ``phonetic_distance``; ties keep the order of ``names``. The
     cost grows with the length of the list.
+
+    A name with a way to say it that ``ipa_segments`` cannot read is left out,
+    and one warning names all such names. An unreadable ``query`` raises
+    ``ValueError``.
     """
+    ipa_segments(query)
     pairs = names.items() if hasattr(names, "items") else ((w, w) for w in names)
-    scored = []
+    scored, skipped = [], []
     for name, ways in pairs:
         ways = [ways] if isinstance(ways, str) else ways
+        try:
+            for way in ways:
+                ipa_segments(way)
+        except ValueError:
+            skipped.append(name)
+            continue
         scored.append((name, min(phonetic_distance(query, way, indel, normalize)
                                  for way in ways)))
+    if skipped:
+        warnings.warn(f"names left out, their IPA cannot be read: {skipped}",
+                      stacklevel=2)
     return sorted(scored, key=lambda item: item[1])[:n]
 
 

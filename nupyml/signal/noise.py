@@ -134,7 +134,9 @@ class MCRANoiseTracker(BaseEstimator):
     the shape of the input. That is what ``StatisticalVAD`` takes as
     ``noise_power``; raise its ``threshold`` to about 1 then. No estimate is
     below 1e-12. After digital silence the noise is found again within two
-    windows.
+    windows. The minimum starts from the first frame alone, so in the first two
+    windows some bins can read far too low, and ``StatisticalVAD`` can then report
+    noise as speech.
     ``fit`` learns nothing; it starts a new signal.
     """
 

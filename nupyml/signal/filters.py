@@ -155,7 +155,7 @@ def filtfilt_sos(sos, x, padlen=None):
     if not 0 <= padlen < len(x):
         raise ValueError(f"the signal must be longer than padlen = {padlen}")
     y = np.r_[2 * x[0] - x[padlen:0:-1], x,
-              2 * x[-1] - x[-2:len(x) - padlen - 2:-1]]
+              2 * x[-1] - x[::-1][1:padlen + 1]]
     steady = _steady_state(sos)
     for _ in range(2):
         y = sos_filter(sos, y, steady * y[0])[0][::-1]

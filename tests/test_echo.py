@@ -117,6 +117,49 @@ def test_kalman_equals_the_equations():
                                atol=1e-10)
 
 
+def test_multidelay_equals_the_equations():
+    size, partitions, mu = 16, 3, 0.5
+    far, mic, _ = scene(size * 60, 48, noise=0.02)
+    far[size * 20:size * 30] *= 0.01                   # an onset after a quiet part
+    mic[size * 40:size * 41] += 1.0                    # double talk in one block
+    X, W = np.zeros((2, partitions, size + 1), complex)
+    power, held = np.zeros(size + 1), 0
+    padded, want = np.r_[np.zeros(size * partitions), far], []
+    for t in range(60):
+        X = np.vstack([np.fft.rfft(padded[(t + partitions - 1) * size:][:2 * size]), X[:-1]])
+        y = mic[t * size:(t + 1) * size]
+        e = y - np.fft.irfft((X * W).sum(0))[size:]
+        want.append(e)
+        now = (np.abs(X) ** 2).sum(0)
+        power = 0.9 * power + 0.1 * now
+        heard = np.abs(padded[t * size:(t + partitions + 1) * size]).max()
+        if np.abs(y).max() >= 0.9 * heard:
+            held = 3                                    # this block and 2 more
+        if held:
+            held -= 1
+            continue
+        E = np.fft.rfft(np.r_[np.zeros(size), e])
+        step = X.conj() * mu * E / (np.maximum(power, now) + 2 * size * partitions * 1e-6)
+        taps = np.fft.irfft(step, axis=1)
+        taps[:, size:] = 0
+        W = W + np.fft.rfft(taps, axis=1)
+    canceller = MultidelayEchoCanceller(size, partitions, double_talk=0.9)
+    np.testing.assert_allclose(canceller.process(far, mic), np.concatenate(want),
+                               atol=1e-10)
+
+
+def test_nlms_learns_again_after_the_hangover():
+    far, mic, _ = scene(400, 16)
+    mic[200] += 5.0
+    canceller = NLMSEchoCanceller(n_taps=16, double_talk=2.0, hangover=30)
+    canceller.process(far[:200], mic[:200])
+    before = canceller.impulse_response_.copy()
+    canceller.process(far[200:231], mic[200:231])       # the sample and 30 more
+    np.testing.assert_array_equal(canceller.impulse_response_, before)
+    canceller.process(far[231:232], mic[231:232])
+    assert (canceller.impulse_response_ != before).any()
+
+
 @pytest.mark.parametrize("canceller", [
     NLMSEchoCanceller(n_taps=32, double_talk=0.5),
     MultidelayEchoCanceller(block_size=32, n_partitions=3, double_talk=0.5),
@@ -190,3 +233,29 @@ def test_silence_and_bad_input(canceller):
                          ids=lambda c: type(c).__name__)
 def test_conformance(canceller):
     check_estimator(canceller)
+
+
+def test_nlms_default_hangover_is_480_samples():
+    far, mic, _ = scene(900, 16)
+    mic[200] += 5.0
+    canceller = NLMSEchoCanceller(n_taps=16, double_talk=2.0)
+    canceller.process(far[:200], mic[:200])
+    before = canceller.impulse_response_.copy()
+    canceller.process(far[200:681], mic[200:681])       # the sample and 480 more
+    np.testing.assert_array_equal(canceller.impulse_response_, before)
+    canceller.process(far[681:682], mic[681:682])
+    assert (canceller.impulse_response_ != before).any()
+
+
+def test_kalman_path_fades_by_the_default_transition_in_silence():
+    size = 16
+    far, mic, _ = scene(size * 100, 48)
+    canceller = KalmanEchoCanceller(size, 3)
+    canceller.process(far, mic)
+    silence = np.zeros(size * 4)                        # empties the far-end history
+    canceller.process(silence, silence)
+    before = canceller.impulse_response_.copy()
+    silence = np.zeros(size * 100)
+    canceller.process(silence, silence)
+    np.testing.assert_allclose(canceller.impulse_response_, 0.998 ** 100 * before,
+                               rtol=1e-9)
