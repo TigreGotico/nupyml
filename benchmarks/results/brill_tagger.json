@@ -6,9 +6,9 @@
     "known_words": 0.9173,
     "unknown_words": 0.308
    },
-   "fit_cpu_seconds": 1.7,
-   "predict_tokens_per_second": 3433236,
-   "predict_tokens_per_second_one_sentence_a_call": 64931,
+   "fit_cpu_seconds": 0.8,
+   "predict_tokens_per_second": 6996501,
+   "predict_tokens_per_second_one_sentence_a_call": 117428,
    "rules": 0,
    "first_rules": []
   },
@@ -18,9 +18,9 @@
     "known_words": 0.9474,
     "unknown_words": 0.3277
    },
-   "fit_cpu_seconds": 12.9,
-   "predict_tokens_per_second": 396869,
-   "predict_tokens_per_second_one_sentence_a_call": 913,
+   "fit_cpu_seconds": 6.5,
+   "predict_tokens_per_second": 862724,
+   "predict_tokens_per_second_one_sentence_a_call": 13501,
    "rules": 300,
    "first_rules": [
     "  1. PART -> ADP if tag[+1]=DET  (gain 546)",
@@ -41,9 +41,9 @@
     "known_words": 0.9464,
     "unknown_words": 0.4289
    },
-   "fit_cpu_seconds": 13.7,
-   "predict_tokens_per_second": 428290,
-   "predict_tokens_per_second_one_sentence_a_call": 1010,
+   "fit_cpu_seconds": 7.3,
+   "predict_tokens_per_second": 1321722,
+   "predict_tokens_per_second_one_sentence_a_call": 17536,
    "rules": 300,
    "first_rules": [
     "  1. PART -> ADP if tag[+1]=DET  (gain 546)",
@@ -64,9 +64,9 @@
     "known_words": 0.9529,
     "unknown_words": 0.5977
    },
-   "fit_cpu_seconds": 16.5,
-   "predict_tokens_per_second": 385548,
-   "predict_tokens_per_second_one_sentence_a_call": 989,
+   "fit_cpu_seconds": 8.2,
+   "predict_tokens_per_second": 1161293,
+   "predict_tokens_per_second_one_sentence_a_call": 13996,
    "rules": 300,
    "first_rules": [
     "  1. PART -> ADP if slot1[0]=22623 and tag[+1]=DET  (gain 630)",
@@ -97,9 +97,9 @@
     "known_words": 0.9565,
     "unknown_words": 0.6697
    },
-   "fit_cpu_seconds": 16.3,
-   "predict_tokens_per_second": 91200,
-   "predict_tokens_per_second_one_sentence_a_call": 975,
+   "fit_cpu_seconds": 8.4,
+   "predict_tokens_per_second": 148879,
+   "predict_tokens_per_second_one_sentence_a_call": 17651,
    "rules": 300,
    "first_rules": [
     "  1. AUX -> VERB if word[-2,-1]=there  (gain 156)",
