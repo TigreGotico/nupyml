@@ -54,6 +54,7 @@ embed.Word2Vec | Word2vec (skip-gram) | 2013 | Mikolov; Sutskever; Chen; Corrado
 + 2013 | Mikolov; Chen; Corrado; Dean | Efficient Estimation of Word Representations in Vector Space | arxiv:1301.3781
 embed.GloVe | GloVe | 2014 | Pennington; Socher; Manning | GloVe: Global Vectors for Word Representation | GloVe | acl:D14-1162 | Learns word vectors from counts of words that occur together. |
 embed.FastText | fastText word vectors | 2016 | Bojanowski; Grave; Joulin; Mikolov | Enriching Word Vectors with Subword Information | FastText | arxiv:1607.04606 | Builds word vectors from groups of letters, so that new words get a vector too. |
+text.FastTextClassifier | fastText text classifier | 2016 | Joulin; Grave; Bojanowski; Mikolov | Bag of Tricks for Efficient Text Classification | FastText | arxiv:1607.01759 | Labels a short text from the average of its word and letter vectors. |
 embed.ppmi_svd | PPMI vectors with SVD | 2014 | Levy; Goldberg | Neural Word Embedding as Implicit Matrix Factorization | Word embedding |  | Makes word vectors from a table of counts. |
 embed.Sent2Vec | Sent2Vec | 2017 | Pagliardini; Gupta; Jaggi | Unsupervised Learning of Sentence Embeddings using Compositional n-Gram Features | Sentence embedding | arxiv:1703.02507 | Learns words and word pairs whose average describes a sentence. |
 embed.SphericalTextEmbedding | Spherical text embedding | 2019 | Meng; Huang; Wang; Zhang; Zhuang; Kaplan; Han | Spherical Text Embedding | Word embedding | arxiv:1911.01196 | Learns word vectors on a sphere, where only the direction counts. |

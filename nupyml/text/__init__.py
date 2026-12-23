@@ -9,6 +9,8 @@ embeddings (see ``embed``):
   sentences: the central sentences are the summary.
 * ``rake_keywords`` -- extract keyphrases with no training, from word co-occurrence
   within phrases.
+* ``FastTextClassifier`` -- label short texts from an average of word and letter
+  vectors.
 """
 from .kneser_ney_lm import KneserNeyLM
 from .text_rank import TextRank
@@ -31,6 +33,7 @@ from .phonetic import soundex, metaphone
 from .yake import yake_keywords
 from .langid import LanguageDetector
 from .good_turing import good_turing_smoothing
+from .fast_text_classifier import FastTextClassifier
 
 __all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "UnigramTokenizer", "beam_search", "word_movers_distance",
@@ -38,4 +41,4 @@ __all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "text_tiling", "pmi_collocations", "SpellCorrector", "chrf",
            "meteor",
            "PLSA", "AhoCorasick", "soundex", "metaphone", "yake_keywords",
-           "LanguageDetector", "good_turing_smoothing"]
+           "LanguageDetector", "good_turing_smoothing", "FastTextClassifier"]
