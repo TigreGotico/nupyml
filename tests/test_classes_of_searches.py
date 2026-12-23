@@ -9,7 +9,7 @@ from sklearn import preprocessing as sk_preprocessing
 import nupyml.linear_model as lm
 import nupyml.model_selection as ms
 from nupyml import ensemble
-from nupyml.pipeline import make_pipeline
+from nupyml.pipeline import Pipeline, make_pipeline
 from nupyml.preprocessing import StandardScaler
 
 X = np.random.default_rng(1).standard_normal((36, 3))
@@ -88,3 +88,16 @@ def test_stacking_takes_a_pipeline_around_a_one_class_two_column_model():
     ensemble.StackingClassifier([("m", member)], final_estimator=Keeps(),
                                 cv=Halves()).fit(X[:24], y)
     np.testing.assert_array_equal(Keeps.seen, (y == 0)[:, None])
+
+
+def test_a_search_without_refit_drops_the_model_of_an_older_fit():
+    search = MODELS["grid"]().fit(X, Y)
+    search.set_params(refit=False)
+    assert not hasattr(search, "classes_")
+    search.fit(X, np.tile(["n", "p"], 18))
+    assert not hasattr(search, "classes_")
+    assert not hasattr(search, "best_estimator_")
+
+
+def test_an_empty_pipeline_has_no_classes():
+    assert not hasattr(Pipeline([]), "classes_")
