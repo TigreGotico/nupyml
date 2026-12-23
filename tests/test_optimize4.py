@@ -8,6 +8,7 @@ solution.
 """
 import numpy as np
 import pytest
+from scipy.optimize import minimize
 
 from nupyml.optimize import (slsqp, augmented_lagrangian, svrg, saga,
                              mirror_descent, proximal_newton)
@@ -61,3 +62,37 @@ def test_proximal_newton_recovers_sparse():
     w = proximal_newton(sg, sh, np.zeros(10), l1=0.05)
     assert (np.abs(w) < 1e-6).sum() >= 6                  # the true zeros
     assert w[0] > 1 and w[3] < -1
+
+
+def test_slsqp_finds_the_lowest_point_of_a_sphere():
+    """``f = c . x`` is linear, so all curvature is in the constraint. On the sphere
+    ``|x|^2 = 2`` the minimum is ``-sqrt(2) c / |c|``."""
+    rng = np.random.RandomState(0)
+    for _ in range(40):
+        n = rng.randint(2, 6)
+        c, start = rng.randn(n), rng.randn(n)
+        calls = []
+
+        def grad(x):
+            calls.append(1)
+            return c
+
+        x = slsqp(lambda x: c @ x, grad, start, lambda x: np.array([x @ x - 2.0]),
+                  lambda x: 2 * x[None])
+        assert np.allclose(x, -np.sqrt(2) * c / np.linalg.norm(c), atol=1e-6)
+        assert len(calls) < 60
+
+
+def test_slsqp_agrees_with_scipy_on_two_curved_constraints():
+    rng = np.random.RandomState(1)
+    for _ in range(20):
+        target = rng.randn(4)
+        f, g = lambda x: np.sum((x - target) ** 4), lambda x: 4 * (x - target) ** 3
+        con = lambda x: np.array([x @ x - 4.0, x[0] * x[1] - 1.0])
+        jac = lambda x: np.array([2 * x, [x[1], x[0], 0.0, 0.0]])
+        start = np.array([1.2, 1.0, 0.5, -0.5])
+        reference = minimize(f, start, jac=g, method="SLSQP", options={"ftol": 1e-13},
+                             constraints={"type": "eq", "fun": con, "jac": jac})
+        x = slsqp(f, g, start, con, jac)
+        assert np.abs(con(x)).max() < 1e-6
+        assert f(x) <= reference.fun + 1e-5

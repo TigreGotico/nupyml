@@ -121,40 +121,40 @@ def label_propagation(A, max_iter=100, random_state=None):
     THE IDEA
     --------
     Start with every node uniquely labelled. Repeatedly, in random order, set each
-    node's label to whichever label is most common among its neighbours. Densely
-    connected groups quickly converge to a shared label, and the labels stop
-    changing when the graph has settled into communities. It uses NO objective
+    node's label to whichever label is most common among its neighbours, where each
+    neighbour counts with the weight of its edge. Densely connected groups quickly
+    converge to a shared label. The method stops when each node has a label that is
+    the most common one around it; a tie counts, because ties are broken at random and
+    a label can change forever between two equal ones. It uses NO objective
     function and NO parameters -- communities emerge purely from local majority
     voting.
 
     Near-linear time and dead simple, which makes it a favourite for huge graphs.
     The cost of that simplicity: it is stochastic (the random visiting order
-    changes the result) and can be unstable -- on symmetric graphs labels can
-    oscillate or collapse everything into one community. Run it a few times and
-    take the best by modularity.
+    changes the result) and can be unstable -- it can collapse everything into one
+    community. Run it a few times and take the best by modularity.
 
-    Raghavan, Albert & Kumara (2007).
+    A self loop is not a neighbour. ``max_iter`` limits the passes over the nodes.
+
+    Raghavan, Albert & Kumara (2007), arXiv:0709.2938.
     """
     A = np.asarray(A, float)
     rng = check_random_state(random_state)
     n = len(A)
     labels = np.arange(n)
-    adj = [np.where(A[i] > 0)[0] for i in range(n)]
+    adj = [np.flatnonzero((A[i] > 0) & (np.arange(n) != i)) for i in range(n)]
 
+    def most_common(i):
+        """The labels with the largest summed weight around node ``i``."""
+        votes = np.bincount(labels[adj[i]], weights=A[i, adj[i]])
+        return np.flatnonzero(votes >= votes.max() * (1 - 1e-12))
+
+    linked = [i for i in range(n) if len(adj[i])]
     for _ in range(max_iter):
-        changed = False
         for i in rng.permutation(n):
-            if len(adj[i]) == 0:
-                continue
-            # most frequent label among neighbours (ties broken randomly)
-            neigh_labels = labels[adj[i]]
-            vals, counts = np.unique(neigh_labels, return_counts=True)
-            winners = vals[counts == counts.max()]
-            new = rng.choice(winners)
-            if new != labels[i]:
-                labels[i] = new
-                changed = True
-        if not changed:
+            if len(adj[i]):
+                labels[i] = rng.choice(most_common(i))
+        if all(labels[i] in most_common(i) for i in linked):
             break
     _, labels = np.unique(labels, return_inverse=True)
     return labels
