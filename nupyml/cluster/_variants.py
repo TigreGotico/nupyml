@@ -20,9 +20,9 @@ class KMedoids(BaseEstimator, ClusterMixin):
     K-means represents a cluster by its mean, which requires the data to live in a
     space where averaging makes sense -- and to be Euclidean. K-medoids drops
     both requirements: the centre is the member that minimises total distance to
-    the others, so it works with ANY distance matrix (edit distance between
-    strings, a precomputed similarity, a non-metric dissimilarity) and never
-    invents an impossible "average" point.
+    the others, so it works with ANY dissimilarity between two rows (``metric`` is a
+    scipy name or a function, and need not be a metric) and never invents an
+    impossible "average" point.
 
     The second payoff is ROBUSTNESS. A mean is dragged by outliers; a medoid,
     being a real central point, is not -- one wild value cannot move it. K-medoids
