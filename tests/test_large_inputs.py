@@ -119,3 +119,16 @@ def test_activation_against_the_formula(name, formula):
     x = np.array([-30.0, -3, -0.5, 0, 0.5, 3, 30, 99, 101, 600])
     np.testing.assert_allclose(getattr(nn, name)()(Tensor(x)).data, formula(x), rtol=1e-12,
                                atol=1e-14)
+
+
+@pytest.mark.parametrize("name", ["ReLU", "LeakyReLU", "GELU", "Tanh", "Sigmoid", "Softmax", "SiLU",
+                                  "Mish", "ELU", "SELU", "Softplus", "GLU"])
+def test_activation_keeps_float32(name):
+    x = np.random.RandomState(0).normal(size=(3, 4))
+    value, slope = value_and_slopes(getattr(nn, name)(), x)
+    single = Tensor(x.astype(np.float32), requires_grad=True)
+    out = getattr(nn, name)()(single)
+    out.sum().backward()
+    assert out.dtype == single.grad.dtype == np.float32
+    np.testing.assert_allclose(out.data, value, atol=1e-6)
+    np.testing.assert_allclose(single.grad, slope, atol=1e-6)

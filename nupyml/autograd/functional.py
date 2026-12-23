@@ -159,7 +159,7 @@ def gelu(x):
     is used; it is accurate to a few decimals and much cheaper than ``erf``.
     """
     x = Tensor._wrap(x)
-    c = np.sqrt(2.0 / np.pi)
+    c = float(np.sqrt(2.0 / np.pi))       # a numpy scalar would make a float32 input float64
     y = np.clip(x.data, -100, 100)          # beyond, t is exactly 1 or -1
     t = np.tanh(c * (y + 0.044715 * y ** 3))
     out_data = np.where(x.data > 100, x.data, 0.5 * y * (1 + t))
