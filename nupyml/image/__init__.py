@@ -53,6 +53,10 @@ from .thresholds import (otsu_threshold, multi_otsu_thresholds, triangle_thresho
                          minimum_error_threshold, yen_threshold, niblack_threshold,
                          sauvola_threshold, wolf_jolion_threshold,
                          bernsen_threshold, bradley_threshold)
+from .grey_morphology import (running_minimum, grey_erosion, grey_dilation,
+                              grey_opening, grey_closing, white_tophat,
+                              black_tophat, hit_or_miss, reconstruction,
+                              area_opening)
 
 __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "graycomatrix", "haralick_features", "gabor_kernel", "gabor_features",
@@ -74,4 +78,7 @@ __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "intermeans_threshold", "max_entropy_threshold",
            "minimum_error_threshold", "yen_threshold", "niblack_threshold",
            "sauvola_threshold", "wolf_jolion_threshold", "bernsen_threshold",
-           "bradley_threshold"]
+           "bradley_threshold",
+           "running_minimum", "grey_erosion", "grey_dilation", "grey_opening",
+           "grey_closing", "white_tophat", "black_tophat", "hit_or_miss",
+           "reconstruction", "area_opening"]
