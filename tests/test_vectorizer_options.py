@@ -1,0 +1,150 @@
+"""``analyzer``, ``ngram_range`` and ``token_pattern`` of the text vectorizers against scikit-learn."""
+import hashlib
+
+import numpy as np
+import pytest
+import sklearn.feature_extraction.text as sktext
+
+import nupyml
+from nupyml.base import clone
+from nupyml.feature_extraction import CountVectorizer, HashingVectorizer, TfidfVectorizer
+
+ENGLISH = ["Turn on the kitchen light, please!", "play   some\tmusic  in the kitchen", "it's 7 o'clock"]
+PORTUGUESE = ["Liga a luz da cozinha, por favor!", "põe música na sala de estar", "que horas são? São três."]
+ARABIC = ["شغّل الضوء في المطبخ", "كم الساعة الآن؟", "أطفئ الضوء، من فضلك"]
+EMPTY = ["", " ", " \t\n  ", "a", "a b"]
+CORPORA = {"en": ENGLISH, "pt": PORTUGUESE, "ar": ARABIC, "all": ENGLISH + PORTUGUESE + ARABIC + EMPTY}
+RANGES = [(1, 1), (1, 2), (2, 2), (2, 4), (3, 5)]
+WORDS = r"(?u)\b\w\w+\b"
+
+
+def comma_or_space(doc):
+    return doc.replace(",", " ").split(" ")
+
+
+def assert_equals_scikit_learn(name, options, docs):
+    ours, reference = getattr(nupyml.feature_extraction, name)(**options), getattr(sktext, name)(**options)
+    X, R = ours.fit_transform(docs), reference.fit_transform(docs)
+    assert ours.vocabulary_ == {str(t): int(i) for t, i in reference.vocabulary_.items()}
+    np.testing.assert_allclose(X.toarray(), R.toarray(), rtol=1e-12, atol=1e-15)
+    unseen = CORPORA["all"]
+    np.testing.assert_allclose(ours.transform(unseen).toarray(),
+                               reference.transform(unseen).toarray(), rtol=1e-12, atol=1e-15)
+
+
+@pytest.mark.parametrize("ngram_range", RANGES)
+@pytest.mark.parametrize("analyzer", ["word", "char", "char_wb"])
+@pytest.mark.parametrize("corpus", CORPORA)
+@pytest.mark.parametrize("name", ["CountVectorizer", "TfidfVectorizer"])
+def test_vocabulary_and_matrix_equal_scikit_learn(name, corpus, analyzer, ngram_range):
+    assert_equals_scikit_learn(name, {"analyzer": analyzer, "ngram_range": ngram_range}, CORPORA[corpus])
+
+
+@pytest.mark.parametrize("options", [
+    {"analyzer": "char_wb", "ngram_range": (2, 3), "min_df": 2, "max_df": 0.6},
+    {"analyzer": "char", "ngram_range": (1, 2), "lowercase": False},
+    {"token_pattern": r"\w+"},
+    {"token_pattern": r"(\w)\w+", "ngram_range": (1, 2)},
+    {"analyzer": comma_or_space, "min_df": 2},
+], ids=["prune", "case", "pattern", "group", "callable"])
+def test_options_combine_as_in_scikit_learn(options):
+    assert_equals_scikit_learn("TfidfVectorizer", options, CORPORA["all"])
+
+
+def test_a_callable_gets_the_document_unchanged():
+    seen = []
+
+    def spy(doc):
+        seen.append(doc)
+        return [doc]
+
+    CountVectorizer(analyzer=spy, ngram_range=(4, 5)).fit(["Aa  B"])
+    HashingVectorizer(analyzer=spy).transform(["Aa  B"])
+    assert seen == ["Aa  B", "Aa  B"]
+
+
+@pytest.mark.parametrize("options", [
+    {"token_pattern": WORDS}, {"token_pattern": WORDS, "ngram_range": (1, 3)},
+    {"analyzer": "char", "ngram_range": (2, 3)}, {"analyzer": "char_wb", "ngram_range": (3, 5)},
+    {"analyzer": comma_or_space},
+], ids=["word", "word-range", "char", "char_wb", "callable"])
+def test_hashing_gives_the_counts_of_scikit_learn(options):
+    """The columns have another order, because scikit-learn uses another hash."""
+    docs = CORPORA["all"]
+    X = HashingVectorizer(n_features=2 ** 30, alternate_sign=False, **options).transform(docs)
+    used = np.unique(X.indices)
+    R = sktext.CountVectorizer(**options).fit_transform(docs).toarray()
+    assert len(used) == R.shape[1]      # no two terms share a column
+    compact = np.zeros(R.shape)
+    compact[X.nonzero()[0], np.searchsorted(used, X.nonzero()[1])] = X.data
+    assert sorted(compact.T.tolist()) == sorted(R.T.tolist())
+
+
+def blake(term):
+    return int.from_bytes(hashlib.blake2b(term.encode(), digest_size=8, salt=bytes(8)).digest(), "little")
+
+
+def test_the_hash_of_a_term_is_blake2b_of_its_text():
+    X = HashingVectorizer(n_features=1000).transform(["Off! luz off!"]).toarray()[0]
+    expected = np.zeros(1000)
+    for term, count in (("off!", 2), ("luz", 1)):
+        expected[blake(term) % 1000] += count if blake(term) >> 63 else -count
+    np.testing.assert_array_equal(X, expected)
+    # a literal, so that a hash that depends on the process shows
+    assert HashingVectorizer().transform(["light"]).indices.tolist() == [174668]
+
+
+@pytest.mark.parametrize("cls", [CountVectorizer, TfidfVectorizer, HashingVectorizer])
+@pytest.mark.parametrize("options, message", [
+    ({"analyzer": "chars"}, "analyzer must be 'word', 'char', 'char_wb' or a callable, got 'chars'"),
+    ({"analyzer": None}, "analyzer must be"),
+    ({"ngram_range": (3, 2)}, r"ngram_range must be .* got \(3, 2\)"),
+    ({"ngram_range": (0, 2), "analyzer": "char"}, "ngram_range must be"),
+    ({"token_pattern": r"(\w)(\w)"}, "more than one group"),
+])
+def test_an_unknown_value_raises(cls, options, message):
+    with pytest.raises(ValueError, match=message):
+        cls(**options).fit_transform(ENGLISH)
+
+
+NEW = {CountVectorizer: ("analyzer", "token_pattern"), TfidfVectorizer: ("analyzer", "token_pattern"),
+       HashingVectorizer: ("analyzer", "token_pattern", "ngram_range")}
+
+
+@pytest.mark.parametrize("cls", NEW)
+def test_a_model_from_before_the_options_works(cls, tmp_path):
+    old = cls().fit(ENGLISH)
+    expected = old.transform(ENGLISH).toarray()
+    for name in NEW[cls]:       # an older file does not hold these attributes
+        del vars(old)[name]
+    np.testing.assert_array_equal(old.transform(ENGLISH).toarray(), expected)
+    np.testing.assert_array_equal(clone(old).fit_transform(ENGLISH).toarray(), expected)
+    assert "analyzer='word'" in repr(old)
+    nupyml.save(old, tmp_path / "model.npz")
+    np.testing.assert_array_equal(nupyml.load(tmp_path / "model.npz").transform(ENGLISH).toarray(),
+                                  expected)
+
+
+@pytest.mark.parametrize("cls", NEW)
+def test_save_keeps_the_options(cls, tmp_path):
+    model = cls(analyzer="char_wb", ngram_range=(2, 4)).fit(ARABIC)
+    nupyml.save(model, tmp_path / "model.npz")
+    loaded = nupyml.load(tmp_path / "model.npz")
+    assert loaded.get_params() == model.get_params()
+    assert (loaded.transform(ARABIC) != model.transform(ARABIC)).nnz == 0
+
+
+class Splitter:
+    def __call__(self, doc):
+        return doc.split()
+
+
+@pytest.mark.parametrize("analyzer, message", [
+    (comma_or_space, r"TfidfVectorizer\.analyzer: \S+comma_or_space is not a function that a file can name"),
+    (Splitter(), r"TfidfVectorizer\.analyzer: Splitter is a callable that a file cannot name, "
+                 r"see docs/13-save-load\.md"),
+], ids=["function", "object"])
+def test_save_says_why_it_refuses_a_callable_analyzer(analyzer, message, tmp_path):
+    with pytest.raises(TypeError, match=message):
+        nupyml.save(TfidfVectorizer(analyzer=analyzer).fit(ENGLISH), tmp_path / "model.npz")
+    assert not list(tmp_path.iterdir())
