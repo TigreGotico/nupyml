@@ -27,8 +27,9 @@ class HOGDetector(BaseEstimator, ClassifierMixin):
     ``histogram_of_oriented_gradients``, which has no vote interpolation, no
     Gaussian window and uses L2 block normalisation, not L2-Hys. A colour image
     becomes grey. All hard examples are kept. Overlapping detections are removed
-    by greedy non-maximum suppression. The defaults of ``stride`` and ``scale``
-    are not from the paper.
+    by greedy non-maximum suppression. The SVM penalises its intercept, as
+    ``LinearSVC`` does; SVMLight, the solver of the paper, does not. The defaults
+    of ``stride`` and ``scale`` are not from the paper.
 
     Parameters
     ----------
@@ -55,12 +56,15 @@ class HOGDetector(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y, negative_images=None):
         """Learn from windows ``X``, ``(n, height, width)``, and their labels."""
+        self._check_params()
         X = _check_stack(X)
         y = np.asarray(y)
         if y.shape != (len(X),):
             raise ValueError(f"y must hold one label for each of the {len(X)} "
                              f"images, got shape {y.shape}")
         classes = np.unique(y)
+        if classes.dtype.kind == "f" and np.isnan(classes).any():
+            raise ValueError("y holds NaN")
         check_two_classes(self, classes)
         if len(classes) > 2:
             raise ValueError(f"HOGDetector takes two classes, got {len(classes)}")
@@ -95,22 +99,34 @@ class HOGDetector(BaseEstimator, ClassifierMixin):
         return _hog(windows, self.orientations, self.pixels_per_cell,
                     self.cells_per_block)
 
+    def _check_params(self):
+        counts = {"orientations": [self.orientations],
+                  "pixels_per_cell": self.pixels_per_cell,
+                  "cells_per_block": self.cells_per_block, "stride": [self.stride]}
+        for name, values in counts.items():
+            if not all(isinstance(v, (int, np.integer)) and v >= 1 for v in values):
+                raise ValueError(f"{name} must hold whole numbers of at least 1, "
+                                 f"got {getattr(self, name)}")
+        if not self.scale > 1:
+            raise ValueError(f"scale must be above 1, got {self.scale}")
+
     def _scan(self, image):
         """Yield the HOG vectors, scores and boxes of one row of windows at a
         time, for each size of ``image``."""
-        if self.stride < 1:
-            raise ValueError(f"stride must be at least 1, got {self.stride}")
-        if not self.scale > 1:
-            raise ValueError(f"scale must be above 1, got {self.scale}")
+        self._check_params()
         height, width = self.window_
         full = np.array(image.shape)
-        factor = 1.0
+        factor, last = 1.0, None
         while True:
             size = np.round(full / factor).astype(int)
+            factor *= self.scale
             if size[0] < height or size[1] < width:
                 return
+            if np.array_equal(size, last):
+                continue        # a scale near 1 gives the same size again
+            last = size
             level = image
-            if factor > 1:
+            if (size < full).any():
                 # blur first, or the small image aliases
                 level = ndimage.gaussian_filter(image, (full / size - 1) / 2)
                 level = ndimage.zoom(level, size / full, order=1,
@@ -126,7 +142,6 @@ class HOGDetector(BaseEstimator, ClassifierMixin):
                     (left + width) * ratio_x,
                     np.full(len(left), (top + height) * ratio_y)])
                 yield features, features @ self.coef_ + self.intercept_, boxes
-            factor *= self.scale
 
     def decision_function(self, X):
         """The SVM score of each window of ``X``; above zero means object."""

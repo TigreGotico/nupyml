@@ -5,6 +5,7 @@ and the hinge-loss ``LinearSVC`` of scikit-learn.
 """
 import numpy as np
 import pytest
+from scipy.ndimage import gaussian_filter
 from sklearn.svm import LinearSVC as SklearnLinearSVC
 
 import nupyml
@@ -59,6 +60,66 @@ def loop_scan(model, image, stride):
             boxes.append((left, top, left + width, top + height))
             scores.append(loop_hog(window) @ model.coef_ + model.intercept_)
     return np.array(boxes, float), np.array(scores)
+
+
+def loop_resize(image, size):
+    """Linear interpolation between the centres of the pixels; an edge pixel
+    repeats."""
+    rows, cols = image.shape
+    out = np.empty(size)
+    for i in range(size[0]):
+        y = min(max((i + 0.5) * rows / size[0] - 0.5, 0), rows - 1)
+        r = min(int(y), rows - 2)
+        for j in range(size[1]):
+            x = min(max((j + 0.5) * cols / size[1] - 0.5, 0), cols - 1)
+            c = min(int(x), cols - 2)
+            top = (c + 1 - x) * image[r, c] + (x - c) * image[r, c + 1]
+            bottom = (c + 1 - x) * image[r + 1, c] + (x - c) * image[r + 1, c + 1]
+            out[i, j] = (r + 1 - y) * top + (y - r) * bottom
+    return out
+
+
+def loop_pyramid_scan(model, image, stride, scale):
+    """Every window of each size of the image: its box, score and descriptor.
+    Each size is scanned once."""
+    height, width = model.window_
+    full = np.array(image.shape)
+    sizes, factor = [], 1.0
+    while True:
+        size = tuple(int(v) for v in np.round(full / factor))
+        if size[0] < height or size[1] < width:
+            break
+        if size not in sizes:
+            sizes.append(size)
+        factor *= scale
+    boxes, scores, vectors = [], [], []
+    for size in sizes:
+        level = image
+        if size != image.shape:
+            level = loop_resize(gaussian_filter(image, (full / size - 1) / 2), size)
+        ratio_y, ratio_x = full / size
+        for top in range(0, size[0] - height + 1, stride):
+            for left in range(0, size[1] - width + 1, stride):
+                vectors.append(loop_hog(level[top:top + height, left:left + width]))
+                scores.append(vectors[-1] @ model.coef_ + model.intercept_)
+                boxes.append((left * ratio_x, top * ratio_y,
+                              (left + width) * ratio_x, (top + height) * ratio_y))
+    return np.array(boxes), np.array(scores), vectors, sizes
+
+
+def slanted(rng, height, width, thick=2):
+    """A bright slanted bar on noise, in a window that is not square."""
+    y, x = np.mgrid[:height, :width]
+    bar = np.abs((x - width / 2) - 0.5 * (y - height / 2)) < thick
+    return bar + rng.normal(0, 0.1, (height, width))
+
+
+def slanted_data(n=40, height=12, width=20):
+    rng = np.random.RandomState(0)
+    y = np.arange(n) % 2
+    X = np.stack([slanted(rng, height, width) if label
+                  else rng.normal(0, 0.1, (height, width)) for label in y])
+    return X, y
 
 
 def blob(rng, size=SIZE):
@@ -128,6 +189,29 @@ def test_detect_equals_a_plain_loop_over_all_windows(stride):
     assert kept
 
 
+@pytest.mark.parametrize("stride,scale", [(3, 1.3), (2, 2.0)])
+def test_detect_equals_a_loop_over_each_size_for_a_window_that_is_not_square(
+        stride, scale):
+    X, y = slanted_data()
+    model = HOGDetector(C=1.0, pixels_per_cell=(4, 4), stride=stride,
+                        scale=scale).fit(X, y)
+    assert model.window_ == (12, 20)
+    rng = np.random.RandomState(5)
+    image = rng.normal(0, 0.1, (50, 77))
+    image[5:17, 40:60] = slanted(rng, 12, 20)
+    image[24:48, 2:42] = slanted(rng, 24, 40, thick=4)
+    boxes, scores, _, sizes = loop_pyramid_scan(model, image, stride, scale)
+    assert len(sizes) > 1
+    kept = []
+    for i in np.argsort(-scores):
+        if scores[i] > -0.3 and all(iou(boxes[i], boxes[j]) <= 0.3 for j in kept):
+            kept.append(i)
+    got_boxes, got_scores = model.detect(image, threshold=-0.3)
+    np.testing.assert_allclose(got_boxes, boxes[kept])
+    np.testing.assert_allclose(got_scores, scores[kept], atol=1e-10)
+    assert kept
+
+
 def test_detect_finds_planted_objects_at_two_sizes():
     X, y = data(60)
     model = HOGDetector(C=1.0, scale=2.0, iou_threshold=0.2, **SMALL).fit(X, y)
@@ -178,6 +262,32 @@ def test_hard_negatives_are_the_false_positives_of_the_first_model():
                                atol=1e-4)
 
 
+def test_hard_negatives_come_from_each_size_of_the_image_once():
+    X, y = data()
+    params = dict(C=1.0, scale=1.05, pixels_per_cell=(4, 4), stride=1)
+    first = HOGDetector(**params).fit(X, y)
+    rng = np.random.RandomState(3)
+    negative = rng.normal(0, 0.1, (18, 18))
+    negative[1:17, 1:17] = blob(rng)
+    _, scores, vectors, sizes = loop_pyramid_scan(first, negative, 1, 1.05)
+    # 18 / 1.05 ** 2 and 18 / 1.05 ** 3 both round to 16
+    assert sizes == [(18, 18), (17, 17), (16, 16)]
+    assert scores[-1] > 0               # the one window of the size (16, 16)
+    hard = [vector for vector, score in zip(vectors, scores) if score > 0]
+    model = HOGDetector(**params).fit(X, y, negative_images=[negative])
+    assert model.n_hard_negatives_ == len(hard)
+    features = np.array([loop_hog(image) for image in X] + hard)
+    target = np.concatenate([y, np.zeros(len(hard))])
+    reference = SklearnLinearSVC(loss="hinge", C=1.0, tol=1e-10,
+                                 max_iter=1_000_000).fit(features, target)
+    # LinearSVC stops at a relative duality gap of 1e-6
+    np.testing.assert_allclose(model.coef_, reference.coef_[0], atol=1e-3)
+    np.testing.assert_allclose(model.intercept_, reference.intercept_[0],
+                               atol=1e-3)
+    boxes, _ = model.set_params(iou_threshold=1.0).detect(negative, threshold=-9)
+    assert len(boxes) == len(scores) == 9 + 4 + 1
+
+
 def test_negative_images_with_no_false_positive_change_nothing():
     X, y = data()
     plain = HOGDetector(**SMALL).fit(X, y)
@@ -197,6 +307,38 @@ def test_labels_colour_and_determinism():
     image = scene([(8, 8, SIZE)])
     np.testing.assert_allclose(model.detect(np.dstack([image] * 3))[0],
                                model.detect(image)[0])
+
+
+def test_a_colour_image_counts_as_the_mean_of_its_channels():
+    X, y = data()
+    rng = np.random.RandomState(2)
+    colour = X[..., None] * [0.5, 1.0, 1.5] + rng.normal(0, 0.05, X.shape + (3,))
+    model = HOGDetector(**SMALL).fit(colour, y)
+    grey = HOGDetector(**SMALL).fit(colour.mean(axis=3), y)
+    np.testing.assert_allclose(model.coef_, grey.coef_, atol=1e-10)
+    np.testing.assert_allclose(model.decision_function(colour),
+                               grey.decision_function(colour.mean(axis=3)),
+                               atol=1e-10)
+    image = scene([(8, 8, SIZE)])
+    image = image[..., None] * [0.5, 1.0, 1.5] + rng.normal(0, 0.05, image.shape + (3,))
+    found = model.detect(image, threshold=-1.0)
+    assert len(found[0])
+    for a, b in zip(found, grey.detect(image.mean(axis=2), threshold=-1.0)):
+        np.testing.assert_allclose(a, b, atol=1e-10)
+
+
+def test_predict_gives_the_object_for_a_score_above_zero():
+    X, y = data()
+    model = HOGDetector(C=1.0, **SMALL).fit(X, np.array(["back", "disc"])[y])
+    rng = np.random.RandomState(4)
+    row, col = np.mgrid[:SIZE, :SIZE] - (SIZE - 1) / 2
+    disc = np.hypot(col, row) < SIZE * 0.3
+    faint = np.stack([level * disc + rng.normal(0, 0.1, (SIZE, SIZE))
+                      for level in np.linspace(0, 1, 80)])
+    scores = np.array([loop_hog(image) @ model.coef_ + model.intercept_
+                       for image in faint])
+    assert ((scores > 0) & (scores < 0.2)).any() and (scores < 0).any()
+    assert list(model.predict(faint)) == list(np.where(scores > 0, "disc", "back"))
 
 
 def test_constant_and_small_images():
@@ -230,6 +372,21 @@ def test_bad_input_raises_a_value_error():
         model.set_params(scale=1.2, stride=0).detect(X[0])
     with pytest.raises(RuntimeError):
         HOGDetector().detect(X[0])
+
+
+def test_bad_parameters_and_labels_raise_at_fit():
+    X, y = data()
+    for name, value in [("stride", 0), ("stride", 2.5), ("scale", 1.0),
+                        ("orientations", 0), ("pixels_per_cell", (0, 4)),
+                        ("cells_per_block", (0, 0))]:
+        with pytest.raises(ValueError, match=name):
+            HOGDetector(**{**SMALL, name: value}).fit(X, y)
+    with pytest.raises(ValueError, match="NaN"):
+        HOGDetector(**SMALL).fit(X, np.where(y == 1, np.nan, 0.0))
+    wide = HOGDetector(pixels_per_cell=(4, 8))      # a block is 8 by 16 pixels
+    assert wide.fit(X[:, :8], y).window_ == (8, 16)
+    with pytest.raises(ValueError, match="smaller"):
+        wide.fit(X[:, :, :8], y)
 
 
 def test_save_and_load(tmp_path):
