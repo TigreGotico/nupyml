@@ -1,5 +1,27 @@
 # Changelog
 
+## [4.0.3a1](https://github.com/TigreGotico/nupyml/tree/4.0.3a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.0.2a1...4.0.3a1)
+
+**Merged pull requests:**
+
+- fix: Poisson, gamma and Tweedie regression on unscaled features [\#89](https://github.com/TigreGotico/nupyml/pull/89) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: give each layer of a seeded nn module its own draws [\#78](https://github.com/TigreGotico/nupyml/pull/78) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.0.2a1](https://github.com/TigreGotico/nupyml/tree/4.0.2a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.0.1a1...4.0.2a1)
+
+## [4.0.1a1](https://github.com/TigreGotico/nupyml/tree/4.0.1a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.0.0a1...4.0.1a1)
+
+**Merged pull requests:**
+
+- fix: gradients of the box losses and the spatial transformer, and local SSIM [\#91](https://github.com/TigreGotico/nupyml/pull/91) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: image descriptors and the RANSAC fundamental matrix [\#90](https://github.com/TigreGotico/nupyml/pull/90) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.0a1](https://github.com/TigreGotico/nupyml/tree/4.0.0a1) (2026-12-23)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.9a1...4.0.0a1)
