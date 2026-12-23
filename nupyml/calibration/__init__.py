@@ -181,6 +181,10 @@ from .expected_calibration_error import expected_calibration_error
 from .temperature_scaling import TemperatureScaling
 from .histogram_binning import HistogramBinning
 from .beta_calibration import BetaCalibration
+from .dirichlet_calibration import DirichletCalibration
+from .bbq import BBQCalibration
+from .conformal_risk_control import conformal_risk_control
 
 __all__ = ["CalibratedClassifierCV", "expected_calibration_error",
-           "TemperatureScaling", "HistogramBinning", "BetaCalibration"]
+           "TemperatureScaling", "HistogramBinning", "BetaCalibration",
+           "DirichletCalibration", "BBQCalibration", "conformal_risk_control"]
