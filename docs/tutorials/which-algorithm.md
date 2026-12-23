@@ -67,7 +67,7 @@ A refusal answers one of two questions. Is the prediction likely to be wrong? Is
 | You need a baseline from the probabilities of a classifier | `MaxSoftmaxRejector` |
 | The error rate of the accepted input must stay under a limit | `SelectiveRejector`. The bound holds only for input from the same distribution |
 | The input can be unknown, and each class is roughly Gaussian | `MahalanobisRejector` |
-| The input can be unknown, and the classes have no known shape | `DeepKNNRejector` |
+| The input can be unknown, and the classes have no known shape | `DeepKNNRejector`, on the features of a network. It compares directions only, not lengths |
 | Another class can be nearer than the predicted one | `TrustScoreRejector` |
 
 ## Correct the probabilities
@@ -95,7 +95,7 @@ A refusal answers one of two questions. Is the prediction likely to be wrong? Is
 | Split bright from dark in even light | `otsu_threshold` | `triangle_threshold` for few bright spots. `minimum_error_threshold` when the two modes differ much in size or spread. `multi_otsu_thresholds` for more than two classes |
 | Split bright from dark in uneven light | `bradley_threshold`, for camera frames | `sauvola_threshold` for text on stained pages. `wolf_jolion_threshold` for text of low contrast |
 | Find moving things with a fixed camera | `SingleGaussianBackground`, for a steady indoor scene | `GaussianMixtureBackground` when leaves, screens or lamps flicker |
-| Recognise an image that was seen before | `difference_hash` | `perceptual_hash` when the copy has blur, noise or another gamma |
+| Recognise an image that was seen before | `difference_hash` | `perceptual_hash` when the copy has noise or strong blur |
 | Improve a dim image | `equalize_histogram` | `clahe` when a large area of one level makes the noise visible |
 | Judge a copy against its original | `structural_similarity` | `multiscale_structural_similarity` when the viewing distance varies. `gradient_magnitude_similarity` when it must be cheap |
 | Find the sharpest view of one scene | `variance_of_laplacian` | `tenengrad` with a `threshold` when there is noise |
