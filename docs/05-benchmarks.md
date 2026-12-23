@@ -120,7 +120,7 @@ Best score of each task from the last full run. The `Submissions` column counts 
 | `image_feature_classification` | `accuracy` | higher | `baseline_pixels_rf` | 0.9759 | 2 |
 | `image_segmentation` | `adjusted_rand` | higher | `baseline_kmeans` | 1.0000 | 3 |
 | `intermittent_forecast` | `rmse` | lower | `baseline_mean_rate` | 1.9870 | 4 |
-| `keypoint_matching` | `accuracy` | higher | `baseline_hog_lbp_rf` | 0.8815 | 2 |
+| `keypoint_matching` | `accuracy` | higher | `baseline_hog_lbp_rf` | 0.8593 | 2 |
 | `learning_to_rank` | `ndcg@10` | higher | `baseline_pointwise_ridge` | 0.9884 | 3 |
 | `link_prediction` | `roc_auc` | higher | `baseline_logistic` | 0.8576 | 3 |
 | `matrix_completion` | `rmse` | lower | `baseline_matrix_factorization` | 0.8394 | 2 |

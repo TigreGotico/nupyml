@@ -26,7 +26,7 @@ print(ii[-1, -1], img.sum())
 | Name | Notes |
 | :--- | :--- |
 | `histogram_of_oriented_gradients` | Shape. Invariant to contrast |
-| `local_binary_pattern` | Texture. Invariant to monotonic lighting |
+| `local_binary_pattern` | Texture. Invariant to a gain and an offset of the light |
 | `graycomatrix`, `haralick_features` | Texture statistics |
 | `gabor_kernel`, `gabor_features` | Gabor filter banks |
 | `integral_image`, `rectangle_sum` | Constant-time box sums |
@@ -35,6 +35,11 @@ print(ii[-1, -1], img.sum())
 | `hu_moments` | Invariant moments |
 
 ## Features and geometry
+
+- `sift` and `orb_descriptors` return the strongest keypoints first. The descriptors turn with the image, and `sift` also follows its scale.
+- `local_binary_pattern` interpolates the points of the circle that fall between pixels, as scikit-image does.
+- `blob_detection` finds bright blobs. For dark blobs, pass `image.max() - image`.
+- The `threshold` of `ransac_fundamental` and `ransac_homography` is a distance in the units of the points. The defaults are for pixels. For coordinates divided by the image width, divide the threshold too.
 
 | Group | Names |
 | :--- | :--- |
