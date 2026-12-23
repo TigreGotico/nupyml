@@ -16,7 +16,8 @@ def total_variation_denoise(image, weight=0.1, n_iter=100, step=0.2):
     TV has no gradient where the image is flat, so descent on ``u`` never settles.
     Chambolle's dual (2004) has no such points: the solution is ``f + div(p)`` for a
     vector field ``p`` no longer than ``weight`` at each pixel, found by projected
-    gradient steps. They converge for ``step`` below 0.25.
+    gradient steps. They converge for ``step`` below 0.25. A ``weight`` above about
+    0.2 of the range of the image needs more than the default ``n_iter``.
     """
     img = _gray(image) if np.asarray(image).ndim == 3 else np.asarray(image, float)
     u = img

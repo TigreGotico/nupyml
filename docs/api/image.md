@@ -57,7 +57,7 @@ see: index.md
 | `rectangle_sum` | function | `(ii, y0, x0, y1, x1)` | Sum over the inclusive rectangle [y0:y1, x0:x1] from an integral image. |
 | `seam_carving` | function | `(image, n_seams, axis=1)` | Resize by removing the least important PATHS of pixels (Avidan, 2007). |
 | `sift` | function | `(image, n_octaves=3, n_scales=3, sigma=1.6, contrast_threshold=0.03, n_keypoints=100)` | Scale-invariant keypoints and descriptors (Lowe, 2004). |
-| `slic` | function | `(image, n_segments=50, compactness=10.0, n_iter=10)` | SLIC superpixels: cluster pixels into compact, uniform regions |
+| `slic` | function | `(image, n_segments=50, compactness=0.1, n_iter=10)` | SLIC superpixels: cluster pixels into compact, uniform regions |
 | `total_variation_denoise` | function | `(image, weight=0.1, n_iter=100, step=0.2)` | Denoise by making the gradient SPARSE (Rudin-Osher-Fatemi, 1992). |
 | `watershed` | function | `(image, markers, mask=None)` | Flood the intensity landscape from seed MARKERS until basins meet |
 

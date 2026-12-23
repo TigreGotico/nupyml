@@ -222,7 +222,7 @@ def non_max_suppression(boxes, scores, iou_threshold=0.5):
     return keep
 
 
-def slic(image, n_segments=50, compactness=10.0, n_iter=10):
+def slic(image, n_segments=50, compactness=0.1, n_iter=10):
     """SLIC superpixels: cluster pixels into compact, uniform regions
     (Achanta et al., 2012).
 
@@ -237,8 +237,9 @@ def slic(image, n_segments=50, compactness=10.0, n_iter=10):
     ``image`` is grey (H, W) or colour (H, W, channels). The colour distance is
     Euclidean over the channels as given; the paper uses CIELAB. ``compactness``
     trades colour similarity against spatial regularity, in the units of the image:
-    10 fits CIELAB, and an image in [0, 1] needs about 0.1. ``n_segments`` is a
-    target, not a promise. Returns a label per pixel.
+    the default fits an image in [0, 1], and for CIELAB or 0 to 255 pass 10.
+    ``n_segments`` is a target, not a promise: an image narrower than a grid cell
+    gets more. Returns a label per pixel.
     """
     img = np.asarray(image, float)
     if img.ndim == 2:
@@ -247,8 +248,8 @@ def slic(image, n_segments=50, compactness=10.0, n_iter=10):
     S = max(1, round(np.sqrt(H * W / n_segments)))     # grid step
     # initialise centres on a regular grid: (y, x, channels)
     centers = []
-    for y in range(S // 2, H, S):
-        for x in range(S // 2, W, S):
+    for y in range(min(S, H) // 2, H, S):
+        for x in range(min(S, W) // 2, W, S):
             centers.append([y, x, *img[y, x]])
     centers = np.array(centers, float)
     labels = -np.ones((H, W), int)
@@ -269,7 +270,7 @@ def slic(image, n_segments=50, compactness=10.0, n_iter=10):
             if mask.any():
                 ys, xs = np.where(mask)
                 centers[c] = [ys.mean(), xs.mean(), *img[mask].mean(axis=0)]
-    return _connect_segments(labels, min_size=S * S / 4)
+    return _connect_segments(labels, min_size=H * W / len(centers) / 4)
 
 
 def _connect_segments(labels, min_size):

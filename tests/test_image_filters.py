@@ -210,6 +210,37 @@ def test_mean_shift_finds_flat_regions_wider_than_the_bandwidth():
         assert np.unique(labels[image == value]).size == 1
 
 
+@pytest.mark.parametrize("radius", [1.02, 1.05, 1.1])
+def test_mean_shift_joins_neighbours_just_inside_the_bandwidth(radius):
+    labels = MeanShiftSegmentation(spatial_radius=radius).fit_predict(np.zeros((12, 12)))
+    assert np.unique(labels).size == 1
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_mean_shift_equals_plain_loops(seed):
+    """Each pixel climbs to the mean of its neighbours. Pixels whose modes are closer
+    than the bandwidth get one label, by flood fill."""
+    image = np.random.RandomState(seed).rand(8, 8)
+    pixels = np.array([(y / 2.0, x / 2.0, image[y, x] / 0.3)
+                       for y in range(8) for x in range(8)])
+    modes = []
+    for point in pixels:
+        for _ in range(20):
+            point = pixels[np.linalg.norm(pixels - point, axis=1) < 1].mean(axis=0)
+        modes.append(point)
+    modes = np.array(modes)
+    segment = np.full(64, -1)
+    for start in range(64):
+        stack = [start] if segment[start] < 0 else []
+        while stack:
+            k = stack.pop()
+            if segment[k] < 0:
+                segment[k] = start
+                stack.extend(np.flatnonzero(np.linalg.norm(modes - modes[k], axis=1) < 1))
+    labels = MeanShiftSegmentation().fit_predict(image).ravel()
+    assert np.array_equal(labels[:, None] == labels, segment[:, None] == segment)
+
+
 def test_watershed_shares_flat_ground_by_distance():
     seeds = [(1, 1), (7, 2), (4, 7)]
     markers = np.zeros((9, 9), int)
@@ -269,6 +300,23 @@ def test_slic_separates_colours_of_equal_grey():
     image[:, 17:, 1] = 1.0
     labels = slic(image, n_segments=16, compactness=0.1)
     assert not set(labels[:, :17].ravel()) & set(labels[:, 17:].ravel())
+
+
+def test_slic_default_follows_an_image_from_0_to_1():
+    """The step lies inside a column of grid cells, which must not cross it."""
+    image = np.zeros((40, 40))
+    image[:, 17:] = 1.0
+    labels = slic(image, n_segments=16)
+    assert not set(labels[:, :17].ravel()) & set(labels[:, 17:].ravel())
+
+
+@pytest.mark.parametrize("shape, n_segments", [((10, 200), 2), ((5, 300), 3), ((300, 5), 3)])
+def test_slic_of_an_image_narrower_than_the_grid(shape, n_segments):
+    """A step at 0.4 of the long side separates the labels."""
+    long = np.arange(max(shape)) >= 0.4 * max(shape)
+    image = np.broadcast_to(long if shape[1] > shape[0] else long[:, None], shape)
+    labels = slic(image, n_segments)
+    assert not set(labels[image]) & set(labels[~image])
 
 
 def test_slic_colour_distance_is_euclidean():

@@ -44,8 +44,9 @@ class MeanShiftSegmentation(BaseEstimator):
             if np.abs(new - pts).max() < 1e-3:
                 pts = new; break
             pts = new
-        # join the modes that are closer than the bandwidth, transitively
-        modes, mode_of = np.unique(np.round(pts, 1), axis=0, return_inverse=True)
+        # join the modes that are closer than the bandwidth, transitively. The rounding
+        # only merges copies of one mode, which would give a quadratic number of pairs.
+        modes, mode_of = np.unique(np.round(pts, 3), axis=0, return_inverse=True)
         a, b = cKDTree(modes).query_pairs(1.0 - 1e-9, output_type="ndarray").T
         _, segment = connected_components(
             coo_array((np.ones(len(a)), (a, b)), shape=(len(modes),) * 2),
