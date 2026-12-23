@@ -258,6 +258,7 @@ def test_a_float64_array_promotes_a_float32_tensor():
 @pytest.mark.parametrize("loss", [
     nn.MSELoss(), nn.BCELoss(), nn.BCEWithLogitsLoss(), nn.DiceLoss(), nn.TverskyLoss(), nn.IoULoss(),
     nn.FocalTverskyLoss(), nn.AsymmetricLoss(), nn.GHMLoss(), nn.lovasz_hinge, nn.MSLELoss(),
+    nn.CharbonnierLoss(), nn.PoissonNLLLoss(), nn.SMAPELoss(), nn.WingLoss(),
     nn.region_mutual_information, lambda p, t: nn.RankNetLoss()(p, p * 2, t)])
 def test_booleans_do_not_promote(loss):
     p, target = np.array([0.2, 0.7, 0.6, 0.1]), np.array([False, True, True, False])
