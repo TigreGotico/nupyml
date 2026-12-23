@@ -127,6 +127,8 @@ lam = rcps_threshold(missed, lambdas, alpha=0.05, delta=0.1, method="binomial")
 print(round(1 - lam, 2), missed[:, lambdas == lam].mean())
 certified = learn_then_test(missed, alpha=0.05, delta=0.1, method="binomial")
 print(len(certified), round(1 - lambdas[certified[0]], 2))
+# 0.54 0.036
+# 54 0.53
 ```
 
 Use `method="binomial"` for a loss that is 0 or 1. The default of `rcps_threshold`, `"wsr"`, is for other bounded losses. It reads the items in their order, so do not sort them by loss. The Bonferroni correction of `learn_then_test` becomes stricter as the grid becomes larger. `correction="fixed_sequence"` avoids most of that cost when you know which parameters are the most likely to pass. The limit is on the mean loss. It is not a limit for each group of speakers.

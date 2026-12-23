@@ -145,8 +145,9 @@ def rcps_threshold(losses, lambdas, alpha, delta=0.1, method="wsr"):
     must not rise. The result is the first parameter from which every upper
     bound is below ``alpha``; see :func:`risk_upper_bound` for ``method``.
 
-    When the largest parameter does not pass, the paper falls back to the set
-    of all answers. This function cannot know that set, so it raises.
+    The paper assumes that the largest parameter has a risk of 0. It gives no
+    rule for a largest parameter whose bound is not below ``alpha``. This
+    function raises in that case.
     """
     losses = _check_losses(losses)
     lambdas = np.asarray(lambdas)

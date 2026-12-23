@@ -1,7 +1,7 @@
 """Risk-controlling prediction sets and learn then test."""
 import numpy as np
 import pytest
-from scipy import stats
+from scipy import optimize, stats
 
 from nupyml.calibration import (learn_then_test, rcps_threshold, risk_p_value,
                                 risk_upper_bound)
@@ -31,6 +31,13 @@ def test_hoeffding_bound_closed_form():
     assert risk_upper_bound(np.ones(3), 0.05, "hoeffding") == 1.0
 
 
+@pytest.mark.parametrize("delta", [0.01, 0.4])
+def test_hoeffding_bound_uses_delta(delta):
+    losses = np.r_[np.ones(2), np.zeros(48)]
+    expected = 0.04 + np.sqrt(np.log(1 / delta) / 100)
+    assert risk_upper_bound(losses, delta, "hoeffding") == pytest.approx(expected)
+
+
 @pytest.mark.parametrize("k,n", [(0, 1), (0, 30), (3, 30), (29, 30), (30, 30)])
 def test_binomial_bound_is_clopper_pearson(k, n):
     losses = np.r_[np.ones(k), np.zeros(n - k)]
@@ -54,11 +61,11 @@ def test_hb_p_value_equation(seed, alpha):
 
 
 def test_hb_ceiling_ignores_round_off():
-    # seven items of loss 3/7 sum to 3.0000000000000004, not to 4 errors
-    losses = np.full(7, 3 / 7)
-    assert losses.sum() != 3
+    # eleven items of loss 7/11 sum to 7.000000000000001, not to 8 errors
+    losses = np.full(11, 7 / 11)
+    assert losses.sum() > 7
     assert risk_p_value(losses, 0.9) == pytest.approx(
-        hb_by_hand(3, 7, 0.9), rel=1e-12)
+        hb_by_hand(7, 11, 0.9), rel=1e-12)
 
 
 def test_hoeffding_p_value():
@@ -75,6 +82,16 @@ def test_hb_bound_against_a_grid(seed):
     expected = max(r for r in grid
                    if r < losses.mean() or hb_by_hand(losses.sum(), 40, r) >= 0.1)
     assert risk_upper_bound(losses, 0.1, "hb") == pytest.approx(expected, abs=1e-4)
+
+
+@pytest.mark.parametrize("delta", [0.01, 0.4])
+def test_hb_bound_uses_delta(delta):
+    losses = np.random.default_rng(4).beta(1, 8, size=40)
+    expected = optimize.brentq(
+        lambda r: hb_by_hand(losses.sum(), 40, r) - delta, losses.mean(),
+        1 - 1e-12, xtol=1e-13)
+    assert risk_upper_bound(losses, delta, "hb") == pytest.approx(expected,
+                                                                  abs=1e-9)
 
 
 def wsr_by_hand(losses, delta, grid):
@@ -110,6 +127,34 @@ def test_wsr_bound_against_loops(seed, binary):
                                                                  abs=3e-4)
 
 
+def wsr_by_root(losses, delta):
+    """Proposition 5 of the RCPS paper with plain loops and a root finder."""
+    n = len(losses)
+    bets, total, squares, variance = [], 0.0, 0.0, 0.25
+    for i, loss in enumerate(losses, 1):
+        bets.append(min(1.0, np.sqrt(2 * np.log(1 / delta) / (n * variance))))
+        total += loss
+        squares += (loss - (0.5 + total) / (1 + i)) ** 2
+        variance = (0.25 + squares) / (1 + i)
+
+    def excess(risk):
+        capital, best = 1.0, 0.0
+        for bet, loss in zip(bets, losses):
+            capital *= 1 - bet * (loss - risk)
+            best = max(best, capital)
+        return best - 1 / delta
+
+    return optimize.brentq(excess, 0, 1, xtol=1e-13)
+
+
+@pytest.mark.parametrize("delta", [0.01, 0.3])
+def test_wsr_bound_with_bets_below_one(delta):
+    # 400 items keep the bets below their cap of 1, so each term of the bet counts
+    losses = np.random.default_rng(5).beta(2, 3, size=400)
+    assert risk_upper_bound(losses, delta, "wsr") == pytest.approx(
+        wsr_by_root(losses.tolist(), delta), abs=1e-9)
+
+
 def test_wsr_is_tighter_than_hb_for_small_variance():
     losses = np.full(200, 0.05)
     assert (risk_upper_bound(losses, 0.1, "wsr")
@@ -142,6 +187,20 @@ def test_rcps_picks_the_first_bound_below_alpha(method):
     expected = next(lambdas[j] for j in range(51)
                     if all(b < 0.1 for b in bounds[j:]))
     assert rcps_threshold(losses, lambdas, 0.1, 0.1, method) == expected
+
+
+def test_rcps_uses_delta():
+    # column j has 40 - j errors in 200 items
+    lambdas = np.arange(41)
+    losses = (np.arange(200)[:, None] < 40 - lambdas[None, :]).astype(float)
+    chosen = []
+    for delta in (0.01, 0.5):
+        high = [stats.binomtest(40 - j, 200, alternative="less").proportion_ci(
+            1 - delta, method="exact").high for j in lambdas]
+        expected = next(j for j in lambdas if high[j] < 0.1)
+        assert rcps_threshold(losses, lambdas, 0.1, delta, "binomial") == expected
+        chosen.append(expected)
+    assert chosen[0] > chosen[1]
 
 
 def test_rcps_needs_every_larger_lambda_to_pass():
@@ -218,6 +277,14 @@ def test_fixed_sequence_splits_delta_between_starts():
     assert learn_then_test(table, 0.2, 1.5 * p, **args).tolist() == [0, 1]
     assert learn_then_test(table, 0.2, 1.5 * p, starts=[0, 1],
                            **args).tolist() == [1]
+
+
+def test_fixed_sequence_counts_a_repeated_start_once():
+    table = table_with_errors([11, 0], n=100)
+    p = risk_p_value(table[:, 0], 0.2, "binomial")
+    assert learn_then_test(table, 0.2, 1.5 * p, method="binomial",
+                           correction="fixed_sequence",
+                           starts=[0, 0]).tolist() == [0, 1]
 
 
 @pytest.mark.parametrize("correction,starts", [("bonferroni", None),
