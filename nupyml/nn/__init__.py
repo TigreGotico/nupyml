@@ -72,6 +72,7 @@ from .metric_losses import (
     InfoNCELoss, CosFaceLoss, ArcFaceLoss, CenterLoss,
 )
 from .ctc import CTCLoss, ctc_greedy_decode
+from .ctc_beam_search import CTCBeamSearch
 from .class_balanced_loss import ClassBalancedLoss
 from .balanced_softmax_loss import BalancedSoftmaxLoss
 from .poly_loss import PolyLoss
@@ -221,6 +222,7 @@ from .mlp import MLPClassifier, MLPRegressor
 from . import init
 
 __all__ = [
+    "CTCBeamSearch",
     "Parameter", "Module", "Sequential", "ModuleList",
     "Linear", "ReLU", "LeakyReLU", "GELU", "Tanh", "Sigmoid", "Softmax",
     "Flatten", "Dropout", "Embedding", "Conv2d", "MaxPool2d", "AvgPool2d",
