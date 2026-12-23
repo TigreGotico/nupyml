@@ -16,7 +16,7 @@ from ..utils import check_X_y, check_array
 class _CategoricalModel(BaseEstimator, ClassifierMixin):
     def _fit_codes(self, X, y):
         """Codes of each column, and the classes. Returns ``(codes, y_idx)``."""
-        X, y = check_X_y(X, y)
+        X, y = check_X_y(X, y, accept_sparse="dense")
         if self.n_bins < 2:
             raise ValueError("n_bins must be at least 2")
         self.classes_, y_idx = np.unique(y, return_inverse=True)
@@ -51,7 +51,7 @@ class _CategoricalModel(BaseEstimator, ClassifierMixin):
 
     def _check_codes(self, X):
         check_is_fitted(self, "categories_")
-        X = check_array(X)
+        X = check_array(X, accept_sparse="dense")
         if X.shape[1] != len(self.categories_):
             raise ValueError(f"X has {X.shape[1]} features, the model has "
                              f"{len(self.categories_)}")
