@@ -78,6 +78,31 @@ print(model(x).dtype)
 
 `benchmarks/dtype_training.py` trains an MLP and an LSTM in both dtypes and writes `benchmarks/results/dtype_training.json`. The committed results show final-loss differences below `1e-3` and record the time and peak memory of each run.
 
+## Sequences of different lengths
+
+`RNN`, `GRU`, `LSTM` and `Bidirectional` read a batch `(n_sequences, n_steps, n_features)`. Pad shorter sequences on the right and give `lengths`, the number of real steps of each sequence.
+
+```python
+rng = np.random.RandomState(0)
+lstm = nn.LSTM(3, 4, rng=rng)
+batch = rng.normal(size=(2, 5, 3))
+out, (h, c) = lstm(Tensor(batch), lengths=[5, 2])
+alone, (h_alone, _) = lstm(Tensor(batch[1:, :2]))
+print(np.allclose(out.data[1, :2], alone.data[0]), np.allclose(h.data[1], h_alone.data[0]))
+print(np.abs(out.data[1, 2:]).max())
+# True True
+# 0.0
+```
+
+- The outputs at the padded steps are 0, and the padded input values are not read.
+- The final state of a sequence is the state at its last real step.
+- `reverse=True` on `RNN`, `GRU` and `LSTM` reads from the last real step to the first. The outputs keep the order of the input. `Bidirectional` uses it for its second direction.
+- `lengths` must hold integers from 1 to `n_steps`. Other values raise `ValueError`.
+
+One time step of `LSTM` is one node on the tape, with its own backward rule. `benchmarks/lstm_step.py` compares it with the same LSTM made of `Tensor` operations and writes `benchmarks/results/lstm_step.json`.
+
+For a model that labels each token of a sentence, see [The neural tagger](09-sequence-labelling.md#the-neural-tagger).
+
 ## Comparisons and masks
 
 `>`, `>=`, `<`, `<=`, `==` and `!=` on a tensor return a mask: a tensor of 1.0 and 0.0 in the dtype of the tensor. The comparison is on the tape, so the [ONNX export](10-export-onnx.md#masks-that-depend-on-the-input) can write it. A mask has no derivative. The gradient flows through the values that it selects.
@@ -126,7 +151,7 @@ A mask is not a numpy bool array. In the table, `x`, `y`, `a` and `b` are tensor
 
 ## Write your own layer
 
-A layer subclasses `nn.Module`, stores `nn.Parameter` values and child modules as attributes and defines `forward` with `Tensor` operations. No layer writes its own backward pass. Assign each child module to an attribute so that `parameters()`, `state_dict()` and `eval()` reach it.
+A layer subclasses `nn.Module`, stores `nn.Parameter` values and child modules as attributes and defines `forward` with `Tensor` operations. Most layers need no backward pass of their own. Assign each child module to an attribute so that `parameters()`, `state_dict()` and `eval()` reach it.
 
 ## Estimator wrappers
 

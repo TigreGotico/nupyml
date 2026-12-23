@@ -964,7 +964,7 @@
   "function_names": []
  },
  "nn": {
-  "classes": 210,
+  "classes": 212,
   "functions": 23,
   "class_names": [
    "ALiBi",
@@ -1000,6 +1000,7 @@
    "BoundaryLoss",
    "BoxRegressionLoss",
    "BoxRegressionLoss2",
+   "CRF",
    "CTCLoss",
    "CapsuleLayer",
    "CausalConv1d",
@@ -1135,6 +1136,7 @@
    "SSIMLoss",
    "SWA",
    "SeesawLoss",
+   "SequenceTagger",
    "Sequential",
    "SetTransformer",
    "Shampoo",

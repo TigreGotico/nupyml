@@ -33,6 +33,8 @@ A tree is a piecewise-constant function. Its pieces are axis-aligned boxes. Thre
 - Interactions come free. A split inside a split is a conjunction.
 - Diagonal boundaries are awkward. A staircase of axis-aligned cuts approximates a 45-degree line.
 
+As in scikit-learn, a row with `sample_weight` 0 has no effect on a tree. It does not count towards `min_samples_leaf`. A forest with `bootstrap=True` still draws such rows.
+
 A tree left alone fits the training data perfectly and generalises poorly. The parameters `max_depth`, `min_samples_leaf` and `ccp_alpha` stop that, and the ensembles exist because averaging many trees works better.
 
 Finding the optimal tree is NP-complete, so CART is greedy. Each node takes the single best split and never reconsiders it. "Best" means the split that most reduces impurity: Gini `1 - sum(p_k^2)`, entropy `-sum(p_k log p_k)`, or variance for regression.
@@ -48,6 +50,8 @@ The split search is fast because thresholds are nested. After a sort by the feat
 ## Bagging: attack the variance
 
 A deep tree has low bias and high variance. Averaging independent estimates cancels the noise. Bagging resamples the data with replacement, so each tree sees about 63 percent of the rows. The trees stay correlated, so the variance reduction is partial. `RandomForestClassifier` hides features at each split to reduce the correlation. Bagging uses deep trees on purpose. It leaves the bias untouched.
+
+`ExtraTreesClassifier` and `ExtraTreesRegressor` (Geurts, Ernst and Wehenkel 2006) do not resample by default (`bootstrap=False`). At each split, they draw one uniform threshold for each candidate feature, between the minimum and the maximum in the node. They keep the best of these splits. A feature that is constant in the node is not a candidate. The number of candidates is `max_features`: `"sqrt"` for the classifier and all features for the regressor.
 
 ## Boosting: attack the bias
 
@@ -91,7 +95,7 @@ The boosting variants in `_boosting_variants.py` add one idea each.
 | Specialised forests | `ExplainableBoostingClassifier`, `RotationForestClassifier`, `CascadeForestClassifier`, `RegularizedGreedyForest`, `MondrianForest` (online), `ProbabilisticRandomForest`, `RegressionViaClassification` |
 | Neural members | `NegativeCorrelationLearning`, `GrowNet`, `SnapshotEnsemble` |
 
-`sample_weight` is available in `fit` for `DecisionTreeClassifier`, `DecisionTreeRegressor`, the forests, `ExtraTrees*`, `Bagging*`, `GradientBoostingRegressor` and `HistGradientBoosting*`. `warm_start` is available for the forests, `ExtraTrees*` and `GradientBoostingRegressor`.
+`sample_weight` is available in `fit` for `DecisionTreeClassifier`, `DecisionTreeRegressor`, the forests, `ExtraTrees*`, `Bagging*`, `GradientBoostingRegressor` and `HistGradientBoosting*`. `warm_start` is available for the forests, `ExtraTrees*` and `GradientBoostingRegressor`. A warm start of a forest only adds trees: a lower `n_estimators` raises `ValueError`. `oob_score=True` needs `bootstrap=True`.
 
 The histogram trees in `nupyml/ensemble/_hist_gb.py` are worth reading. They use `np.bincount` instead of `np.add.at`, and they use the subtraction trick (`parent - child == sibling`) to halve the work at every level.
 
