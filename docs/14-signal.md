@@ -1,0 +1,71 @@
+# Signal processing
+<!-- agent-hint
+covers: nupyml.signal borders, windows, the inverse STFT, mel bands, peaks, and DTW on frames
+source: nupyml/signal/, nupyml/sequence/distance.py, nupyml/nn/soft_dtw.py
+generated: no
+verify: PYTHONPATH=. python -m pytest tests/test_docs.py tests/test_signal_repairs.py -q
+see: api/signal.md, api/sequence.md
+-->
+
+This page gives the rules of `nupyml.signal` at the ends of a signal, and the input shapes of the DTW functions.
+
+## Example
+
+```python
+import numpy as np
+from nupyml.signal import dwt, idwt, stft, istft, find_peaks
+from nupyml.sequence import dtw_distance
+
+x = np.random.RandomState(0).randn(1001)
+coeffs = dwt(x, "db2")
+y = idwt(coeffs, "db2")
+print(len(y), np.allclose(y[:len(x)], x))
+
+padded = np.pad(x, 256)
+S = stft(padded, frame_length=256, window=("kaiser", 8.6))
+z = istft(S, frame_length=256, window=("kaiser", 8.6))
+print(np.allclose(z[256:256 + len(x)], x))
+
+print(find_peaks([0, 2, 2, 2, 0]).tolist())
+
+a = np.array([[0.0, 0.0], [1.0, 1.0], [2.0, 0.0]])
+b = np.array([[0.0, 0.0], [1.0, 1.0], [1.0, 1.0], [2.0, 3.0]])
+print(dtw_distance(a, b))
+# 1002 True
+# True
+# [2]
+# 3.0
+```
+
+## Wavelets
+
+`dwt` uses the Haar or the db2 filter pair. The signal is periodic. A level of odd length first repeats its last sample, so a level of `n` samples gives `ceil(n/2)` coefficients of each kind. PyWavelets `mode="periodization"` has the same lengths. The db2 coefficients of the two libraries are not equal, because the filters start at different samples.
+
+`idwt` gives a signal of even length back exactly. It gives a signal of odd length `n` back as `n + 1` samples: use the first `n`. `wavelet_denoise` returns `n` samples.
+
+## STFT and its inverse
+
+`stft` takes a window by name (`"hann"`, `"hamming"`, `"blackman"`, `"boxcar"`, `"rectangular"`), as `("kaiser", beta)`, as `None` (no taper) or as an array of `frame_length` values. Named windows are periodic. Other names raise `ValueError`. So does a signal shorter than one frame.
+
+`stft` adds no padding. It does not use the samples after the last full frame.
+
+`istft` is the weighted overlap-add of D. W. Griffin and J. S. Lim, "Signal estimation from modified short-time Fourier transform", IEEE Transactions on Acoustics, Speech, and Signal Processing 32(2), 236-243, 1984, [doi:10.1109/TASSP.1984.1164317](https://doi.org/10.1109/TASSP.1984.1164317). For a changed spectrogram, it gives the signal whose STFT is nearest in the squared error.
+
+A sample comes back where the sum of the squared windows over it is not zero. Where the sum is below 1e-10 of its maximum, `istft` gives 0. The first sample under a Hann window is such a place. To get every sample back, pad the signal with `frame_length` zeros at each end, as in the example.
+
+## Mel bands
+
+`mel_spectrogram` rounds the band edges down to FFT bins. A narrow band can then contain no bin. Such a band takes its triangle at the exact bin frequencies, which is the rule of HTK and librosa.
+
+A band that is narrower than the bin spacing contains no bin with either rule. The function gives a `UserWarning` for it. To remove the warning, use a longer `frame_length` or fewer `n_filters`.
+
+## Peaks
+
+`find_peaks` accepts a flat top: a run of equal samples with a lower neighbour on each side. It gives the middle index, and the lower one of two middle indices. A run at an end of the signal is not a peak.
+
+## DTW on frames
+
+`dtw_distance`, `dtw_path`, `soft_dtw` and `dtw_barycenter_averaging` accept `(time,)` and `(time, features)` arrays, such as MFCC frames. `dtw_distance` and `dtw_path` use the Euclidean norm of the difference of two frames. `soft_dtw` uses the squared Euclidean distance.
+
+---
+[← Save and load](13-save-load.md) · [Home](index.md)

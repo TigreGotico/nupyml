@@ -5,11 +5,41 @@ not -- their spectrum changes constantly -- so we chop the signal into short
 overlapping frames and Fourier-transform each. The result is a TIME x FREQUENCY
 picture, the foundation of essentially all audio features.
 """
+import warnings
+
 import numpy as np
 
 
+def _window(window, n):
+    """Periodic form: the symmetric window of ``n + 1`` points without its last."""
+    if window is None:
+        return np.ones(n)
+    if isinstance(window, str):
+        if window == "hann":
+            return 0.5 - 0.5 * np.cos(2 * np.pi * np.arange(n) / n)
+        if window == "hamming":
+            return np.hamming(n + 1)[:-1]
+        if window == "blackman":
+            return np.blackman(n + 1)[:-1]
+        if window in ("boxcar", "rectangular"):
+            return np.ones(n)
+    elif isinstance(window, tuple) and len(window) and isinstance(window[0], str):
+        if len(window) == 2 and window[0] == "kaiser":
+            return np.kaiser(n + 1, window[1])[:-1]
+    else:
+        w = np.asarray(window, float)
+        if w.shape == (n,):
+            return w
+    raise ValueError(f"window must be 'hann', 'hamming', 'blackman', 'boxcar', "
+                     f"'rectangular', None, ('kaiser', beta) or an array of "
+                     f"{n} values, got {window!r}")
+
+
 def _frame(x, frame_length, hop):
-    n_frames = 1 + max(0, (len(x) - frame_length) // hop)
+    if len(x) < frame_length:
+        raise ValueError(f"the signal has {len(x)} samples, fewer than one frame "
+                         f"of {frame_length}; pad it")
+    n_frames = 1 + (len(x) - frame_length) // hop
     idx = np.arange(frame_length)[None, :] + hop * np.arange(n_frames)[:, None]
     return x[idx]                                    # (n_frames, frame_length)
 
@@ -21,15 +51,50 @@ def stft(x, frame_length=256, hop=None, window="hann"):
     tapers each frame to suppress the spectral leakage that a hard rectangular cut
     would cause. ``hop`` (default ``frame_length//4``) sets the overlap -- the
     time-frequency resolution trade-off lives here.
+
+    ``window`` is ``"hann"``, ``"hamming"``, ``"blackman"``, ``("kaiser", beta)``,
+    ``"boxcar"``, ``"rectangular"``, ``None`` (both mean no taper) or an array of
+    ``frame_length`` values. Named windows are periodic.
+
+    No padding: samples after the last full frame are not used, and a signal
+    shorter than ``frame_length`` raises ``ValueError``.
     """
     x = np.asarray(x, float)
     hop = hop or frame_length // 4
     frames = _frame(x, frame_length, hop)
-    if window == "hann":
-        w = 0.5 - 0.5 * np.cos(2 * np.pi * np.arange(frame_length) / frame_length)
-    else:
-        w = np.ones(frame_length)
-    return np.fft.rfft(frames * w[None, :], axis=1)
+    return np.fft.rfft(frames * _window(window, frame_length), axis=1)
+
+
+def istft(S, frame_length=256, hop=None, window="hann"):
+    """Invert :func:`stft` by weighted overlap-add (Griffin and Lim, 1984).
+
+    Each frame goes back to time, is multiplied by the window again and added at
+    its place; the sum is divided by the sum of the squared windows. For a changed
+    spectrogram, this is the signal whose STFT is nearest in the squared error.
+
+    ``frame_length``, ``hop`` and ``window`` must be those of :func:`stft`. The
+    result has ``(n_frames - 1) * hop + frame_length`` samples. A sample comes back
+    exactly where the sum of squared windows is not zero; where it is below 1e-10
+    of its maximum, the result is 0. The first sample under a Hann window is such a
+    place: pad the signal with ``frame_length`` zeros at each end before
+    :func:`stft` to get every sample back.
+    """
+    S = np.asarray(S)
+    if S.ndim != 2 or S.shape[1] != frame_length // 2 + 1:
+        raise ValueError(f"S must be (n_frames, {frame_length // 2 + 1}) for "
+                         f"frame_length={frame_length}, got {S.shape}")
+    hop = hop or frame_length // 4
+    w = _window(window, frame_length)
+    frames = np.fft.irfft(S, n=frame_length, axis=1) * w
+    x = np.zeros((len(S) - 1) * hop + frame_length)
+    norm = np.zeros_like(x)
+    for i, frame in enumerate(frames):
+        x[i * hop:i * hop + frame_length] += frame
+        norm[i * hop:i * hop + frame_length] += w ** 2
+    covered = norm > 1e-10 * norm.max()
+    x[covered] /= norm[covered]
+    x[~covered] = 0.0
+    return x
 
 
 def spectrogram(x, frame_length=256, hop=None, window="hann"):
@@ -59,6 +124,15 @@ def _mel_filterbank(n_filters, n_fft, sr):
         for k in range(mid, hi):
             if hi > mid:
                 fb[m - 1, k] = (hi - k) / (hi - mid)
+        if not fb[m - 1].any():          # the rounded edges left no bin: use exact ones
+            left, centre, right = hz_pts[m - 1:m + 2]
+            freqs = np.arange(n_freqs) * sr / n_fft
+            fb[m - 1] = np.maximum(0, np.minimum((freqs - left) / (centre - left),
+                                                 (right - freqs) / (right - centre)))
+    empty = int((~fb.any(axis=1)).sum())
+    if empty:
+        warnings.warn(f"{empty} of {n_filters} mel bands hold no FFT bin; use a "
+                      f"longer frame_length or fewer n_filters", stacklevel=3)
     return fb
 
 
@@ -69,6 +143,10 @@ def mel_spectrogram(x, sr=16000, frame_length=256, hop=None, n_filters=26):
     finely and high ones coarsely. Projecting the power spectrogram through
     triangular mel filters mimics that, compressing the spectrum into a
     perceptually meaningful, lower-dimensional representation -- the input to MFCC.
+
+    Band edges are rounded down to FFT bins. A band that this leaves with no bin
+    takes its triangle at the exact bin frequencies, the rule of HTK and librosa.
+    A band narrower than the bin spacing stays empty and gives a ``UserWarning``.
     """
     ps = spectrogram(x, frame_length, hop)
     fb = _mel_filterbank(n_filters, frame_length, sr)
@@ -96,4 +174,4 @@ def mfcc(x, sr=16000, frame_length=256, hop=None, n_filters=26, n_coeffs=13):
     return dct(log_mel, type=2, axis=1, norm="ortho")[:, :n_coeffs]
 
 
-__all__ = ["stft", "spectrogram", "mel_spectrogram", "mfcc"]
+__all__ = ["stft", "istft", "spectrogram", "mel_spectrogram", "mfcc"]

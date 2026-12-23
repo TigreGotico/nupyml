@@ -73,12 +73,16 @@ def emd(x, max_imfs=8, max_sift=50, tol=0.05):
 def find_peaks(x, height=None, distance=1):
     """Indices of local maxima, optionally above ``height`` and ``distance`` apart.
 
-    A minimal peak picker: a sample greater than both neighbours is a candidate;
-    the height filter drops small bumps, and the distance filter keeps only the
+    A minimal peak picker: a sample, or a run of equal samples, with a lower
+    neighbour on each side is a candidate, given by its middle index (the lower of
+    two). A run that touches an end of ``x`` is not a peak. The height filter drops small bumps, and the distance filter keeps only the
     tallest peak within any window (so one broad peak is not reported many times).
     """
     x = np.asarray(x, float)
-    cand = np.where((x[1:-1] > x[:-2]) & (x[1:-1] > x[2:]))[0] + 1
+    last = np.flatnonzero(x[1:] != x[:-1])           # last index of each run but one
+    first, end = last[:-1] + 1, last[1:]             # the runs away from both ends
+    top = (x[first] > x[first - 1]) & (x[end] > x[end + 1])
+    cand = (first + end)[top] // 2
     if height is not None:
         cand = cand[x[cand] >= height]
     if distance > 1 and len(cand):

@@ -1529,7 +1529,7 @@
  },
  "signal": {
   "classes": 0,
-  "functions": 11,
+  "functions": 12,
   "class_names": [],
   "function_names": [
    "dwt",
@@ -1537,6 +1537,7 @@
    "envelope",
    "find_peaks",
    "idwt",
+   "istft",
    "mel_spectrogram",
    "mfcc",
    "spectrogram",
