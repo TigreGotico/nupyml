@@ -3,6 +3,7 @@ import numpy as np
 
 from ..base import BaseEstimator, clone, check_is_fitted
 from ..linear_model import LogisticRegression
+from ..multiclass import _chain_feature
 from ..utils import check_array, check_random_state
 
 
@@ -70,6 +71,8 @@ class ClassifierChain(BaseEstimator):
     (ECC) average those effects away; this is the single-chain building block.
 
     Read, Pfahringer, Holmes & Frank (2011).
+
+    The labels of ``Y`` are of any kind, and ``predict`` gives them back.
     """
 
     def __init__(self, estimator=None, order=None, random_state=None):
@@ -78,11 +81,12 @@ class ClassifierChain(BaseEstimator):
         self.random_state = random_state
 
     def fit(self, X, Y):
-        X, Y = check_array(X), check_array(Y)
+        X, Y = check_array(X), check_array(Y, dtype=None)
         rng = check_random_state(self.random_state)
         n_labels = Y.shape[1]
         self.order_ = (list(self.order) if self.order is not None
                        else list(rng.permutation(n_labels)))
+        self.classes_ = [np.unique(column) for column in Y.T]
         self.estimators_ = {}
         self.constant_ = {}
         # augment the features with the TRUE earlier labels during training
@@ -96,13 +100,17 @@ class ClassifierChain(BaseEstimator):
                 self.estimators_[j] = _default(self.estimator).fit(augmented, col)
                 self.constant_[j] = None
             # the next link sees this label too
-            augmented = np.column_stack([augmented, col])
+            augmented = np.column_stack(
+                [augmented, _chain_feature(col, self.classes_[j])])
         return self
 
     def predict(self, X):
         check_is_fitted(self, "estimators_")
         X = check_array(X)
-        out = np.zeros((len(X), len(self.order_)), dtype=int)
+        # a model saved without ``classes_`` gives integers and feeds them forward
+        classes = vars(self).get("classes_")
+        out = np.empty((len(X), len(self.order_)),
+                       dtype=int if classes is None else classes[0].dtype)
         augmented = X.copy()
         for j in self.order_:
             est = self.estimators_[j]
@@ -110,7 +118,8 @@ class ClassifierChain(BaseEstimator):
             pred = (np.full(len(X), self.constant_[j]) if est is None
                     else est.predict(augmented))
             out[:, j] = pred
-            augmented = np.column_stack([augmented, pred])
+            feature = pred if classes is None else _chain_feature(pred, classes[j])
+            augmented = np.column_stack([augmented, feature])
         return out
 
 
