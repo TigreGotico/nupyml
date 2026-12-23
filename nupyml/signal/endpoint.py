@@ -15,7 +15,8 @@ def detect_endpoints(x, sr=16000):
 
     Returns ``(start, end)`` so that ``x[start:end]`` is the utterance, or
     ``None`` if there is none. The paper band-passes the signal from 100 to
-    4000 Hz first; this function does not, so remove any offset before.
+    4000 Hz first and stops with a warning when the silence is too loud; this
+    function does neither, so remove any offset before.
     """
     x = np.asarray(x, float)
     step = sr // 100

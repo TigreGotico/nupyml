@@ -29,9 +29,10 @@ class StatisticalVAD(BaseEstimator):
     hang-over and more false alarms. The paper tunes it; the default 0.2 was
     set on stationary white noise.
 
-    Choices that are not from the paper: ``xi`` has the floor ``xi_min``, and
-    the noise variance follows the frames by the soft decision of Sohn and Sung
-    (1998) with the smoothing ``noise_smoothing`` (1 keeps it fixed).
+    Choices of this class: ``xi`` has the floor ``xi_min``, and the noise
+    variance follows the frames with a soft decision, after Sohn and Sung (1998,
+    "A voice activity detector employing soft decision based noise spectrum
+    adaptation"), with the smoothing ``noise_smoothing`` (1 keeps it fixed).
 
     ``fit`` takes frames of noise only. ``predict`` and ``decision_function``
     start a new signal; ``partial_decision_function`` continues a stream.

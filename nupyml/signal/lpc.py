@@ -10,8 +10,8 @@ from scipy.fft import irfft, rfft
 
 def levinson_durbin(r, order=None):
     """Solve the Toeplitz normal equations of linear prediction in O(order^2)
-    (Levinson, 1947, "The Wiener RMS error criterion in filter design and
-    prediction"; Durbin, 1960, "The fitting of time-series models").
+    (Levinson, 1946, "The Wiener (root mean square) error criterion in filter
+    design and prediction"; Durbin, 1960, "The fitting of time-series models").
 
     ``r`` is the autocorrelation ``r[0], r[1], ...`` of one frame. Returns
     ``(a, k, error)``: the polynomial ``a`` with ``a[0] = 1``, the reflection

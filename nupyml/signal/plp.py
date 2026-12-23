@@ -77,6 +77,10 @@ def plp(x, sr=16000, frame_length=256, hop=None, order=5, n_coeffs=None,
     Returns ``(n_frames, n_coeffs)``; ``n_coeffs`` is ``order + 1`` if not
     given. The centres of the bands are evenly spaced from 0 to the Nyquist
     Bark value, and the two end bands copy their neighbours, as in the paper.
+    The paper's convolution with the masking curve is read as
+    ``sum P(centre - Omega) Psi(Omega)``, so each band reaches further down in
+    frequency than up. The paper uses 20 ms frames; give ``frame_length`` for
+    that (320 at 16 kHz).
     """
     x = np.asarray(x, float)
     if len(x) < frame_length:
