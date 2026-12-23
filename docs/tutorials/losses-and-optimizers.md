@@ -32,6 +32,8 @@ print(logits.grad.round(4))
 - `HuberLoss` is quadratic near zero and linear far away.
 - `CrossEntropyLoss` and `BCEWithLogitsLoss` take logits and apply the squashing inside. Softmax followed by a log underflows to `log(0) = -inf` for a confident wrong prediction, and the gradient becomes `nan`. The fused loss lets the log undo the exp algebraically.
 
+The target of a regression loss can be an array or a `Tensor`. A `Tensor` with `requires_grad=True`, or one that a model computed, gets a gradient like the prediction. Pass `target.detach()` to keep it constant, for example when the target comes from a second copy of the model.
+
 ## Loss families
 
 The `nn` package holds 66 classes whose names end in `Loss`, and several loss functions.
