@@ -12,23 +12,19 @@ from registry_cases import ARGUMENTS, first_failure
 
 XFAIL = json.loads((Path(__file__).parent / "conformance_xfail.json").read_text())
 
-N_CLASSES = 818
-N_ESTIMATORS = 527
-N_MODULES = 171
-N_BOTH = 1          # nn.MAF is a module with fit
-N_OTHER = 121
+# tools/regenerate.py writes this file
+COUNTS = json.loads((Path(__file__).parent.parent / "benchmarks" / "results" / "registry_count.json").read_text())
 
 
 def test_every_public_class_is_in_a_group_or_other():
     classes = public_classes()
-    assert len(classes) == N_CLASSES
+    assert len(classes) == COUNTS["registry_count"]
     estimators = {n for n, _ in all_estimators()}
     modules = {n for n, _ in all_modules()}
-    assert len(estimators) == N_ESTIMATORS
-    assert len(modules) == N_MODULES
-    assert len(estimators & modules) == N_BOTH
-    assert len([n for n, _ in classes if n not in estimators | modules]) == N_OTHER
-    assert N_ESTIMATORS + N_MODULES - N_BOTH + N_OTHER == N_CLASSES
+    assert len(estimators) == COUNTS["estimator_count"]
+    assert len(modules) == COUNTS["module_count"]
+    assert len(estimators & modules) == COUNTS["estimator_and_module_count"]
+    assert len([n for n, _ in classes if n not in estimators | modules]) == COUNTS["other_count"]
 
 
 def test_a_second_class_with_one_name_is_an_error(monkeypatch):

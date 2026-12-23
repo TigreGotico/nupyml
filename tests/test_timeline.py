@@ -44,6 +44,17 @@ def test_the_check_reports_each_kind_of_defect():
     ]
 
 
+def test_a_line_that_a_union_merge_leaves_twice_is_reported(tmp_path, monkeypatch):
+    (tmp_path / "helpers.txt").write_text("tools | nn.A B\ntools | nn.A\n")
+    monkeypatch.setattr(entries, "HERE", tmp_path)
+    with pytest.raises(ValueError, match="nn.A is listed twice"):
+        entries.read_helpers()
+    source = {"year": 2000, "authors": ["X"], "title": "T"}
+    later = source | {"year": 2001}
+    entry = {"where": "text.txt:1", "name": "A", "names": ["text.a"], "source": source, "also": [later, later]}
+    assert inventory.problems({"text.a": ""}, [entry], {}) == ["text.txt:1: the source 'T' is there 2 times"]
+
+
 def test_a_record_of_another_work_is_refused():
     claim = {"year": 1993, "authors": ["Iglewicz", "Hoaglin"], "title": "How to Detect and Handle Outliers"}
     book = {"title": claim["title"], "year": 1993, "authors": ["Boris Iglewicz", "David C. Hoaglin"], "type": "book"}

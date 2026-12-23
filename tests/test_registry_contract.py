@@ -309,4 +309,4 @@ def test_library_map_alt_text_names_every_area_in_a_tie():
     spec.loader.exec_module(module)
     areas = [{"area": a, "classes": n} for a, n in (("Trees", 9), ("Export", 3), ("Vision", 3))]
     text = module.alt({"areas": areas, "classes": 15, "subpackages": 3})
-    assert "Trees has the most at 9, and Export and Vision have the fewest at 3." in text
+    assert "Trees has the most, and Export and Vision have the fewest." in text

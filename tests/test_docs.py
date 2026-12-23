@@ -3,6 +3,7 @@
 Standard library, numpy and matplotlib only.
 """
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -121,6 +122,49 @@ def test_footers_follow_the_order_of_the_index(index, before_first, home):
         footer = (index.parent / name).read_text(encoding="utf-8").rstrip().splitlines()[-1]
         targets = [match.group(1) for match in LINK.finditer(footer)]
         assert targets == (names[i - 1:i] or before_first) + [home] + names[i + 1:i + 2], name
+
+
+def regenerate():
+    """tools/regenerate.py. The other tests of this file and of test_persistence.py check what it
+    writes; these check the pictures, the generated parts of the pages and helpers.txt."""
+    script = ROOT / "tools" / "regenerate.py"
+    if not script.exists():
+        pytest.skip("the source distribution has no tools/")
+    return load_plot_module(script)
+
+
+@pytest.mark.parametrize("script", plot_scripts(), ids=lambda p: p.stem)
+def test_each_picture_was_drawn_from_the_committed_data(script):
+    assert regenerate().picture_is_current(script), "run PYTHONPATH=. python tools/regenerate.py"
+
+
+def test_a_picture_of_other_data_is_not_current(tmp_path):
+    script = tmp_path / "plot_x.py"
+    (tmp_path / "x.json").write_text("1\n")
+    digest = hashlib.sha256(b"1\n").hexdigest().encode()
+    (tmp_path / "x.png").write_bytes(b"\x89PNG tEXtData\0" + digest)
+    assert regenerate().picture_is_current(script)
+    (tmp_path / "x.json").write_text("2\n")
+    assert not regenerate().picture_is_current(script)
+
+
+def test_the_generated_parts_of_the_pages_are_as_the_command_writes_them():
+    stale = [str(p.relative_to(ROOT)) for p, text in regenerate().pages(ROOT).items()
+             if text != p.read_text(encoding="utf-8")]
+    assert not stale, "run PYTHONPATH=. python tools/regenerate.py"
+
+
+def test_a_table_gets_the_rows_of_the_data_and_loses_the_others():
+    page = "text\n\n| A |\n| :-- |\n| old |\n| gone |\n\nmore\n"
+    assert regenerate().replace_table(page, "| A |", ["| new |"]) == "text\n\n| A |\n| :-- |\n| new |\n\nmore\n"
+
+
+def test_the_helper_lines_of_one_reason_are_joined():
+    command = regenerate()
+    union = "tools | base.A B\nother | nn.C\ntools | base.A D utils.e\n"
+    assert command.merged_helpers(union) == "tools | base.A B D utils.e\nother | nn.C\n"
+    committed = (ROOT / command.HELPERS).read_text(encoding="utf-8")
+    assert command.merged_helpers(committed) == committed, "run PYTHONPATH=. python tools/regenerate.py"
 
 
 def anchors(path):
