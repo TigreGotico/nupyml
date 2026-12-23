@@ -6,6 +6,13 @@ from .module import Module, Parameter
 from .layers import Linear
 
 
+def _log_abs_det(W):
+    """``log|det W|`` on the tape; the gradient is the transposed inverse."""
+    def backward(g):
+        W._accumulate(g * np.linalg.inv(W.data).T)
+    return Tensor._make(np.linalg.slogdet(W.data)[1], (W,), backward, "log_abs_det")
+
+
 class Glow(Module):
     """A normalizing flow with invertible LINEAR mixing (Kingma & Dhariwal, 2018).
 
@@ -44,8 +51,7 @@ class Glow(Module):
             logdet = logdet + f["log_s"].sum()
             # invertible linear (1x1 conv)
             x = x @ f["W"]
-            sign, ld = np.linalg.slogdet(f["W"].data)
-            logdet = logdet + ld
+            logdet = logdet + _log_abs_det(f["W"])
             # affine coupling
             xa, xb = x[:, :d], x[:, d:]
             scale = self.__nn(f["nn"][0], f["nn"][1], xa).tanh()

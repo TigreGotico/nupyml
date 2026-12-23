@@ -87,7 +87,9 @@ print(MultinomialNB().fit(X, y).predict(X))
 
 A prediction of a linear model is a product with `X`, so `X` stays sparse. `BayesianRidge`, `RANSACRegressor`, `GaussianNB` and `CategoricalNB` make a dense copy to predict. `BernoulliNB` makes a dense copy when `binarize` is below 0, because each zero then becomes 1. A sparse `X` that contains NaN or infinity raises the same `ValueError` as a dense `X`. A 1-D sparse array given to one of these models raises the same `ValueError` as a 1-D dense array.
 
-The splitters of `nupyml.model_selection` and `train_test_split` accept CSR input. The folds are equal to the folds of the dense copy.
+The splitters of `nupyml.model_selection` accept CSR input. The folds are equal to the folds of the dense copy.
+
+`train_test_split`, `cross_val_score` and `cross_val_predict` accept each `scipy.sparse` format and give CSR parts. Each `permutation_importance`, in `nupyml.model_selection` and in `nupyml.explain`, takes a dense array only. It raises a `TypeError` for sparse input.
 
 ### Agreement with the dense copy
 
@@ -104,6 +106,18 @@ The models that fit on sparse products iterate. A sparse product adds the terms 
 Standardise the features before you fit an iterative model. `LogisticRegression` gives a `UserWarning` when its solver stops before convergence. `benchmarks/sparse_input_report.py` writes the measured differences to `benchmarks/results/sparse_input.json`.
 
 `LinearChainCRF`, `StructuredPerceptron`, `MEMM` and `HashedLinearTagger` accept sparse sentences too. `HMMTagger` takes int id rows only and raises a `TypeError` for sparse sentences. Refer to [Sequence labelling](09-sequence-labelling.md).
+
+## Several target columns
+
+These linear regressors accept `y` of shape `(n_samples, n_targets)`: `LinearRegression`, `Ridge`, `RidgeCV`, `Lasso`, `ElasticNet`, `Lars`, `LassoLars`, `OrthogonalMatchingPursuit` and `RANSACRegressor`. `coef_` then has the shape `(n_targets, n_features)`, and `predict` gives `(n_samples, n_targets)`. A `y` of one column gives the same 1-D result as a 1-D `y`. `RidgeCV` selects one `alpha` for all targets.
+
+`MultiTaskLasso` and `MultiTaskElasticNet` select one set of features for all targets. The other linear regressors accept one target only.
+
+## A target with one class
+
+A training part of cross-validation can hold one class. `LogisticRegression`, `LogisticRegressionCV`, `RidgeClassifier`, the naive Bayes models and the tree and neighbour classifiers give that class for each row. So does `nupyml.ensemble.ExplainableBoostingClassifier`. `predict_proba` of `LogisticRegression` then has one column, of ones. `neg_log_loss` and `neg_brier_score` give each label that the model did not see a probability of 0. `OneVsRestClassifier` and the multilabel classifiers also give the constant class.
+
+`SGDClassifier`, `Perceptron`, `ExpectationPropagationClassifier`, `OrdinalLogistic` and `nupyml.explain.ExplainableBoostingClassifier` need two classes and raise a `ValueError` in `fit`. A meta-estimator or a cross-validation helper that fits one of them on one class raises this error too.
 
 ## Check your own estimator
 
@@ -156,6 +170,8 @@ A class with no `predict`, `forecast`, `transform` or `predict_proba` method get
 ## Pipelines
 
 `Pipeline` and `make_pipeline` chain transformers and one final estimator. `FeatureUnion` joins feature sets side by side. `ColumnTransformer` applies different transformers to different columns. Pass the whole pipeline to `cross_val_score`. Each step is then refitted inside each fold, so the test fold never leaks into scaling or selection. See [Evaluation and tuning](tutorials/evaluation-and-tuning.md).
+
+A step with the value `"passthrough"` or `None` does nothing. The data goes to the next step unchanged.
 
 ## Cross-validation, search and metrics
 

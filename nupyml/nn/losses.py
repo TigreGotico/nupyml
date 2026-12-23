@@ -559,6 +559,11 @@ def gradient_penalty(critic, real, fake, rng=None):
     deviation from it -- sampled on random interpolations between real and fake
     points, which is where the constraint actually binds.
 
+    Returns a float: it MEASURES the penalty and cannot train the critic, because
+    that needs the derivative of a gradient and the tape records first derivatives
+    only. The call also adds to the gradients of the critic's parameters, so call
+    ``zero_grad`` before the backward pass of the critic loss.
+
     Gulrajani et al. (2017).
     """
     from ..utils import check_random_state
