@@ -22,11 +22,13 @@ class FOCuS(BaseEstimator):
     * unknown ``mean``:
       ``t (n - t) / (2 n) * (mean before - mean after) ** 2``, for ``0 < t < n``.
 
-    Both are half the log-likelihood ratio. Only a time ``t`` whose point
-    ``(t, S_t)`` is a vertex of the convex hull of these points can give the
-    largest value, so only those vertices are kept: on average a number that
-    grows with ``log n``. The result is exact. A steady trend in the data keeps
-    many more, so each step then costs more.
+    Both are the logarithm of the likelihood ratio. The paper calls twice this
+    value the likelihood-ratio statistic, so a threshold for that statistic is
+    twice the ``threshold`` here. Only a time ``t`` whose point ``(t, S_t)`` is
+    a vertex of the convex hull of these points can give the largest value, so
+    only those vertices are kept: on average a number that grows with
+    ``log n``. The result is exact. A steady trend in the data keeps many more,
+    so each step then costs more.
 
     Differences from the paper: the two hulls (changes up and down) are both
     searched at each step, and after an alarm the test starts again from the
@@ -128,12 +130,15 @@ class FOCuS(BaseEstimator):
         for hull, sign in ((self._lower, 1), (self._upper, -1)):
             _add_vertex(hull, n, total, sign, known)
             for t, s in hull[:-1]:
+                # a product overflows to inf, which is an alarm; ``**`` raises
                 if known:
-                    stat = (total - s) ** 2 / (2 * (n - t))
+                    gap = total - s
+                    stat = gap * gap / (2 * (n - t))
                 elif t == 0:
                     continue
                 else:
-                    stat = (s - t * total / n) ** 2 * n / (2 * t * (n - t))
+                    gap = s - t * total / n
+                    stat = gap * gap * n / (2 * t * (n - t))
                 if stat > best:
                     best, best_t = stat, t
 

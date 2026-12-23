@@ -135,13 +135,23 @@ def test_alarm_at_exactly_the_threshold():
 
 
 def test_large_offset_keeps_precision():
-    x = stream(2)
+    # multiples of 1/8 stay exact after the offset 2 ** 49, so the two streams
+    # have the same differences and must give the same statistic
+    x = np.round(stream(2) * 8) / 8
     a, b = FOCuS(threshold=1e12), FOCuS(threshold=1e12)
     for v in x:
         a.update(v)
-        b.update(v + 1e9)
-    assert b.statistic_ == pytest.approx(a.statistic_, rel=1e-5)
-    assert b.changepoint_ == a.changepoint_
+        b.update(v + 2.0 ** 49)
+        assert b.statistic_ == pytest.approx(a.statistic_, rel=1e-12)
+        assert b.changepoint_ == a.changepoint_
+
+
+@pytest.mark.parametrize("mean", [None, 0.0])
+def test_a_value_too_large_to_square_is_an_alarm(mean):
+    det = FOCuS(mean=mean).update(0.0).update(1e200)
+    assert det.drift_detected_ and det.statistic_ == np.inf
+    assert det.alarms_ == [1] and det.n_seen_ == 2
+    assert det.update(1.0).statistic_ == (0.0 if mean is None else 0.5)
 
 
 def test_few_candidates_are_kept():

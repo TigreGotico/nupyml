@@ -63,8 +63,9 @@ stream[400:] += 1.0                      # the noise floor rises
 detector = FOCuS(threshold=15.0, std=1.0)
 for i, value in enumerate(stream):
     if detector.update(value).drift_detected_:
-        print(i, detector.changepoint_)  # 428 400: the alarm, the start of the change
+        print(i, detector.changepoint_)  # the alarm, the start of the change
         break
+# 428 400
 ```
 
 ---
