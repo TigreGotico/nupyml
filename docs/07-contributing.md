@@ -53,6 +53,7 @@ print(est.predict(np.zeros((2, 2))))
 7. Run `python benchmarks/registry_count.py`. It writes the class counts to `benchmarks/results/registry_count.json`.
 8. Run `PYTHONPATH=. python docs/img/plot_library_map.py`. It writes the figure and its data. Then copy the new counts into the alt text and the table of [the library map](04-library-map.md).
 9. Add a test file `tests/test_<topic>.py`. One file covers one topic.
+10. When you add a public function to `nupyml.feature_selection`, `nupyml.metrics`, `nupyml.ranking.metrics`, `nupyml.sequence.distance` or `nupyml.utils`, a saved file can name it, and `tests/test_persistence.py` fails. Check that the function reads and writes no file, starts no process and imports nothing outside `nupyml`, `numpy`, `scipy` and the standard library. Then run `PYTHONPATH=. python tests/test_persistence.py`. It writes `tests/loadable_functions.json`. See [Save and load](13-save-load.md).
 
 ## Add a layer
 
