@@ -124,14 +124,20 @@ def check_two_classes(estimator, classes):
         )
 
 
-def _reads_decision(estimator):
+def _reads_decision(estimator, decision_first):
     """True if a wrapper scores with ``decision_function``, not ``predict_proba``.
 
-    A search is read through ``predict_proba`` when it has it: a saved wrapper
-    around a search was fitted on probabilities.
+    A saved wrapper without ``_decision_first`` was fitted on the probabilities
+    of a search, if the search has them.
     """
-    return hasattr(estimator, "decision_function") and not (
-        getattr(estimator, "_proba_first", False) and hasattr(estimator, "predict_proba"))
+    return hasattr(estimator, "decision_function") and (decision_first or not (
+        getattr(estimator, "_proba_first", False) and hasattr(estimator, "predict_proba")))
+
+
+def _decision(estimator, X):
+    """``decision_function``, as one score for each row when there are two classes."""
+    d = estimator.decision_function(X)
+    return d[:, 1] - d[:, 0] if d.ndim == 2 and d.shape[1] == 2 else d
 
 
 def _positive_proba(estimator, X, positive=1):

@@ -37,15 +37,17 @@ from ..preprocessing import LabelEncoder
 from ..utils import _positive_proba, _reads_decision, check_X_y, check_array, softmax
 
 
-def _decision_or_proba(est, X):
+def _decision_or_proba(est, X, decision_first):
     """Continuous confidence score for the positive class."""
-    if _reads_decision(est):
+    if _reads_decision(est, decision_first):
         d = est.decision_function(X)
         return d if d.ndim == 1 else d[:, 1]
     return est.predict_proba(X)[:, 1]
 
 
 class OneVsRestClassifier(BaseEstimator, ClassifierMixin):
+    _decision_first = False     # a saved model can lack it
+
     def __init__(self, estimator):
         self.estimator = estimator
 
@@ -54,6 +56,7 @@ class OneVsRestClassifier(BaseEstimator, ClassifierMixin):
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
+        self._decision_first = True
         self.estimators_ = []
         # one class leaves no "rest" to separate it from, so no model to fit
         for c in range(len(self.classes_) if len(self.classes_) > 1 else 0):
@@ -66,7 +69,7 @@ class OneVsRestClassifier(BaseEstimator, ClassifierMixin):
         X = check_array(X)
         if not self.estimators_:
             return np.ones((len(X), 1))
-        return np.column_stack([_decision_or_proba(e, X)
+        return np.column_stack([_decision_or_proba(e, X, self._decision_first)
                                 for e in self.estimators_])
 
     def predict(self, X):
@@ -83,6 +86,8 @@ class OneVsRestClassifier(BaseEstimator, ClassifierMixin):
 
 
 class OneVsOneClassifier(BaseEstimator, ClassifierMixin):
+    _decision_first = False     # a saved model can lack it
+
     def __init__(self, estimator):
         self.estimator = estimator
 
@@ -91,6 +96,7 @@ class OneVsOneClassifier(BaseEstimator, ClassifierMixin):
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
+        self._decision_first = True
         self.estimators_ = {}
         for a, b in itertools.combinations(range(len(self.classes_)), 2):
             mask = (y_idx == a) | (y_idx == b)
@@ -105,7 +111,7 @@ class OneVsOneClassifier(BaseEstimator, ClassifierMixin):
         votes = np.zeros((len(X), k))
         confidences = np.zeros((len(X), k))
         for (a, b), est in self.estimators_.items():
-            score = _decision_or_proba(est, X)
+            score = _decision_or_proba(est, X, self._decision_first)
             pred_b = est.predict(X) == 1
             votes[pred_b, b] += 1
             votes[~pred_b, a] += 1
@@ -120,6 +126,8 @@ class OneVsOneClassifier(BaseEstimator, ClassifierMixin):
 
 class OutputCodeClassifier(BaseEstimator, ClassifierMixin):
     """Error-correcting output codes."""
+
+    _decision_first = False     # a saved model can lack it
 
     def __init__(self, estimator, code_size=1.5, random_state=None):
         self.estimator = estimator
@@ -137,7 +145,8 @@ class OutputCodeClassifier(BaseEstimator, ClassifierMixin):
         n_bits = max(2, int(k * self.code_size))
         # a decision_function is signed, so its code book must be too, else the
         # decoding distance compares unbounded scores against 0/1 targets
-        self._signed = _reads_decision(self.estimator)
+        self._decision_first = True
+        self._signed = _reads_decision(self.estimator, True)
         low = -1.0 if self._signed else 0.0
         # the error-correcting property comes from row separation: keep the
         # best-separated candidate, rejecting duplicate rows (two classes made
@@ -166,7 +175,7 @@ class OutputCodeClassifier(BaseEstimator, ClassifierMixin):
         X = check_array(X)
         # soft per-bit scores retain the confidence that hard 0/1 codes throw
         # away, which is what makes the error-correcting distance meaningful
-        codes = np.column_stack([_decision_or_proba(e, X)
+        codes = np.column_stack([_decision_or_proba(e, X, self._decision_first)
                                  for e in self.estimators_])
         from scipy.spatial.distance import cdist
         dist = cdist(codes, self.code_book_, metric="euclidean")

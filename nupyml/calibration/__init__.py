@@ -42,7 +42,7 @@ import scipy.optimize
 from ..base import BaseEstimator, ClassifierMixin, clone, check_is_fitted
 from ..isotonic import IsotonicRegression
 from ..preprocessing import LabelEncoder
-from ..utils import _reads_decision, check_X_y, check_array, sigmoid
+from ..utils import _decision, _reads_decision, check_X_y, check_array, sigmoid
 
 
 def _sigmoid_calibration(scores, targets, sample_weight=None):
@@ -93,10 +93,9 @@ class _IsotonicCalibrator:
         return self._iso.predict(scores)
 
 
-def _confidence_scores(est, X):
-    if _reads_decision(est):
-        d = est.decision_function(X)
-        return d if d.ndim == 1 else d
+def _confidence_scores(est, X, decision_first):
+    if _reads_decision(est, decision_first):
+        return _decision(est, X)
     p = est.predict_proba(X)
     return p[:, 1] if p.shape[1] == 2 else p
 
@@ -106,6 +105,8 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
 
     ``cv="prefit"`` calibrates an already-fitted estimator on the given data.
     """
+
+    _decision_first = False     # a saved model can lack it
 
     def __init__(self, estimator, method="sigmoid", cv=5):
         self.estimator = estimator
@@ -121,7 +122,7 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
 
     def _fit_one(self, est, X, y_idx):
         """Fit one calibrator per class from a fitted estimator's scores."""
-        scores = _confidence_scores(est, X)
+        scores = _confidence_scores(est, X, self._decision_first)
         k = len(self.classes_)
         cals = []
         if k == 2:
@@ -140,6 +141,7 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
 
+        self._decision_first = True
         self.calibrated_classifiers_ = []
         if self.cv == "prefit":
             est = self.estimator
@@ -159,7 +161,7 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
         k = len(self.classes_)
         total = np.zeros((len(X), k))
         for est, cals in self.calibrated_classifiers_:
-            scores = _confidence_scores(est, X)
+            scores = _confidence_scores(est, X, self._decision_first)
             if k == 2:
                 p = cals[0].predict(scores)
                 total += np.column_stack([1 - p, p])
