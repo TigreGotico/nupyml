@@ -63,6 +63,7 @@ from .hashes import (average_hash, difference_hash, perceptual_hash,
                      block_mean_hash, hamming_distance)
 from .motion import (SingleGaussianBackground, GaussianMixtureBackground,
                      MotionHistory, block_matching)
+from .contrast import equalize_histogram, clahe, gamma_correction
 
 __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "graycomatrix", "haralick_features", "gabor_kernel", "gabor_features",
@@ -93,4 +94,5 @@ __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "average_hash", "difference_hash", "perceptual_hash",
            "block_mean_hash", "hamming_distance",
            "SingleGaussianBackground", "GaussianMixtureBackground",
-           "MotionHistory", "block_matching"]
+           "MotionHistory", "block_matching",
+           "equalize_histogram", "clahe", "gamma_correction"]
