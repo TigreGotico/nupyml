@@ -16,7 +16,7 @@ see: index.md
 | `AutoETS` | class | `(season_length=1)` | Pick the exponential-smoothing model by information criterion (Hyndman, 2002). |
 | `AutoRegressive` | class | `(p=1)` | AR(p): regress each value on the previous ``p``. |
 | `BayesianStructuralTimeSeries` | class | `(season_length=1, level_var=None, slope_var=None, seasonal_var=None, obs_var=None)` | Forecast by tracking interpretable COMPONENTS with a Kalman filter |
-| `BayesianVAR` | class | `(p=1, lam=0.1)` | VAR that SHRINKS toward a random walk (Litterman's Minnesota prior, 1986). |
+| `BayesianVAR` | class | `(p=1, lam=0.1, theta=0.5, prior='minnesota')` | VAR that SHRINKS toward a random walk (Litterman's Minnesota prior, 1986). |
 | `Croston` | class | `(alpha=0.1)` | Forecasting for INTERMITTENT demand (Croston, 1972). |
 | `CrostonSBA` | class | `(alpha=0.1)` | Croston with the Syntetos-Boylan bias correction (Syntetos & Boylan, 2005). |
 | `CrostonTSB` | class | `(alpha=0.1, beta=0.05)` | Croston that tracks a demand PROBABILITY, not an interval (Teunter, 2011). |
