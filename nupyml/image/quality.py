@@ -68,8 +68,8 @@ def structural_similarity(reference, image):
     Wang, Bovik, Sheikh and Simoncelli (2004), "Image quality assessment: from
     error visibility to structural similarity". 1 means equal. The windows are
     11 x 11 Gaussian with deviation 1.5 and lie inside the image, so both sides
-    must be at least 11. The loss ``nn.SSIMLoss`` takes its statistics in
-    another way, so ``1 - loss`` need not equal this score.
+    must be at least 11. The loss ``nn.SSIMLoss`` is 1 minus this score, without
+    the range check.
     """
     luminance, structure = _ssim_parts(*_pair(reference, image, 11), 1.5)
     return (luminance * structure).mean()

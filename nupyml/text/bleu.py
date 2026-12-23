@@ -1,18 +1,11 @@
 """Modified n-gram PRECISION with a brevity penalty (Papineni, 2002)."""
-import re
 from collections import defaultdict, Counter
 import numpy as np
-
-
-def _tokenize(text):
-    return _WORD.findall(text.lower())
+from ._words import tokenize
 
 
 def _ngrams(tokens, n):
     return Counter(tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1))
-
-
-_WORD = re.compile(r"[A-Za-z']+")
 
 
 def bleu(reference, candidate, max_n=4):
@@ -24,7 +17,7 @@ def bleu(reference, candidate, max_n=4):
     brevity penalty stops a system from gaming precision by emitting only a few
     high-confidence words. Precision-oriented; 1.0 is a perfect match.
     """
-    ref, cand = _tokenize(reference), _tokenize(candidate)
+    ref, cand = tokenize(reference), tokenize(candidate)
     if not cand:
         return 0.0
     max_n = min(max_n, len(cand))                        # short sentences use fewer n

@@ -57,16 +57,22 @@ def difference(x, d=1):
     return x
 
 
-def integrate(diffs, history, d=1):
-    """Undo ``difference``: cumulative-sum the forecasts back onto the last
-    ``d`` observed values. Forecasts come out on the differenced scale, and this
-    is what returns them to the original one."""
-    x = np.asarray(diffs, float)
-    for _ in range(d):
-        last = history[-1]
-        x = last + np.cumsum(x)
-        history = history[:-1]
-    return x
+def integrate(diffs, history, d=1, seasonal_d=0, m=1):
+    """Undo ``d`` differences at lag 1 and ``seasonal_d`` at lag ``m``.
+
+    With ``B`` the step back in time, ``z = (1 - B)^d (1 - B^m)^D x``. The product is
+    a polynomial ``1 + c_1 B + c_2 B^2 + ...``, so each value on the original scale is
+    ``x_t = z_t - c_1 x_{t-1} - c_2 x_{t-2} - ...``, from the last observed values on.
+    """
+    poly = np.ones(1)
+    for lag in [1] * d + [m] * seasonal_d:
+        poly = np.convolve(poly, np.r_[1, np.zeros(lag - 1), -1])
+    k = len(poly) - 1
+    n = len(history)
+    x = np.concatenate([history, diffs])
+    for t in range(n, len(x)):
+        x[t] -= poly[:0:-1] @ x[t - k:t]
+    return x[n:]
 
 
 class AutoRegressive(BaseEstimator, RegressorMixin):
@@ -220,7 +226,7 @@ class ARIMA(BaseEstimator, RegressorMixin):
         if self.d == 0:
             return fc
         # I^-1: integrate the differenced forecasts back to the original scale
-        return integrate(fc, self._original.copy(), self.d)
+        return integrate(fc, self._original, self.d)
 
 
 __all__ = ["AutoRegressive", "ARMA", "ARIMA", "difference", "integrate"]
