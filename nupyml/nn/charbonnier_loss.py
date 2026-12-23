@@ -1,11 +1,6 @@
 """A smooth L1 that large errors move little (Charbonnier / pseudo-Huber): ``sqrt((y-p)^2 + eps^2)``."""
-import numpy as np
 from ..autograd import Tensor
 from .module import Module
-
-
-def _float(t):
-    return np.asarray(t.data if isinstance(t, Tensor) else t, dtype=np.float64)
 
 
 class CharbonnierLoss(Module):
@@ -22,7 +17,7 @@ class CharbonnierLoss(Module):
         self.eps = eps
 
     def forward(self, pred, target):
-        diff = pred - Tensor(_float(target))
+        diff = pred - Tensor._wrap(target, pred.dtype)
         return ((diff * diff + self.eps ** 2).sqrt()).mean()
 
 

@@ -43,7 +43,7 @@ class Glow(Module):
     def forward(self, x):
         """Map data -> latent, accumulating the log-determinant of the Jacobian."""
         x = Tensor._wrap(x)
-        logdet = Tensor(np.zeros(len(x.data)))
+        logdet = Tensor(np.zeros(len(x.data)), dtype=x.dtype)
         d = self.dim // 2
         for f in self.flows:
             # actnorm
@@ -67,7 +67,7 @@ class Glow(Module):
 
     def inverse(self, z):
         """Map latent -> data (exact inverse of ``forward``), for sampling."""
-        z = np.asarray(Tensor._wrap(z).data, float)
+        z = Tensor._wrap(z).data
         d = self.dim // 2
         for f in reversed(self.flows):
             za, zb = z[:, :d], z[:, d:]
@@ -81,7 +81,7 @@ class Glow(Module):
 
     def sample(self, n, rng=None):
         rng = check_random_state(rng)
-        return self.inverse(rng.normal(size=(n, self.dim)))
+        return self.inverse(rng.normal(size=(n, self.dim)).astype(self.parameters()[0].dtype))
 
     def log_prob(self, x):
         z, logdet = self.forward(x)

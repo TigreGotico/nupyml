@@ -1,13 +1,16 @@
 """A DIFFERENTIABLE dynamic time warping distance (Cuturi & Blondel, 2017)."""
 import math
 
+import numpy as np
+
 from ..autograd import Tensor
 
 
 def _soft_min(a, b, c, gamma):
     # soft-min(v) = -gamma * log( sum_i exp(-v_i / gamma) )
     stacked = Tensor.stack([a.reshape(()), b.reshape(()), c.reshape(())])
-    return -gamma * ((stacked * (-1.0 / gamma)).exp().sum().log())
+    least = stacked.data.min()             # without it, exp gives 0 for large costs
+    return least - gamma * (((stacked - least) * (-1.0 / gamma)).exp().sum().log())
 
 
 def soft_dtw(x, y, gamma=1.0):
@@ -28,13 +31,13 @@ def soft_dtw(x, y, gamma=1.0):
     if math.prod(x.data.shape[1:]) != math.prod(y.data.shape[1:]):
         raise ValueError(f"need equal features, got {x.data.shape} and {y.data.shape}")
     n, m = len(x.data), len(y.data)
-    INF = 1e10
     R = [[None] * (m + 1) for _ in range(n + 1)]
-    R[0][0] = Tensor(0.0)
+    dtype = np.result_type(x.data, y.data)
+    R[0][0] = Tensor(0.0, dtype=dtype)
     for i in range(1, n + 1):
-        R[i][0] = Tensor(INF)
+        R[i][0] = Tensor(np.inf, dtype=dtype)
     for j in range(1, m + 1):
-        R[0][j] = Tensor(INF)
+        R[0][j] = Tensor(np.inf, dtype=dtype)
     for i in range(1, n + 1):
         for j in range(1, m + 1):
             d = (x[i - 1:i] - y[j - 1:j])

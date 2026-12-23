@@ -46,7 +46,7 @@ def permutation_importance(estimator, X, y, scoring=None, n_repeats=5,
 
     if scoring is None:
         # regressor vs classifier: pick the natural default score
-        is_clf = hasattr(estimator, "predict_proba") or \
+        is_clf = hasattr(estimator, "predict_proba") or hasattr(estimator, "classes_") or \
             getattr(estimator, "_estimator_type", None) == "classifier"
         scoring = (lambda yt, yp: accuracy_score(yt, yp)) if is_clf else \
             (lambda yt, yp: r2_score(yt, yp))
