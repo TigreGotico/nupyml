@@ -76,8 +76,8 @@ def canny(image, sigma=1.0, low=0.1, high=0.2):
     one-pixel line by keeping only pixels that are a local maximum ALONG the
     gradient direction; and HYSTERESIS thresholding keeps strong edges (above
     ``high``) plus weak edges (above ``low``) only if they CONNECT to a strong one
-    through the 8 neighbours -- so real faint edges survive while isolated noise does not. Returns a binary
-    edge map.
+    through the 8 neighbours -- so real faint edges survive while isolated noise
+    does not. Returns a binary edge map.
     """
     from scipy.ndimage import label as cc_label
     g = gaussian_filter(_gray(image), sigma)
@@ -283,8 +283,8 @@ def _connect_segments(labels, min_size):
     right, down = labels[:, 1:] == labels[:, :-1], labels[1:] == labels[:-1]
     a = np.concatenate([index[:, :-1][right], index[:-1][down]])
     b = np.concatenate([index[:, 1:][right], index[1:][down]])
-    _, piece = connected_components(coo_array((np.ones(len(a)), (a, b)),
-                                               shape=(H * W, H * W)), directed=False)
+    same = coo_array((np.ones(len(a)), (a, b)), shape=(H * W, H * W))
+    _, piece = connected_components(same, directed=False)
     _, first, piece, sizes = np.unique(piece, return_index=True, return_inverse=True,
                                        return_counts=True)
     region = np.zeros(len(first), int)
