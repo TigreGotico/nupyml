@@ -127,3 +127,18 @@ def test_refused_input():
             function(np.zeros((4, 4), np.uint32))
     with pytest.raises(ValueError, match="tiles"):
         clahe(np.zeros((4, 4), np.uint8), tiles=(0, 1))
+
+
+def test_rounding_of_a_filter_is_allowed():
+    image = _image() / 255
+    image[:8], image[-8:] = -2e-16, 1 + 2e-16
+    clipped = np.clip(image, 0, 1)
+    for function in (equalize_histogram, clahe, lambda x: gamma_correction(x, 0.5)):
+        np.testing.assert_allclose(function(image), function(clipped), atol=1e-12)
+
+
+def test_clahe_pads_with_the_border_pixel_first():
+    image = _image((13, 11))
+    whole = np.pad(image, ((0, 3), (0, 1)), mode="symmetric")
+    np.testing.assert_array_equal(clahe(image, tiles=(4, 4)),
+                                  clahe(whole, tiles=(4, 4))[:13, :11])

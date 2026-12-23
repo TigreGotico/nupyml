@@ -11,6 +11,7 @@ top of a bin, so each pixel lies on the side on which its bin was counted. A con
 import numpy as np
 from scipy.ndimage import maximum_filter, minimum_filter, uniform_filter
 
+from .color import _in_unit_range, _wrong_integers
 from .shape import integral_image
 
 
@@ -32,6 +33,10 @@ def _histogram(image, n_bins):
     if image.dtype.kind in "iu" and int(hi) - int(lo) < n_bins:
         counts = np.bincount(image.astype(np.int64) - int(lo))
         return counts, np.arange(int(lo), int(hi) + 1, dtype=float)
+    if float(hi) - float(lo) <= n_bins * np.spacing(max(abs(float(lo)), abs(float(hi)))):
+        # too narrow for equal bins: one bin for each value
+        levels, counts = np.unique(image.astype(float), return_counts=True)
+        return counts, levels
     counts, edges = np.histogram(image.astype(float), n_bins,
                                  range=(float(lo), float(hi)))
     return counts, np.nextafter(edges[1:], -np.inf)      # the top of each bin
@@ -194,10 +199,9 @@ def _full_range(image):
     if image.dtype in (np.uint8, np.uint16):
         return float(np.iinfo(image.dtype).max)
     if image.dtype.kind in "iu":
-        raise ValueError(f"integer images must be uint8 or uint16, got {image.dtype}; "
-                         "convert with astype(np.uint8)")
-    if image.min() < 0 or image.max() > 1:
-        raise ValueError("a float image must lie in [0, 1] for the default range")
+        raise _wrong_integers(image.dtype)
+    if not _in_unit_range(image):
+        raise ValueError("a float image must lie in [0, 1]")
     return 1.0
 
 

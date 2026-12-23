@@ -73,7 +73,8 @@ class SingleGaussianBackground(_Stream):
     foreground.
 
     ``apply`` returns the boolean foreground mask, also kept in ``mask_``. The
-    first frame is taken as background.
+    first frame is taken as background. Give ``uint8``, ``uint16`` or floats in [0, 1]; the range of floats
+    is not checked.
     """
 
     def __init__(self, learning_rate=0.05, threshold=3.0, initial_variance=0.004,
@@ -132,7 +133,8 @@ class GaussianMixtureBackground(_Stream):
 
     ``apply`` returns the boolean foreground mask, also kept in ``mask_``. The
     first frame is taken as background. ``weights_`` is (height, width,
-    n_components), in the order of weight over deviation.
+    n_components), in the order of weight over deviation. Give ``uint8``,
+    ``uint16`` or floats in [0, 1]; the range of floats is not checked.
     """
 
     def __init__(self, n_components=3, learning_rate=0.01, match_sigmas=2.5,
@@ -210,7 +212,8 @@ class MotionHistory(_Stream):
     ``motion_energy_`` the motion energy image: the pixels that moved in the
     last ``duration`` frames. For gestures, give ``hu_moments`` of both to a
     classifier. The motion mask is a plain difference of two frames; a colour
-    pixel changes when any channel does.
+    pixel changes when any channel does. Give ``uint8``, ``uint16`` or floats in [0, 1]; the range of floats
+    is not checked.
     """
 
     def __init__(self, duration=15, threshold=0.1):

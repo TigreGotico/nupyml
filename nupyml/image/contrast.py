@@ -5,6 +5,8 @@ and returns the same type.
 """
 import numpy as np
 
+from .color import _in_unit_range
+
 
 def _levels(image, n_bins):
     """Integer bin of each pixel, the number of bins and the largest level."""
@@ -15,9 +17,10 @@ def _levels(image, n_bins):
         top = int(np.iinfo(image.dtype).max)
         n_bins = n_bins or top + 1
         return (image.astype(np.int64) * n_bins) // (top + 1), n_bins, top
-    if image.dtype.kind != "f" or not ((image >= 0) & (image <= 1)).all():
+    if image.dtype.kind != "f" or not _in_unit_range(image):
         raise ValueError("the image must be uint8, uint16 or floats in [0, 1]")
     n_bins = n_bins or 256
+    image = np.clip(image, 0, 1)
     return np.minimum((image * n_bins).astype(np.int64), n_bins - 1), n_bins, 1.0
 
 
@@ -81,8 +84,8 @@ def clahe(image, clip_limit=2.0, tiles=(8, 8), n_bins=None):
 
     The excess is shared as in the code of Zuiderveld: equal shares, and no bin
     passes the limit. Results differ from OpenCV for that reason: it gives a
-    share to the full bins too, which then pass the limit (up to 19 levels at
-    ``clip_limit=2``). Pixel centres are at ``(x + 0.5) / tile``; Zuiderveld's
+    share to the full bins too, which then pass the limit (some tens of 8-bit
+    levels at ``clip_limit=2``). Pixel centres are at ``(x + 0.5) / tile``; Zuiderveld's
     code and OpenCV place a pixel half a pixel to the left and above.
     """
     image = np.asarray(image)
@@ -128,4 +131,5 @@ def gamma_correction(image, gamma, gain=1.0):
         raise ValueError(f"gamma must not be negative; got {gamma}")
     image = np.asarray(image)
     _, _, top = _levels(image, None)
-    return _as_type(np.clip(gain * (image / top) ** gamma, 0, 1) * top, image.dtype)
+    level = np.clip(image / top, 0, 1)       # a negative base would give NaN
+    return _as_type(np.clip(gain * level ** gamma, 0, 1) * top, image.dtype)

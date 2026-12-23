@@ -7,7 +7,7 @@ use_sample_covariance=False)``.
 """
 import numpy as np
 import pytest
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, uniform_filter
 from scipy.signal import convolve2d
 
 from nupyml.image import (
@@ -136,3 +136,26 @@ def test_values_outside_the_range_are_refused(score):
     for bad in (images[0] / 1.0, images[0] / -255.0):
         with pytest.raises(ValueError, match=r"\[0, 1\]"):
             score(*(bad,) * len(images))
+
+
+def test_rounding_of_a_filter_is_allowed():
+    z = np.random.default_rng(0).integers(0, 256, (40, 40)) / 255
+    z[:16], z[25:] = 1, 0
+    blurred = uniform_filter(z, 3)
+    assert blurred.min() < 0 or blurred.max() > 1
+    assert structural_similarity(z, blurred) == pytest.approx(
+        structural_similarity(z, np.clip(blurred, 0, 1)), abs=1e-12)
+    with pytest.raises(ValueError, match=r"\[0, 1\]"):
+        structural_similarity(z, z + 1e-5)
+
+
+@pytest.mark.parametrize("score", [variance_of_laplacian, tenengrad, structural_similarity,
+                                   universal_quality_index, gradient_magnitude_similarity,
+                                   multiscale_structural_similarity])
+def test_nan_is_refused(score):
+    image = np.full((192, 192), 0.5)
+    bad = image.copy()
+    bad[3, 3] = np.nan
+    arguments = (bad,) if score in (variance_of_laplacian, tenengrad) else (image, bad)
+    with pytest.raises(ValueError, match="NaN"):
+        score(*arguments)

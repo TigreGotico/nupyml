@@ -223,3 +223,31 @@ def test_the_type_range_must_be_known():
         with pytest.raises(ValueError, match=r"\[0, 1\]"):
             function(np.full((4, 4), 200.0), 3)
     assert sauvola_threshold(np.full((4, 4), 200.0), 3, r=128).shape == (4, 4)
+
+
+@pytest.mark.parametrize("function", [sauvola_threshold, bernsen_threshold])
+def test_local_default_range_allows_the_rounding_of_a_filter(function):
+    image = np.tile([-2e-16, 1 + 2e-16], (4, 2))
+    np.testing.assert_allclose(function(image, 3), function(np.clip(image, 0, 1), 3),
+                               atol=1e-12)
+    with pytest.raises(ValueError, match=r"\[0, 1\]"):
+        function(np.full((4, 4), -0.5), 3)
+
+
+@pytest.mark.parametrize("function", [otsu_threshold, yen_threshold, max_entropy_threshold,
+                                      intermeans_threshold])
+def test_a_pixel_on_the_edge_of_a_bin(function):
+    # multiples of 1/256 from 0 to 1 lie exactly on the edges of the 256 bins
+    rng = np.random.default_rng(8)
+    for _ in range(20):
+        image = np.repeat(np.arange(257) / 256, rng.integers(1, 40, 257))
+        counts = np.histogram(image, 256, range=(0, 1))[0]
+        assert (image <= function(image)).sum() in np.cumsum(counts)
+
+
+@pytest.mark.parametrize("function", [otsu_threshold, yen_threshold, max_entropy_threshold,
+                                      intermeans_threshold, triangle_threshold,
+                                      minimum_error_threshold])
+def test_neighbouring_floats(function):
+    image = np.array([1.0] * 5 + [np.nextafter(1.0, 2)] * 3)
+    assert (image > function(image)).sum() == 3

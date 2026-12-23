@@ -17,18 +17,30 @@ _XYZ = np.array([[0.412453, 0.357580, 0.180423],
 _WHITE = np.array([0.95047, 1.0, 1.08883])
 
 
+def _in_unit_range(image):
+    """Whether floats lie in [0, 1] up to the rounding of a filter; NaN does not."""
+    return image.size == 0 or (image.min() >= -1e-6 and image.max() <= 1 + 1e-6)
+
+
+def _wrong_integers(dtype):
+    return ValueError(
+        f"integer images must be uint8 or uint16, got {dtype}; if its levels are 0 to "
+        "255, convert with astype(np.uint8), else divide by the largest level of the "
+        "data (4095 for 12 bits) to get floats in [0, 1]")
+
+
 def _unit(image, bounded=False):
     """``image`` as float in [0, 1]; ``bounded`` refuses floats outside it."""
     image = np.asarray(image)
     if image.dtype.kind in "iu":
         if image.dtype not in (np.uint8, np.uint16):
-            raise ValueError(f"integer images must be uint8 or uint16, got {image.dtype}; "
-                             "convert with astype(np.uint8), or divide by the "
-                             "largest level to get floats in [0, 1]")
+            raise _wrong_integers(image.dtype)
         return image / np.iinfo(image.dtype).max
     image = image.astype(float)
-    if bounded and image.size and (image.min() < 0 or image.max() > 1):
-        raise ValueError("a float image must lie in [0, 1]")
+    if bounded:
+        if not _in_unit_range(image):
+            raise ValueError("a float image must lie in [0, 1], without NaN")
+        image = np.clip(image, 0, 1)
     return image
 
 

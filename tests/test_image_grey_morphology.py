@@ -164,3 +164,23 @@ def test_reconstruction_of_two_types(dtype):
 def test_bad_footprint(size):
     with pytest.raises(ValueError, match="footprint"):
         grey_erosion(np.zeros((4, 4)), size)
+
+
+def test_reconstruction_of_an_integer_marker_under_a_float_mask():
+    mask = _image(6) + 0.5
+    marker = (_image(6) // 2).astype(np.uint8)
+    result = reconstruction(marker, mask)
+    assert result.dtype == np.float64
+    np.testing.assert_array_equal(result, reconstruction(marker.astype(float), mask))
+
+
+def test_hit_or_miss_with_a_miss_larger_than_the_hit():
+    binary = np.random.default_rng(2).random((12, 14)) < 0.15
+    miss = np.zeros((5, 5), bool)
+    miss[0], miss[-1], miss[:, 0], miss[:, -1] = True, True, True, True
+    centre = np.zeros((5, 5), bool)
+    centre[2, 2] = True
+    np.testing.assert_array_equal(hit_or_miss(binary, [[1]], miss),
+                                  ndimage.binary_hit_or_miss(binary, centre, miss))
+    with pytest.raises(ValueError, match="0 and 1"):
+        hit_or_miss(binary, [[0, 1, 0]], [[-1, 0, 1]])

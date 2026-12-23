@@ -76,3 +76,26 @@ def test_hamming_distance_refuses_packed_bytes():
     assert hamming_distance(bits.astype(int), ~bits) == 64
     with pytest.raises(ValueError, match="uint8 or uint16"):
         average_hash(_image(8, 8).astype(np.int64))
+
+
+def test_block_mean_hash_reduces_to_256_first():
+    # 12 does not divide 256, so the size of the first copy shows in the bits
+    def reduce(x, side):
+        # exact area average: repeat each sample ``side`` times, then take equal blocks
+        for axis in (0, 1):
+            x = np.repeat(x, side, axis=axis)
+            shape = x.shape[:axis] + (side, -1) + x.shape[axis + 1:]
+            x = x.reshape(shape).mean(axis=axis + 1)
+        return x
+
+    image = _image(300, 300, 4) / 255
+    small = reduce(reduce(image, 256), 12)
+    np.testing.assert_array_equal(block_mean_hash(image, 12), (small > np.median(small)).ravel())
+
+
+def test_perceptual_hash_takes_rounding_noise_as_zero():
+    # only the first row of the transform is not zero, and a rising ramp has no
+    # positive frequency above zero
+    image = np.tile(np.linspace(0, 1, 32), (32, 1))
+    for x in (image, image.T):
+        np.testing.assert_array_equal(np.flatnonzero(perceptual_hash(x)), [0])

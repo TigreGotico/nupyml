@@ -2,7 +2,7 @@
 
 The images are 2-D gray; use ``rgb_to_gray`` first. ``uint8`` and ``uint16``
 images are divided by the largest value of their type; float images must lie in
-[0, 1]. Other input raises ``ValueError``.
+[0, 1]. Other input, NaN included, raises ``ValueError``.
 """
 import numpy as np
 from scipy.ndimage import correlate1d, gaussian_filter, laplace, sobel, uniform_filter
