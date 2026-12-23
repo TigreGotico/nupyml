@@ -123,7 +123,7 @@ A file can name only these functions:
 - Each numpy ufunc, such as `np.log1p`, and these numpy functions: the reductions, sorting, shape and linear-algebra functions that `NUMPY_FUNCTIONS` in `nupyml/persistence.py` lists, such as `np.mean`, `np.dot` and `np.reshape`.
 - Each public function of `numpy.linalg`, `numpy.fft` and `math`.
 
-A numpy scalar type such as `np.float32` and an estimator class of the registry are also accepted. No accepted function reads or writes a file. `save` refuses a function outside this set, so a `FunctionTransformer` on `np.random.default_rng` or `np.emath.sqrt` cannot be saved.
+A numpy scalar type such as `np.float32` and an estimator class of the registry are also accepted. No accepted function reads or writes a file. `save` refuses a function outside this set, so a `FunctionTransformer` on `np.random.default_rng` or `np.emath.sqrt` cannot be saved. `save` also refuses an object with a `__call__` method, such as an `analyzer` of `TfidfVectorizer`.
 
 ## Errors
 

@@ -92,7 +92,13 @@ class Pipeline(BaseEstimator):
         check_is_fitted(self, "fitted_")
         return self._final.predict_proba(self._transform_through(X))
 
-    def decision_function(self, X):
+    @property
+    def decision_function(self):
+        """A meta-estimator asks ``hasattr``, so only a final step with scores has it."""
+        self._final.decision_function
+        return self._decision_function
+
+    def _decision_function(self, X):
         check_is_fitted(self, "fitted_")
         return self._final.decision_function(self._transform_through(X))
 

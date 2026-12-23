@@ -11,6 +11,10 @@ silently broadcasting into a wrong answer.
 values, which they route rather than reject. Infinities are still refused: a NaN
 can be handled, an infinity poisons every arithmetic operation downstream.
 
+A meta-estimator does not know what its inner estimator accepts: a table, a CSR
+matrix or a list of documents. It takes ``X`` through ``_as_rows``, selects rows
+from it and leaves the check of the values to the inner estimator.
+
 RANDOM STATE
 ------------
 ``check_random_state`` accepts ``None``, an int, or an existing
@@ -86,16 +90,46 @@ def check_X_y(X, y, dtype=np.float64, accept_sparse=False, y_numeric=False,
               force_all_finite=True):
     X = check_array(X, dtype=dtype, accept_sparse=accept_sparse,
                     force_all_finite=force_all_finite)
-    y = column_or_1d(y)
-    n = X.shape[0]
-    if y.shape[0] != n:
+    return _as_rows_y(X, y, y_numeric)
+
+
+def _as_rows_y(X, y, y_numeric=False):
+    """``_as_rows(X)`` and a 1-D ``y`` with one value for each row."""
+    X, y = _as_rows(X), column_or_1d(y)
+    if y.shape[0] != X.shape[0]:
         raise ValueError(
             f"Found input variables with inconsistent numbers of samples: "
-            f"[{n}, {y.shape[0]}]"
+            f"[{X.shape[0]}, {y.shape[0]}]"
         )
-    if y_numeric:
-        y = y.astype(np.float64)
-    return X, y
+    return X, y.astype(np.float64) if y_numeric else y
+
+
+def _as_rows(X):
+    """``X`` in a form that takes a row index, with its values unchecked.
+
+    A sparse matrix comes back as CSR and other input as an array. A list of
+    strings gives an object array, because a string array has the width of the
+    longest text in each row.
+    """
+    if sp.issparse(X):
+        return X.tocsr()
+    is_text = isinstance(X, (list, tuple)) and len(X) > 0 and isinstance(X[0], str)
+    X = np.asarray(X, dtype=object if is_text else None)
+    if X.ndim == 0:
+        raise ValueError(f"Expected one row for each sample, got {X.item()!r}")
+    return X
+
+
+def _index(X, rows):
+    """The given rows of ``X``: a table, a sparse matrix or a list of documents."""
+    return _as_rows(X)[rows]
+
+
+def _hstack(blocks):
+    """The blocks side by side, as CSR when one of them is sparse."""
+    if any(sp.issparse(b) for b in blocks):
+        return sp.hstack(blocks, format="csr")
+    return np.hstack(blocks)
 
 
 def column_or_1d(y):

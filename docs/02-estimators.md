@@ -88,6 +88,8 @@ A prediction of a linear model is a product with `X`, so `X` stays sparse. `Baye
 
 The splitters of `nupyml.model_selection` and `train_test_split` accept CSR input. The folds are equal to the folds of the dense copy. A 1-D sparse array raises the same `ValueError` as a 1-D dense array.
 
+An estimator that holds another estimator does not check `X`. It selects rows and gives them to the inner estimator, which checks them. So it accepts each input that the inner estimator accepts, CSR included. Refer to [Text in an estimator that holds another one](#text-in-an-estimator-that-holds-another-one).
+
 The sequence taggers accept sparse sentences too. Refer to [Sequence labelling](09-sequence-labelling.md).
 
 ## Check your own estimator
@@ -141,6 +143,37 @@ A class with no `predict`, `forecast`, `transform` or `predict_proba` method get
 ## Pipelines
 
 `Pipeline` and `make_pipeline` chain transformers and one final estimator. `FeatureUnion` joins feature sets side by side. `ColumnTransformer` applies different transformers to different columns. Pass the whole pipeline to `cross_val_score`. Each step is then refitted inside each fold, so the test fold never leaks into scaling or selection. See [Evaluation and tuning](tutorials/evaluation-and-tuning.md).
+
+### Text in an estimator that holds another one
+
+A pipeline that starts with a vectorizer takes documents as `X`: a list of strings, an array of strings or a pandas `Series`. The estimators of this table accept the same `X` when their inner estimator is such a pipeline.
+
+```python
+from nupyml.calibration import CalibratedClassifierCV
+from nupyml.feature_extraction import TfidfVectorizer
+from nupyml.linear_model import LogisticRegression
+from nupyml.pipeline import make_pipeline
+
+texts = ["turn on the light", "light off please", "lamp on", "dim the lamp",
+         "play a song", "stop the music", "next song", "play music"]
+intents = ["light"] * 4 + ["music"] * 4
+pipe = make_pipeline(TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4)), LogisticRegression())
+model = CalibratedClassifierCV(pipe, cv=2).fit(texts, intents)
+print(model.predict(["lights on", "songs"]))
+# ['light' 'music']
+```
+
+| Kind | Classes and functions |
+| :--- | :--- |
+| Ensembles | `CalibratedClassifierCV`, `VotingClassifier`, `VotingRegressor`, `StackingClassifier`, `StackingRegressor`, `BaggingClassifier`, `BaggingRegressor` |
+| Several classes or outputs | `OneVsRestClassifier`, `OneVsOneClassifier`, `OutputCodeClassifier`, `MultiOutputClassifier`, `MultiOutputRegressor`, `BinaryRelevance`, `LabelPowerset`, `RAkEL` |
+| Unlabelled rows | `SelfTrainingClassifier` |
+| Searches | `GridSearchCV`, `RandomizedSearchCV`, `HalvingGridSearchCV`, `HyperbandSearchCV`, `BOHBSearchCV`, `TPESearchCV`, `GASearchCV` |
+| Evaluation | `cross_val_score`, `cross_val_predict`, `learning_curve`, `validation_curve`, `train_test_split` |
+
+`StackingClassifier` and `StackingRegressor` with `passthrough=True` join the columns of `X` to the predictions, so they refuse text. `ClassifierChain` also joins columns to `X`. Both accept CSR input and then make a CSR table.
+
+A `Pipeline` has `decision_function` only when its last step has it.
 
 ## Cross-validation, search and metrics
 

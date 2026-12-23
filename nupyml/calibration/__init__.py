@@ -42,7 +42,7 @@ import scipy.optimize
 from ..base import BaseEstimator, ClassifierMixin, clone, check_is_fitted
 from ..isotonic import IsotonicRegression
 from ..preprocessing import LabelEncoder
-from ..utils import check_X_y, check_array, sigmoid
+from ..utils import _as_rows, _as_rows_y, sigmoid
 
 
 def _sigmoid_calibration(scores, targets, sample_weight=None):
@@ -135,7 +135,7 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y, sample_weight=None):
         from ..model_selection import _check_cv
-        X, y = check_X_y(X, y)
+        X, y = _as_rows_y(X, y)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
@@ -155,9 +155,9 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
 
     def predict_proba(self, X):
         check_is_fitted(self, "calibrated_classifiers_")
-        X = check_array(X)
+        X = _as_rows(X)
         k = len(self.classes_)
-        total = np.zeros((len(X), k))
+        total = np.zeros((X.shape[0], k))
         for est, cals in self.calibrated_classifiers_:
             scores = _confidence_scores(est, X)
             if k == 2:

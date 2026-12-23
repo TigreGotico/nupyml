@@ -34,15 +34,23 @@ import numpy as np
 from ..base import (BaseEstimator, ClassifierMixin, RegressorMixin, clone,
                     check_is_fitted)
 from ..preprocessing import LabelEncoder
-from ..utils import check_X_y, check_array, softmax
+from ..utils import _as_rows, _as_rows_y, _hstack, check_array
+
+
+def _score_and_vote(est, X):
+    """The confidence in the positive class, and whether ``est`` predicts it.
+
+    Both come from one call: the inner estimator can be a long pipeline.
+    """
+    scores = est.decision_function(X) if hasattr(est, "decision_function") \
+        else est.predict_proba(X)
+    if scores.ndim == 1:
+        return scores, scores > 0
+    return scores[:, 1], scores[:, 1] > scores[:, 0]
 
 
 def _decision_or_proba(est, X):
-    """Continuous confidence score for the positive class."""
-    if hasattr(est, "decision_function"):
-        d = est.decision_function(X)
-        return d if d.ndim == 1 else d[:, 1]
-    return est.predict_proba(X)[:, 1]
+    return _score_and_vote(est, X)[0]
 
 
 class OneVsRestClassifier(BaseEstimator, ClassifierMixin):
@@ -50,7 +58,7 @@ class OneVsRestClassifier(BaseEstimator, ClassifierMixin):
         self.estimator = estimator
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y)
+        X, y = _as_rows_y(X, y)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
@@ -62,7 +70,7 @@ class OneVsRestClassifier(BaseEstimator, ClassifierMixin):
 
     def decision_function(self, X):
         check_is_fitted(self, "estimators_")
-        X = check_array(X)
+        X = _as_rows(X)
         return np.column_stack([_decision_or_proba(e, X)
                                 for e in self.estimators_])
 
@@ -71,7 +79,7 @@ class OneVsRestClassifier(BaseEstimator, ClassifierMixin):
 
     def predict_proba(self, X):
         check_is_fitted(self, "estimators_")
-        X = check_array(X)
+        X = _as_rows(X)
         proba = np.column_stack([e.predict_proba(X)[:, 1]
                                  for e in self.estimators_])
         total = proba.sum(axis=1, keepdims=True)
@@ -83,7 +91,7 @@ class OneVsOneClassifier(BaseEstimator, ClassifierMixin):
         self.estimator = estimator
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y)
+        X, y = _as_rows_y(X, y)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
@@ -96,13 +104,12 @@ class OneVsOneClassifier(BaseEstimator, ClassifierMixin):
 
     def decision_function(self, X):
         check_is_fitted(self, "estimators_")
-        X = check_array(X)
+        X = _as_rows(X)
         k = len(self.classes_)
-        votes = np.zeros((len(X), k))
-        confidences = np.zeros((len(X), k))
+        votes = np.zeros((X.shape[0], k))
+        confidences = np.zeros((X.shape[0], k))
         for (a, b), est in self.estimators_.items():
-            score = _decision_or_proba(est, X)
-            pred_b = est.predict(X) == 1
+            score, pred_b = _score_and_vote(est, X)
             votes[pred_b, b] += 1
             votes[~pred_b, a] += 1
             confidences[:, b] += score
@@ -124,7 +131,7 @@ class OutputCodeClassifier(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y):
         from ..utils import check_random_state
-        X, y = check_X_y(X, y)
+        X, y = _as_rows_y(X, y)
         rng = check_random_state(self.random_state)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
@@ -159,7 +166,7 @@ class OutputCodeClassifier(BaseEstimator, ClassifierMixin):
 
     def predict(self, X):
         check_is_fitted(self, "estimators_")
-        X = check_array(X)
+        X = _as_rows(X)
         # soft per-bit scores retain the confidence that hard 0/1 codes throw
         # away, which is what makes the error-correcting distance meaningful
         codes = np.column_stack([_decision_or_proba(e, X)
@@ -176,7 +183,7 @@ class MultiOutputClassifier(BaseEstimator, ClassifierMixin):
         self.estimator = estimator
 
     def fit(self, X, Y):
-        X = check_array(X)
+        X = _as_rows(X)
         Y = np.asarray(Y)
         self.estimators_ = [clone(self.estimator).fit(X, Y[:, j])
                             for j in range(Y.shape[1])]
@@ -185,12 +192,12 @@ class MultiOutputClassifier(BaseEstimator, ClassifierMixin):
 
     def predict(self, X):
         check_is_fitted(self, "estimators_")
-        X = check_array(X)
+        X = _as_rows(X)
         return np.column_stack([e.predict(X) for e in self.estimators_])
 
     def predict_proba(self, X):
         check_is_fitted(self, "estimators_")
-        X = check_array(X)
+        X = _as_rows(X)
         return [e.predict_proba(X) for e in self.estimators_]
 
     def score(self, X, Y):
@@ -203,7 +210,7 @@ class MultiOutputRegressor(BaseEstimator, RegressorMixin):
         self.estimator = estimator
 
     def fit(self, X, Y):
-        X = check_array(X)
+        X = _as_rows(X)
         Y = np.asarray(Y, dtype=np.float64)
         self.estimators_ = [clone(self.estimator).fit(X, Y[:, j])
                             for j in range(Y.shape[1])]
@@ -211,7 +218,7 @@ class MultiOutputRegressor(BaseEstimator, RegressorMixin):
 
     def predict(self, X):
         check_is_fitted(self, "estimators_")
-        X = check_array(X)
+        X = _as_rows(X)
         return np.column_stack([e.predict(X) for e in self.estimators_])
 
     def score(self, X, Y):
@@ -232,7 +239,7 @@ class ClassifierChain(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, Y):
         from ..utils import check_random_state
-        X = check_array(X)
+        X = check_array(X, accept_sparse=True)
         Y = np.asarray(Y)
         n_outputs = Y.shape[1]
         if self.order is None:
@@ -246,18 +253,18 @@ class ClassifierChain(BaseEstimator, ClassifierMixin):
         for j in self.order_:
             est = clone(self.estimator).fit(augmented, Y[:, j])
             self.estimators_.append(est)
-            augmented = np.hstack([augmented, Y[:, [j]]])
+            augmented = _hstack([augmented, Y[:, [j]]])
         return self
 
     def predict(self, X):
         check_is_fitted(self, "estimators_")
-        X = check_array(X)
-        out = np.zeros((len(X), len(self.order_)))
+        X = check_array(X, accept_sparse=True)
+        out = np.zeros((X.shape[0], len(self.order_)))
         augmented = X
         for est, j in zip(self.estimators_, self.order_):
             pred = est.predict(augmented)
             out[:, j] = pred
-            augmented = np.hstack([augmented, pred[:, None]])
+            augmented = _hstack([augmented, pred[:, None]])
         return out
 
     def score(self, X, Y):
