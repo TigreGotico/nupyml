@@ -30,13 +30,13 @@ print(bm25.score(["apple"]).round(3))
 | `Doc2Vec` | PV-DBOW document vectors |
 | `SIFEmbedding` | Sentence embeddings |
 | `topic_coherence` | UMass coherence for scoring topics |
-| `NGramLanguageModel`, `textrank_keywords`, `textrank_summary` | Language model and extraction |
+| `NGramLanguageModel`, `textrank_keywords`, `textrank_summary` | Language model of any order with add-k or interpolated Kneser-Ney smoothing, and extraction |
 
 ## Language
 
 | Name | Notes |
 | :--- | :--- |
-| `KneserNeyLM` | Kneser-Ney smoothing with continuation probabilities |
+| `KneserNeyLM` | Bigram model of plain sentences with the same Kneser-Ney smoothing |
 | `UnigramTokenizer` | A SentencePiece-style subword tokeniser |
 | `TextRank`, `LexRank` | Extractive summarisation. PageRank over a sentence graph |
 | `text_tiling` | Topic segmentation |
@@ -44,7 +44,7 @@ print(bm25.score(["apple"]).round(3))
 | `beam_search` | Beam-search decoding |
 | `SpellCorrector` | The Norvig noisy-channel corrector |
 | `word_movers_distance` | Optimal transport over word embeddings |
-| `bleu`, `rouge_n`, `rouge_l`, `chrf`, `meteor` | Generation metrics |
+| `bleu`, `rouge_n`, `rouge_l`, `chrf`, `meteor` | Generation metrics. `meteor` matches exact words and takes the alignment with the fewest chunks |
 | `PLSA`, `AhoCorasick`, `soundex`, `metaphone`, `LanguageDetector`, `good_turing_smoothing` | Topics by EM, multi-pattern matching, phonetic codes, language identification and smoothing |
 
 The taggers are in `sequence`. See [Sequence labelling](../09-sequence-labelling.md).
