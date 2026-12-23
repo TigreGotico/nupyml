@@ -58,6 +58,13 @@ def test_sift_descriptors_follow_the_scale():
     assert np.mean(own < 0.5 * other) > 0.9
 
 
+def test_sift_caps_the_strongest_directions():
+    """The entries cut at 0.2 stay equal after the last normalisation."""
+    _, desc = sift(scene(1, 65), **SIFT)
+    at_the_cap = np.isclose(desc, desc.max(axis=1, keepdims=True), rtol=1e-12).sum(axis=1)
+    assert np.median(at_the_cap) >= 2
+
+
 def test_sift_keeps_the_strongest_keypoints():
     """A strong spot in the last rows wins over weak spots in the first rows."""
     y, x = np.mgrid[:65, :65]
@@ -103,6 +110,14 @@ def test_orb_bits_survive_turns_between_the_axes():
     assert np.mean(changed) < 0.08
 
 
+def test_orb_drops_keypoints_whose_turned_pattern_can_leave_the_image():
+    """A corner of the 15 x 15 pattern is 7 * sqrt(2) = 9.9 pixels from its centre."""
+    image = np.random.RandomState(0).rand(40, 40)
+    points = [(10, 10), (10, 29), (29, 10), (29, 29), (9, 20), (30, 20), (20, 9), (20, 30)]
+    kept, _ = orb_descriptors(image, points)
+    assert kept.tolist() == [[10, 10], [10, 29], [29, 10], [29, 29]]
+
+
 def test_orb_uses_the_strongest_corners():
     """The one strong square is the lowest one in the image."""
     image = np.zeros((90, 90))
@@ -117,9 +132,8 @@ def test_orb_uses_the_strongest_corners():
 
 def test_blob_detection_finds_dark_blobs_in_the_negative():
     y, x = np.mgrid[:60, :60]
-    dark = 1.0 - ndi.gaussian_filter(
-        ((y - 30) ** 2 + (x - 25) ** 2 < 36).astype(float), 1)
-    blobs = blob_detection(-dark, min_sigma=2, max_sigma=10, threshold=0.05)
+    dark = np.where((y - 30) ** 2 + (x - 25) ** 2 < 36, 0, 200).astype(np.uint8)
+    blobs = blob_detection(dark.max() - dark, min_sigma=2, max_sigma=10, threshold=20)
     assert len(blobs) == 1
     assert blobs[0][:2].tolist() == [30, 25] and abs(blobs[0][2] - 6) < 1
 
@@ -132,6 +146,21 @@ def test_graycomatrix_levels_have_equal_width():
     ramp = np.tile(np.arange(800) / 799, (3, 1))
     expected = 3 * (np.diag([99] * 8) + np.diag([1] * 7, 1))
     assert np.array_equal(graycomatrix(ramp, levels=8), expected)
+
+
+@pytest.mark.parametrize("top, levels", [(8, 8), (49, 49), (100, 7)])
+@pytest.mark.parametrize("gain", [1, 10000])
+def test_graycomatrix_levels_equal_the_bins_of_a_histogram(top, levels, gain):
+    """The grey values 0 to ``top`` in one row: the row sums count the left pixels."""
+    values = np.arange(top + 1.0)
+    counts, _ = np.histogram(values, bins=levels)
+    counts[-1] -= 1                                    # the last pixel has no neighbour
+    assert np.array_equal(graycomatrix(gain * values[None], levels=levels).sum(axis=1), counts)
+
+
+def test_graycomatrix_of_a_constant_image_is_in_the_lowest_level():
+    matrix = graycomatrix(np.full((4, 5), 7.0), levels=8)
+    assert matrix[0, 0] == matrix.sum() == 16
 
 
 IMAGE = np.array([[3, 1, 4, 1, 5],
@@ -202,6 +231,25 @@ def test_ransac_fundamental_in_pixels(seed):
     assert inliers[15:].sum() >= 40
     clean1, clean2, _ = two_cameras(np.random.RandomState(100 + seed), 200, noise=0.0)
     assert np.median(epipolar_distance(F, clean1, clean2)) < 1.0
+
+
+def test_ransac_fundamental_treats_the_two_images_alike():
+    """The distance counts both epipolar lines, so the order of the images is free."""
+    p1, p2, _ = two_cameras(np.random.RandomState(1), 40, noise=0.5)
+    p2 = p2 * [1.5, 1.0]
+    _, forward = ransac_fundamental(p1, p2, threshold=0.7, n_iter=50, random_state=0)
+    _, backward = ransac_fundamental(p2, p1, threshold=0.7, n_iter=50, random_state=0)
+    assert 8 < forward.sum() < 40
+    assert np.array_equal(forward, backward)
+
+
+def test_ransac_fundamental_in_units_of_the_image_width():
+    rng = np.random.RandomState(0)
+    p1, p2, F_true = two_cameras(rng, 60, noise=0.3)
+    p2[:15] = rng.uniform([0, 0], [640, 480], (15, 2))
+    bad = epipolar_distance(F_true, p1, p2) > 5
+    _, inliers = ransac_fundamental(p1 / 640, p2 / 640, threshold=1 / 640, random_state=0)
+    assert not inliers[bad].any() and inliers[15:].sum() >= 40
 
 
 def test_ransac_fundamental_threshold_scales_with_the_points():

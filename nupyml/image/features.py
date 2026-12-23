@@ -136,7 +136,7 @@ def graycomatrix(image, distance=1, angle=0.0, levels=8):
     image = _as_gray(image)
     # quantise to a small number of levels so the matrix is dense enough to count
     lo, hi = image.min(), image.max()
-    q = np.floor((image - lo) / (hi - lo + 1e-12) * levels).astype(int)
+    q = np.floor((image - lo) * levels / ((hi - lo) or 1.0)).astype(int)
     q = np.clip(q, 0, levels - 1)                    # the maximum joins the top level
     di = int(round(-distance * np.sin(angle)))
     dj = int(round(distance * np.cos(angle)))

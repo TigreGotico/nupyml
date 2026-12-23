@@ -38,8 +38,8 @@ print(ii[-1, -1], img.sum())
 
 - `sift` and `orb_descriptors` return the strongest keypoints first. The descriptors turn with the image, and `sift` also follows its scale.
 - `local_binary_pattern` interpolates the points of the circle that fall between pixels, as scikit-image does.
-- `blob_detection` finds bright blobs. For dark blobs, pass `-image`.
-- The `threshold` of `ransac_fundamental` and `ransac_homography` is a distance in the units of the points, usually pixels.
+- `blob_detection` finds bright blobs. For dark blobs, pass `image.max() - image`.
+- The `threshold` of `ransac_fundamental` and `ransac_homography` is a distance in the units of the points. The defaults are for pixels. For coordinates divided by the image width, divide the threshold too.
 
 | Group | Names |
 | :--- | :--- |

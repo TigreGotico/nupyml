@@ -11,7 +11,8 @@ def ransac_fundamental(pts1, pts2, threshold=1.0, n_iter=500, random_state=None)
     inliers. A match is an inlier when its Sampson distance is below ``threshold``.
     This is the distance, to first order, that the two points must move to satisfy
     ``x2ᵀ F x1 = 0``, so ``threshold`` is in the units of the points (pixels), and
-    does not depend on the scale of ``F``. Returns ``(F, inlier_mask)``.
+    does not depend on the scale of ``F``. The default is for pixels: for coordinates
+    divided by the image width, pass ``1 / width``. Returns ``(F, inlier_mask)``.
     """
     pts1 = np.asarray(pts1, float); pts2 = np.asarray(pts2, float)
     rng = check_random_state(random_state)

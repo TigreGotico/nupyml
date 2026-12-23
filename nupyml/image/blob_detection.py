@@ -17,8 +17,9 @@ def blob_detection(image, min_sigma=1.0, max_sigma=8.0, n_scales=10,
     per blob.
 
     Only blobs that are BRIGHTER than their surroundings are found. For dark blobs
-    pass ``-image``. One call does not return both, because each bright blob has a
-    ring of the opposite sign around it, and the ring would give false dark blobs.
+    pass ``image.max() - image``. One call does not return both, because each bright
+    blob has a ring of the opposite sign around it, and the ring would give false
+    dark blobs.
     """
     img = _gray(image) if np.asarray(image).ndim == 3 else np.asarray(image, float)
     sigmas = np.geomspace(min_sigma, max_sigma, n_scales)
