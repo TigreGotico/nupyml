@@ -31,8 +31,30 @@ print(ii[-1, -1], img.sum())
 | `gabor_kernel`, `gabor_features` | Gabor filter banks |
 | `integral_image`, `rectangle_sum` | Constant-time box sums |
 | `label`, `erosion`, `dilation`, `opening`, `closing` | Connected components and binary morphology |
+| `border_following` | Outlines and their nesting |
 | `hough_line`, `hough_circles` | Voting in parameter space |
 | `hu_moments` | Invariant moments |
+
+## Outlines and nesting
+
+`border_following` gives the outline of each part of a mask and of each hole. `parent` tells which outline directly surrounds each one. Use it when the shape or the nesting of a part is important. `label` gives only the parts. This example is a square ring with a dot in its hole.
+
+```python
+import numpy as np
+from nupyml.image import border_following
+
+mask = np.zeros((7, 7), dtype=bool)
+mask[1:6, 1:6] = True
+mask[2:5, 2:5] = False
+mask[3, 3] = True
+borders, parent, is_hole = border_following(mask)
+print([len(b) for b in borders])
+print(parent.tolist(), is_hole.tolist())
+# [16, 12, 1]
+# [-1, 0, 1] [False, True, False]
+```
+
+Each border is an array of (row, column) pixels in walking order. A parent of -1 is the frame of the image. Foreground is 8-connected and background is 4-connected.
 
 ## Features and geometry
 

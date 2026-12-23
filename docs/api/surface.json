@@ -585,7 +585,7 @@
  },
  "image": {
   "classes": 3,
-  "functions": 46,
+  "functions": 47,
   "class_names": [
    "BagOfVisualWords",
    "MeanShiftSegmentation",
@@ -596,6 +596,7 @@
    "anisotropic_diffusion",
    "bilateral_filter",
    "blob_detection",
+   "border_following",
    "canny",
    "chamfer_distance_transform",
    "closing",

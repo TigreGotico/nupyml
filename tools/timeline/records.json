@@ -20097,6 +20097,25 @@
    "year": 1994
   }
  ],
+ "topological structural analysis of digitized binary images by border following|suzuki|1985": [
+  {
+   "authors": [
+    "Satoshi Suzuki",
+    "Keiichi Abe"
+   ],
+   "doi": "10.1016/0734-189X(85)90016-7",
+   "issue": "",
+   "pages": "32-46",
+   "publisher": "",
+   "title": "Topological structural analysis of digitized binary images by border following",
+   "type": "article",
+   "url": "https://zbmath.org/4009850",
+   "venue": "Computer Vision, Graphics, and Image Processing",
+   "via": "zbmath",
+   "volume": "30",
+   "year": 1985
+  }
+ ],
  "train short test long attention with linear biases enables input length extrapolation|press|2021": [
   {
    "arxiv": "2108.12409",

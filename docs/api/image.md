@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-3 classes and 46 functions. Read the docstring of each name for its parameters.
+3 classes and 47 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
@@ -18,6 +18,7 @@ see: index.md
 | `anisotropic_diffusion` | function | `(image, n_iter=20, kappa=0.1, gamma=0.2)` | Diffusion that STOPS at edges (Perona & Malik, 1990). |
 | `bilateral_filter` | function | `(image, spatial_sigma=2.0, range_sigma=0.1, radius=3)` | Smooth noise but KEEP edges, by weighting on intensity too (Tomasi, 1998). |
 | `blob_detection` | function | `(image, min_sigma=1.0, max_sigma=8.0, n_scales=10, threshold=0.05)` | Find bright regions across SCALE (Lindeberg, 1998). |
+| `border_following` | function | `(binary)` | Outlines of a binary image and their nesting (Suzuki and Abe, 1985). |
 | `canny` | function | `(image, sigma=1.0, low=0.1, high=0.2)` | Canny edge detector: thin, connected edges via NMS + hysteresis. |
 | `chamfer_distance_transform` | function | `(binary)` | Distance from each pixel to the nearest FOREGROUND pixel (two-pass chamfer). |
 | `closing` | function | `(binary, selem=None)` | Dilation then erosion: fill small holes, keep the outer shape. |
