@@ -95,9 +95,9 @@ Conformal prediction wraps any model and gives prediction intervals or label set
 | `ConformalizedQuantileRegression` | Intervals with adaptive width and exact finite-sample coverage, from a pair of quantile regressors |
 | `VennAbersCalibrator` | Probabilities as an interval `[p0, p1]`. The width signals the certainty of the calibration |
 | `AdaptiveConformalInference` | Online conformal inference that keeps the long-run miss rate on target when the stream drifts |
-| `APS`, `RAPS` | Adaptive prediction sets for classification |
+| `APS`, `RAPS` | Adaptive prediction sets for classification. The randomised form has the asked coverage, and some of its sets are empty. `randomized=False` gives larger sets, never an empty one |
 | `JackknifePlus` | Jackknife+ and CV+ without a held-out split |
-| `EnbPI` | Intervals for time series |
+| `EnbPI` | Intervals for time series. `update(X, y)` replaces the oldest residuals by those of new rows |
 | `DeepEnsemble` | Epistemic uncertainty from an ensemble |
 
 `ConformalRegressor(estimator, calibration_fraction=0.3)` holds out part of the data to calibrate. The call `predict_interval(X, coverage=0.9)` returns the lower and upper bounds. The guarantee is on the average over data sets. The coverage of one data set is close to the target but not equal to it.
