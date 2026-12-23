@@ -21,10 +21,10 @@ from nupyml.version import VERSION_STR
 
 PAGE_DATA = HERE.parent.parent / "site" / "data" / "algorithms.json"
 
-ORDER = ["read", "reference", "acl", "crossref", "datacite", "page", "zbmath", "semanticscholar", "openalex", "arxiv", "openlibrary",
+ORDER = ["read", "reference", "acl", "crossref", "datacite", "repec", "page", "zbmath", "semanticscholar", "openalex", "arxiv", "openlibrary",
          "wikipedia"]
 CHECKED_WITH = {"read": "the text of the source", "reference": "a text that cites the source",
-                "acl": "ACL Anthology", "crossref": "Crossref", "datacite": "DataCite",
+                "acl": "ACL Anthology", "crossref": "Crossref", "datacite": "DataCite", "repec": "RePEc",
                 "page": "the publisher's page", "zbmath": "zbMATH Open", "semanticscholar": "Semantic Scholar",
                 "openalex": "OpenAlex", "arxiv": "arXiv", "openlibrary": "Open Library",
                 "wikipedia": "the reference list of the Wikipedia article"}

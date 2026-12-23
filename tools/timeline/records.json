@@ -1830,6 +1830,23 @@
    "year": 1990
   }
  ],
+ "a state space framework for automatic forecasting using exponential smoothing methods|hyndman|2000": [
+  {
+   "authors": [
+    "Rob J. Hyndman",
+    "A. B. Koehler",
+    "R. D. Snyder",
+    "S. Grose"
+   ],
+   "issue": "9/00",
+   "title": "A state space framework for automatic forecasting using exponential smoothing methods",
+   "type": "report",
+   "url": "https://ideas.repec.org/p/msh/ebswps/2000-9.html",
+   "venue": "Monash Econometrics and Business Statistics Working Papers",
+   "via": "repec",
+   "year": 2000
+  }
+ ],
  "a state space framework for automatic forecasting using exponential smoothing methods|hyndman|2002": [
   {
    "authors": [
@@ -8601,6 +8618,21 @@
    "year": 1990
   }
  ],
+ "forecasting time series with complex seasonal patterns using exponential smoothing|de livera|2009": [
+  {
+   "authors": [
+    "Alysha M. De Livera",
+    "Rob J. Hyndman"
+   ],
+   "issue": "15/09",
+   "title": "Forecasting Time Series With Complex Seasonal Patterns Using Exponential Smoothing",
+   "type": "report",
+   "url": "https://ideas.repec.org/p/msh/ebswps/2009-15.html",
+   "venue": "Monash Econometrics and Business Statistics Working Papers",
+   "via": "repec",
+   "year": 2009
+  }
+ ],
  "forecasting time series with complex seasonal patterns using exponential smoothing|de livera|2011": [
   {
    "authors": [
@@ -14563,6 +14595,22 @@
    "via": "crossref",
    "volume": "",
    "year": 1999
+  }
+ ],
+ "optimal combination forecasts for hierarchical time series|hyndman|2007": [
+  {
+   "authors": [
+    "Rob J. Hyndman",
+    "Roman A. Ahmed",
+    "George Athanasopoulos"
+   ],
+   "issue": "9/07",
+   "title": "Optimal combination forecasts for hierarchical time series",
+   "type": "report",
+   "url": "https://ideas.repec.org/p/msh/ebswps/2007-9.html",
+   "venue": "Monash Econometrics and Business Statistics Working Papers",
+   "via": "repec",
+   "year": 2007
   }
  ],
  "optimal combination forecasts for hierarchical time series|hyndman|2011": [

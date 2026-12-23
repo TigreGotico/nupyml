@@ -1,6 +1,7 @@
 timeseries.AutoRegressive | Autoregressive model | 1927 | Yule | On a Method of Investigating Periodicities in Disturbed Series, with Special Reference to Wolfer's Sunspot Numbers | Autoregressive model |  | Predicts the next value from the last few values. |
 timeseries.ARMA ARIMA SARIMA | ARIMA and seasonal ARIMA | 1970 | Box; Jenkins | Time Series Analysis: Forecasting and Control | Autoregressive integrated moving average |  | Predicts a series from its past values, its past errors and its season. |
-timeseries.AutoETS | Automatic exponential smoothing | 2002 | Hyndman; Koehler; Snyder; Grose | A state space framework for automatic forecasting using exponential smoothing methods | Exponential smoothing |  | Tries many kinds of exponential smoothing and picks one by its score. |
+timeseries.AutoETS | Automatic exponential smoothing | 2000 | Hyndman; Koehler; Snyder; Grose | A state space framework for automatic forecasting using exponential smoothing methods | Exponential smoothing | url:https://ideas.repec.org/p/msh/ebswps/2000-9.html | Tries many kinds of exponential smoothing and picks one by its score. |
++ 2002 | Hyndman; Koehler; Snyder; Grose | A state space framework for automatic forecasting using exponential smoothing methods | 
 timeseries.BayesianStructuralTimeSeries | Bayesian structural time series | 2013 | Scott; Varian | Predicting the present with Bayesian structural time series | Bayesian structural time series | doi:10.2139/ssrn.2304426 | Follows level, trend and season as hidden parts of a series. |
 + 2014 | Scott; Varian | Predicting the present with Bayesian structural time series | 
 + 1989 | Harvey | Forecasting, Structural Time Series Models and the Kalman Filter | 
@@ -31,7 +32,8 @@ timeseries.MSTL | MSTL | 2021 | Bandara; Hyndman; Bergmeir | MSTL: A Seasonal-Tr
 timeseries.NBeats | N-BEATS | 2019 | Oreshkin; Carpov; Chapados; Bengio | N-BEATS: Neural basis expansion analysis for interpretable time series forecasting | Time series | arxiv:1905.10437 | Predicts a series with a stack of simple networks that each explain one part. |
 timeseries.ProphetForecaster | Prophet | 2017 | Taylor; Letham | Forecasting at scale | Time series | doi:10.7287/peerj.preprints.3190v2 | Predicts a series from a trend that can bend and from seasons. |
 + 2018 | Taylor; Letham | Forecasting at Scale | doi:10.1080/00031305.2017.1380080
-timeseries.reconcile_forecasts | Forecast reconciliation | 2011 | Hyndman; Ahmed; Athanasopoulos; Shang | Optimal combination forecasts for hierarchical time series | Forecasting |  | Makes the forecasts of the parts add up to the forecast of the total. |
+timeseries.reconcile_forecasts | Forecast reconciliation | 2007 | Hyndman; Ahmed; Athanasopoulos | Optimal combination forecasts for hierarchical time series | Forecasting | url:https://ideas.repec.org/p/msh/ebswps/2007-9.html | Makes the forecasts of the parts add up to the forecast of the total. |
++ 2011 | Hyndman; Ahmed; Athanasopoulos; Shang | Optimal combination forecasts for hierarchical time series | 
 + 2019 | Wickramasuriya; Athanasopoulos; Hyndman | Optimal Forecast Reconciliation for Hierarchical and Grouped Time Series Through Trace Minimization | 
 timeseries.sax | SAX | 2003 | Lin; Keogh; Lonardi; Chiu | A symbolic representation of time series, with implications for streaming algorithms | Time series |  | Writes a series as a short word. |
 timeseries.SimpleExponentialSmoothing | Exponential smoothing | 1956 | Brown, Robert G. | Exponential Smoothing for Predicting Demand | Exponential smoothing |  | Predicts with an average where new values count more than old ones. |
@@ -43,7 +45,8 @@ timeseries.STL | STL decomposition | 1990 | Cleveland, Robert B.; Cleveland, Wil
 timeseries.seasonal_decompose | Classical seasonal decomposition | 1919 | Persons, Warren M. | Indices of Business Conditions | Decomposition of time series | wiki:Warren_M._Persons | Splits a series into trend, season and rest with moving averages. |
 timeseries.SPOT | SPOT | 2017 | Siffer; Fouque; Termier; Largouet | Anomaly Detection in Streams with Extreme Value Theory | Extreme value theory |  | Sets an alarm limit from the statistics of rare, extreme values. |
 timeseries.SSA | Singular spectrum analysis | 1986 | Broomhead; King | Extracting qualitative dynamics from experimental data | Singular spectrum analysis |  | Splits a series into trend, waves and noise with a matrix decomposition. |
-timeseries.TBATS | TBATS | 2011 | De Livera; Hyndman; Snyder | Forecasting Time Series With Complex Seasonal Patterns Using Exponential Smoothing | Exponential smoothing |  | Predicts a series with several long seasons. |
+timeseries.TBATS | TBATS | 2009 | De Livera; Hyndman | Forecasting Time Series With Complex Seasonal Patterns Using Exponential Smoothing | Exponential smoothing | url:https://ideas.repec.org/p/msh/ebswps/2009-15.html | Predicts a series with several long seasons. |
++ 2011 | De Livera; Hyndman; Snyder | Forecasting Time Series With Complex Seasonal Patterns Using Exponential Smoothing | 
 timeseries.Theta | Theta method | 2000 | Assimakopoulos; Nikolopoulos | The theta model: a decomposition approach to forecasting | Forecasting |  | Predicts with two lines that bend the series less and more. |
 timeseries.VAR | Vector autoregression | 1980 | Sims | Macroeconomics and Reality | Vector autoregression |  | Predicts several series together, each from the past of all. |
 timeseries.VECM | Vector error correction model | 1987 | Engle; Granger | Co-Integration and Error Correction: Representation, Estimation, and Testing | Error correction model |  | Models series that wander but stay close to each other. |
