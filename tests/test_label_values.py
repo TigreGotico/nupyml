@@ -299,3 +299,14 @@ def test_viola_jones_refuses_a_target_that_is_not_binary(y):
     from nupyml.image import ViolaJones
     with pytest.raises(ValueError, match="two classes"):
         ViolaJones(n_rounds=2).fit(patches()[0][:3], y)
+
+
+def test_factorization_machine_learns_probabilities():
+    """Targets between 0 and 1 are the probability of class 1."""
+    from nupyml.recommend import FactorizationMachine
+    X = np.random.default_rng(0).standard_normal((200, 3))
+    p = 1 / (1 + np.exp(-(X @ [1.0, -0.7, 0.4])))
+    model = FactorizationMachine(task="classification", random_state=0).fit(X, p)
+    np.testing.assert_array_equal(model.classes_, [0, 1])
+    assert np.abs(model.predict_proba(X)[:, 1] - p).mean() < 0.02
+    np.testing.assert_array_equal(model.predict(X), model.predict_proba(X)[:, 1] > 0.5)
