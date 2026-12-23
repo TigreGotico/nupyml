@@ -231,7 +231,6 @@ def test_frank_copula_keeps_kendall_tau(tau):
     assert stats.kendalltau(*sample.T)[0] == pytest.approx(target, abs=0.015)
 
 
-@dev
 def test_causal_forest_is_honest():
     # No effect and pure noise. Honest leaves do not see the outcomes that chose
     # the split, so each of the 2 leaves has E[rows * tau^2] = 4 and the sum is 8.
