@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
 see: multilabel-and-active.md
 -->
 
-`topic` holds topic models, ranking and document embeddings. `text` holds language models, taggers and metrics for generated text.
+`topic` holds topic models, ranking and document embeddings. `text` holds language models, word tools for search, summaries and metrics for generated text.
 
 ## Example
 
@@ -27,10 +27,123 @@ print(bm25.score(["apple"]).round(3))
 | `LatentDirichletAllocation` | Collapsed Gibbs sampling |
 | `LatentSemanticAnalysis` | Truncated SVD of tf-idf |
 | `BM25` | Ranking with term-frequency saturation and length normalisation |
+| `BM25Plus`, `BM25F` | `BM25` with a floor for long documents, and for documents with fields |
+| `QueryLikelihood`, `rm3` | Ranking by a language model of each document, and query expansion from the best documents |
+| `reciprocal_rank_fusion`, `maximal_marginal_relevance` | Join rankings, and reorder one so that its head does not repeat itself |
+| `rocchio` | Move a query vector towards the relevant documents |
 | `Doc2Vec` | PV-DBOW document vectors |
 | `SIFEmbedding` | Sentence embeddings |
 | `topic_coherence` | UMass coherence for scoring topics |
 | `NGramLanguageModel`, `textrank_keywords`, `textrank_summary` | Language model of any order with add-k or interpolated Kneser-Ney smoothing, and extraction |
+
+`rm3` expands a query with the words of the documents that answer it best. `reciprocal_rank_fusion` joins rankings by rank alone, so the scores of the rankers can have different scales.
+
+```python
+from nupyml.topic import (BM25, QueryLikelihood, reciprocal_rank_fusion, rm3)
+
+docs = [d.split() for d in ("car engine repair", "automobile engine service",
+                            "car car wash", "apple pie")]
+model = QueryLikelihood(mu=10).fit(docs)
+expanded = rm3(model, ["car"], n_docs=2, n_terms=3)
+print(sorted(expanded, key=expanded.get, reverse=True))
+fused = reciprocal_rank_fusion([BM25().fit(docs).rank(["car", "engine"]),
+                                model.rank(expanded)])
+print([int(i) for i, score in fused])
+# ['car', 'wash', 'engine']
+# [0, 2, 1, 3]
+```
+
+## Words: stems and sound keys
+
+| Name | Notes |
+| :--- | :--- |
+| `rslp_stem` | Portuguese stems (RSLP, made for Brazilian Portuguese; it misses some European forms). The word needs its accents |
+| `porter_stem` | English stems (Porter, as in the paper) |
+| `cologne_phonetics` | Sound key for German |
+| `nysiis`, `double_metaphone` | Sound keys for surnames; `double_metaphone` gives two |
+
+A stemmer lets the forms of a word count as one. A sound key finds a name that was written by ear.
+
+```python
+from nupyml.text import (cologne_phonetics, double_metaphone, porter_stem,
+                         rslp_stem)
+
+print([rslp_stem(w) for w in "os meninos cantavam canções bonitas".split()])
+print(porter_stem("connections"))
+print([cologne_phonetics(n) for n in ("Müller", "Mueller", "Miller")])
+print(double_metaphone("Schmidt"), double_metaphone("Smith"))
+# ['os', 'menin', 'cant', 'cancao', 'bonit']
+# connect
+# ['657', '657', '657']
+# ('XMT', 'SMT') ('SM0', 'XMT')
+```
+
+The RSLP rules come from Apache Lucene, and the Double Metaphone rules from Apache Commons Codec. The `NOTICE` file of the repository names both.
+
+## Term statistics
+
+| Name | Notes |
+| :--- | :--- |
+| `log_likelihood_ratio`, `log_odds_dirichlet` | The words that separate one corpus from another |
+| `c_value` | Scores for terms of several words |
+| `suffix_array`, `find_ngram` | Find and count any n-gram of a corpus |
+
+```python
+from nupyml.text import c_value, find_ngram, log_odds_dirichlet, suffix_array
+
+ours = "o gato dorme e o gato come".split()
+theirs = "o cão corre e o cão ladra".split()
+ranked = log_odds_dirichlet(ours, theirs)
+print(ranked[0][0], ranked[-1][0])
+print(find_ngram(ours, suffix_array(ours), ["o", "gato"]))
+terms = c_value({"basal cell carcinoma": 20, "cell carcinoma": 22})
+print({term: round(score, 2) for term, score in terms.items()})
+# gato cão
+# [0 4]
+# {'basal cell carcinoma': 31.7, 'cell carcinoma': 2.0}
+```
+
+## Word sense, summaries and segments
+
+| Name | Notes |
+| :--- | :--- |
+| `simplified_lesk` | The sense whose definition shares the most words with the sentence |
+| `luhn_scores`, `luhn_summary` | Extractive summary from clusters of frequent words |
+| `c99` | The sentences at which a new topic starts |
+
+These functions have no word lists of their own. Give the stop words of the language, and a stemmer such as `rslp_stem` where the function takes one.
+
+```python
+from nupyml.text import c99, luhn_summary, rslp_stem, simplified_lesk
+
+senses = {"assento": "móvel comprido onde se sentam pessoas no jardim",
+          "instituição": "empresa que guarda dinheiro e faz empréstimos"}
+stop = "o a os no do de e que se onde".split()
+print(simplified_lesk("Pedi dinheiro ao banco", senses, stop_words=stop))
+text = ["O gato dorme.", "Hoje chove muito.", "Os gatos caçam ratos.",
+        "O rato foge do gato."]
+print(luhn_summary(text, k=2, stop_words=stop, stemmer=rslp_stem))
+news = ["gato rato leite", "gato leite", "rato gato", "vela mar porto",
+        "mar vela", "porto mar"]
+print(c99(news, n_segments=2))
+# instituição
+# ['O gato dorme.', 'Os gatos caçam ratos.']
+# [3]
+```
+
+## Language identification
+
+`LangID` follows `langid.py`: naive Bayes on byte n-grams, kept when they tell the language and say little about the kind of text. No model ships with it. Fit it on your own texts, and give `domains` when the texts are of several kinds. `LanguageDetector` is the simpler model on character n-grams.
+
+```python
+from nupyml.text import LangID
+
+texts = ["o gato não está em casa", "amanhã vou à praia",
+         "el gato no está en casa", "mañana voy a la playa"]
+model = LangID(n_features=100).fit(texts, ["pt", "pt", "es", "es"])
+print(model.predict(["não vou", "no voy"]))
+# ['pt' 'es']
+```
 
 ## Language
 
