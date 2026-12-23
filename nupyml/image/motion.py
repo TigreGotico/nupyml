@@ -202,7 +202,7 @@ class GaussianMixtureBackground(_Stream):
 
 
 class MotionHistory(_Stream):
-    """One image that shows where and how recently something moved.
+    """One image that shows where something moved, and how long ago.
 
     Bobick and Davis (1996), "Real-time recognition of activity using temporal
     templates", and (2001), "The recognition of human movement using temporal

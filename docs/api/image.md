@@ -14,7 +14,7 @@ see: index.md
 | `BagOfVisualWords` | class | `(vocab_size=32, patch=8, stride=8, random_state=None)` | Represent an image as a HISTOGRAM of quantised local features (Sivic, 2003). |
 | `GaussianMixtureBackground` | class | `(n_components=3, learning_rate=0.01, match_sigmas=2.5, background_ratio=0.7, initial_variance=0.004, min_variance=0.0002, complexity_prior=0.0)` | Several normal distributions for each pixel, for a background that changes. |
 | `MeanShiftSegmentation` | class | `(spatial_radius=2.0, color_radius=0.3, max_iter=20)` | Segment by finding MODES in colour+position space (Comaniciu & Meer, 2002). |
-| `MotionHistory` | class | `(duration=15, threshold=0.1)` | One image that shows where and how recently something moved. |
+| `MotionHistory` | class | `(duration=15, threshold=0.1)` | One image that shows where something moved, and how long ago. |
 | `SingleGaussianBackground` | class | `(learning_rate=0.05, threshold=3.0, initial_variance=0.004, min_variance=0.0002)` | One normal distribution for each pixel of the empty scene. |
 | `ViolaJones` | class | `(window=24, n_rounds=30, step=4)` | Detect objects with a boosted cascade of Haar features (Viola & Jones, 2001). |
 | `active_contour` | function | `(image, init_snake, alpha=0.1, beta=0.1, gamma=0.1, w_edge=1.0, balloon=0.0, n_iter=200)` | A contour that RELAXES onto an edge (Kass, Witkin & Terzopoulos, 1988). |
