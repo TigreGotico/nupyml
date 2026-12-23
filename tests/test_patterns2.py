@@ -128,6 +128,7 @@ def _connected_subgraphs(labels, edges, max_edges):
 
 def test_frequent_subgraphs_match_all_connected_edge_sets():
     rng = np.random.RandomState(0)
+    largest = 0
     for _ in range(6):
         graphs = []
         for _ in range(5):
@@ -136,9 +137,10 @@ def test_frequent_subgraphs_match_all_connected_edge_sets():
                                     for u, v in combinations(range(5), 2)
                                     if rng.rand() < 0.5]))
         counts = Counter(f for g in graphs for f in _connected_subgraphs(*g, 4))
-        expected = {f: c for f, c in counts.items() if c >= 3}
-        mined = frequent_subgraphs(graphs, min_support=0.6, max_edges=4)
+        expected = {f: c for f, c in counts.items() if c >= 2}
+        mined = frequent_subgraphs(graphs, min_support=0.4, max_edges=4)
         got = {_form(p.node_labels, [(i, j, lab) for (i, j), lab in p.edges.items()]): c
                for p, c in mined}
         assert got == expected and len(mined) == len(expected)
-        assert max(len(p.edges) for p, _ in mined) >= 3
+        largest = max([largest] + [len(p.edges) for p, _ in mined])
+    assert largest == 4

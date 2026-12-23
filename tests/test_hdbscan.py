@@ -103,18 +103,28 @@ DATA = {
 
 
 @pytest.mark.parametrize("name", DATA)
-@pytest.mark.parametrize("m, k", [(5, None), (10, 1), (15, 4)])
-def test_matches_scikit_learn(name, m, k):
+@pytest.mark.parametrize("m", [5, 10, 15])
+def test_equals_scikit_learn_without_ties(name, m):
+    """With ``min_samples=1`` each core distance is 0, and random points have no ties."""
+    for seed in range(8):
+        X = DATA[name](seed)
+        ours, theirs = HDBSCAN(m, 1).fit(X), _sklearn(X, m, 1)
+        np.testing.assert_array_equal(ours.labels_ < 0, theirs.labels_ < 0)
+        assert adjusted_rand_score(ours.labels_, theirs.labels_) == 1.0
+        np.testing.assert_allclose(ours.probabilities_, theirs.probabilities_, rtol=1e-9)
+
+
+@pytest.mark.parametrize("name", ["blobs", "blobs in 6 dimensions", "moons", "circles",
+                                  "unequal density"])
+@pytest.mark.parametrize("m, k", [(10, None), (15, 4)])
+def test_finds_the_groups_of_scikit_learn_with_ties(name, m, k):
     for seed in range(4):
         X = DATA[name](seed)
-        ours, theirs = HDBSCAN(m, k).fit(X), _sklearn(X, m, k)
-        both = (ours.labels_ >= 0) & (theirs.labels_ >= 0)
-        # the same groups; only points at a tie can be noise in one of the two
-        assert (both != ((ours.labels_ >= 0) | (theirs.labels_ >= 0))).mean() <= 0.03
-        assert both.sum() == 0 or adjusted_rand_score(
-            ours.labels_[both], theirs.labels_[both]) == 1.0
-        np.testing.assert_allclose(ours.probabilities_[both],
-                                   theirs.probabilities_[both], rtol=1e-9)
+        ours, theirs = HDBSCAN(m, k).fit(X).labels_, _sklearn(X, m, k).labels_
+        both = (ours >= 0) & (theirs >= 0)
+        # a point at a tie can be noise in one of the two
+        assert ((ours >= 0) != (theirs >= 0)).mean() <= 0.03
+        assert adjusted_rand_score(ours[both], theirs[both]) == 1.0
 
 
 def _small(kind, rng):

@@ -68,6 +68,8 @@ def test_hoeffding_tree_finds_more_classes_than_n_classes():
     y = np.array(["low", "mid", "top"])[X[:, 0].astype(int)]
     tree = HoeffdingTree(delta=1e-3).fit(X, y)
     assert (tree.predict(X) == y).mean() > 0.9
+    numbers = HoeffdingTree(n_classes=3, delta=1e-3).fit(X, X[:, 0].astype(int))
+    assert _split_nodes(tree.root_) == _split_nodes(numbers.root_)
 
 
 def test_hoeffding_tree_keeps_n_classes_and_the_given_ranges():
@@ -79,9 +81,10 @@ def test_hoeffding_tree_keeps_n_classes_and_the_given_ranges():
 
 
 def _split_nodes(node):
+    """The tree, with the number of examples that each node saw before its split."""
     if node.is_leaf():
-        return "leaf"
-    return node.feature, node.threshold, _split_nodes(node.left), _split_nodes(node.right)
+        return node.n_seen
+    return node.n_seen, node.feature, node.threshold, _split_nodes(node.left), _split_nodes(node.right)
 
 
 def test_a_new_leaf_predicts_the_majority_of_its_side():
@@ -89,6 +92,7 @@ def test_a_new_leaf_predicts_the_majority_of_its_side():
     X = rng.uniform(0, 1, (4000, 2))
     # class 1 on the left, so that "class 0" is the wrong answer there
     y = np.where(X[:, 0] < 0.5, 1, np.where(X[:, 1] < 0.5, 2, 0))
+    y = np.where(rng.rand(4000) < 0.2, rng.randint(0, 3, 4000), y)
     tree = HoeffdingTree(n_classes=3, feature_ranges=[[0, 1], [0, 1]])
     n = 0
     while tree.partial_fit(X[n], y[n]).n_nodes() == 1:
