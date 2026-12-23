@@ -11,7 +11,7 @@ see: index.md
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
-| `check_X_y` | function | `(X, y, dtype=<class 'numpy.float64'>, accept_sparse=False, y_numeric=False, force_all_finite=True)` |  |
+| `check_X_y` | function | `(X, y, dtype=<class 'numpy.float64'>, accept_sparse=False, y_numeric=False, force_all_finite=True, multi_output=False)` | Validate ``X`` and ``y``. |
 | `check_array` | function | `(X, dtype=<class 'numpy.float64'>, accept_sparse=False, ensure_2d=True, allow_nd=False, copy=False, force_all_finite=True)` | Input validation on an array-like. |
 | `check_consistent_length` | function | `(*arrays)` |  |
 | `check_random_state` | function | `(seed)` | Turn seed into a ``np.random.RandomState`` instance. |

@@ -12,7 +12,8 @@ def ransac_homography(src, dst, threshold=3.0, n_iter=1000, random_state=None):
     fits a candidate homography to each, and keeps the one with the most INLIERS
     (matches it explains within ``threshold`` pixels) -- then refits on all inliers.
     Because it needs only a handful of correct matches in the sample, it tolerates a
-    large fraction of outliers. Returns ``(H, inlier_mask)``.
+    large fraction of outliers. The default ``threshold`` is for pixels: for coordinates
+    divided by the image width, pass ``3 / width``. Returns ``(H, inlier_mask)``.
     """
     src = np.asarray(src, float); dst = np.asarray(dst, float)
     rng = check_random_state(random_state)

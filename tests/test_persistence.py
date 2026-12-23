@@ -856,11 +856,15 @@ def accepted_functions():
     return found
 
 
+def nupyml_names():
+    return [f"{m}.{n}" for m, n, _ in accepted_functions() if m.startswith("nupyml")]
+
+
 def test_the_nupyml_functions_that_load_accepts_are_the_listed_ones():
     listed = json.loads((Path(__file__).parent / "loadable_functions.json").read_text())
-    got = [f"{m}.{n}" for m, n, _ in accepted_functions() if m.startswith("nupyml")]
-    assert got == listed, ("a file can name these functions: check that a new one reads and "
-                           "writes no file, then update tests/loadable_functions.json")
+    assert nupyml_names() == listed, (
+        "a file can name these functions: check that a new one reads and writes no file, then "
+        "run PYTHONPATH=. python tests/test_persistence.py")
 
 
 def test_no_function_that_load_accepts_reads_or_writes_a_file():
@@ -933,3 +937,8 @@ def test_save_gives_no_module_to_a_ufunc_that_has_none(path):
     with pytest.raises(TypeError, match=r"StandardScaler\.f_: double \(vectorized\) is not a "
                                         r"function that a file can name"):
         holding(path, f_=ufunc)
+
+
+if __name__ == "__main__":                              # writes the list of the test above
+    path = Path(__file__).parent / "loadable_functions.json"
+    path.write_text(json.dumps(nupyml_names(), indent=1) + "\n")

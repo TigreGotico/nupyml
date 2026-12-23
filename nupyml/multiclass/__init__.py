@@ -34,7 +34,7 @@ import numpy as np
 from ..base import (BaseEstimator, ClassifierMixin, RegressorMixin, clone,
                     check_is_fitted)
 from ..preprocessing import LabelEncoder
-from ..utils import _as_rows, _as_rows_y, _hstack, check_array
+from ..utils import _as_rows, _as_rows_y, _hstack, _positive_proba, check_array
 
 
 def _score_and_vote(est, X):
@@ -63,7 +63,8 @@ class OneVsRestClassifier(BaseEstimator, ClassifierMixin):
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
         self.estimators_ = []
-        for c in range(len(self.classes_)):
+        # one class leaves no "rest" to separate it from, so no model to fit
+        for c in range(len(self.classes_) if len(self.classes_) > 1 else 0):
             binary = (y_idx == c).astype(int)
             self.estimators_.append(clone(self.estimator).fit(X, binary))
         return self
@@ -71,6 +72,8 @@ class OneVsRestClassifier(BaseEstimator, ClassifierMixin):
     def decision_function(self, X):
         check_is_fitted(self, "estimators_")
         X = _as_rows(X)
+        if not self.estimators_:
+            return np.ones((X.shape[0], 1))
         return np.column_stack([_decision_or_proba(e, X)
                                 for e in self.estimators_])
 
@@ -80,8 +83,9 @@ class OneVsRestClassifier(BaseEstimator, ClassifierMixin):
     def predict_proba(self, X):
         check_is_fitted(self, "estimators_")
         X = _as_rows(X)
-        proba = np.column_stack([e.predict_proba(X)[:, 1]
-                                 for e in self.estimators_])
+        if not self.estimators_:
+            return np.ones((X.shape[0], 1))
+        proba = np.column_stack([_positive_proba(e, X) for e in self.estimators_])
         total = proba.sum(axis=1, keepdims=True)
         return proba / np.where(total > 0, total, 1.0)
 

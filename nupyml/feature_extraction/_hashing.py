@@ -90,6 +90,7 @@ class DictVectorizer(BaseEstimator, TransformerMixin):
     ``sparse=True`` gives a CSR matrix, for many features of which a sample has few.
     """
 
+    _estimator_tags = {"input": "records"}
     sparse = False      # for a model that was saved before the class had the parameter
 
     def __init__(self, sparse=False):

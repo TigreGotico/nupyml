@@ -6,6 +6,9 @@ SIF turns word vectors into a strong sentence embedding.
 """
 import numpy as np
 from collections import defaultdict, Counter
+from functools import cached_property
+
+from ..text.kneser_ney_lm import kneser_ney_prob, kneser_ney_tables
 
 from ..base import BaseEstimator
 
@@ -26,7 +29,9 @@ class NGramLanguageModel(BaseEstimator):
       backoff probability should reflect how many DIFFERENT contexts it appears in,
       not its raw frequency. "Francisco" is frequent but almost only after "San",
       so it is a poor guess in a new context; Kneser-Ney's CONTINUATION
-      probability captures exactly that. Implemented here for the bigram model.
+      probability captures exactly that. Interpolated over each order from ``n``
+      down to 1 (Chen & Goodman, 1999). With ``n=1`` there are no contexts, so the
+      discounted counts are mixed with the uniform distribution.
 
     ``fit`` takes token sequences (lists of tokens); ``perplexity`` scores held-out
     text; ``generate`` samples.
@@ -41,6 +46,9 @@ class NGramLanguageModel(BaseEstimator):
         self.discount = discount
 
     def fit(self, sequences):
+        if self.smoothing not in ("add_k", "kneser_ney"):
+            raise ValueError("smoothing must be 'add_k' or 'kneser_ney', "
+                             f"not {self.smoothing!r}")
         self.vocab_ = set()
         self.ngrams_ = defaultdict(Counter)          # context -> Counter(next word)
         self.context_counts_ = Counter()
@@ -52,31 +60,23 @@ class NGramLanguageModel(BaseEstimator):
                 self.ngrams_[ctx][seq[i]] += 1
                 self.context_counts_[ctx] += 1
         self.V_ = len(self.vocab_)
-        if self.smoothing == "kneser_ney" and self.n == 2:
-            # continuation counts: in how many distinct contexts does w appear?
-            self._cont = Counter()
-            self._total_bigrams = 0
-            for ctx, counter in self.ngrams_.items():
-                for w in counter:
-                    self._cont[w] += 1
-                    self._total_bigrams += 1
+        self.__dict__.pop("_tables", None)            # computed again on demand
         return self
+
+    @cached_property
+    def _tables(self):
+        return kneser_ney_tables(self.ngrams_, self.n)
 
     def prob(self, word, context):
         context = tuple(context)[-(self.n - 1):] if self.n > 1 else ()
+        if self.smoothing == "kneser_ney":
+            # "<s>" is in the vocabulary and is never predicted: it stays at zero
+            backs_off = self.n == 1 or word not in self.vocab_
+            return kneser_ney_prob(word, context, self._tables, self.discount,
+                                   base=1 / self.V_ if backs_off else 0.0)
+        # add-k
         counter = self.ngrams_.get(context, Counter())
         ctx_total = self.context_counts_.get(context, 0)
-        if self.smoothing == "kneser_ney" and self.n == 2:
-            d = self.discount
-            if word in self.vocab_:
-                cont = self._cont.get(word, 0) / max(1, self._total_bigrams)
-            else:
-                cont = 1.0 / self.V_                  # OOV floor: back off to uniform
-            if ctx_total == 0:
-                return max(cont, 1e-10)               # unseen context -> continuation
-            lam = d * len(counter) / ctx_total        # normalised backoff weight
-            return max(counter[word] - d, 0) / ctx_total + lam * cont
-        # add-k
         return (counter[word] + self.k) / (ctx_total + self.k * self.V_)
 
     def perplexity(self, sequences):

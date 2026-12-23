@@ -183,10 +183,6 @@
     "check": "check_fit_returns_self",
     "error": "TypeError: ThresholdOptimizer.fit() missing 1 required positional argument: 'sensitive'"
   },
-  "feature_extraction.DictVectorizer": {
-    "check": "check_fit_returns_self",
-    "error": "AttributeError: 'numpy.ndarray' object has no attribute 'items'"
-  },
   "gaussian_process.MultiOutputGaussianProcessRegressor": {
     "check": "check_fit_returns_self",
     "error": "ValueError: Expected 2D array, got 1D array instead: array([ 0.98799897,  0.41956908,  0.30726293,  0.3060137 ,  0.2052379 ,"
@@ -383,10 +379,6 @@
     "check": "check_get_params_returns_init_args",
     "error": "AttributeError: 'MarkovRandomField' object has no attribute 'potentials'"
   },
-  "pipeline.Pipeline": {
-    "check": "check_transform_shape",
-    "error": "AttributeError: 'LogisticRegression' object has no attribute 'transform'"
-  },
   "preprocessing.LabelBinarizer": {
     "check": "check_fit_returns_self",
     "error": "ValueError: y should be a 1d array, got shape (90, 4)"
@@ -562,10 +554,6 @@
   "timeseries.ParticleFilter": {
     "check": "check_fit_returns_self",
     "error": "AttributeError: 'ParticleFilter' object has no attribute 'fit'"
-  },
-  "timeseries.TBATS": {
-    "check": "check_init_does_not_modify_params",
-    "error": "AssertionError: TBATS: __init__ changed parameter 'periods' from its default (12,) to [12]; validation belongs in fit"
   },
   "timeseries.UnscentedKalmanFilter": {
     "check": "check_init_does_not_modify_params",

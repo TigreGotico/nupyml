@@ -1,8 +1,7 @@
 """Bilateral filter: edge-preserving smoothing by range weighting."""
 import numpy as np
-import scipy.ndimage as ndi
 
-from .vision import _gray
+from .vision import _gray, _window_pairs
 
 
 def bilateral_filter(image, spatial_sigma=2.0, range_sigma=0.1, radius=3):
@@ -15,19 +14,16 @@ def bilateral_filter(image, spatial_sigma=2.0, range_sigma=0.1, radius=3):
     down-weighted to nothing -- the edge survives. It is the classic edge-preserving
     smoother, and the intuition behind many later ones. ``spatial_sigma`` sets the
     neighbourhood, ``range_sigma`` how much intensity difference is tolerated.
+    At the border the average uses only the neighbours inside the image.
     """
     img = _gray(image) if np.asarray(image).ndim == 3 else np.asarray(image, float)
-    H, W = img.shape
     out = np.zeros_like(img)
     wsum = np.zeros_like(img)
-    ax = np.arange(-radius, radius + 1)
-    for dy in ax:
-        for dx in ax:
-            spatial = np.exp(-(dy ** 2 + dx ** 2) / (2 * spatial_sigma ** 2))
-            shifted = np.roll(np.roll(img, dy, axis=0), dx, axis=1)
-            rng_w = np.exp(-((img - shifted) ** 2) / (2 * range_sigma ** 2))
-            w = spatial * rng_w                          # spatial x range weight
-            out += w * shifted; wsum += w
+    for dy, dx, here, there in _window_pairs(img.shape, radius):
+        spatial = np.exp(-(dy ** 2 + dx ** 2) / (2 * spatial_sigma ** 2))
+        rng_w = np.exp(-((img[here] - img[there]) ** 2) / (2 * range_sigma ** 2))
+        w = spatial * rng_w                              # spatial x range weight
+        out[here] += w * img[there]; wsum[here] += w
     return out / wsum
 
 

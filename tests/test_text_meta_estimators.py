@@ -292,6 +292,26 @@ def test_a_pipeline_has_the_scores_of_its_last_step():
                                   model["c"].decision_function(model["v"].transform(TEXTS)))
 
 
+def test_a_pipeline_transforms_only_when_its_last_step_does():
+    assert not hasattr(text_model(), "transform")
+    vectorizer = Pipeline([("v", TfidfVectorizer())]).fit(TEXTS)
+    expected = TfidfVectorizer().fit(TEXTS).transform(TEXTS).toarray()
+    np.testing.assert_array_equal(vectorizer.transform(TEXTS).toarray(), expected)
+    skipped = Pipeline([("v", TfidfVectorizer()), ("last", "passthrough")]).fit(TEXTS)
+    np.testing.assert_array_equal(skipped.transform(TEXTS).toarray(), expected)
+
+
+def test_an_empty_pipeline_has_no_attribute_of_a_last_step():
+    empty = Pipeline([])
+    assert not any(hasattr(empty, name) for name in ("classes_", "decision_function", "transform"))
+
+
+def test_one_vs_rest_of_text_with_one_class():
+    model = OneVsRestClassifier(text_model()).fit(TEXTS[:3], ["luz"] * 3)
+    assert model.predict(TEXTS[:2]).tolist() == ["luz"] * 2
+    np.testing.assert_array_equal(model.predict_proba(TEXTS[:2]), np.ones((2, 1)))
+
+
 @pytest.mark.parametrize("name", ["calibrated", "one-vs-rest", "one-vs-one", "output-code"])
 def test_a_pipeline_that_ends_in_naive_bayes(name):
     assert np.mean(ENSEMBLES[name](our_model()).fit(TEXTS, Y).predict(TEXTS) == Y) > 0.9

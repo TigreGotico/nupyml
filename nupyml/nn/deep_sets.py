@@ -1,5 +1,6 @@
 """Permutation-INVARIANT network over a set (Zaheer et al., 2017)."""
 from ..autograd import Tensor
+from ..utils import check_random_state
 from .module import Module, Sequential
 from .layers import Linear, LayerNorm, ReLU, GELU
 
@@ -27,6 +28,7 @@ class DeepSets(Module):
 
     def __init__(self, in_dim, hidden=64, out_dim=1, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         self.phi = Sequential(*_mlp([in_dim, hidden, hidden], rng))
         self.rho = Sequential(*_mlp([hidden, hidden, out_dim], rng))
 

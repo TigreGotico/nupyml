@@ -33,6 +33,9 @@ from ..base import BaseEstimator, clone, check_is_fitted
 from ..utils import _hstack
 
 
+SKIPPED = (None, "passthrough")     # a step with one of these values does nothing
+
+
 class Pipeline(BaseEstimator):
     def __init__(self, steps):
         self.steps = steps
@@ -43,6 +46,8 @@ class Pipeline(BaseEstimator):
 
     @property
     def _final(self):
+        if not self.steps:
+            raise AttributeError("an empty pipeline has no last step")
         return self.steps[-1][1]
 
     @property
@@ -77,6 +82,8 @@ class Pipeline(BaseEstimator):
 
     def _transform_through(self, X, fit=False, y=None):
         for name, est in self.steps[:-1]:
+            if est in SKIPPED:
+                continue
             if fit:
                 X = est.fit_transform(X, y) if hasattr(est, "fit_transform") \
                     else est.fit(X, y).transform(X)
@@ -87,7 +94,8 @@ class Pipeline(BaseEstimator):
     def fit(self, X, y=None):
         self.steps = [(name, clone(est)) for name, est in self.steps]
         X = self._transform_through(X, fit=True, y=y)
-        self._final.fit(X, y)
+        if self._final not in SKIPPED:
+            self._final.fit(X, y)
         self.fitted_ = True
         return self
 
@@ -109,10 +117,17 @@ class Pipeline(BaseEstimator):
         check_is_fitted(self, "fitted_")
         return self._final.decision_function(self._transform_through(X))
 
-    def transform(self, X):
+    @property
+    def transform(self):
+        """Like ``decision_function``: only a last step that transforms has it."""
+        if self._final not in SKIPPED:
+            self._final.transform
+        return self._transform
+
+    def _transform(self, X):
         check_is_fitted(self, "fitted_")
         X = self._transform_through(X)
-        return self._final.transform(X)
+        return X if self._final in SKIPPED else self._final.transform(X)
 
     def fit_transform(self, X, y=None):
         self.fit(X, y)
