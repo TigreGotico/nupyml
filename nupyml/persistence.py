@@ -328,13 +328,17 @@ class _Writer:
 
 
 def save(obj, path):
-    """Write the fitted estimator ``obj`` to ``path``. ``load`` reads it back."""
+    """Write the fitted estimator ``obj`` to ``path``. ``load`` reads it back.
+
+    ``obj`` can also be the ``NltkVocabulary`` of a converted tagger.
+    """
     from .base import BaseEstimator
+    from .export.nltk import NltkVocabulary
     from .nn import Module
     if isinstance(obj, Module):
         raise TypeError(f"cannot save {type(obj).__name__}: an nn.Module "
                         "is saved with Module.save")
-    if not isinstance(obj, BaseEstimator):
+    if not isinstance(obj, (BaseEstimator, NltkVocabulary)):
         raise TypeError(f"save takes an estimator, not {type(obj).__name__}")
     import tempfile
     writer = _Writer()

@@ -117,7 +117,7 @@ These linear regressors accept `y` of shape `(n_samples, n_targets)`: `LinearReg
 
 ## A target with one class
 
-A training part of cross-validation can hold one class. `LogisticRegression`, `LogisticRegressionCV`, `RidgeClassifier`, the naive Bayes models and the tree and neighbour classifiers give that class for each row. So does `nupyml.ensemble.ExplainableBoostingClassifier`. `predict_proba` of `LogisticRegression` then has one column, of ones. `neg_log_loss` and `neg_brier_score` give each label that the model did not see a probability of 0. `OneVsRestClassifier` and the multilabel classifiers also give the constant class.
+A training part of cross-validation can hold one class. `LogisticRegression`, `LogisticRegressionCV`, `RidgeClassifier`, the naive Bayes models and the tree and neighbour classifiers give that class for each row. So does `nupyml.ensemble.ExplainableBoostingClassifier`. `predict_proba` of `LogisticRegression` then has one column, of ones. `neg_log_loss` and `neg_brier_score` give each label that the model did not see a probability of 0. `OneVsRestClassifier` and the multilabel classifiers also give the constant class. So does `PUClassifier`: without a labelled positive its probabilities are NaN, and with positives only they are 1.
 
 `SGDClassifier`, `Perceptron`, `ExpectationPropagationClassifier`, `OrdinalLogistic` and `nupyml.explain.ExplainableBoostingClassifier` need two classes and raise a `ValueError` in `fit`. A meta-estimator or a cross-validation helper that fits one of them on one class raises this error too.
 

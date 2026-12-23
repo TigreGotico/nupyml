@@ -8,6 +8,7 @@ solution.
 """
 import numpy as np
 import pytest
+from scipy.optimize import minimize
 
 from nupyml.optimize import (slsqp, augmented_lagrangian, svrg, saga,
                              mirror_descent, proximal_newton)
@@ -61,3 +62,138 @@ def test_proximal_newton_recovers_sparse():
     w = proximal_newton(sg, sh, np.zeros(10), l1=0.05)
     assert (np.abs(w) < 1e-6).sum() >= 6                  # the true zeros
     assert w[0] > 1 and w[3] < -1
+
+
+def test_slsqp_finds_the_lowest_point_of_a_sphere():
+    """``f = c . x`` is linear, so all curvature is in the constraint. On the sphere
+    ``|x|^2 = 2`` the minimum is ``-sqrt(2) c / |c|``."""
+    rng = np.random.RandomState(0)
+    for _ in range(40):
+        n = rng.randint(2, 6)
+        c, start = rng.randn(n), rng.randn(n)
+        calls = []
+
+        def grad(x):
+            calls.append(1)
+            return c
+
+        x = slsqp(lambda x: c @ x, grad, start, lambda x: np.array([x @ x - 2.0]),
+                  lambda x: 2 * x[None])
+        assert np.allclose(x, -np.sqrt(2) * c / np.linalg.norm(c), atol=1e-6)
+        assert len(calls) < 60
+
+
+def test_slsqp_agrees_with_scipy_on_two_curved_constraints():
+    rng = np.random.RandomState(1)
+    for _ in range(20):
+        target = rng.randn(4)
+        f, g = lambda x: np.sum((x - target) ** 4), lambda x: 4 * (x - target) ** 3
+        con = lambda x: np.array([x @ x - 4.0, x[0] * x[1] - 1.0])
+        jac = lambda x: np.array([2 * x, [x[1], x[0], 0.0, 0.0]])
+        start = np.array([1.2, 1.0, 0.5, -0.5])
+        reference = minimize(f, start, jac=g, method="SLSQP", options={"ftol": 1e-13},
+                             constraints={"type": "eq", "fun": con, "jac": jac})
+        x = slsqp(f, g, start, con, jac)
+        assert np.abs(con(x)).max() < 1e-6
+        assert f(x) <= reference.fun + 1e-5
+
+
+def _linear_on(con, jac, start, **options):
+    """Minimise the sum of ``x`` on the constraint."""
+    return slsqp(np.sum, np.ones_like, np.array(start), con, jac, **options)
+
+
+@pytest.mark.parametrize("con, jac, message", [
+    pytest.param(lambda x: np.array([x @ x + 1]), lambda x: 2 * x[None],
+                 "grew without limit|no optimum", id="no real point"),
+    pytest.param(lambda x: np.array([x @ x - 1, x[0] + x[1] - 5]),
+                 lambda x: np.array([2 * x, [1.0, 1.0]]), "grew without limit",
+                 id="circle and far line"),
+    pytest.param(lambda x: np.array([x[0] - 1, x[0] - 2]),
+                 lambda x: np.array([[1.0, 0.0], [1.0, 0.0]]), "not independent",
+                 id="parallel lines"),
+    pytest.param(lambda x: np.array([x[0] - 1]), lambda x: np.array([[1.0, 0.0]]),
+                 "no lower bound|no optimum", id="unbounded"),
+])
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+def test_slsqp_raises_when_there_is_no_optimum(con, jac, message):
+    with pytest.raises(RuntimeError, match=message):
+        _linear_on(con, jac, [0.3, -0.7])
+
+
+def test_slsqp_raises_when_max_iter_is_too_small():
+    con, jac = lambda x: np.array([x @ x - 2.0]), lambda x: 2 * x[None]
+    with pytest.raises(RuntimeError, match="after 3 steps"):
+        _linear_on(con, jac, [1.0, 0.2], max_iter=3)
+    assert np.allclose(_linear_on(con, jac, [1.0, 0.2]), [-1.0, -1.0], atol=1e-6)
+
+
+def test_slsqp_without_constraints():
+    goal = np.array([3.0, -1.0, 0.5])
+    x = slsqp(lambda x: np.sum((x - goal) ** 2), lambda x: 2 * (x - goal), np.zeros(3),
+              lambda x: np.zeros(0), lambda x: np.zeros((0, 3)))
+    assert np.allclose(x, goal, atol=1e-7)
+
+
+@pytest.mark.parametrize("size", [1.0, 1e9])
+def test_slsqp_finds_a_large_solution(size):
+    """The point of the sphere ``|x| = 2 size`` nearest to ``goal`` is on the line from 0
+    to ``goal``."""
+    rng = np.random.RandomState(3)
+    for _ in range(100):
+        n = rng.randint(2, 6)
+        goal, start = 3 * size * rng.randn(n), size * rng.randn(n)
+        x = slsqp(lambda x: np.sum((x - goal) ** 2), lambda x: 2 * (x - goal), start,
+                  lambda x: np.array([x @ x - 4 * size ** 2]), lambda x: 2 * x[None])
+        assert np.allclose(x / size, 2 * goal / np.linalg.norm(goal), atol=1e-6)
+
+
+@pytest.mark.parametrize("steepness", [1.0, 1e-7])
+def test_slsqp_does_not_stop_at_a_large_start(steepness):
+    """The first step is about as long as the gradient, which is small beside ``x`` near
+    1e9. The second gradient is below the rounding error of ``x``."""
+    size, slope = 1e9, steepness * np.array([1.0, 2.0, 2.0])
+    x = slsqp(lambda x: slope @ x, lambda x: slope, size * np.array([1.0, -0.5, 2.0]),
+              lambda x: np.array([x @ x - 9 * size ** 2]), lambda x: 2 * x[None])
+    assert np.allclose(x / size, [-1.0, -2.0, -2.0], atol=1e-6)
+
+
+def test_slsqp_stops_at_the_rounding_error_of_x():
+    """The point of ``a . x = a . goal + a . a`` nearest to ``goal`` is ``goal + a``, and
+    ``a . x`` is only exact to about 1e-6."""
+    a = np.array([1.0, 2.0, 3.0]) / 7
+    goal = 1e9 * np.array([1.1, 1.3, 1.7])
+    x = slsqp(lambda x: np.sum((x - goal) ** 2), lambda x: 2 * (x - goal),
+              goal + np.array([0.3, -0.8, 0.6]),
+              lambda x: np.array([a @ x - (a @ goal + a @ a)]), lambda x: a[None])
+    assert np.allclose(x - goal, a, atol=1e-5)
+
+
+def _points(f, slope, con, jac, max_iter):
+    """The points where the search takes the gradient."""
+    seen = []
+
+    def grad(x):
+        seen.append(x[0])
+        return np.array([slope])
+
+    with pytest.raises(RuntimeError, match="steps"):
+        slsqp(f, grad, np.zeros(1), con, jac, max_iter=max_iter)
+    return seen
+
+
+def test_slsqp_damping_keeps_a_fifth_of_the_curvature():
+    """``f = -x`` has no curvature. Powell's rule keeps 0.2 of the old value, so each
+    step is five times the one before: 1, 5, 25."""
+    seen = _points(lambda x: -x[0], -1.0, lambda x: np.zeros(0),
+                   lambda x: np.zeros((0, 1)), max_iter=3)
+    assert np.allclose(seen, [0.0, 1.0, 6.0, 31.0])
+
+
+def test_slsqp_does_not_accept_a_step_without_gain():
+    """``f = x`` and ``c = x - 1 + x^2 / 2`` from 0: the step is 1, the multiplier -2
+    and the merit ``x + 2 |c|``, which is 2 at 0 and at 1. So the step is corrected by
+    ``c(1) = 1/2``."""
+    seen = _points(lambda x: x[0], 1.0, lambda x: x - 1 + x ** 2 / 2,
+                   lambda x: 1 + x[None], max_iter=1)
+    assert np.allclose(seen, [0.0, 0.5])
