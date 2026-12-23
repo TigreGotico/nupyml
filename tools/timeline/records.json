@@ -14718,6 +14718,22 @@
    "year": 1999
   }
  ],
+ "optimal and adaptive off policy evaluation in contextual bandits|wang|2016": [
+  {
+   "arxiv": "1612.01205",
+   "authors": [
+    "Yu-Xiang Wang",
+    "Alekh Agarwal",
+    "Miroslav Dudik"
+   ],
+   "journal_ref": "International Conference on Machine Learning (pp. 3589-3597) (2017)",
+   "title": "Optimal and Adaptive Off-policy Evaluation in Contextual Bandits",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2016
+  }
+ ],
  "optimal combination forecasts for hierarchical time series|hyndman|2007": [
   {
    "authors": [
@@ -19752,6 +19768,23 @@
    "year": 1970
   }
  ],
+ "the self normalized estimator for counterfactual learning|swaminathan|2015": [
+  {
+   "authors": [
+    "Adith Swaminathan",
+    "Thorsten Joachims"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "The Self-Normalized Estimator for Counterfactual Learning",
+   "type": "article",
+   "url": "https://proceedings.neurips.cc/paper_files/paper/2015/hash/39027dfad5138c9ca0c474d71db915c3-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "28",
+   "year": 2015
+  }
+ ],
  "the sound spectrograph|koenig|1946": [
   {
    "authors": [
@@ -20924,6 +20957,37 @@
    "via": "crossref",
    "volume": "",
    "year": 2010
+  }
+ ],
+ "weighted average importance sampling and defensive mixture distributions|hesterberg|1995": [
+  {
+   "authors": [
+    "Tim C. Hesterberg"
+   ],
+   "doi": "10.1080/00401706.1995.10484303",
+   "pages": "185-194",
+   "title": "Weighted Average Importance Sampling and Defensive Mixture Distributions",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/9aa5bb7c0cc2c64205395eafdb86b4e3514f2f6d",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "37",
+   "year": 1995
+  },
+  {
+   "authors": [
+    "Tim Hesterberg"
+   ],
+   "doi": "10.1080/00401706.1995.10484303",
+   "issue": "2",
+   "pages": "185-194",
+   "publisher": "Informa UK Limited",
+   "title": "Weighted Average Importance Sampling and Defensive Mixture Distributions",
+   "type": "journal-article",
+   "venue": "Technometrics",
+   "via": "crossref",
+   "volume": "37",
+   "year": 1995
   }
  ],
  "weisfeiler lehman graph kernels|shervashidze|2011": [

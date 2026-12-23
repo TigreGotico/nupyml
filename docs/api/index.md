@@ -16,7 +16,7 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.autograd](autograd.md) | 1 | 3 |
 | [nupyml.base](base.md) | 6 | 4 |
 | [nupyml.calibration](calibration.md) | 4 | 1 |
-| [nupyml.causal](causal.md) | 11 | 4 |
+| [nupyml.causal](causal.md) | 11 | 6 |
 | [nupyml.changepoint](changepoint.md) | 0 | 4 |
 | [nupyml.cluster](cluster.md) | 21 | 0 |
 | [nupyml.copula](copula.md) | 5 | 0 |

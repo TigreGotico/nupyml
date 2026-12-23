@@ -44,7 +44,7 @@
    ],
    "summary": "Regression with inference, MCMC, conformal prediction, graphical models, causal and survival methods",
    "classes": 73,
-   "functions": 26
+   "functions": 28
   },
   {
    "area": "Unsupervised learning",
