@@ -1,50 +1,47 @@
 """High-utility itemset mining: find itemsets that are PROFITABLE, not just frequent."""
-from itertools import combinations
 
 
 def high_utility_itemsets(transactions, external_utility, min_utility):
-    """Mine itemsets by total UTILITY, where frequency misses the point (Yao et al., 2004).
+    """Mine itemsets by total UTILITY, where frequency misses the point (Liu et al., 2005).
 
     Frequent-itemset mining counts occurrences, but "bread" sells far more often than
     "caviar" while earning less. High-utility mining scores an itemset by total VALUE --
     quantity times per-item profit, summed over the transactions containing it -- so it
-    surfaces the profitable combinations a support threshold would drown out. Utility has
-    no downward-closure (a superset can out-earn its subsets), so instead it prunes with
-    the TRANSACTION-WEIGHTED UTILITY: an over-estimate that DOES close downward, letting
-    whole branches be discarded before their exact utility is computed. ``transactions``
-    map item -> quantity; ``external_utility`` maps item -> unit profit; returns itemsets
-    whose total utility reaches ``min_utility``.
+    surfaces the profitable combinations a support threshold would drown out.
+
+    Utility has no downward closure: a set can out-earn each of its subsets, so a set
+    with a low utility does not end the search. The TRANSACTION-WEIGHTED UTILITY does
+    close downward. It is the total value of the transactions that contain the set (only
+    the items with a profit count), which bounds the utility of the set and of all its
+    supersets. The search grows each set by one later item and stops a branch when this
+    bound is below ``min_utility``.
+
+    ``transactions`` map item -> quantity; ``external_utility`` maps item -> unit profit,
+    and an item that is not in it has profit 0. Returns ``(itemset, utility)`` pairs for
+    each itemset whose total utility reaches ``min_utility``, the largest utility first.
     """
-    # transaction utility = sum of every item's utility in it
-    tu = [sum(q * external_utility.get(it, 0) for it, q in t.items())
-          for t in transactions]
-    items = sorted({it for t in transactions for it in t})
-    # TWU(item) = sum of TU over transactions containing it -- a closable upper bound
-    twu = {it: sum(tu[i] for i, t in enumerate(transactions) if it in t)
-           for it in items}
-    promising = [it for it in items if twu[it] >= min_utility]
-
-    def utility(itemset):
-        total = 0
-        for i, t in enumerate(transactions):
-            if all(it in t for it in itemset):
-                total += sum(t[it] * external_utility.get(it, 0) for it in itemset)
-        return total
-
+    rows = [{it: q * external_utility.get(it, 0) for it, q in t.items()}
+            for t in transactions]
+    row_bound = [sum(max(u, 0) for u in row.values()) for row in rows]
+    items = sorted({it for row in rows for it in row})
     results = []
-    # only combinations drawn from TWU-promising items can be high-utility
-    for k in range(1, len(promising) + 1):
-        any_kept = False
-        for combo in combinations(promising, k):
-            # prune: an itemset's TWU is bounded by the min TWU of its items
-            if min(twu[it] for it in combo) < min_utility:
+
+    def grow(itemset, start, partial):
+        """``partial`` maps each row that holds ``itemset`` to the utility there."""
+        for k in range(start, len(items)):
+            it = items[k]
+            held = {i: u + rows[i][it] for i, u in partial.items() if it in rows[i]}
+            # the slack keeps a set whose utility equals the bound up to rounding
+            if sum(row_bound[i] for i in held) * (1 + 1e-9) < min_utility:
                 continue
-            u = utility(combo)
-            if u >= min_utility:
-                results.append((combo, u)); any_kept = True
-        if not any_kept and k > 1:
-            break
-    return sorted(results, key=lambda r: -r[1])
+            larger = itemset + (it,)
+            utility = sum(held.values())
+            if utility >= min_utility:
+                results.append((larger, utility))
+            grow(larger, k + 1, held)
+
+    grow((), 0, dict.fromkeys(range(len(rows)), 0))
+    return sorted(results, key=lambda r: (-r[1], len(r[0]), r[0]))
 
 
 __all__ = ["high_utility_itemsets"]

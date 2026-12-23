@@ -6,7 +6,7 @@ import numpy as np
 from ._words import LETTERS, normalize
 
 
-_WORD = re.compile(rf"{LETTERS}(?:{LETTERS}|['-])*")
+_WORD = re.compile(rf"{LETTERS}(?:-|'*{LETTERS})*")
 
 
 def _tf_sum(gram, tf):

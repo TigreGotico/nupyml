@@ -1,4 +1,4 @@
-"""Frequent subgraph mining (gSpan-lite): recurring connected subgraphs across a graph set."""
+"""Frequent subgraph mining by edge growth: recurring connected subgraphs of a graph set."""
 import math
 from itertools import permutations
 
@@ -15,7 +15,8 @@ class _Pattern:
         """Canonical form: the lexicographically smallest relabelling of the nodes.
 
         Two patterns are the same subgraph iff their certificates match, so this is how
-        isomorphic duplicates are collapsed. Feasible only because patterns stay tiny.
+        isomorphic duplicates are collapsed. It tries all ``n!`` orders of the ``n``
+        nodes, so it is feasible only for small patterns.
         """
         n = len(self.node_labels)
         best = None
@@ -67,16 +68,25 @@ def _to_adj(graph):
 
 
 def frequent_subgraphs(graphs, min_support=0.5, max_edges=3):
-    """Find connected subgraphs recurring across many graphs (Yan & Han's gSpan, 2002).
+    """Find connected subgraphs that recur across many graphs, by growth edge by edge.
 
     Molecules, programs and social circles are graphs, and what matters is the recurring
     MOTIF -- a functional group, a code idiom, a friendship triangle. Frequent subgraph
     mining finds every connected subgraph that appears in at least a fraction of the input
     graphs. The combinatorics are brutal (subgraph isomorphism is the inner loop), so it
-    grows patterns one EDGE at a time and, like gSpan, keeps a canonical form of each
-    pattern to avoid rediscovering the same subgraph through different build orders.
-    Support is anti-monotone, so infrequent patterns are never extended. Each graph is
-    ``(node_labels, [(u, v, edge_label), ...])``; returns ``(pattern, support)`` pairs.
+    grows patterns one EDGE at a time, level by level, and keeps a canonical form of
+    each pattern to avoid a second visit through a different build order. Support is
+    anti-monotone, so infrequent patterns are never extended.
+
+    THE LIMIT ON SIZE. The canonical form tries all orders of the nodes. A pattern with
+    ``max_edges`` edges has up to ``max_edges + 1`` nodes, so each candidate costs up to
+    ``(max_edges + 1)!`` relabellings: 24 for 3 edges, 720 for 5, 40320 for 7. Use it
+    for patterns of up to about 5 edges. This is not gSpan (Yan & Han, 2002), which
+    orders its search by depth-first codes to avoid the candidates and this cost.
+
+    Each graph is undirected, without loops: ``(node_labels, [(u, v, edge_label), ...])``.
+    An occurrence can have more edges between its nodes than the pattern. Returns
+    ``(pattern, support)`` pairs, where the support is a number of graphs.
     """
     n = len(graphs)
     min_count = math.ceil(min_support * n)

@@ -28,7 +28,7 @@ see: index.md
 | `SAC` | class | `(state_dim, action_dim, hidden=64, gamma=0.99, tau=0.01, lr=0.001, alpha=0.2, act_limit=1.0, random_state=None)` | Soft Actor-Critic -- maximum-ENTROPY continuous control (Haarnoja, 2018). |
 | `SARSA` | class | `(n_states, n_actions, alpha=0.1, gamma=0.99, epsilon=0.1, epsilon_decay=1.0, random_state=None)` | On-policy TD control: learn the value of the policy you ACTUALLY follow. |
 | `SleepingBandit` | class | `(n_arms, random_state=None)` | A bandit where only a SUBSET of arms is AVAILABLE each round. |
-| `TD3` | class | `(state_dim, action_dim, hidden=64, gamma=0.99, tau=0.01, lr=0.001, act_limit=1.0, policy_delay=2, target_noise=0.2, random_state=None)` | Twin Delayed DDPG -- fix DDPG's overestimation (Fujimoto et al., 2018). |
+| `TD3` | class | `(state_dim, action_dim, hidden=64, gamma=0.99, tau=0.01, lr=0.001, act_limit=1.0, policy_delay=2, target_noise=0.2, random_state=None, noise_clip=0.5)` | Twin Delayed DDPG -- fix DDPG's overestimation (Fujimoto et al., 2018). |
 | `ThompsonSampling` | class | `(n_arms, random_state=None)` | Probability matching: pull each arm as often as it is probably the best. |
 | `UCB1` | class | `(n_arms, c=2.0, random_state=None)` | Optimism under uncertainty: pull the arm with the highest UPPER bound. |
 | `generalized_advantage_estimation` | function | `(rewards, values, dones, gamma=0.99, lam=0.95)` | GAE: a bias-variance knob for the advantage estimate (Schulman, 2016). |
