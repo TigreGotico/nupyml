@@ -53,6 +53,8 @@ PCA has three routes to the same eigenvectors: `full`, `covariance_eigh` and `ra
 
 `IncrementalPCA` has `partial_fit`.
 
+`TSNE` and `TSNEBarnesHut` descend with momentum and one gain per coordinate. The default `learning_rate="auto"` is `max(n / early_exaggeration / 4, 50)`, as in scikit-learn. The embedding depends on the last bits of floating-point arithmetic. A different CPU can give different coordinates from the same `random_state`.
+
 ## Cross-decomposition
 
 `PLSRegression` removes from `Y` what the `X` score explains. `PLSCanonical` deflates each block with its own score, so the two blocks have equal roles. Both keep the weights, loadings and scores of each block.
