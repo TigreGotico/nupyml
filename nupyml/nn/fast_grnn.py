@@ -111,10 +111,6 @@ class FastGRNN(_RecurrentBase):
         self.cell = FastGRNNCell(input_size, hidden_size, w_rank=w_rank, u_rank=u_rank, rng=rng)
 
     def _masked(self, x, lengths):
-        x = Tensor._wrap(x)
-        if x.ndim != 3 or x.shape[1] == 0 or x.shape[2] != self.cell.input_size:
-            raise ValueError(f"x must have shape (n, n_steps >= 1, {self.cell.input_size}), "
-                             f"got {x.shape}")
         x, live = super()._masked(x, lengths)
         # After the mask, so the values of the padded steps are not read.
         if not np.isfinite(x.data).all():
@@ -123,6 +119,10 @@ class FastGRNN(_RecurrentBase):
 
     def forward(self, x, h0=None, lengths=None, reverse=False):
         x = Tensor._wrap(x)
+        # Before len(x.data) and before the mask, which both need this shape.
+        if x.ndim != 3 or x.shape[1] == 0 or x.shape[2] != self.cell.input_size:
+            raise ValueError(f"x must have shape (n, n_steps >= 1, {self.cell.input_size}), "
+                             f"got {x.shape}")
         if h0 is not None:
             h0 = Tensor._wrap(h0)
             _check_sizes(h0, "h0", (len(x.data), self.hidden_size))

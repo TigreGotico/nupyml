@@ -131,6 +131,7 @@ def test_one_step_one_sample_and_empty_batch():
 
 @pytest.mark.parametrize("call, message", [
     (lambda m: m(np.zeros((2, 3))), "x must have shape"),
+    (lambda m: m(3.0, h0=np.zeros((1, 4))), "x must have shape"),
     (lambda m: m(np.zeros((2, 0, 3))), "x must have shape"),
     (lambda m: m(np.zeros((2, 5, 2))), "x must have shape"),
     (lambda m: m(np.full((2, 5, 3), np.nan)), "NaN"),
