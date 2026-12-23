@@ -180,6 +180,8 @@ from .pointnet import PointNet
 from .energy_based_model import EnergyBasedModel
 from .simsiam import SimSiam
 from .vgae import VGAE
+from .gates import (PReLU, Maxout, gumbel_softmax, GumbelSoftmax, FiLM, ReZero,
+                    ScaleNorm, WeightNorm, SpectralNorm)
 from .autoencoder import (
     AutoEncoder, DenoisingAutoEncoder, SparseAutoEncoder, VAE, ConditionalVAE,
     VAELoss, kl_divergence_normal,
@@ -289,4 +291,6 @@ __all__ = [
     "SoftTripleLoss", "ActiveContourLoss", "ApproxNDCGLoss", "LogitAdjustmentLoss",
     "MMCELoss",
     "ConditionalNeuralProcess", "PointNet", "EnergyBasedModel", "SimSiam", "VGAE",
+    "PReLU", "Maxout", "gumbel_softmax", "GumbelSoftmax", "FiLM", "ReZero",
+    "ScaleNorm", "WeightNorm", "SpectralNorm",
 ]
