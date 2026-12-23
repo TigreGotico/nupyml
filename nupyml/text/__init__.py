@@ -31,6 +31,7 @@ from .phonetic import soundex, metaphone
 from .yake import yake_keywords
 from .langid import LanguageDetector
 from .good_turing import good_turing_smoothing
+from .stemmers import rslp_stem, porter_stem
 
 __all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "UnigramTokenizer", "beam_search", "word_movers_distance",
@@ -38,4 +39,5 @@ __all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "text_tiling", "pmi_collocations", "SpellCorrector", "chrf",
            "meteor",
            "PLSA", "AhoCorasick", "soundex", "metaphone", "yake_keywords",
-           "LanguageDetector", "good_turing_smoothing"]
+           "LanguageDetector", "good_turing_smoothing",
+           "rslp_stem", "porter_stem"]
