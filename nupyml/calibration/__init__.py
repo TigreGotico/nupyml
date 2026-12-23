@@ -83,8 +83,16 @@ class _SigmoidCalibrator:
 
 
 class _IsotonicCalibrator:
+    """``trend`` is 1 for a rising map, -1 for a falling one and 0 for a constant."""
+
+    def __init__(self, trend=1):
+        self.trend = trend
+
     def fit(self, scores, targets, sample_weight=None):
+        if self.trend == 0:
+            scores = np.zeros(len(scores))
         self._iso = IsotonicRegression(y_min=0.0, y_max=1.0,
+                                       increasing=self.trend >= 0,
                                        out_of_bounds="clip").fit(
             scores, targets, sample_weight=sample_weight)
         return self
@@ -107,8 +115,10 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
     ``cv="prefit"`` calibrates an already-fitted estimator on the given data.
 
     A sparse ``X`` goes to the estimator as CSR, so the estimator must accept it.
-    A class that a training fold lacks has the score 0 there. Its calibrator
-    then gives the frequency of the class in the test fold.
+    A training fold can lack a class. With three or more classes in the fold,
+    or with ``method="isotonic"``, the calibrator of that class gives its
+    frequency in the test fold, for each row. A sigmoid can rise or fall, so
+    it uses the one score of a fold with two classes for each class.
     """
 
     def __init__(self, estimator, method="sigmoid", cv=5):
@@ -116,18 +126,23 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
         self.method = method
         self.cv = cv
 
-    def _new_calibrator(self):
+    def _new_calibrator(self, trend=1):
         if self.method == "sigmoid":
             return _SigmoidCalibrator()
         if self.method == "isotonic":
-            return _IsotonicCalibrator()
+            return _IsotonicCalibrator(trend)
         raise ValueError(f"Unknown method: {self.method!r}")
 
     def _scores(self, est, X):
-        """The scores of ``est``, with a column for each class of this model."""
+        """The scores of ``est``: one vector, or a column for each class of this model.
+
+        One vector is the score of the second of two classes.
+        """
         scores = _confidence_scores(est, X)
         if scores.ndim == 1 or scores.shape[1] == len(self.classes_):
             return scores
+        if len(self.classes_) == 2:         # the fold has one class, so one column
+            return scores[:, 0]
         every = np.zeros((len(scores), len(self.classes_)))
         every[:, self._le.transform(est.classes_)] = scores
         return every
@@ -140,9 +155,14 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
         if k == 2:
             cals.append(self._new_calibrator().fit(scores, (y_idx == 1).astype(float)))
         else:
-            for c in range(k):
-                col = scores[:, c] if scores.ndim == 2 else scores
-                cals.append(self._new_calibrator().fit(
+            for c, label in enumerate(self.classes_):
+                if scores.ndim == 2:
+                    col, trend = scores[:, c], 1
+                else:       # the score of the last of the one or two classes of the fold
+                    col = scores
+                    trend = (0 if label not in est.classes_
+                             else 1 if label == est.classes_[-1] else -1)
+                cals.append(self._new_calibrator(trend).fit(
                     col, (y_idx == c).astype(float)))
         return cals
 

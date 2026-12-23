@@ -502,6 +502,11 @@ class SVR(BaseEstimator, RegressorMixin):
         return self._kernel()(X, self._sv_X) @ self._sv_coef + self.intercept_
 
 
+# A sparse X with more columns than this goes to coordinate descent. Newton steps
+# need a matrix of columns by columns, but the scale of the columns does not matter.
+FEW_COLUMNS = 200
+
+
 def _factor(M):
     """Cholesky factor of M scaled to a unit diagonal, with the scale.
 
@@ -634,13 +639,14 @@ def _squared_hinge_svm(Z, C, tol, max_iter):
         if best - lower <= 0.01 * tol * best or it == max_iter:
             break
         R = Z[short > 0]
-        primal = d <= len(R)                # one unknown for each column, or row
+        rows = R.shape[0]
+        primal = d <= rows                  # one unknown for each column, or row
         factor = _factor(np.eye(d) + 2.0 * C * R.T @ R if primal
-                         else R @ R.T + np.eye(len(R)) / (2.0 * C))
+                         else R @ R.T + np.eye(rows) / (2.0 * C))
         if factor is None:
             break
         scale, chol = factor
-        rhs = 2.0 * C * R.sum(axis=0) if primal else np.ones(len(R))
+        rhs = 2.0 * C * R.sum(axis=0) if primal else np.ones(rows)
         target = scale * cho_solve(chol, scale * rhs, check_finite=False)
         step = (target if primal else R.T @ target) - w
         slope = (w - v) @ step
@@ -679,7 +685,7 @@ def _sparse_linear_svm(X, y, signs, C, squared, tol, max_iter):
     upper, ridge = (np.inf, 0.5 / C) if squared else (C, 0.0)
     size = squared_norms(X) + ridge
     W, B = np.zeros((X.shape[1], k)), np.zeros((n, k))
-    weights, gaps = np.empty((k, X.shape[1])), np.empty(k)
+    weights, gaps, it = np.zeros((k, X.shape[1])), np.ones(k), 0
     live = np.arange(k)                     # the problems that are not solved
     start, rows = X.indptr.tolist(), np.arange(n)
     first_solve = 30 if squared else 10
@@ -769,9 +775,10 @@ class LinearSVC(BaseEstimator, ClassifierMixin):
     aims for a duality gap of ``tol / 100`` of the objective, and warns when
     the gap stays above ``tol``. ``max_iter`` counts the steps of the solver.
 
-    A dense ``X`` is solved by Newton steps on the whole problem. A sparse
-    ``X`` stays sparse: the solver visits one row at a time, for all classes
-    together. The two agree to the duality gap, not to the last digit.
+    Newton steps on the whole problem solve a dense ``X``, and a sparse ``X``
+    with 200 columns or fewer. For a wider sparse ``X``, the solver visits one
+    row at a time, for all classes together. A sparse ``X`` stays sparse. The
+    two solvers agree to the duality gap, not to the last digit.
     """
 
     n_iter_ = None          # a saved model can lack it
@@ -796,15 +803,19 @@ class LinearSVC(BaseEstimator, ClassifierMixin):
         k = len(self.classes_)
         positive = [1] if k == 2 else range(k)
         squared = self.loss == "squared_hinge"
-        if sp.issparse(X):
+        if sp.issparse(X) and X.shape[1] > FEW_COLUMNS:
             signs = np.where(np.arange(k)[:, None] == positive, 1.0, -1.0)
             W, self.n_iter_, gaps = _sparse_linear_svm(
                 X, y_idx, signs, self.C, squared, self.tol, self.max_iter)
         else:
-            Xb = np.hstack([X, np.ones((len(X), 1))])
+            Xb = (sp.csr_array(sp.hstack([X, np.ones((X.shape[0], 1))]))
+                  if sp.issparse(X) else np.hstack([X, np.ones((len(X), 1))]))
             solve = _squared_hinge_svm if squared else _hinge_svm
-            found = [solve(np.where(y_idx == c, 1.0, -1.0)[:, None] * Xb, self.C,
-                           self.tol, self.max_iter) for c in positive]
+            found = []
+            for c in positive:
+                Z = np.where(y_idx == c, 1.0, -1.0)[:, None] * Xb
+                found.append(solve(Z.tocsr() if sp.issparse(Z) else Z, self.C,
+                                   self.tol, self.max_iter))
             W, steps, gaps = (np.array(part) for part in zip(*found))
             self.n_iter_ = int(steps.max())
         for c, gap in zip(positive, gaps):

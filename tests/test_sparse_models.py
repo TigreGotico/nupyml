@@ -15,6 +15,7 @@ from scipy.spatial.distance import cdist
 from sklearn import decomposition as sk_decomposition
 from sklearn import neighbors as sk_neighbors
 from sklearn import svm as sk_svm
+from sklearn.datasets import load_breast_cancer, load_wine
 from sklearn.decomposition import _nmf as sk_nmf
 
 import nupyml
@@ -40,6 +41,18 @@ def text(n=300, d=120, classes=5, words=6, seed=0):
     return X, np.array([f"class {c}" for c in y])
 
 
+def in_pieces(X):
+    """``X`` as CSR with each value split into two entries, the columns in reverse order."""
+    parts = sp.csr_array(X)
+    row = np.repeat(np.arange(X.shape[0]), np.diff(parts.indptr))
+    order = np.lexsort((-parts.indices, row))
+    indices = parts.indices[order]
+    out = sp.csr_array((np.repeat(parts.data[order], 2) * np.tile([0.25, 0.75], len(row)),
+                        np.repeat(indices, 2), 2 * parts.indptr), shape=X.shape)
+    assert not out.has_canonical_format and (abs(out - parts) > 1e-15).nnz == 0
+    return out
+
+
 def nearest(X, Q, metric, k):
     """Sort all distances; equal ones stay in the order of the rows."""
     D = cdist(Q, X, metric)
@@ -55,6 +68,8 @@ def nearest(X, Q, metric, k):
 def test_neighbours_of_a_sparse_matrix_equal_a_sort_of_all_distances(k, metric, to_sparse):
     X, _ = text()
     Q, _ = text(n=40, seed=1)
+    X *= np.linspace(0.5, 3, len(X))[:, None]       # rows of different length
+    Q *= np.linspace(2, 0.7, len(Q))[:, None]
     dist, idx = nearest(X, Q, metric, k)
     model = NearestNeighbors(n_neighbors=k, metric=metric).fit(to_sparse(X))
     for query in (to_sparse(Q), Q):
@@ -206,6 +221,38 @@ def test_the_input_matrix_does_not_change():
     np.testing.assert_allclose(NearestCentroid(shrink_threshold=0.1).fit(X, y).centroids_, dense)
 
 
+@pytest.mark.parametrize("model", [
+    KNeighborsClassifier(), KNeighborsClassifier(metric="cosine"), NearestCentroid(),
+    NearestCentroid(metric="cosine"), NearestCentroid(metric="cityblock"),
+    LinearSVC(), LinearSVC(loss="squared_hinge"), NMF(3, max_iter=30, random_state=0),
+    LatentDirichletAllocation(3, max_iter=2, random_state=0)], ids=repr)
+def test_duplicate_entries_are_added(model):
+    X, y = text(n=60)
+    plain, split = (copy.deepcopy(model).fit(data, y) for data in (sp.csr_array(X), in_pieces(X)))
+    Q = text(n=30, seed=1)[0]
+    for got, a, b in zip(results(split, in_pieces(Q)), results(plain, sp.csr_array(Q)),
+                         results(plain, in_pieces(Q)), strict=True):
+        if got.dtype.kind == "f":
+            np.testing.assert_allclose(got, a, atol=1e-9)
+            np.testing.assert_allclose(b, a, atol=1e-9)
+        else:
+            np.testing.assert_array_equal(got, a)
+            np.testing.assert_array_equal(b, a)
+
+
+@pytest.mark.parametrize("model", [
+    NearestCentroid(), NearestCentroid(metric="cosine"), NearestCentroid(metric="cityblock"),
+    LinearSVC(), NMF(3, random_state=0),
+    LatentDirichletAllocation(3, max_iter=2, random_state=0)], ids=repr)
+@pytest.mark.parametrize("width", [119, 121])
+def test_a_query_with_another_number_of_columns_raises(model, width):
+    X, y = text(n=60)
+    model = copy.deepcopy(model).fit(sp.csr_array(X), y)
+    query = getattr(model, "predict" if hasattr(model, "predict") else "transform")
+    with pytest.raises(ValueError, match=f"X has {width} features, .* with 120"):
+        query(sp.csr_array(np.eye(3, width)))
+
+
 # -- nearest centroid ------------------------------------------------------------
 
 @pytest.mark.parametrize("shrink", [None, 0.5])
@@ -268,10 +315,22 @@ def objective(model, X, signs, squared):
     return 0.5 * size + model.C * loss.sum(axis=0)
 
 
+@pytest.fixture(params=["few columns", "many columns"])
+def width(request, monkeypatch):
+    """Send each CSR matrix to the Newton steps, or to coordinate descent."""
+    monkeypatch.setattr(nupyml.svm, "FEW_COLUMNS", 10**9 if request.param == "few columns" else 0)
+    return request.param
+
+
+@pytest.fixture
+def descent(monkeypatch):
+    monkeypatch.setattr(nupyml.svm, "FEW_COLUMNS", 0)
+
+
 @pytest.mark.parametrize("C", [0.1, 1.0, 20.0])
 @pytest.mark.parametrize("classes", [2, 5])
 @pytest.mark.parametrize("loss", ["hinge", "squared_hinge"])
-def test_linear_svc_equals_scikit_learn(loss, classes, C):
+def test_linear_svc_equals_scikit_learn(loss, classes, C, width):
     X, y = text(classes=classes)
     labels = np.unique(y)
     signs = np.where(y[:, None] == (labels[1:] if classes == 2 else labels), 1, -1)
@@ -288,7 +347,7 @@ def test_linear_svc_equals_scikit_learn(loss, classes, C):
                                    ours.decision_function(X), atol=1e-12)
 
 
-def test_linear_svc_solves_with_equal_and_empty_rows():
+def test_linear_svc_solves_with_equal_and_empty_rows(width):
     X, y = text(n=60)
     X, y = np.vstack([X, X, np.zeros((5, X.shape[1]))]), np.r_[y, y, y[:5]]
     theirs = sk_svm.LinearSVC(loss="hinge", tol=1e-9, max_iter=10**6).fit(X, y)
@@ -299,14 +358,14 @@ def test_linear_svc_solves_with_equal_and_empty_rows():
     np.testing.assert_allclose(ours.intercept_, theirs.intercept_, atol=1e-3)
 
 
-def test_linear_svc_warns_when_it_stops_early_on_a_sparse_matrix():
+def test_linear_svc_warns_when_it_stops_early_on_a_sparse_matrix(width):
     X, y = text()
     with pytest.warns(UserWarning, match="LinearSVC, class class 0: the solver stopped"):
         model = LinearSVC(max_iter=2).fit(sp.csr_array(X), y)
     assert model.n_iter_ == 2
 
 
-def test_the_free_variables_are_solved_exactly():
+def test_the_free_variables_are_solved_exactly(descent):
     """Coordinate descent alone needs hundreds of passes for this problem."""
     X, y = text(n=400, classes=2, words=12)
     signs = np.where(y[:, None] == "class 1", 1, -1)
@@ -315,6 +374,46 @@ def test_the_free_variables_are_solved_exactly():
     # the dense fit uses another method, and is checked against scikit-learn
     best = objective(LinearSVC(C=20, tol=1e-7).fit(X, y), X, signs, False)
     np.testing.assert_allclose(objective(ours, X, signs, False), best, rtol=1e-6)
+
+
+@pytest.mark.parametrize("loss", ["hinge", "squared_hinge"])
+@pytest.mark.parametrize("load", [load_breast_cancer, load_wine], ids=["cancer", "wine"])
+def test_linear_svc_on_raw_features_with_few_columns(load, loss):
+    """The columns differ in size by 10,000 times, too much for coordinate descent."""
+    X, y = load(return_X_y=True)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        ours = LinearSVC(loss=loss).fit(sp.csr_array(X), y)
+    assert (ours.predict(sp.csr_array(X)) == y).mean() > 0.95
+    signs = np.where(y[:, None] == (1 if len(ours.classes_) == 2 else ours.classes_), 1, -1)
+    theirs = sk_svm.LinearSVC(loss=loss, tol=1e-6, max_iter=10**5, random_state=0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")         # theirs can stop at max_iter
+        theirs.fit(X, y)
+    squared = loss == "squared_hinge"
+    assert (objective(ours, X, signs, squared)
+            <= objective(theirs, X, signs, squared) * (1 + 1e-5)).all()
+
+
+def test_the_width_selects_the_solver(monkeypatch):
+    used = []
+    solver = nupyml.svm._sparse_linear_svm
+    monkeypatch.setattr(nupyml.svm, "_sparse_linear_svm",
+                        lambda X, *args: used.append(X.shape[1]) or solver(X, *args))
+    few = nupyml.svm.FEW_COLUMNS
+    X, y = text(n=60)
+    for d in (few, few + 1):
+        LinearSVC().fit(sp.csr_array(np.hstack([X, np.zeros((60, d - 120))])), y)
+    assert used == [few + 1]
+
+
+@pytest.mark.parametrize("loss", ["hinge", "squared_hinge"])
+def test_linear_svc_with_no_steps_is_the_zero_model(loss, width):
+    X, y = text(n=60)
+    with pytest.warns(UserWarning, match="stopped after 0 steps"):
+        model = LinearSVC(max_iter=0, loss=loss).fit(sp.csr_array(X), y)
+    np.testing.assert_array_equal(model.coef_, np.zeros((5, 120)))
+    np.testing.assert_array_equal(model.intercept_, np.zeros(5))
 
 
 def test_linear_svc_refuses_an_unknown_loss():
@@ -393,6 +492,31 @@ def test_nndsvd_skips_a_pair_with_no_shared_sign(monkeypatch):
     W, H = _nndsvd(X, 2, None)
     np.testing.assert_allclose(W @ H, X, atol=1e-15)
     np.testing.assert_array_equal(W[:, 1], 0)
+
+
+@pytest.mark.parametrize("to_input", [np.asarray, sp.csr_array])
+@pytest.mark.parametrize("init", ["random", "nndsvd"])
+def test_nmf_of_a_matrix_of_zeros(init, to_input):
+    model = NMF(3, init=init, random_state=0).fit(to_input(np.zeros((8, 6))))
+    assert model.reconstruction_err_ == 0
+    np.testing.assert_array_equal(model.components_, np.zeros((3, 6)))
+    stored = sp.csr_array(np.eye(8, 6))
+    stored.data[:] = 0
+    assert NMF(3, init=init, random_state=0).fit(stored).reconstruction_err_ == 0
+
+
+@pytest.mark.parametrize("to_input", [np.asarray, sp.csr_array])
+def test_nmf_transform_of_no_rows(to_input):
+    X, _ = text(n=30)
+    model = NMF(3, random_state=0).fit(to_input(X))
+    assert model.transform(to_input(X[:0])).shape == (0, 3)
+
+
+def test_nmf_adds_duplicate_entries_before_it_checks_the_sign():
+    split = sp.csr_array((np.array([3.0, -1, 1]), np.array([0, 0, 1]), np.array([0, 2, 3])))
+    plain = sp.csr_array(np.diag([2.0, 1]))
+    fits = [NMF(1, random_state=0).fit(X) for X in (split, plain)]
+    np.testing.assert_allclose(fits[0].components_, fits[1].components_)
 
 
 def test_nmf_gives_an_empty_row_no_weight():

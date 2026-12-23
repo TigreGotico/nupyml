@@ -6,8 +6,10 @@ import scipy.sparse as sp
 from nupyml.calibration import CalibratedClassifierCV
 from nupyml.linear_model import LogisticRegression
 from nupyml.model_selection import StratifiedKFold
-from nupyml.naive_bayes import MultinomialNB
+from nupyml.naive_bayes import GaussianNB, MultinomialNB
+from nupyml.neighbors import KNeighborsClassifier
 from nupyml.svm import SVC, LinearSVC
+from nupyml.tree import DecisionTreeClassifier
 
 
 def counts(sizes, d=40, seed=0):
@@ -106,3 +108,60 @@ def test_a_class_that_a_training_fold_lacks(base, to_input):
     own = est.decision_function(to_input(X)) if hasattr(est, "decision_function") \
         else est.predict_proba(to_input(X))
     np.testing.assert_array_equal(scores[:, 1:], own)
+
+
+@pytest.mark.parametrize("to_input", [np.asarray, sp.csr_array])
+@pytest.mark.parametrize("method", ["sigmoid", "isotonic"])
+@pytest.mark.parametrize("rare", ["alarm", "weather"])      # the first class, or the second
+@pytest.mark.parametrize("base", [
+    MultinomialNB(), LinearSVC(), KNeighborsClassifier(n_neighbors=3),
+    GaussianNB(), DecisionTreeClassifier()], ids=lambda m: type(m).__name__)
+def test_a_training_fold_with_one_of_two_classes(base, rare, method, to_input):
+    if to_input is sp.csr_array and isinstance(base, (GaussianNB, DecisionTreeClassifier)):
+        pytest.skip("needs a dense X")
+    X, y = counts({rare: 1, "lights": 40})
+    model = CalibratedClassifierCV(base, method=method, cv=3).fit(to_input(X), y)
+    est, calibrators = next(pair for pair in model.calibrated_classifiers_
+                            if len(pair[0].classes_) == 1)
+    P = model.predict_proba(to_input(X))
+    assert P.shape == (41, 2)
+    np.testing.assert_allclose(P.sum(axis=1), 1)
+    assert (model.predict(to_input(X))[y == "lights"] == "lights").all()
+    if isinstance(base, LinearSVC):
+        return
+    # the score of this fold is constant: all of its rows get the same probability
+    model.calibrated_classifiers_ = [(est, calibrators)]
+    P = model.predict_proba(to_input(X))
+    np.testing.assert_allclose(P, P[:1].repeat(41, axis=0))
+    size = next(len(test) for train, test in StratifiedKFold(3).split(X, y)
+                if len(np.unique(y[train])) == 1)
+    # isotonic gives the frequency in the test fold, 1 / size; Platt's targets shrink it
+    hi, lo = 2 / 3, 1 / (size + 1)
+    expected = 1 / size if method == "isotonic" else (hi + (size - 1) * lo) / size
+    np.testing.assert_allclose(P[0, model.classes_.tolist().index(rare)], expected, atol=1e-4)
+
+
+@pytest.mark.parametrize("method", ["sigmoid", "isotonic"])
+@pytest.mark.parametrize("base", [MultinomialNB(), LinearSVC()], ids=["nb", "svc"])
+def test_a_model_of_two_of_the_three_classes(base, method):
+    """One score serves two classes: it rises for one of them and falls for the other."""
+    X, y = counts({"alarm": 60, "lights": 60, "weather": 30})
+    base.fit(X[y != "weather"], y[y != "weather"])
+    model = CalibratedClassifierCV(base, method=method, cv="prefit").fit(X, y)
+    P = model.predict_proba(X)
+    assert P[y == "alarm", 0].mean() > P[y == "lights", 0].mean() + 0.3
+    assert P[y == "lights", 1].mean() > P[y == "alarm", 1].mean() + 0.3
+    est, calibrators = model.calibrated_classifiers_[0]
+    scores = np.sort(model._scores(est, X))[[0, -1]]
+    falls, rises = (calibrators[c].predict(scores) for c in (0, 1))
+    assert falls[0] > falls[1] + 0.3 and rises[1] > rises[0] + 0.3
+    if method == "isotonic":        # the direction is unknown, so a constant
+        np.testing.assert_allclose(calibrators[2].predict([-3, 0.4, 3]), 0.2)
+
+
+def test_a_model_of_one_of_three_classes():
+    """The score of a ``LinearSVC`` of one class rises for that class."""
+    X, y = counts({"alarm": 60, "lights": 60, "weather": 60})
+    base = LinearSVC().fit(X[y == "alarm"], y[y == "alarm"])
+    P = CalibratedClassifierCV(base, method="isotonic", cv="prefit").fit(X, y).predict_proba(X)
+    assert P[y == "alarm", 0].mean() > P[y != "alarm", 0].mean() + 0.3

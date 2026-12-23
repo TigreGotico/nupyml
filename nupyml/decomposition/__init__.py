@@ -273,6 +273,8 @@ def _nndsvd(X, k, rng):
     if k > min(n, d):
         raise ValueError(f"init='nndsvd' needs n_components <= "
                          f"min(n_samples, n_features) = {min(n, d)}, got {k}")
+    if sp.issparse(X) and not X.data.any():     # svds needs a value
+        return np.zeros((n, k)), np.zeros((k, d))
     if sp.issparse(X) and k < min(n, d):
         U, S, Vt = sp.linalg.svds(X, k=k, v0=rng.uniform(size=min(n, d)))
         order = np.argsort(-S)
@@ -374,6 +376,8 @@ class NMF(BaseEstimator, TransformerMixin):
         check_is_fitted(self, "components_")
         X = check_array(X, accept_sparse=True)
         H = self.components_
+        if X.shape[0] == 0:
+            return np.zeros((0, len(H)))
         rng = check_random_state(self.random_state)
         W = np.abs(rng.normal(scale=np.sqrt(X.mean() / len(H)),
                               size=(X.shape[0], len(H))))

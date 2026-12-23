@@ -99,7 +99,7 @@ These models keep a sparse `X` sparse in `fit` and in each prediction method. Th
 | :--- | :--- | :--- |
 | `KNeighborsClassifier`, `KNeighborsRegressor`, `NearestNeighbors` | `metric="euclidean"` or `"cosine"`, by brute force | None. A block of queries uses about 100 MB. A model that was fitted on a dense `X` makes sparse Euclidean queries dense, one block at a time. |
 | `NearestCentroid` | `metric="euclidean"`, `"cosine"` or `"cityblock"`. All other metrics raise a `ValueError`. | Classes by features |
-| `LinearSVC` | Both losses, by dual coordinate descent | Classes by features. The fit also needs rows by classes. |
+| `LinearSVC` | Both losses. Newton steps for 200 columns or fewer, dual coordinate descent for more. | Classes by features. The fit also needs columns by columns for Newton steps, and rows by classes for coordinate descent. |
 | `NMF` | Both values of `init` | Rows by components, components by features |
 | `LatentDirichletAllocation` of `nupyml.decomposition` | Many documents at once | Rows by topics, topics by features |
 
@@ -114,7 +114,7 @@ These rules apply to special rows:
 - `n_neighbors` above the number of training rows raises a `ValueError`, for dense input too.
 - `LatentDirichletAllocation` gives a document with no known word the same weight for each topic.
 
-`LinearSVC` solves a dense `X` and a sparse `X` with different methods. The two agree to the duality gap that `tol` sets. With the default `tol`, coefficients differ by about 0.001. The other models agree with the dense fit to rounding.
+`LinearSVC` solves a sparse `X` with more than 200 columns with another method than a dense `X`. The two agree to the duality gap that `tol` sets. With the default `tol`, coefficients differ by about 0.001. With 200 columns or fewer, the method is the same. The other models agree with the dense fit to rounding.
 
 ### Agreement with the dense copy
 
