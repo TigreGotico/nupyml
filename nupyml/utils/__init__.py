@@ -123,6 +123,17 @@ def check_two_classes(estimator, classes):
         )
 
 
+def _positive_proba(estimator, X, positive=1):
+    """The probability of the label ``positive`` for a classifier of two classes.
+
+    A classifier that saw one class gives one column, not two.
+    """
+    proba = estimator.predict_proba(X)
+    if proba.shape[1] == 1:
+        return np.full(len(proba), float(estimator.classes_[0] == positive))
+    return proba[:, 1]
+
+
 def num_samples(X):
     """Number of rows of ``X``. ``len`` refuses a sparse matrix."""
     return X.shape[0] if hasattr(X, "shape") else len(X)

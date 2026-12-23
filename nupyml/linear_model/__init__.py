@@ -405,7 +405,6 @@ class LogisticRegression(BaseEstimator, ClassifierMixin):
         X, y = check_X_y(X, y, accept_sparse=True)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
-        check_two_classes(self, self.classes_)
         y_idx = self._le.transform(y)
         n, d = X.shape
         k = len(self.classes_)
@@ -460,6 +459,8 @@ class LogisticRegression(BaseEstimator, ClassifierMixin):
 
     def predict_proba(self, X):
         scores = self.decision_function(X)
+        if len(self.classes_) == 1:
+            return np.ones((len(scores), 1))
         if scores.ndim == 1:
             p = sigmoid(scores)
             return np.column_stack([1 - p, p])

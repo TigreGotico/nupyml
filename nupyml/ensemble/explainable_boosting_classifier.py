@@ -31,7 +31,7 @@ class ExplainableBoostingClassifier(BaseEstimator, ClassifierMixin):
     def fit(self, X, y):
         X = check_array(X); y = np.asarray(y)
         self.classes_ = np.unique(y)
-        yb = (y == self.classes_[1]).astype(float)
+        yb = (y != self.classes_[0]).astype(float)      # all 0 for one class
         n, d = X.shape
         self.intercept_ = np.log((yb.mean() + 1e-6) / (1 - yb.mean() + 1e-6))
         F = np.full(n, self.intercept_)
@@ -65,6 +65,8 @@ class ExplainableBoostingClassifier(BaseEstimator, ClassifierMixin):
 
     def predict_proba(self, X):
         X = check_array(X)
+        if len(self.classes_) == 1:
+            return np.ones((len(X), 1))
         p = _sigmoid(self._score(X))
         return np.column_stack([1 - p, p])
 
