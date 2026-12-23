@@ -1,5 +1,6 @@
 """A network that GENERATES another network's weights (Ha et al., 2017)."""
 from ..autograd import Tensor
+from ..utils import check_random_state
 from .module import Module, Parameter
 from .layers import Linear, ReLU
 
@@ -18,6 +19,7 @@ class HyperNetwork(Module):
 
     def __init__(self, context_dim, in_dim, out_dim, hidden=16, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         self.in_dim, self.out_dim = in_dim, out_dim
         self.gen = Linear(context_dim, in_dim * out_dim, rng=rng)
         self.ctx_hidden = Linear(context_dim, hidden, rng=rng)

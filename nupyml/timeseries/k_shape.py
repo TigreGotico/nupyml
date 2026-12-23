@@ -26,6 +26,8 @@ class KShape(BaseEstimator):
     most time-series clustering. Series are z-normalised internally.
     """
 
+    _estimator_tags = {"input": "panel"}
+
     def __init__(self, n_clusters=2, max_iter=50, random_state=None):
         self.n_clusters = n_clusters
         self.max_iter = max_iter

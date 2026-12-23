@@ -17,12 +17,17 @@ from sklearn import multiclass
 import nupyml.linear_model as lm
 import nupyml.model_selection as ms
 from nupyml import ensemble, registry
+from nupyml.active import margin_sampling
 from nupyml.calibration import BetaCalibration
 from nupyml.causal import DoublyRobust, InversePropensityWeighting, XLearner, propensity_score
-from nupyml.explain import ExplainableBoostingClassifier
+from nupyml.ensemble import StackingClassifier
+from nupyml.explain import ExplainableBoostingClassifier, ice, partial_dependence
+from nupyml.fairness import ThresholdOptimizer
 from nupyml.inference import ExpectationPropagationClassifier
 from nupyml.multiclass import OneVsRestClassifier
 from nupyml.ordinal import OrdinalLogistic
+from nupyml.pipeline import make_pipeline
+from nupyml.preprocessing import StandardScaler
 from nupyml.semi_supervised import PUClassifier, TriTraining
 from nupyml.tsclass import RocketClassifier
 
@@ -231,3 +236,164 @@ def test_ensemble_boosting_classifier_gives_the_one_class():
     model = ensemble.ExplainableBoostingClassifier(n_rounds=20).fit(X, Y)
     np.testing.assert_array_equal(model.predict(X + 5), Y)
     np.testing.assert_array_equal(model.predict_proba(X), np.ones((20, 1)))
+
+
+# -- readers of predict_proba ------------------------------------------------
+
+ONE = np.zeros(40, dtype=int)
+
+
+def pipe():
+    return make_pipeline(StandardScaler(), lm.LogisticRegression())
+
+
+def search():
+    return ms.GridSearchCV(lm.LogisticRegression(), {"C": [0.1, 1]}, cv=2)
+
+
+@pytest.mark.parametrize("make", [pipe, search])
+def test_brier_score_of_a_pipeline_and_a_search_takes_one_class(make):
+    scores = ms.cross_val_score(make(), A, RARE, cv=ms.KFold(4), scoring="neg_brier_score")
+    fold, wrong = next(iter(one_class_folds(RARE, ms.KFold(4)).items()))
+    np.testing.assert_allclose(scores[fold], -wrong, atol=1e-9)
+    assert np.isfinite(ms.GridSearchCV(make(), {}, cv=3, scoring="neg_brier_score")
+                       .fit(A, RARE).best_score_)
+
+
+@pytest.mark.parametrize("make", [lm.LogisticRegression, pipe, search])
+@pytest.mark.parametrize("label", [0, 1])
+def test_propensity_and_dependence_take_one_class(make, label):
+    y = np.full(40, label)
+    np.testing.assert_array_equal(propensity_score(A, y, make()),
+                                  np.full(40, 0.999 if label else 0.001))
+    model = make().fit(A, y)
+    for function in (partial_dependence, ice):
+        values = function(model, A, 0, n_points=3, predict_method="predict_proba")[1]
+        np.testing.assert_array_equal(values, np.ones_like(values))
+
+
+def test_margin_sampling_takes_one_class():
+    assert len(margin_sampling(lm.LogisticRegression().fit(A, ONE), A, n_instances=3)) == 3
+
+
+def test_threshold_optimizer_fits_on_one_class():
+    model = ThresholdOptimizer(lm.LogisticRegression()).fit(A, ONE, np.arange(40) % 2)
+    assert set(model.thresholds_) == {0, 1}
+
+
+class Halves:
+    """Each fold trains on one label and tests the rows of the next label."""
+
+    def __init__(self, y):
+        self.y = y
+
+    def split(self, X=None, y=None):
+        labels = np.unique(self.y)
+        for i, label in enumerate(labels):
+            yield (np.flatnonzero(self.y == label),
+                   np.flatnonzero(self.y == labels[(i + 1) % len(labels)]))
+
+
+class Keeps(lm.LogisticRegression):
+    seen = None
+
+    def fit(self, X, y):
+        Keeps.seen = X
+        return super().fit(X, y)
+
+
+@pytest.mark.parametrize("k", [2, 3])
+def test_stacking_puts_one_class_in_its_own_column(k):
+    y = np.repeat(np.arange(k), 12)
+    X_k = A[:len(y)]
+    StackingClassifier([("a", lm.LogisticRegression())], final_estimator=Keeps(),
+                       cv=Halves(y)).fit(X_k, y)
+    seen_label = np.eye(k)[(y - 1) % k]         # the only label the fold model saw
+    np.testing.assert_array_equal(Keeps.seen, seen_label[:, 1:] if k == 2 else seen_label)
+
+
+def test_one_vs_rest_that_dev_saved_with_one_class_predicts():
+    """``dev`` fitted one inner model for the single class."""
+    model = OneVsRestClassifier(lm.LogisticRegression()).fit(X, Y)
+    model.estimators_ = [lm.LogisticRegression().fit(X, np.ones(20, dtype=int))]
+    np.testing.assert_array_equal(model.predict_proba(X), np.ones((20, 1)))
+
+
+@pytest.mark.parametrize("cls", [ensemble.VotingClassifier,
+                                 ensemble.EnsembleSelectionClassifier])
+def test_members_with_one_and_two_columns_combine(cls):
+    """``HistGradientBoostingClassifier`` gives two columns for one class."""
+    members = [lm.LogisticRegression(), ensemble.HistGradientBoostingClassifier(max_iter=3)]
+    if cls is ensemble.VotingClassifier:
+        model = cls(list(zip("ab", members)), voting="soft").fit(X, Y)
+    else:
+        model = cls(members, random_state=0).fit(X, Y)
+    np.testing.assert_array_equal(model.predict(X), Y)
+    np.testing.assert_array_equal(model.predict_proba(X), np.ones((20, 1)))
+
+
+def test_ensemble_selection_takes_a_training_split_with_one_label():
+    members = [lm.LogisticRegression(), ensemble.HistGradientBoostingClassifier(max_iter=3)]
+    y = np.zeros(40, dtype=int)     # the one row of class 1 goes to the validation part
+    y[ms.train_test_split(np.arange(40), test_size=0.3, random_state=0)[1][0]] = 1
+    model = ensemble.EnsembleSelectionClassifier(members, random_state=0).fit(A, y)
+    assert model.predict_proba(A).shape == (40, 2)
+
+
+def test_stacking_puts_a_one_class_fold_of_two_columns_in_its_own_column():
+    """``HistGradientBoostingClassifier`` gives two columns of 0.5 for one class."""
+    y = np.repeat([0, 1], 12)
+    StackingClassifier([("a", ensemble.HistGradientBoostingClassifier(max_iter=3))],
+                       final_estimator=Keeps(), cv=Halves(y)).fit(A[:24], y)
+    np.testing.assert_array_equal(Keeps.seen, (y == 0)[:, None])
+
+
+def test_stacking_keeps_the_columns_of_a_fold_that_lacks_a_class():
+    y = np.tile([0, 1, 2], 12)
+    lacks = np.repeat(np.arange(3), 12)        # fold k trains without the label k
+    test = [np.flatnonzero(lacks == k) for k in range(3)]
+    train = [np.flatnonzero((lacks != k) & (y != k)) for k in range(3)]
+
+    class Folds:
+        def split(self, X=None, y=None):
+            return zip(train, test)
+
+    StackingClassifier([("a", lm.LogisticRegression())], final_estimator=Keeps(),
+                       cv=Folds()).fit(A[:36], y)
+    for k in range(3):
+        model = lm.LogisticRegression().fit(A[train[k]], y[train[k]])
+        np.testing.assert_allclose(Keeps.seen[test[k]][:, model.classes_],
+                                   model.predict_proba(A[test[k]]))
+        np.testing.assert_array_equal(Keeps.seen[test[k], k], 0)
+
+
+def test_ensemble_selection_takes_a_training_split_that_lacks_one_of_three_classes():
+    validation = ms.train_test_split(np.arange(40), test_size=0.3, random_state=0)[1]
+    y = np.arange(40) % 2
+    y[validation[0]] = 2                        # the only row of the third class
+    model = ensemble.EnsembleSelectionClassifier([lm.LogisticRegression()],
+                                                 random_state=0).fit(A, y)
+    proba = model.predict_proba(A)
+    np.testing.assert_array_equal(proba[:, 2], 0)
+    np.testing.assert_allclose(proba.sum(axis=1), 1)
+
+
+@pytest.mark.parametrize("make", [
+    lambda m: ensemble.StackingClassifier([("a", m)]),
+    lambda m: ensemble.VotingClassifier([("a", m)], voting="soft"),
+    lambda m: ensemble.EnsembleSelectionClassifier([m], random_state=0),
+], ids=["stacking", "voting", "selection"])
+def test_a_pipeline_is_a_member(make):
+    """A pipeline has no ``classes_``."""
+    X = np.random.default_rng(1).standard_normal((40, 4))
+    y = np.arange(40) % 3
+    X[:, 0] += 4 * y
+    model = make(make_pipeline(StandardScaler(), lm.LogisticRegression())).fit(X, y)
+    assert (model.predict(X) == y).mean() > 0.8
+
+
+def test_ensemble_boosting_classifier_separates_the_second_of_three_classes():
+    y = np.arange(20) % 3
+    model = ensemble.ExplainableBoostingClassifier(n_rounds=20).fit(X, y)
+    two = ensemble.ExplainableBoostingClassifier(n_rounds=20).fit(X, (y == 1).astype(int))
+    np.testing.assert_array_equal(model.predict(X), two.predict(X))

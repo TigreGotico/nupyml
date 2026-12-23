@@ -31,7 +31,7 @@ class ExplainableBoostingClassifier(BaseEstimator, ClassifierMixin):
     def fit(self, X, y):
         X = check_array(X); y = np.asarray(y)
         self.classes_ = np.unique(y)
-        yb = (y != self.classes_[0]).astype(float)      # all 0 for one class
+        yb = np.isin(y, self.classes_[1:2]).astype(float)   # all 0 for one class
         n, d = X.shape
         self.intercept_ = np.log((yb.mean() + 1e-6) / (1 - yb.mean() + 1e-6))
         F = np.full(n, self.intercept_)

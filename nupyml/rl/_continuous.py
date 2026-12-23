@@ -170,6 +170,11 @@ class SAC:
     like TD3. This entropy regularisation makes SAC the most sample-efficient and
     robust of the continuous-control methods. This is a compact single-step-update
     version.
+
+    An action is ``act_limit * tanh(u)`` with ``u`` Gaussian. Its log-density
+    includes the change of variables (appendix C of the paper, arXiv:1801.01290).
+    ``act(state, deterministic=True)`` returns the squashed mean and draws no
+    random number.
     """
 
     def __init__(self, state_dim, action_dim, hidden=64, gamma=0.99, tau=0.01,
@@ -189,26 +194,32 @@ class SAC:
         self.q_opt = Adam(list(self.q1.parameters()) + list(self.q2.parameters()), lr=lr)
         self.replay = _Replay(100000, self._rng)
 
-    def _sample_action(self, s_tensor, deterministic=False):
-        out = self.actor(s_tensor)
-        mean = out[:, :self.action_dim]
-        log_std = out[:, self.action_dim:]
-        std = log_std.clip(-5, 2).exp()
-        if deterministic:
-            u = mean
-        else:
-            eps = Tensor(self._rng.randn(*mean.shape))
-            u = mean + std * eps                            # reparameterised
-        a = u.tanh() * self.act_limit                       # squash into bounds
-        # log-prob with the tanh-squash correction
-        logp = (-0.5 * ((u - mean) / (std + 1e-6)) ** 2 - std.log()).sum(axis=1)
-        logp = logp - (1 - a.tanh() * 0 + 1e-6).log().sum(axis=1) * 0   # (approx)
-        return a, logp
+    def _policy(self, states):
+        """Mean and log standard deviation of the Gaussian before the squash."""
+        out = self.actor(states)
+        return out[:, :self.action_dim], out[:, self.action_dim:].clip(-5, 2)
+
+    def _sample_action(self, states):
+        """Reparameterised actions and the log-density of each row."""
+        mean, log_std = self._policy(states)
+        eps = self._rng.randn(*mean.shape)
+        u = mean + log_std.exp() * eps
+        gaussian = -log_std - 0.5 * eps ** 2 - 0.5 * np.log(2 * np.pi)
+        # The change of variables a = act_limit * tanh(u) divides the density by
+        # da/du = act_limit * (1 - tanh(u)^2). In this form the logarithm stays
+        # finite where tanh(u) rounds to 1.
+        size = u.abs()
+        log_slope = 2 * (np.log(2) - size - (1 + (-2 * size).exp()).log())
+        logp = (gaussian - log_slope - np.log(self.act_limit)).sum(axis=1)
+        return u.tanh() * self.act_limit, logp
 
     def act(self, state, deterministic=False):
-        a, _ = self._sample_action(np.asarray(state, float)[None] if not
-                                   isinstance(state, Tensor) else state)
-        return a.data[0]
+        """One action: a sample, or the squashed mean when ``deterministic``."""
+        if not isinstance(state, Tensor):
+            state = np.asarray(state, float)[None]
+        if deterministic:
+            return np.tanh(self._policy(state)[0].data[0]) * self.act_limit
+        return self._sample_action(state)[0].data[0]
 
     def remember(self, s, a, r, s2, done):
         self.replay.add(s, a, r, s2, float(done))
@@ -224,14 +235,14 @@ class SAC:
         target = Tensor(r + self.gamma * (1 - done)
                         * (q2 - self.alpha * logp2.data.reshape(-1, 1)))
         sa = Tensor(np.hstack([s, a]))
-        for q, in [(self.q1,), (self.q2,)]:
-            pass
         qloss = (((self.q1(sa) - target) ** 2).mean()
                  + ((self.q2(sa) - target) ** 2).mean())
         self.q_opt.zero_grad(); qloss.backward(); self.q_opt.step()
         # actor: maximise Q - alpha*logp
         anew, logp = self._sample_action(Tensor(s))
-        qpi = self.q1(_cat(Tensor(s), anew))
+        sa_new = _cat(Tensor(s), anew)
+        q1 = self.q1(sa_new)
+        qpi = q1 - (q1 - self.q2(sa_new)).relu()            # min(q1, q2)
         aloss = (self.alpha * logp - qpi.reshape(-1)).mean()
         self.a_opt.zero_grad(); aloss.backward(); self.a_opt.step()
         for t, src in [(self.tq1, self.q1), (self.tq2, self.q2)]:
@@ -248,6 +259,10 @@ def generalized_advantage_estimation(rewards, values, dones, gamma=0.99, lam=0.9
     of them with a decay ``lam``, letting you dial the trade-off with one number:
     ``lam=0`` is pure TD, ``lam=1`` is Monte Carlo. It is the standard advantage
     estimator inside PPO/A2C. Returns the advantage per step.
+
+    ``values`` holds the value of each visited state. When the last step does not
+    end the episode, append the value of the state after it. Without that extra
+    entry the last next state counts as 0.
     """
     rewards = np.asarray(rewards, float)
     values = np.asarray(values, float)
@@ -274,6 +289,17 @@ class MCTS:
     of such rollouts concentrate on the best moves -- the search behind AlphaGo (and
     strong game AI generally). The env exposes ``legal_actions(state)``,
     ``step(state, action) -> (next, reward, done)``.
+
+    ONE PLAYER
+    ----------
+    The search maximises the expected undiscounted SUM of the rewards from ``step``.
+    Each move on the path is credited with the rewards from that move to the end.
+    All moves are moves of one agent. For a game with an opponent, let ``step`` play
+    the reply too and return the reward of the searching side.
+
+    ``c`` weighs exploration and suits returns in about [0, 1]; scale it with the
+    returns. ``max_depth`` limits the moves inside the tree. A random playout adds at
+    most 50 moves.
     """
 
     def __init__(self, env, n_simulations=200, c=1.4, max_depth=50,
@@ -285,7 +311,7 @@ class MCTS:
         self._rng = check_random_state(random_state)
 
     def search(self, root_state):
-        Q = {}; N = {}; children = {}          # keyed by (state, action) / state
+        Q = {}; N = {}                         # keyed by (state, action)
 
         def rollout(state):
             total = 0.0
@@ -304,36 +330,37 @@ class MCTS:
         for _ in range(self.n_sim):
             state = root_state
             skey = tuple(np.ravel(state))
-            path = []
-            done = False
-            val = 0.0
+            path = []                          # ((state, action), reward)
+            future = 0.0                       # return after the last move of the path
             # selection + expansion (depth-capped so non-terminating actions
             # cannot loop forever)
             for _depth in range(self.max_depth):
                 acts = self.env.legal_actions(state)
-                if not acts or done:
+                if not acts:
                     break
                 untried = [a for a in acts if (skey, a) not in N]
                 if untried:                    # expand a new action
                     a = untried[self._rng.randint(len(untried))]
-                    path.append((skey, a))
-                    state, r, done = self.env.step(state, a)
-                    val = r + rollout(state)   # simulate from here
-                    break
-                # select by UCB
-                total_n = sum(N[(skey, a)] for a in acts)
-                a = max(acts, key=lambda a: Q[(skey, a)] / N[(skey, a)]
-                        + self.c * np.sqrt(np.log(total_n + 1) / N[(skey, a)]))
-                path.append((skey, a))
+                else:                          # select by UCB
+                    total_n = sum(N[(skey, a)] for a in acts)
+                    a = max(acts, key=lambda a: Q[(skey, a)] / N[(skey, a)]
+                            + self.c * np.sqrt(np.log(total_n + 1) / N[(skey, a)]))
                 state, r, done = self.env.step(state, a)
+                path.append(((skey, a), r))
+                if done:
+                    break
+                if untried:
+                    future = rollout(state)    # simulate from here
+                    break
                 skey = tuple(np.ravel(state))
-            else:
-                val = 0.0
-            for key in path:                   # back-propagate
-                Q[key] = Q.get(key, 0.0) + val
+            for key, r in reversed(path):      # back-propagate the reward-to-go
+                future += r
+                Q[key] = Q.get(key, 0.0) + future
                 N[key] = N.get(key, 0) + 1
         # best root action by visit count
         acts = self.env.legal_actions(root_state)
+        if not acts:
+            raise ValueError("the root state has no legal action")
         visited = [(a, N.get((root, a), 0)) for a in acts]
         return max(visited, key=lambda x: x[1])[0]
 

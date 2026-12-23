@@ -1,14 +1,7 @@
 """Find word pairs that go together MORE than chance (Church & Hanks, 1990)."""
-import re
 from collections import Counter, defaultdict
 import numpy as np
-
-
-def _tokenize(text):
-    return _WORD.findall(text.lower())
-
-
-_WORD = re.compile(r"[A-Za-z']+")
+from ._words import tokenize
 
 
 def pmi_collocations(corpus, min_count=2, top_k=10):
@@ -24,7 +17,7 @@ def pmi_collocations(corpus, min_count=2, top_k=10):
     unigrams = Counter()
     bigrams = Counter()
     for line in corpus:
-        toks = _tokenize(line)
+        toks = tokenize(line)
         unigrams.update(toks)
         bigrams.update(zip(toks, toks[1:]))
     total_u = sum(unigrams.values())

@@ -13,11 +13,11 @@ Best score per task. Regenerate with `python bench/harness.py`.
 | [gp_regression](gp_regression/SCOREBOARD.md) | `r2` | `baseline_exact_gp` | 0.9951 |
 | [hierarchical_forecast](hierarchical_forecast/SCOREBOARD.md) | `rmse` | `baseline_naive` | 0.4966 |
 | [hyperbolic_hierarchy](hyperbolic_hierarchy/SCOREBOARD.md) | `spearman_rho` | `baseline_graph_distance` | 1.0000 |
-| [image_denoising](image_denoising/SCOREBOARD.md) | `psnr_db` | `baseline_non_local_means` | 24.8594 |
+| [image_denoising](image_denoising/SCOREBOARD.md) | `psnr_db` | `baseline_non_local_means` | 24.8427 |
 | [image_feature_classification](image_feature_classification/SCOREBOARD.md) | `accuracy` | `baseline_pixels_rf` | 0.9759 |
 | [image_segmentation](image_segmentation/SCOREBOARD.md) | `adjusted_rand` | `baseline_kmeans` | 1.0000 |
 | [intermittent_forecast](intermittent_forecast/SCOREBOARD.md) | `rmse` | `baseline_mean_rate` | 1.9870 |
-| [keypoint_matching](keypoint_matching/SCOREBOARD.md) | `accuracy` | `baseline_hog_lbp_rf` | 0.8815 |
+| [keypoint_matching](keypoint_matching/SCOREBOARD.md) | `accuracy` | `baseline_hog_lbp_rf` | 0.8593 |
 | [learning_to_rank](learning_to_rank/SCOREBOARD.md) | `ndcg@10` | `baseline_pointwise_ridge` | 0.9884 |
 | [link_prediction](link_prediction/SCOREBOARD.md) | `roc_auc` | `baseline_logistic` | 0.8576 |
 | [matrix_completion](matrix_completion/SCOREBOARD.md) | `rmse` | `baseline_matrix_factorization` | 0.8394 |

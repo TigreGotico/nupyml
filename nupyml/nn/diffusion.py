@@ -203,6 +203,7 @@ class DDPM(Module):
         (t=0) is the exception: there is nothing left to sample, so it returns
         the mean.
         """
+        rng = check_random_state(rng)
         idx = np.full(len(x_t), t)
         eps = self.model(x_t, idx).data
 

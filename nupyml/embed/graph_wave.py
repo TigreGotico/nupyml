@@ -17,6 +17,8 @@ class GraphWave(BaseEstimator):
     are the diffusion times.
     """
 
+    _estimator_tags = {"input": "graph"}
+
     def __init__(self, scales=(1.0,), n_samples=10, sample_max=2.0):
         self.scales = list(scales)
         self.n_samples = n_samples

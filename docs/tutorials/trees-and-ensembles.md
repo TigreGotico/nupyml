@@ -95,6 +95,8 @@ The boosting variants in `_boosting_variants.py` add one idea each.
 | Specialised forests | `ExplainableBoostingClassifier`, `RotationForestClassifier`, `CascadeForestClassifier`, `RegularizedGreedyForest`, `MondrianForest` (online), `ProbabilisticRandomForest`, `RegressionViaClassification` |
 | Neural members | `NegativeCorrelationLearning`, `GrowNet`, `SnapshotEnsemble` |
 
+`RegularizedGreedyForest` splits a leaf or starts a tree, whichever lowers the penalised loss most, and fits all leaf weights again when the number of leaves passes a multiple of `opt_interval`. The default is 10, because the default forest has 100 leaves. The paper uses 100, for forests of thousands of leaves. `method="boosting"` adds whole trees instead.
+
 `sample_weight` is available in `fit` for `DecisionTreeClassifier`, `DecisionTreeRegressor`, the forests, `ExtraTrees*`, `Bagging*`, `GradientBoostingRegressor` and `HistGradientBoosting*`. `warm_start` is available for the forests, `ExtraTrees*` and `GradientBoostingRegressor`. A warm start of a forest only adds trees: a lower `n_estimators` raises `ValueError`. `oob_score=True` needs `bootstrap=True`.
 
 The histogram trees in `nupyml/ensemble/_hist_gb.py` are worth reading. They use `np.bincount` instead of `np.add.at`, and they use the subtraction trick (`parent - child == sibling`) to halve the work at every level.
