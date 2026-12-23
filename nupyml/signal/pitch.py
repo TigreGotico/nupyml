@@ -38,9 +38,16 @@ def yin(x, sr=16000, fmin=50.0, fmax=500.0, frame_length=None, hop=None,
     if len(x) < span:
         raise ValueError(f"at least {span} samples are necessary")
     frames = np.lib.stride_tricks.sliding_window_view(x, span)[::hop]
+    # blocks of frames keep the memory small for a long signal
+    blocks = [_yin_frames(frames[i:i + 512], sr, window, tau_min, tau_max, threshold)
+              for i in range(0, len(frames), 512)]
+    f0, aperiodicity = zip(*blocks)
+    return np.concatenate(f0), np.concatenate(aperiodicity)
 
+
+def _yin_frames(frames, sr, window, tau_min, tau_max, threshold):
     # d(tau) = energy of the window + energy of the shifted window - 2 correlation
-    n = next_fast_len(span + window)
+    n = next_fast_len(frames.shape[1] + window)
     spectrum = rfft(frames, n) * np.conj(rfft(frames[:, :window], n))
     correlation = irfft(spectrum, n)[:, :tau_max + 2]
     total = np.cumsum(np.pad(frames ** 2, ((0, 0), (1, 0))), axis=1)
