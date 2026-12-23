@@ -169,6 +169,23 @@ def test_high_utility_infinite_limit_prunes_at_once(monkeypatch):
     assert len(calls) == 26          # one row total, then one bound for each item
 
 
+@pytest.mark.filterwarnings("error")
+@pytest.mark.parametrize("kind", [np.int8, np.int64])
+def test_high_utility_reaches_the_smallest_numpy_integer_limit(kind):
+    # abs() of this value overflows in its own type
+    lowest = np.iinfo(kind).min
+    mined = high_utility_itemsets([{"a": 1}], {"a": float(lowest)}, kind(lowest))
+    assert mined == [(("a",), float(lowest))]
+
+
+@pytest.mark.filterwarnings("error")
+@pytest.mark.parametrize("kind, unit", [(np.float16, 0.7), (np.float32, 0.1)])
+def test_high_utility_compares_a_narrow_float_limit_in_its_precision(kind, unit):
+    # kind(unit) is above unit in double precision
+    mined = high_utility_itemsets([{"a": 1}], {"a": unit}, kind(unit))
+    assert mined == [(("a",), unit)]
+
+
 @pytest.mark.parametrize("profit", [1, 0.5])
 def test_high_utility_refuses_a_nan_limit(profit):
     with pytest.raises(ValueError, match="min_utility"):
