@@ -75,3 +75,36 @@ def test_multi_similarity_against_the_formula():
     for kind, sign, scale in ((1, -1, 2), (0, 1, 50)):
         value, _ = value_and_slopes(nn.MultiSimilarityLoss(), [0.6], [kind])
         assert value == pytest.approx(np.log1p(np.exp(sign * scale * 0.1)) / scale, rel=1e-12)
+
+
+SCALE, ALPHA = 1.0507009873554805, 1.6732632423543772
+
+
+@pytest.mark.parametrize("name, low, high, slopes", [
+    ("ReLU", 0, INF, (0, 1)), ("LeakyReLU", -INF, INF, (0.01, 1)), ("Tanh", -1, 1, (0, 0)),
+    ("Sigmoid", 0, 1, (0, 0)), ("Softplus", 0, INF, (0, 1)), ("ELU", -1, INF, (0, 1)),
+    ("SELU", -SCALE * ALPHA, INF, (0, SCALE)), ("SiLU", 0, INF, (0, 1)), ("Mish", 0, INF, (0, 1)),
+    ("GELU", 0, INF, (0, 1))])
+def test_activation_at_infinity(name, low, high, slopes):
+    f = getattr(nn, name)()
+    value, slope = value_and_slopes(f, [-INF, INF])
+    np.testing.assert_allclose(value, [low, high], rtol=1e-15)
+    np.testing.assert_allclose(slope, slopes, rtol=1e-15)
+    if high == INF:             # the same slopes, and no overflow, at a finite distance
+        value, slope = value_and_slopes(f, [-1e200, 1e200])
+        np.testing.assert_allclose(value, [low if low > -INF else -1e198,
+                                           1e200 * slopes[1]], rtol=1e-15)
+        np.testing.assert_allclose(slope, slopes, rtol=1e-15)
+    assert np.isnan(f(Tensor(np.array([np.nan]))).data).all()
+
+
+@pytest.mark.parametrize("name, formula", [
+    ("SiLU", lambda x: x / (1 + np.exp(-x))),
+    ("Mish", lambda x: x * np.tanh(np.log1p(np.exp(x)))),
+    ("GELU", lambda x: x / 2 * (1 + np.tanh(np.sqrt(2 / np.pi) * (x + 0.044715 * x ** 3)))),
+    ("ELU", lambda x: np.where(x > 0, x, np.exp(np.minimum(x, 0)) - 1)),
+    ("Softplus", lambda x: np.log1p(np.exp(x)))])
+def test_activation_against_the_formula(name, formula):
+    x = np.array([-30.0, -3, -0.5, 0, 0.5, 3, 30, 99, 101, 600])
+    np.testing.assert_allclose(getattr(nn, name)()(Tensor(x)).data, formula(x), rtol=1e-12,
+                               atol=1e-14)

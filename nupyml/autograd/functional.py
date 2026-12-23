@@ -138,12 +138,13 @@ def leaky_relu(x, negative_slope=0.01):
 def _softplus(t):
     """log(1 + exp(t)), without overflow and with the slope sigmoid(t) also at 0.
 
-    With ``m = max(t, 0)`` it is ``m + log(exp(-m) + exp(t - m))``: no exponent is
-    positive. The form ``m + log(1 + exp(-|t|))`` has the same value, but its two
+    With ``m = max(t, 0)`` and ``low = min(t, 0)`` it is ``m + log(exp(-m) + exp(low))``:
+    no exponent is positive. The form ``m + log(1 + exp(-|t|))`` has the same value, but its two
     kinks at 0 give the slope 0 there, not 1/2.
     """
     m = t.relu()
-    return m + ((-m).exp() + (t - m).exp()).log()
+    low = Tensor.where(t > 0, 0.0, t)       # not t - m, which is NaN at infinity
+    return m + ((-m).exp() + low.exp()).log()
 
 
 def gelu(x):
@@ -159,14 +160,14 @@ def gelu(x):
     """
     x = Tensor._wrap(x)
     c = np.sqrt(2.0 / np.pi)
-    inner = c * (x.data + 0.044715 * x.data ** 3)
-    t = np.tanh(inner)
-    out_data = 0.5 * x.data * (1 + t)
+    y = np.clip(x.data, -100, 100)          # beyond, t is exactly 1 or -1
+    t = np.tanh(c * (y + 0.044715 * y ** 3))
+    out_data = np.where(x.data > 100, x.data, 0.5 * y * (1 + t))
     def backward(g):
         if x.requires_grad:
-            dinner = c * (1 + 3 * 0.044715 * x.data ** 2)
+            dinner = c * (1 + 3 * 0.044715 * y ** 2)
             dt = (1 - t ** 2) * dinner
-            x._accumulate(g * (0.5 * (1 + t) + 0.5 * x.data * dt))
+            x._accumulate(g * (0.5 * (1 + t) + 0.5 * y * dt))
     return Tensor._make(out_data, (x,), backward, "gelu")
 
 
