@@ -34,7 +34,7 @@ import numpy as np
 from ..base import (BaseEstimator, ClassifierMixin, RegressorMixin, clone,
                     check_is_fitted)
 from ..preprocessing import LabelEncoder
-from ..utils import check_X_y, check_array, softmax
+from ..utils import _positive_proba, check_X_y, check_array, softmax
 
 
 def _decision_or_proba(est, X):
@@ -77,8 +77,7 @@ class OneVsRestClassifier(BaseEstimator, ClassifierMixin):
         X = check_array(X)
         if not self.estimators_:
             return np.ones((len(X), 1))
-        proba = np.column_stack([e.predict_proba(X)[:, 1]
-                                 for e in self.estimators_])
+        proba = np.column_stack([_positive_proba(e, X) for e in self.estimators_])
         total = proba.sum(axis=1, keepdims=True)
         return proba / np.where(total > 0, total, 1.0)
 

@@ -130,8 +130,20 @@ def _positive_proba(estimator, X, positive=1):
     """
     proba = estimator.predict_proba(X)
     if proba.shape[1] == 1:
-        return np.full(len(proba), float(estimator.classes_[0] == positive))
+        return (estimator.predict(X) == positive).astype(float)
     return proba[:, 1]
+
+
+def _proba_for(estimator, X, classes):
+    """``predict_proba`` with one column for each label in ``classes``.
+
+    A classifier that saw one class of them gives one column, or two for some
+    kinds. Its prediction then says which column is 1.
+    """
+    proba = estimator.predict_proba(X)
+    if proba.shape[1] != len(classes) and 1 in (proba.shape[1], len(classes)):
+        return (estimator.predict(X)[:, None] == classes).astype(float)
+    return proba
 
 
 def num_samples(X):

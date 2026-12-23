@@ -91,7 +91,7 @@ def partial_dependence(estimator, X, feature, grid=None, n_points=50,
         X_mod = X.copy()
         X_mod[:, feature] = v                       # force the feature for all rows
         out = predict(X_mod)
-        pd_values[i] = np.mean(out[:, 1] if out.ndim > 1 else out)
+        pd_values[i] = np.mean(out[:, min(1, out.shape[1] - 1)] if out.ndim > 1 else out)
     return np.asarray(grid), pd_values
 
 
@@ -117,7 +117,7 @@ def ice(estimator, X, feature, grid=None, n_points=50, predict_method="predict")
         X_mod = X.copy()
         X_mod[:, feature] = v
         out = predict(X_mod)
-        curves[:, i] = out[:, 1] if out.ndim > 1 else out
+        curves[:, i] = out[:, min(1, out.shape[1] - 1)] if out.ndim > 1 else out
     return np.asarray(grid), curves
 
 
