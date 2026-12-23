@@ -1,18 +1,11 @@
 """LCS-based F-measure -- rewards in-order overlap (Lin, 2004)."""
-import re
 import numpy as np
-
-
-def _tokenize(text):
-    return _WORD.findall(text.lower())
-
-
-_WORD = re.compile(r"[A-Za-z']+")
+from ._words import tokenize
 
 
 def rouge_l(reference, candidate, beta=1.2):
     """LCS-based F-measure -- rewards in-order overlap (Lin, 2004)."""
-    ref, cand = _tokenize(reference), _tokenize(candidate)
+    ref, cand = tokenize(reference), tokenize(candidate)
     m, k = len(ref), len(cand)
     dp = np.zeros((m + 1, k + 1))
     for i in range(1, m + 1):
