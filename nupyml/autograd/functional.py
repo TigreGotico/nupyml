@@ -109,11 +109,13 @@ def _power(x, exponent):
     """``x ** exponent`` for x >= 0, with a slope of 0 where x is 0 and the exponent below 1.
 
     The true slope there is infinite, and becomes NaN in the backward pass. A focusing
-    factor ``(1 - p) ** gamma`` reaches 0 when p rounds to 1.
+    factor ``(1 - p) ** gamma`` reaches 0 when p rounds to 1. A subnormal x counts as 0,
+    because its slope can be larger than the largest float.
     """
     if not 0 < exponent < 1:
         return x ** exponent
-    return Tensor.where(x > 0, x, 1.0) ** exponent * (x > 0)
+    positive = x >= np.finfo(x.dtype).tiny
+    return Tensor.where(positive, x, 1.0) ** exponent * positive
 
 
 def normalize(x, axis=-1, eps=1e-12):

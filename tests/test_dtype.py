@@ -389,6 +389,14 @@ def test_a_power_below_1_has_its_formula_and_a_slope_of_0_at_0():
     np.testing.assert_array_equal(functional._power(x, 2).data, data ** 2)
 
 
+@pytest.mark.parametrize("dtype, logit", [(np.float32, -99), (np.float64, -740)])
+@pytest.mark.parametrize("target", [0, 1])
+def test_asymmetric_loss_is_finite_for_a_subnormal_probability(target, dtype, logit):
+    logits = Tensor(np.array([logit], dtype), requires_grad=True)
+    nn.AsymmetricLoss(gamma_neg=0.01, clip=0)(logits, np.array([target], dtype)).backward()
+    np.testing.assert_allclose(logits.grad, 0, atol=1e-30)
+
+
 OPTIMIZERS = sorted({c for c in vars(nn).values() if isinstance(c, type)
                      and issubclass(c, nn.Optimizer) and c is not nn.Optimizer},
                     key=lambda c: c.__name__)
