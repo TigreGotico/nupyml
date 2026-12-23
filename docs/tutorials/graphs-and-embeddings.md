@@ -23,7 +23,7 @@ print(np.round(pagerank(A), 3))
 ## Graph algorithms
 
 - Ranking and centrality: `pagerank`, `hits`, `centrality` (degree, closeness, betweenness and eigenvector).
-- Communities: `louvain`, `label_propagation`, `girvan_newman`, `modularity`.
+- Communities: `louvain`, `label_propagation`, `girvan_newman`, `modularity`. `louvain` and `modularity` read a self loop of weight `w` as `2 w` on the diagonal.
 - Link prediction: `common_neighbors`, `jaccard_coefficient`, `adamic_adar_index`, `resource_allocation_index`, `preferential_attachment`, `katz_index`.
 - Flow and structure: `max_flow`, `min_cut`, `degree_assortativity`.
 - Graph kernels: `weisfeiler_lehman_kernel`, `random_walk_kernel`, `shortest_path_kernel`.
@@ -41,6 +41,35 @@ print(np.round(pagerank(A), 3))
 | Categorical | `CategoricalVectorizer`, `LabelGuidedEmbeddings`, `EntityEmbeddingEncoder` |
 
 `struc2vec` embeds structural roles. `metapath2vec` handles heterogeneous graphs. `gnn` holds `GCN`, `GraphSAGE` and `GAT`.
+
+## Subword tokenisers
+
+`BPETokenizer` and `WordPieceTokenizer` learn a vocabulary with `fit`, split with `encode` and join with `decode`. Both split the text at white space. The unknown id is -1, which is not an index into `vocab_`, so do not use it as a row of an embedding table.
+
+`BPETokenizer` gives -1 to each character that the training text does not have. `WordPieceTokenizer` takes the longest piece first. A word that it cannot split this way gets one -1 as a whole.
+
+```python
+from nupyml.embed import BPETokenizer, WordPieceTokenizer
+
+corpus = ["o coração não para"] * 3
+bpe = BPETokenizer(vocab_size=30).fit(corpus)
+print(bpe.decode(bpe.encode("o coração bate")))
+wordpiece = WordPieceTokenizer(vocab_size=30).fit(corpus)
+print(wordpiece.decode(wordpiece.encode("o coração bate")))
+# o coração <unk>a<unk><unk>
+# o coração [UNK]
+```
+
+## Edit distance
+
+`damerau_levenshtein` in `sequence` counts a swap of two adjacent characters as one edit. The default is the restricted form, also called optimal string alignment. `restricted=False` gives the distance of Lowrance and Wagner (1975).
+
+```python
+from nupyml.sequence import damerau_levenshtein
+
+print(damerau_levenshtein("ca", "abc"), damerau_levenshtein("ca", "abc", restricted=False))
+# 3 2
+```
 
 ---
 [← Optimal transport and metric learning](optimal-transport.md) · [Home](../index.md) · [Survival, change points and copulas →](survival-changepoint-copula.md)

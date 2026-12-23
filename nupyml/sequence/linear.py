@@ -28,6 +28,8 @@ class HashedLinearTagger(SequenceTagger):
     ``fit(X, y, sample_weight)`` uses one weight per token.
     """
 
+    _estimator_tags = {"input": "sequence"}
+
     def __init__(self, loss="logistic", l2=1.0, max_iter=100, tol=1e-5,
                  n_features=None, n_labels=None, random_state=None):
         self.loss = loss

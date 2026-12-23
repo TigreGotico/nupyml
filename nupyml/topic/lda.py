@@ -46,6 +46,8 @@ class LatentDirichletAllocation(BaseEstimator, TransformerMixin):
     words -- the human-readable form of a topic.
     """
 
+    _estimator_tags = {"input": "tokens"}
+
     def __init__(self, n_topics=10, alpha=0.1, beta=0.01, n_iter=200,
                  random_state=None):
         # alpha is the document-topic prior, and it is a SPARSITY knob: a small

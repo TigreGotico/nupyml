@@ -16,6 +16,7 @@ normaliser for the whole path (see ``LinearChainCRF``).
 import numpy as np
 from scipy import sparse
 
+from ..utils._index32 import narrow_indices
 from ._base import ChainTagger, minimize_lbfgs, pack, unpack
 
 
@@ -27,6 +28,8 @@ class MEMM(ChainTagger):
     ``end_`` is zero: this model has no end score. ``fit(X, y, sample_weight)``
     uses one weight per token.
     """
+
+    _estimator_tags = {"input": "sequence"}
 
     local = True
 
@@ -49,10 +52,10 @@ class MEMM(ChainTagger):
         is_first[corpus.offsets] = True
         previous = labels[np.maximum(rows - 1, 0)]
         after = np.flatnonzero(~is_first)
-        previous_label = sparse.csr_matrix(
+        previous_label = narrow_indices(sparse.csr_array(
             (np.ones(len(after)), previous[after],
              np.concatenate(([0], np.cumsum(~is_first)))),
-            shape=(n_tokens, n_labels))
+            shape=(n_tokens, n_labels)))
         A_t = A.T.tocsr()
         shapes = [(n_features, n_labels), (n_labels,), (n_labels, n_labels),
                   (n_labels,)]

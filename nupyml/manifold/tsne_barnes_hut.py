@@ -102,7 +102,7 @@ def _joint_probabilities_nn(X, perplexity, n_neighbors):
     rows = np.repeat(np.arange(n), k)
     vals = np.concatenate([_binary_search_perplexity(dist[i], np.log(perplexity))
                            for i in range(n)])
-    P = sp.csr_matrix((vals, (rows, idx.ravel())), shape=(n, n))
+    P = sp.csr_array((vals, (rows, idx.ravel())), shape=(n, n))
     P = (P + P.T) / (2 * n)
     P.data = np.maximum(P.data, 1e-12)
     return P

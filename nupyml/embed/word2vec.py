@@ -44,6 +44,8 @@ class Word2Vec(BaseEstimator):
     Mikolov et al. (2013).
     """
 
+    _estimator_tags = {"input": "tokens"}
+
     def __init__(self, n_dim=50, window=2, negative=5, learning_rate=0.025,
                  n_epochs=5, min_count=1, random_state=None):
         self.n_dim = n_dim
@@ -168,6 +170,8 @@ class GloVe(BaseEstimator):
 
     Pennington, Socher & Manning (2014).
     """
+
+    _estimator_tags = {"input": "tokens"}
 
     def __init__(self, n_dim=50, window=5, x_max=100, alpha=0.75,
                  learning_rate=0.05, n_epochs=50, min_count=1, random_state=None):

@@ -37,6 +37,8 @@ def _dwt_single(x, lo, hi):
     QMF pair they are orthonormal, which is exactly why :func:`_idwt_single` (its
     transpose) reconstructs perfectly.
     """
+    if len(x) % 2:
+        x = np.append(x, x[-1])
     N = len(x)
     L = len(lo)
     half = N // 2
@@ -64,6 +66,10 @@ def dwt(x, wavelet="db2", level=None):
     Each level splits the running approximation into a coarser approximation and
     the detail at that scale; the final list holds the coarsest approximation
     followed by the details from coarse to fine.
+
+    Border rule: the signal is periodic. A level of odd length first repeats its
+    last sample, so a level of ``n`` samples gives ``ceil(n/2)`` coefficients of
+    each kind (PyWavelets ``mode="periodization"`` has the same lengths).
     """
     x = np.asarray(x, float)
     lo = np.array(_FILTERS[wavelet]); hi = _qmf(lo)
@@ -81,11 +87,15 @@ def dwt(x, wavelet="db2", level=None):
 
 
 def idwt(coeffs, wavelet="db2"):
-    """Invert :func:`dwt` back to the (approximate) original signal."""
+    """Invert :func:`dwt`.
+
+    A signal of even length comes back exactly. A signal of odd length ``n`` comes
+    back as ``n + 1`` samples, the last one a repeat: take ``idwt(...)[:n]``.
+    """
     lo = np.array(_FILTERS[wavelet]); hi = _qmf(lo)
     a = coeffs[0]
     for d in coeffs[1:]:
-        if len(d) != len(a):                        # trim length mismatch
+        if len(d) != len(a):                        # an odd level came back one longer
             m = min(len(a), len(d))
             a, d = a[:m], d[:m]
         a = _idwt_single(a, d, lo, hi)
