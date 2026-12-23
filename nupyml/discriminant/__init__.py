@@ -25,6 +25,9 @@ directions of maximum variance -- ignoring labels entirely -- LDA finds
 directions maximising BETWEEN-class scatter relative to WITHIN-class scatter:
 directions that pull classes apart. It yields at most ``n_classes - 1`` of them,
 since that is the dimension the class means span.
+
+``StreamingLinearDiscriminantAnalysis`` keeps the same classifier up to date
+one sample at a time and accepts new classes.
 """
 import numpy as np
 from scipy.special import logsumexp
@@ -32,6 +35,7 @@ from scipy.special import logsumexp
 from ..base import BaseEstimator, ClassifierMixin, TransformerMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
 from ..utils import check_X_y, check_array
+from ._streaming import StreamingLinearDiscriminantAnalysis
 
 
 class LinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin,
@@ -135,4 +139,5 @@ class QuadraticDiscriminantAnalysis(BaseEstimator, ClassifierMixin):
         return np.exp(lp - logsumexp(lp, axis=1, keepdims=True))
 
 
-__all__ = ["LinearDiscriminantAnalysis", "QuadraticDiscriminantAnalysis"]
+__all__ = ["LinearDiscriminantAnalysis", "QuadraticDiscriminantAnalysis",
+           "StreamingLinearDiscriminantAnalysis"]
