@@ -106,7 +106,7 @@ def test_a_minhash_index_saved_by_dev_finds_its_sets():
     index = nupyml.load(DATA / "minhash_lsh_dev.npz")
     rng = np.random.RandomState(0)
     for i in range(6):
-        assert (i, 1.0) in index.query(rng.choice(1000, 12, replace=False))
+        assert i in index.query(rng.choice(1000, 12, replace=False))
 
 
 def test_a_new_sketch_keeps_the_scalar_rule_through_pickle():

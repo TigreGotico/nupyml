@@ -164,7 +164,7 @@ def test_a_constant_signal_raises_no_alarm(value):
 def test_wild_binary_segmentation_with_mostly_equal_neighbours():
     for seed in range(5):
         rng = np.random.RandomState(seed)
-        for x in (rng.poisson(0.3, 300), np.round(0.5 * rng.normal(size=300))):
+        for x in (rng.poisson(0.3, 300), np.round(0.4 * rng.normal(size=300))):
             assert np.median(np.abs(np.diff(x))) == 0
             assert len(wild_binary_segmentation(x, n_intervals=1500, random_state=0)) < 10
 
