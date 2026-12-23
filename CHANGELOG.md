@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.10.5a1](https://github.com/TigreGotico/nupyml/tree/3.10.5a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.4a1...3.10.5a1)
+
+**Merged pull requests:**
+
+- fix: image filters and segmentation that gave wrong results [\#87](https://github.com/TigreGotico/nupyml/pull/87) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: Kneser-Ney for each order and METEOR chunks in both texts [\#85](https://github.com/TigreGotico/nupyml/pull/85) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: keep the letters of each script in the text functions [\#84](https://github.com/TigreGotico/nupyml/pull/84) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.10.4a1](https://github.com/TigreGotico/nupyml/tree/3.10.4a1) (2026-12-23)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.3a1...3.10.4a1)
