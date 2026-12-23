@@ -20,6 +20,11 @@ import nupyml.linear_model as lm
 from nupyml.base import clone
 from nupyml.linear_model import _ridge, _sgd
 
+# scikit-learn before 1.8 ignores l1_ratio without this penalty, and 1.8 deprecates it
+SK_L1 = {"solver": "saga", "tol": 1e-12, "max_iter": 100_000}
+if sk.LogisticRegression().get_params().get("penalty") == "l2":
+    SK_L1["penalty"] = "elasticnet"
+
 
 def make_text(n, d, n_classes, seed=0, words=10):
     """TF-IDF rows of about ``words`` words. Each class has 40 words of its own."""
@@ -32,10 +37,11 @@ def make_text(n, d, n_classes, seed=0, words=10):
     columns = rng.choice(d, len(rows), p=background / background.sum())
     own = rng.random(len(rows)) < 0.4
     columns[own] = topics[y[rows[own]], rng.choice(40, own.sum(), p=favour / favour.sum())]
-    X = sp.csr_matrix((np.ones(len(rows)), (rows, columns)), shape=(n, d))
+    cells = rows.astype(np.int32), columns.astype(np.int32)     # scikit-learn needs 32 bits
+    X = sp.csr_array((np.ones(len(rows)), cells), shape=(n, d))
     X.data *= (np.log((1 + n) / (1 + np.bincount(X.indices, minlength=d))) + 1)[X.indices]
-    norm = np.sqrt(np.asarray(X.multiply(X).sum(axis=1)).ravel())
-    return sp.csr_matrix(sp.diags(1 / norm) @ X), y
+    X.data /= np.repeat(np.sqrt(X.multiply(X).sum(axis=1)), np.diff(X.indptr))
+    return X, y
 
 
 @pytest.fixture(scope="module")
@@ -651,8 +657,7 @@ def penalised_loss(model, X, y, C, l1_ratio):
 @pytest.mark.parametrize("C", [0.1, 1.0])
 def test_l1_logistic_regression_reaches_the_optimum_of_scikit_learn(C, l1_ratio, n_classes):
     X, y = small_problem(n_classes, n=150)
-    theirs = sk.LogisticRegression(C=C, l1_ratio=l1_ratio, solver="saga", tol=1e-12,
-                                   max_iter=100_000).fit(X, y)
+    theirs = sk.LogisticRegression(C=C, l1_ratio=l1_ratio, **SK_L1).fit(X, y)
     for data in (X, sp.csr_matrix(X)):
         ours = lm.LogisticRegression(C=C, l1_ratio=l1_ratio, tol=1e-9, max_iter=5000)
         ours.fit(data, y)
@@ -717,8 +722,7 @@ def test_l1_without_an_intercept_and_with_string_labels():
     names = np.array(["x", "y", "z"])[y]
     ours = lm.LogisticRegression(l1_ratio=1.0, fit_intercept=False, tol=1e-9,
                                  max_iter=5000).fit(X, names)
-    theirs = sk.LogisticRegression(l1_ratio=1.0, fit_intercept=False, solver="saga",
-                                   tol=1e-12, max_iter=100_000).fit(X, names)
+    theirs = sk.LogisticRegression(l1_ratio=1.0, fit_intercept=False, **SK_L1).fit(X, names)
     np.testing.assert_allclose(ours.coef_, theirs.coef_, atol=1e-5)
     np.testing.assert_array_equal(ours.predict(X), theirs.predict(X))
 

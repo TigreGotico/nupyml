@@ -50,9 +50,13 @@ def check_array(X, dtype=np.float64, accept_sparse=False, ensure_2d=True,
     ``accept_sparse`` sets what happens to a ``scipy.sparse`` matrix: False
     refuses it, True gives it back as CSR, and ``"dense"`` gives a dense array
     for a solver that needs dense columns. A CSR result gets the same dtype
-    and finite-value checks as a dense array.
+    and finite-value checks as a dense array. With ``ensure_2d`` a 1-D sparse
+    array is refused: it is what ``X[i]`` gives for one row.
     """
     if sp.issparse(X):
+        if ensure_2d and X.ndim == 1:
+            raise ValueError("Expected 2D array, got a 1D sparse array. For one "
+                             "row use X[[i]], not X[i]; for one column X[:, [j]].")
         if not accept_sparse:
             raise TypeError(
                 "Sparse input is not supported by this estimator; "

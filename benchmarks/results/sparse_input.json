@@ -574,7 +574,6 @@
       ],
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -594,7 +593,6 @@
       ],
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -614,7 +612,6 @@
       ],
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -634,7 +631,6 @@
       ],
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -651,7 +647,6 @@
       ],
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
       ]
     },
@@ -1123,11 +1118,7 @@
         "transitions_",
         "weights_"
       ],
-      "warnings": [
-        "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array."
-      ]
+      "warnings": []
     },
     {
       "class": "LinearChainCRF-adagrad",
@@ -1143,11 +1134,7 @@
         "transitions_",
         "weights_"
       ],
-      "warnings": [
-        "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array."
-      ]
+      "warnings": []
     },
     {
       "class": "StructuredPerceptron",
@@ -1163,11 +1150,7 @@
         "transitions_",
         "weights_"
       ],
-      "warnings": [
-        "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array."
-      ]
+      "warnings": []
     },
     {
       "class": "MEMM",
@@ -1183,11 +1166,7 @@
         "transitions_",
         "weights_"
       ],
-      "warnings": [
-        "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array."
-      ]
+      "warnings": []
     },
     {
       "class": "HashedLinearTagger",
@@ -1200,11 +1179,7 @@
         "predict_scores",
         "weights_"
       ],
-      "warnings": [
-        "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csc_matrix is being replaced by csc_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array."
-      ]
+      "warnings": []
     },
     {
       "class": "HashedLinearTagger-perceptron",
@@ -1217,10 +1192,7 @@
         "predict_scores",
         "weights_"
       ],
-      "warnings": [
-        "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array."
-      ]
+      "warnings": []
     }
   ],
   "real_data": [

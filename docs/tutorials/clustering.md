@@ -36,11 +36,15 @@ print("DBSCAN", round(adjusted_rand_score(y, DBSCAN(eps=0.2, min_samples=5).fit_
 
 `KMeans` cuts a pair of concentric rings into two half-moons, because its assumption is false there. `SpectralClustering` solves that case by clustering connectivity instead of position.
 
-The other axis is whether you must know the number of clusters. `KMeans` needs k. `DBSCAN` and `MeanShift` find it, but they need a scale (`eps`, `bandwidth`). The question changes form. It does not go away.
+`HDBSCAN` finds clusters of different densities, which one `eps` of `DBSCAN` cannot. It builds the tree of all distances, drops each split that has fewer than two parts of `min_cluster_size` points, and picks the clusters with the largest stability. Set `min_cluster_size` to the smallest group that is of interest. `labels_` has -1 for noise, and `probabilities_` gives the membership strength of each point. The root of the tree is not a candidate, so data with one group and no real split is all noise.
+
+Two or more links of one distance are one split in this library, so the order of the rows does not change the groups. scikit-learn splits them one by one. A point at such a tie can be noise in one library and a member in the other. Data with integer or rounded values has many ties, and there the two libraries can find a different number of clusters.
+
+The other axis is whether you must know the number of clusters. `KMeans` needs k. `DBSCAN` and `MeanShift` find it, but they need a scale (`eps`, `bandwidth`). `HDBSCAN` finds it from a smallest cluster size. The question changes form. It does not go away.
 
 ## More clustering classes
 
-`KMedoids`, `KModes`, `FuzzyCMeans`, `BisectingKMeans`, `SpectralCoclustering`, `DensityPeakClustering`, `ConsensusClustering`, `FeatureAgglomeration`, `DPMeans` (nonparametric k), `PossibilisticCMeans` (memberships need not sum to 1) and `SparseSubspaceClustering` (points that share a subspace). `KMeans` takes `sample_weight`. `MiniBatchKMeans` has `partial_fit`.
+`KMedoids`, `KModes`, `FuzzyCMeans`, `BisectingKMeans`, `SpectralCoclustering`, `DensityPeakClustering`, `ConsensusClustering`, `FeatureAgglomeration`, `DPMeans` (nonparametric k), `PossibilisticCMeans` (memberships need not sum to 1) and `SparseSubspaceClustering` (points that share a subspace). `KMedoids` searches with PAM (BUILD and SWAP); `method="alternate"` is faster and gives worse clusters. `KMeans` takes `sample_weight`. `MiniBatchKMeans` has `partial_fit`.
 
 The k-means code in `nupyml/cluster/__init__.py` is worth reading. The M-step is a scatter-add instead of a per-cluster mask, and the k-means++ seeding uses D^2 sampling.
 

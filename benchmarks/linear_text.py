@@ -41,10 +41,11 @@ def make_text(n=13_000, d=5_000, n_classes=77, words=10, seed=0):
     columns[own] = topics[y[rows[own]], rng.choice(40, own.sum(), p=favour / favour.sum())]
     wrong = rng.random(n) < 0.03
     y[wrong] = rng.integers(0, n_classes, wrong.sum())
-    X = sp.csr_matrix((np.ones(len(rows)), (rows, columns)), shape=(n, d))
+    cells = rows.astype(np.int32), columns.astype(np.int32)     # scikit-learn needs 32 bits
+    X = sp.csr_array((np.ones(len(rows)), cells), shape=(n, d))
     X.data *= (np.log((1 + n) / (1 + np.bincount(X.indices, minlength=d))) + 1)[X.indices]
-    norm = np.sqrt(np.asarray(X.multiply(X).sum(axis=1)).ravel())
-    return sp.csr_matrix(sp.diags(1 / norm) @ X), y
+    X.data /= np.repeat(np.sqrt(X.multiply(X).sum(axis=1)), np.diff(X.indptr))
+    return X, y
 
 
 def make_model(library, name, seed):
@@ -63,7 +64,11 @@ def make_model(library, name, seed):
     if name.endswith("l2"):
         return lm.LogisticRegression(max_iter=1000)
     ratio = {"l1_ratio": 1.0 if name.endswith("l1") else 0.5, "max_iter": 1000}
-    return lm.LogisticRegression(**ratio, **({"solver": "saga"} if theirs else {}))
+    if theirs:
+        ratio["solver"] = "saga"
+        if lm.LogisticRegression().get_params().get("penalty") == "l2":     # before scikit-learn 1.8
+            ratio["penalty"] = "elasticnet"
+    return lm.LogisticRegression(**ratio)
 
 
 def peak_mb():
