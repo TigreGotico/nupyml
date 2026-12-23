@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.10.9a1](https://github.com/TigreGotico/nupyml/tree/3.10.9a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.8a1...3.10.9a1)
+
+**Merged pull requests:**
+
+- fix: finite gradients of the cosine losses at a zero vector [\#94](https://github.com/TigreGotico/nupyml/pull/94) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.10.8a1](https://github.com/TigreGotico/nupyml/tree/3.10.8a1) (2026-12-23)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.7a1...3.10.8a1)
