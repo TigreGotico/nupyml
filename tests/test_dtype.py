@@ -255,6 +255,20 @@ def test_a_float64_array_promotes_a_float32_tensor():
     assert (x + y).dtype == np.float64
 
 
+@pytest.mark.parametrize("loss", [
+    nn.MSELoss(), nn.BCELoss(), nn.BCEWithLogitsLoss(), nn.DiceLoss(), nn.TverskyLoss(), nn.IoULoss(),
+    nn.FocalTverskyLoss(), nn.AsymmetricLoss(), nn.GHMLoss(), nn.lovasz_hinge, nn.MSLELoss(),
+    nn.region_mutual_information, lambda p, t: nn.RankNetLoss()(p, p * 2, t)])
+def test_booleans_do_not_promote(loss):
+    p, target = np.array([0.2, 0.7, 0.6, 0.1]), np.array([False, True, True, False])
+    single = loss(Tensor(p.astype(np.float32)), target)
+    assert single.dtype == np.float32
+    double = loss(Tensor(p), target)
+    assert double.dtype == np.float64 and double.item() == loss(Tensor(p), target.astype(float)).item()
+    assert single.item() == pytest.approx(double.item(), rel=1e-5, abs=1e-6)
+    assert (Tensor(p.astype(np.float32)) * target).dtype == np.float32
+
+
 def test_tensor_takes_a_dtype():
     assert Tensor([1.0, 2.0], dtype=np.float32).dtype == np.float32
     assert Tensor(np.ones(2, np.float32), dtype=np.float64).dtype == np.float64
