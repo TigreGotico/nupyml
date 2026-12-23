@@ -7,11 +7,13 @@ derivative-free methods against Rosenbrock / a shifted sphere.
 """
 import numpy as np
 import pytest
+from scipy.optimize import linprog
 
 from nupyml.optimize import (linprog_simplex, quadratic_program,
                             conjugate_gradient, fista, soft_threshold,
                             lasso_fista, admm_lasso, nelder_mead,
                             simulated_annealing, particle_swarm)
+from nupyml.optimize.linprog_simplex import _walk
 
 
 def test_linprog_finds_the_vertex_optimum():
@@ -89,3 +91,89 @@ def test_particle_swarm_escapes_to_global_minimum():
     f = lambda x: np.sum(x ** 2) - 5 * np.cos(2 * x[0]) - 5 * np.cos(2 * x[1])
     x, val = particle_swarm(f, ([-5, -5], [5, 5]), random_state=0)
     assert np.allclose(x, [0.0, 0.0], atol=0.2)      # global min at the origin
+
+
+def test_linprog_with_a_negative_bound_starts_from_phase_one():
+    x, value = linprog_simplex([1.0], [[-1.0]], [-2.0])             # x >= 2
+    assert x.tolist() == [2.0] and value == 2.0
+
+
+def test_linprog_reports_an_infeasible_problem():
+    with pytest.raises(ValueError, match="infeasible"):
+        linprog_simplex([1.0], [[1.0], [-1.0]], [1.0, -2.0])        # x <= 1, x >= 2
+
+
+def test_linprog_reports_a_walk_that_was_cut_short():
+    problem = [-1, -1], [[1, 2], [-3, 1], [1, -1]], [14, 0, 2]
+    with pytest.raises(RuntimeError, match="after 1 simplex pivots"):
+        linprog_simplex(*problem, max_iter=1)
+
+
+def test_linprog_solves_an_equality_written_as_two_rows():
+    c, a = np.array([3.0, 1.0, 2.0]), np.array([[1.0, 1.0, 1.0]])
+    x, value = linprog_simplex(c, np.vstack([a, -a, -a]), [4.0, -4.0, -4.0])
+    assert np.allclose(x, [0, 4, 0]) and value == pytest.approx(4.0)
+
+
+def test_linprog_agrees_with_scipy():
+    """Small integers give many ties, degenerate vertices and all three endings."""
+    rng = np.random.RandomState(0)
+    endings = {0: "optimal", 2: "infeasible", 3: "unbounded"}
+    seen = {name: 0 for name in endings.values()}
+    for trial in range(400):
+        m, n = rng.randint(1, 7), rng.randint(1, 6)
+        if trial % 2:
+            A, b, c = rng.randn(m, n), rng.randn(m), rng.randn(n)
+        else:
+            A, b, c = (rng.randint(-3, 4, s).astype(float) for s in [(m, n), m, n])
+        # presolve can answer "infeasible or unbounded"
+        reference = linprog(c, A, b, options={"presolve": False})
+        if reference.status not in endings:
+            continue
+        expected = endings[reference.status]
+        seen[expected] += 1
+        if expected != "optimal":
+            with pytest.raises(ValueError, match=expected):
+                linprog_simplex(c, A, b)
+            continue
+        x, value = linprog_simplex(c, A, b)
+        assert value == pytest.approx(reference.fun, abs=1e-8)
+        assert np.all(A @ x <= b + 1e-8) and np.all(x >= -1e-9)
+    assert min(seen.values()) > 50 and sum(seen.values()) > 390
+
+
+def test_linprog_breaks_a_tie_by_the_lowest_variable():
+    """Bland (1977): among rows with the smallest ratio, the basic variable with the
+    lowest index leaves. Here variable 1 is basic in the second row."""
+    tableau = np.array([[1.0, 0.0, 1.0, 0.0],
+                        [1.0, 1.0, 0.0, 0.0],
+                        [-1.0, 0.0, 0.0, 0.0]])
+    basis = [2, 1]
+    _walk(tableau, basis, max_iter=5)
+    assert basis == [2, 0]
+
+
+def test_linprog_finds_a_contradiction_beside_a_large_bound():
+    A = [[-1.0, 0.0], [1.0, 0.0], [0.0, -1.0]]                       # x >= 1, x <= 0.5
+    for bound in (1e3, 1e6, 1e9):
+        with pytest.raises(ValueError, match="infeasible"):
+            linprog_simplex([1.0, 1.0], A, [-1.0, 0.5, -bound])      # y >= bound
+        x, _ = linprog_simplex([1.0, 1.0], A, [-0.25, 0.5, -bound])
+        assert np.allclose(x, [0.25, bound], rtol=1e-12)
+
+
+def test_linprog_does_not_depend_on_the_units():
+    """Rows, columns and the cost in units from 1e-6 to 1e6."""
+    rng = np.random.RandomState(0)
+    for _ in range(100):
+        m, n = rng.randint(2, 7), rng.randint(2, 6)
+        A, inside = rng.randn(m, n), rng.rand(n)
+        b = A @ inside + rng.rand(m)
+        c = rng.rand(n) - A.T @ rng.rand(m)                 # a dual point: bounded below
+        expected = linprog(c, A, b).fun
+        row, col = 10.0 ** rng.randint(-6, 7, m), 10.0 ** rng.randint(-6, 7, n)
+        x, value = linprog_simplex(c * col, A * row[:, None] * col, b * row)
+        assert value == pytest.approx(expected, rel=1e-7, abs=1e-9)
+        assert np.all(A @ (x * col) <= b + 1e-8)
+        _, small = linprog_simplex(1e-12 * c, A, b)
+        assert 1e12 * small == pytest.approx(expected, rel=1e-7, abs=1e-9)

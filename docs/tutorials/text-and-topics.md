@@ -30,13 +30,13 @@ print(bm25.score(["apple"]).round(3))
 | `Doc2Vec` | PV-DBOW document vectors |
 | `SIFEmbedding` | Sentence embeddings |
 | `topic_coherence` | UMass coherence for scoring topics |
-| `NGramLanguageModel`, `textrank_keywords`, `textrank_summary` | Language model and extraction |
+| `NGramLanguageModel`, `textrank_keywords`, `textrank_summary` | Language model of any order with add-k or interpolated Kneser-Ney smoothing, and extraction |
 
 ## Language
 
 | Name | Notes |
 | :--- | :--- |
-| `KneserNeyLM` | Kneser-Ney smoothing with continuation probabilities |
+| `KneserNeyLM` | Bigram model of plain sentences with the same Kneser-Ney smoothing |
 | `UnigramTokenizer` | A SentencePiece-style subword tokeniser |
 | `TextRank`, `LexRank` | Extractive summarisation. PageRank over a sentence graph |
 | `text_tiling` | Topic segmentation |
@@ -44,7 +44,7 @@ print(bm25.score(["apple"]).round(3))
 | `beam_search` | Beam-search decoding |
 | `SpellCorrector` | The Norvig corrector. Its alphabet is that of the training text |
 | `word_movers_distance` | Optimal transport over word embeddings |
-| `bleu`, `rouge_n`, `rouge_l`, `chrf`, `meteor` | Generation metrics |
+| `bleu`, `rouge_n`, `rouge_l`, `chrf`, `meteor` | Generation metrics. `meteor` matches exact words and takes the alignment with the fewest chunks |
 | `PLSA`, `AhoCorasick`, `soundex`, `metaphone`, `LanguageDetector`, `good_turing_smoothing` | Topics by EM, multi-pattern matching, phonetic codes, language identification and smoothing |
 
 The functions of `text` that take a string split it into words in the same way. A word is a run of letters of any script, in lower case, with its accents. An apostrophe belongs to a word only between letters, so `don't` and `d'água` stay whole. The typographic apostrophe counts as `'`. A mark at the start or the end of a word is read as a quotation mark: `'deposit'` gives `deposit`, and `dogs'` gives `dogs`. The two Unicode spellings of an accented letter give the same word. `yake_keywords` also keeps hyphens. Text without spaces between words, such as Chinese or Thai, gives one word for each run of letters, so split it first.

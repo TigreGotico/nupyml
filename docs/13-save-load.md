@@ -161,4 +161,4 @@ A failed `save` leaves no file. `save` writes a temporary file in the folder of 
 A pickle file runs code when it loads: it can call any function of any installed package. Opening a model file from another person then runs that person's code. The `.npz` file with a JSON header holds only data. `load` takes each class and each function from a fixed set, and it calls no function of the file. The loaded model calls them, see "Functions that a file can name".
 
 ---
-[← Export estimators](12-export-estimators.md) · [Home](index.md)
+[← Export estimators](12-export-estimators.md) · [Home](index.md) · [Export to torch and loom →](14-export-torch-loom.md)

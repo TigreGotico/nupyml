@@ -67,7 +67,7 @@ Tags tell `check_estimator` which data an estimator accepts. `nupyml.base.DEFAUL
 
 ## Sparse input
 
-The linear models (`nupyml.linear_model`) and the naive Bayes models (`nupyml.naive_bayes`) accept a `scipy.sparse` matrix or array in `fit`, `partial_fit` and each prediction method. The results are equal to the results on the dense copy to 1e-10. `tests/test_sparse_input.py` checks this for each class, and `benchmarks/sparse_input_report.py` writes the differences to `benchmarks/results/sparse_input.json`.
+The linear models (`nupyml.linear_model`) and the naive Bayes models (`nupyml.naive_bayes`) accept a `scipy.sparse` matrix or array in `fit`, `partial_fit` and each prediction method. How close the results are to the results on the dense copy depends on the model. See [Agreement with the dense copy](#agreement-with-the-dense-copy).
 
 ```python
 from scipy import sparse
@@ -81,14 +81,43 @@ print(MultinomialNB().fit(X, y).predict(X))
 
 | Fit | Sparse `X` |
 | :--- | :--- |
-| `LogisticRegression`, `LogisticRegressionCV`, `SGDClassifier`, `SGDRegressor`, `MultinomialNB`, `ComplementNB`, `BernoulliNB` | Stays sparse. The fit uses only products with `X`. Use these models for wide text features. |
-| The other linear models, `GaussianNB`, `CategoricalNB` | Becomes a dense copy. The solver needs dense columns: least squares, coordinate descent, LARS or a linear program. |
+| `LogisticRegression`, `LogisticRegressionCV`, `SGDClassifier`, `SGDRegressor`, `PoissonRegressor`, `GammaRegressor`, `TweedieRegressor`, `LinearSVR`, `MultinomialNB`, `ComplementNB`, `BernoulliNB` | Stays sparse. The fit uses only products with `X`. Use these models for wide text features. |
+| `HuberRegressor` | Becomes a dense copy. On data with features of different scales, a fit on sparse products does not agree with the dense fit. |
+| The other linear models, `GaussianNB`, `CategoricalNB` | Becomes a dense copy. The fit code is written for a dense array: it centres `X`, or reads its rows or columns. |
 
-A prediction of a linear model is a product with `X`, so `X` stays sparse. `BayesianRidge`, `RANSACRegressor`, `GaussianNB` and `CategoricalNB` make a dense copy to predict. `BernoulliNB` makes a dense copy when `binarize` is below 0, because each zero then becomes 1. A sparse `X` that contains NaN or infinity raises the same `ValueError` as a dense `X`.
+A prediction of a linear model is a product with `X`, so `X` stays sparse. `BayesianRidge`, `RANSACRegressor`, `GaussianNB` and `CategoricalNB` make a dense copy to predict. `BernoulliNB` makes a dense copy when `binarize` is below 0, because each zero then becomes 1. A sparse `X` that contains NaN or infinity raises the same `ValueError` as a dense `X`. A 1-D sparse array given to one of these models raises the same `ValueError` as a 1-D dense array.
 
-The splitters of `nupyml.model_selection` and `train_test_split` accept CSR input. The folds are equal to the folds of the dense copy. A 1-D sparse array raises the same `ValueError` as a 1-D dense array.
+The splitters of `nupyml.model_selection` accept CSR input. The folds are equal to the folds of the dense copy.
 
-The sequence taggers accept sparse sentences too. Refer to [Sequence labelling](09-sequence-labelling.md).
+`train_test_split`, `cross_val_score` and `cross_val_predict` accept each `scipy.sparse` format and give CSR parts. Each `permutation_importance`, in `nupyml.model_selection` and in `nupyml.explain`, takes a dense array only. It raises a `TypeError` for sparse input.
+
+### Agreement with the dense copy
+
+The naive Bayes models and the models that make a dense copy to fit agree with the dense fit to 1e-10. `tests/test_sparse_input.py` checks this on a small random matrix, and on iris, wine and breast_cancer from scikit-learn, raw and standardised.
+
+The models that fit on sparse products iterate. A sparse product adds the terms in a different order from a dense product, and an iterative solver can make this rounding difference larger. On the small random matrix, these fits also agree to 1e-10. On real data:
+
+- On standardised features, with the default parameters, the coefficients agree to 1e-8. `SGDClassifier` and `SGDRegressor` need a fixed `random_state`.
+- On standardised features with a weak penalty (`LogisticRegression(C=1e4)`), the loss is flat near its minimum. With `max_iter=20000` on breast_cancer, the coefficients differ by 0.45 and the probabilities by 0.0006. At the default `max_iter` the solver stops early, and the difference is larger.
+- On raw features, there is no useful limit. On wine, the coefficients of the default `LogisticRegression` differ by 0.2 and 3 of 178 labels change. On breast_cancer, the default `SGDClassifier(loss="log")` changes more than 100 of 569 labels. A change of the memory order of a dense array has an effect of the same kind.
+
+`SGDRegressor` raises a `ValueError` when a weight is not finite, as on raw wine and breast_cancer.
+
+Standardise the features before you fit an iterative model. `LogisticRegression` gives a `UserWarning` when its solver stops before convergence. `benchmarks/sparse_input_report.py` writes the measured differences to `benchmarks/results/sparse_input.json`.
+
+`LinearChainCRF`, `StructuredPerceptron`, `MEMM` and `HashedLinearTagger` accept sparse sentences too. `HMMTagger` takes int id rows only and raises a `TypeError` for sparse sentences. Refer to [Sequence labelling](09-sequence-labelling.md).
+
+## Several target columns
+
+These linear regressors accept `y` of shape `(n_samples, n_targets)`: `LinearRegression`, `Ridge`, `RidgeCV`, `Lasso`, `ElasticNet`, `Lars`, `LassoLars`, `OrthogonalMatchingPursuit` and `RANSACRegressor`. `coef_` then has the shape `(n_targets, n_features)`, and `predict` gives `(n_samples, n_targets)`. A `y` of one column gives the same 1-D result as a 1-D `y`. `RidgeCV` selects one `alpha` for all targets.
+
+`MultiTaskLasso` and `MultiTaskElasticNet` select one set of features for all targets. The other linear regressors accept one target only.
+
+## A target with one class
+
+A training part of cross-validation can hold one class. `LogisticRegression`, `LogisticRegressionCV`, `RidgeClassifier`, the naive Bayes models and the tree and neighbour classifiers give that class for each row. So does `nupyml.ensemble.ExplainableBoostingClassifier`. `predict_proba` of `LogisticRegression` then has one column, of ones. `neg_log_loss` and `neg_brier_score` give each label that the model did not see a probability of 0. `OneVsRestClassifier` and the multilabel classifiers also give the constant class.
+
+`SGDClassifier`, `Perceptron`, `ExpectationPropagationClassifier`, `OrdinalLogistic` and `nupyml.explain.ExplainableBoostingClassifier` need two classes and raise a `ValueError` in `fit`. A meta-estimator or a cross-validation helper that fits one of them on one class raises this error too.
 
 ## Check your own estimator
 
@@ -141,6 +170,8 @@ A class with no `predict`, `forecast`, `transform` or `predict_proba` method get
 ## Pipelines
 
 `Pipeline` and `make_pipeline` chain transformers and one final estimator. `FeatureUnion` joins feature sets side by side. `ColumnTransformer` applies different transformers to different columns. Pass the whole pipeline to `cross_val_score`. Each step is then refitted inside each fold, so the test fold never leaks into scaling or selection. See [Evaluation and tuning](tutorials/evaluation-and-tuning.md).
+
+A step with the value `"passthrough"` or `None` does nothing. The data goes to the next step unchanged.
 
 ## Cross-validation, search and metrics
 

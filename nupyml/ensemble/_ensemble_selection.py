@@ -9,7 +9,7 @@ real-valued weights.
 import numpy as np
 
 from ..base import BaseEstimator, ClassifierMixin, RegressorMixin, clone, check_is_fitted
-from ..utils import check_X_y, check_array
+from ..utils import check_X_y, check_array, _proba_for
 from ..model_selection import train_test_split
 
 
@@ -69,7 +69,7 @@ class EnsembleSelectionClassifier(_BaseEnsembleSelection, ClassifierMixin):
         self.classes_ = np.unique(y)
 
     def _raw(self, est, X):
-        return est.predict_proba(X)
+        return _proba_for(est, X, self.classes_)
 
     def _score(self, blended, yval):
         pred = self.classes_[blended.argmax(axis=1)]
@@ -78,7 +78,7 @@ class EnsembleSelectionClassifier(_BaseEnsembleSelection, ClassifierMixin):
     def predict_proba(self, X):
         check_is_fitted(self, "weights_")
         X = check_array(X)
-        proba = sum(w * e.predict_proba(X)
+        proba = sum(w * self._raw(e, X)
                     for w, e in zip(self.weights_, self.fitted_) if w > 0)
         return proba
 

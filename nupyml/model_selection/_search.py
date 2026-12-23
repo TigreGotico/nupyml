@@ -1,5 +1,6 @@
 """Randomized and successive-halving search, curves, permutation importance."""
 import numpy as np
+import scipy.sparse as sp
 
 from ..base import BaseEstimator, check_is_fitted, clone
 from ..utils import check_random_state, num_samples
@@ -61,14 +62,46 @@ class _BaseSearchCV(BaseEstimator):
         self.scoring = scoring
         self.refit = refit
 
-    def _evaluate(self, candidates, X, y):
+    def _cv(self, y):
+        """The splitter of one ``fit``. ``cv`` is read once, so a generator works."""
+        from . import _check_cv
+        is_clf = getattr(self.estimator, "_estimator_type", None) == "classifier"
+        return _check_cv(self.cv, y, classifier=is_clf)
+
+    def _sample_rows(self, X, y, cv, n_rows, rng, fold_seed):
+        """The data and splitter of a round on ``n_rows`` rows.
+
+        A splitter splits a random sample of the rows, or all rows. Fixed folds point into all
+        of ``X``, so each train and test part keeps the same share of its own rows,
+        drawn as in scikit-learn's successive halving.
+        """
+        from . import PredefinedSplit, _Pairs
+        n = num_samples(X)
+        if not isinstance(cv, (_Pairs, PredefinedSplit)):
+            idx = rng.choice(n, size=n_rows, replace=False)
+            if n_rows == n:     # all rows, in their order: the folds of cv itself
+                return X, y, cv
+            return _index(X, idx), None if y is None else np.asarray(y)[idx], cv
+
+        def sample(part):
+            size = int(n_rows / n * len(part))
+            if size == 0:
+                raise ValueError(
+                    f"a round on {n_rows} of {n} rows leaves no row in a part of "
+                    f"{len(part)} rows of a cv fold; use a larger minimum resource")
+            return part[check_random_state(fold_seed).permutation(len(part))[:size]]
+
+        folds = [(sample(train), sample(test)) for train, test in cv.split(X, y)]
+        return X, y, _Pairs(folds)
+
+    def _evaluate(self, candidates, X, y, cv):
         from . import cross_val_score
         scorer = check_scoring(self.scoring)
         results = {"params": [], "mean_test_score": [], "std_test_score": []}
         best_score, best_params = -np.inf, None
         for params in candidates:
             est = clone(self.estimator).set_params(**params)
-            scores = cross_val_score(est, X, y, cv=self.cv, scoring=scorer)
+            scores = cross_val_score(est, X, y, cv=cv, scoring=scorer)
             mean = float(scores.mean())
             results["params"].append(params)
             results["mean_test_score"].append(mean)
@@ -121,7 +154,8 @@ class GridSearchCV(_BaseSearchCV):
 
     def fit(self, X, y=None):
         from . import ParameterGrid
-        return self._finalize(*self._evaluate(ParameterGrid(self.param_grid), X, y), X, y)
+        results = self._evaluate(ParameterGrid(self.param_grid), X, y, self._cv(y))
+        return self._finalize(*results, X, y)
 
 
 class RandomizedSearchCV(_BaseSearchCV):
@@ -135,7 +169,7 @@ class RandomizedSearchCV(_BaseSearchCV):
     def fit(self, X, y=None):
         sampler = ParameterSampler(self.param_distributions, self.n_iter,
                                    self.random_state)
-        return self._finalize(*self._evaluate(sampler, X, y), X, y)
+        return self._finalize(*self._evaluate(sampler, X, y, self._cv(y)), X, y)
 
 
 class HalvingGridSearchCV(_BaseSearchCV):
@@ -153,6 +187,7 @@ class HalvingGridSearchCV(_BaseSearchCV):
         from . import ParameterGrid
         rng = check_random_state(self.random_state)
         candidates = list(ParameterGrid(self.param_grid))
+        cv = self._cv(y)
         n = num_samples(X)
         n_resources = self.min_resources or max(20, n // (self.factor **
                                                           max(1, int(np.log(len(candidates)) / np.log(self.factor)))))
@@ -161,9 +196,8 @@ class HalvingGridSearchCV(_BaseSearchCV):
         rounds = 0
         while True:
             n_r = min(n_resources * self.factor ** rounds, n)
-            idx = rng.choice(n, size=n_r, replace=False)
-            Xs, ys = _index(X, idx), None if y is None else np.asarray(y)[idx]
-            results, _, _ = self._evaluate(candidates, Xs, ys)
+            sample = self._sample_rows(X, y, cv, n_r, rng, self.random_state)
+            results, _, _ = self._evaluate(candidates, *sample)
             order = np.argsort(-np.asarray(results["mean_test_score"]))
             all_results["params"].extend(results["params"])
             all_results["mean_test_score"].extend(results["mean_test_score"])
@@ -181,31 +215,48 @@ class HalvingGridSearchCV(_BaseSearchCV):
         return self._finalize(all_results, best_score, best_params, X, y)
 
 
+def _train_sizes(train_sizes, n_max):
+    """Row counts for ``learning_curve``, by the rule of scikit-learn.
+
+    A float is a share of ``n_max``, rounded down. An integer is a count.
+    """
+    sizes = np.asarray(train_sizes)
+    is_share = sizes.dtype.kind == "f"
+    top = 1.0 if is_share else n_max
+    if sizes.min() <= 0 or sizes.max() > top:
+        raise ValueError(f"train_sizes must be in (0, {top}], got {train_sizes}")
+    if is_share:
+        sizes = np.clip((sizes * n_max).astype(int), 1, n_max)
+    return np.unique(sizes)
+
+
 def learning_curve(estimator, X, y, train_sizes=np.linspace(0.1, 1.0, 5),
-                   cv=None, scoring=None, random_state=None):
+                   cv=None, scoring=None, random_state=None, shuffle=False):
+    """Scores on the first ``train_sizes`` rows of each training fold.
+
+    With ``shuffle``, ``random_state`` orders the rows of each training fold first.
+    """
     from . import _check_cv
     scorer = _scorer_or_default(scoring)
     is_clf = getattr(estimator, "_estimator_type", None) == "classifier"
     cv = _check_cv(cv, y, classifier=is_clf)
     y_arr = np.asarray(y)
-    sizes_abs = None
+    rng = check_random_state(random_state)
+    folds = list(cv.split(X, y))
+    sizes = _train_sizes(train_sizes, len(folds[0][0]))
     train_scores, test_scores = [], []
-    for train, test in cv.split(X, y):
+    for train, test in folds:
+        if shuffle:
+            train = rng.permutation(train)
         row_tr, row_te = [], []
-        this_sizes = []
-        for frac in train_sizes:
-            k = int(np.ceil(frac * len(train))) if isinstance(frac, float) \
-                else int(frac)
-            k = max(2, min(k, len(train)))
-            this_sizes.append(k)
+        for k in sizes:
             sub = train[:k]
             est = clone(estimator).fit(_index(X, sub), y_arr[sub])
             row_tr.append(scorer(est, _index(X, sub), y_arr[sub]))
             row_te.append(scorer(est, _index(X, test), y_arr[test]))
-        sizes_abs = this_sizes
         train_scores.append(row_tr)
         test_scores.append(row_te)
-    return (np.array(sizes_abs), np.array(train_scores).T, np.array(test_scores).T)
+    return sizes, np.array(train_scores).T, np.array(test_scores).T
 
 
 def validation_curve(estimator, X, y, param_name, param_range, cv=None,
@@ -230,6 +281,9 @@ def permutation_importance(estimator, X, y, n_repeats=5, scoring=None,
                            random_state=None):
     rng = check_random_state(random_state)
     scorer = _scorer_or_default(scoring)
+    if sp.issparse(X):
+        raise TypeError("permutation_importance needs a dense array, not a scipy.sparse "
+                        "matrix or array. Convert it with X.toarray().")
     X = np.array(X, dtype=np.float64)
     y = np.asarray(y)
     baseline = scorer(estimator, X, y)

@@ -54,8 +54,10 @@ print(search.best_params_, search.score(Xte, yte))
 | [Export taggers](docs/11-export-taggers.md) | The ONNX graph of a tagger and the int16 weight table |
 | [Export estimators](docs/12-export-estimators.md) | The ONNX graph of a fitted estimator or pipeline |
 | [Save and load](docs/13-save-load.md) | Write a fitted estimator to one file with no pickle |
+| [Export to torch and loom](docs/14-export-torch-loom.md) | A torch twin of a model, and the loom file of a linear tagger |
 | [Tutorials](docs/tutorials/index.md) | One page per family of algorithms |
 | [API reference](docs/api/index.md) | Every public class and function |
+| [Timeline](https://tigregotico.github.io/nupyml/) | The algorithms by year, each with its source |
 
 ## License
 

@@ -9,7 +9,7 @@ import numpy as np
 
 from ..base import BaseEstimator, clone, check_is_fitted
 from ..linear_model import LogisticRegression, LinearRegression
-from ..utils import check_array, check_random_state
+from ..utils import check_array, check_random_state, _positive_proba
 
 
 def propensity_score(X, treatment, model=None):
@@ -31,7 +31,7 @@ def propensity_score(X, treatment, model=None):
     treatment = np.asarray(treatment, int)
     model = LogisticRegression(max_iter=500) if model is None else clone(model)
     model.fit(X, treatment)
-    p = model.predict_proba(X)[:, 1]
+    p = _positive_proba(model, X)
     # clip away from 0 and 1: a subject almost certain to be treated gets a huge
     # 1/p weight and can single-handedly dominate the estimate. This is the
     # notorious instability of propensity weighting, and clipping is the crude

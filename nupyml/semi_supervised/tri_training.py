@@ -34,6 +34,9 @@ class TriTraining(BaseEstimator, ClassifierMixin):
         clfs = []
         for _ in range(3):                             # each on its own bootstrap
             idx = rng.choice(n, n, replace=True)
+            # a draw with one label gives the base classifier nothing to separate
+            while len(self.classes_) > 1 and len(np.unique(yl[idx])) < 2:
+                idx = rng.choice(n, n, replace=True)
             clfs.append(clone(base).fit(Xl[idx], yl[idx]))
         for _ in range(self.n_iter):
             if len(Xu) == 0:
