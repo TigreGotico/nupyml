@@ -105,6 +105,8 @@ These models keep a sparse `X` sparse in `fit` and in each prediction method. Th
 
 `FunctionTransformer` gives a sparse `X` to its function as a CSR matrix. The function must accept one. `np.log1p` does.
 
+`CalibratedClassifierCV` gives a sparse `X` to its base classifier as CSR. Use it to get probabilities from `LinearSVC`. A base classifier that needs a dense `X` raises its own error.
+
 These rules apply to special rows:
 
 - The cosine distance of a row of zeros to each row is 1. This is the distance of two rows that share no feature. A sentence with no known word is such a row. `NearestCentroid` gives it the first class.

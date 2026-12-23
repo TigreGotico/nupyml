@@ -7,15 +7,14 @@ BLOCK_ENTRIES = 2 ** 21
 
 
 def canonical_csr(X):
-    """``X`` as a ``csr_array`` with sorted columns, no duplicates and no stored zeros.
+    """``X`` as a ``csr_array`` with sorted columns and no duplicates.
 
     ``X`` itself does not change.
     """
     out = sp.csr_array(X)
-    if not out.has_canonical_format or not out.data.all():
+    if not out.has_canonical_format:
         out = out.copy()
         out.sum_duplicates()
-        out.eliminate_zeros()
     return out
 
 

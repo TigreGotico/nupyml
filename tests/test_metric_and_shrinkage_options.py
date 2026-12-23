@@ -40,6 +40,14 @@ def test_zero_division_of_two_classes_equals_scikit_learn(ours, theirs, zero_div
             theirs(y_true, y_pred, labels=[0, 1], zero_division=zero_division))
 
 
+@pytest.mark.parametrize("average", ["macro", "micro", "weighted"])
+@pytest.mark.parametrize("ours,theirs", SCORES, ids=["f1", "precision", "recall"])
+def test_samples_without_weight_give_zero_division(ours, theirs, average):
+    arguments = {"average": average, "sample_weight": np.zeros(5)}
+    assert ours(Y_TRUE, Y_PRED, **arguments) == 0.0
+    assert ours(Y_TRUE, Y_PRED, zero_division=1.0, **arguments) == 1.0
+
+
 @pytest.mark.parametrize("ours,theirs", SCORES, ids=["f1", "precision", "recall"])
 def test_the_default_of_zero_division_is_zero(ours, theirs):
     np.testing.assert_array_equal(ours(Y_TRUE, Y_PRED, average=None, labels=LABELS),

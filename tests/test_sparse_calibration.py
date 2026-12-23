@@ -1,0 +1,92 @@
+"""CSR input to ``CalibratedClassifierCV``, with raw string labels."""
+import numpy as np
+import pytest
+import scipy.sparse as sp
+
+from nupyml.calibration import CalibratedClassifierCV
+from nupyml.linear_model import LogisticRegression
+from nupyml.model_selection import StratifiedKFold
+from nupyml.naive_bayes import MultinomialNB
+from nupyml.svm import SVC, LinearSVC
+
+
+def counts(sizes, d=40, seed=0):
+    """Word counts: each class has words of its own. ``sizes`` gives its rows."""
+    rng = np.random.RandomState(seed)
+    y = np.repeat(list(sizes), list(sizes.values()))
+    X = np.zeros((len(y), d))
+    for i, c in enumerate(np.unique(y, return_inverse=True)[1]):
+        np.add.at(X[i], np.r_[rng.randint(5 * c, 5 * c + 5, 3), rng.randint(d, size=4)], 1)
+    order = rng.permutation(len(y))
+    return X[order], y[order]
+
+
+# "timer" has 4 rows for 5 folds, so one test fold has none
+SIZES = {"weather": 60, "lights": 45, "timer": 4}
+
+
+@pytest.mark.parametrize("to_sparse", [sp.csr_matrix, sp.csr_array, sp.csc_array])
+@pytest.mark.parametrize("method", ["sigmoid", "isotonic"])
+@pytest.mark.parametrize("base,atol", [(MultinomialNB(), 1e-12), (LinearSVC(tol=1e-8), 1e-4)],
+                         ids=["MultinomialNB", "LinearSVC"])
+def test_calibration_of_a_sparse_matrix_equals_the_dense_fit(base, atol, method, to_sparse):
+    X, y = counts(SIZES)
+    folds = [np.unique(y[test]).tolist() for _, test in StratifiedKFold(5).split(X, y)]
+    assert ["lights", "weather"] in folds
+    dense = CalibratedClassifierCV(base, method=method).fit(X, y)
+    sparse = CalibratedClassifierCV(base, method=method).fit(to_sparse(X), y)
+    assert sparse.classes_.tolist() == ["lights", "timer", "weather"]
+    P = sparse.predict_proba(to_sparse(X))
+    np.testing.assert_allclose(P.sum(axis=1), 1)
+    np.testing.assert_allclose(P, dense.predict_proba(X), atol=atol)
+    np.testing.assert_array_equal(sparse.predict(to_sparse(X)), dense.predict(X))
+    assert (sparse.predict(to_sparse(X)) == y).mean() > 0.85
+
+
+def test_calibration_of_a_fitted_model_takes_a_sparse_matrix():
+    X, y = counts(SIZES)
+    base = LogisticRegression().fit(X, y)
+    dense, sparse = (CalibratedClassifierCV(base, cv="prefit").fit(data, y)
+                     for data in (X, sp.csr_array(X)))
+    np.testing.assert_allclose(sparse.predict_proba(sp.csr_array(X)),
+                               dense.predict_proba(X), atol=1e-8)
+
+
+def test_the_folds_of_a_sparse_matrix_stay_sparse():
+    seen = []
+
+    class Recorder(MultinomialNB):
+        def fit(self, X, y):
+            seen.append(X)
+            return super().fit(X, y)
+
+    X, y = counts(SIZES)
+    CalibratedClassifierCV(Recorder(), cv=3).fit(sp.csc_array(X), y)
+    assert [part.format for part in seen] == ["csr"] * 3
+
+
+def test_a_base_classifier_that_needs_dense_input_raises_its_own_error():
+    X, y = counts(SIZES)
+    with pytest.raises(TypeError, match="Sparse input is not supported"):
+        CalibratedClassifierCV(SVC()).fit(sp.csr_array(X), y)
+
+
+@pytest.mark.parametrize("to_input", [np.asarray, sp.csr_array])
+@pytest.mark.parametrize("base", [MultinomialNB(), LinearSVC()], ids=["nb", "svc"])
+def test_a_class_that_a_training_fold_lacks(base, to_input):
+    """The one row of "alarm" is in a test fold, so that fold trains without it."""
+    X, y = counts({"weather": 40, "lights": 40, "timer": 40, "alarm": 1})
+    model = CalibratedClassifierCV(base, cv=3).fit(to_input(X), y)
+    P = model.predict_proba(to_input(X))
+    assert P.shape == (121, 4)
+    np.testing.assert_allclose(P.sum(axis=1), 1)
+    known = y != "alarm"
+    assert (model.predict(to_input(X))[known] == y[known]).mean() > 0.9
+    # the two folds that know "alarm" and the one that does not agree on the others
+    est, calibrators = next(pair for pair in model.calibrated_classifiers_
+                            if len(pair[0].classes_) == 3)
+    scores = model._scores(est, to_input(X))
+    np.testing.assert_array_equal(scores[:, 0], 0)
+    own = est.decision_function(to_input(X)) if hasattr(est, "decision_function") \
+        else est.predict_proba(to_input(X))
+    np.testing.assert_array_equal(scores[:, 1:], own)

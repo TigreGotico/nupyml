@@ -107,6 +107,14 @@ def test_a_row_of_zeros_is_at_cosine_distance_one(to_input):
     np.testing.assert_array_equal(theirs.kneighbors(np.zeros((1, 3)), 4)[0], np.ones((1, 4)))
 
 
+def test_a_cosine_distance_is_never_negative():
+    X, _ = text()
+    products = np.sum(X * X, axis=1)
+    assert products.max() > 1               # rounding, for a row and itself
+    dist, _ = NearestNeighbors(metric="cosine").fit(sp.csr_array(X)).kneighbors(sp.csr_array(X))
+    assert dist.min() == 0
+
+
 def test_a_row_of_zeros_in_the_euclidean_metric():
     X = np.array([[3.0, 4.0], [0, 0], [1, 0]])
     model = NearestNeighbors(n_neighbors=3).fit(sp.csr_array(X))
@@ -215,6 +223,15 @@ def test_nearest_centroid_equals_the_dense_distances(metric, shrink):
     for model in (dense, sparse):
         for query in (Q, sp.csr_array(Q)):
             np.testing.assert_array_equal(model.predict(query), expected)
+
+
+def test_the_length_of_a_centroid_does_not_change_the_cosine():
+    X, y = np.array([[1.0, 0], [0, 1], [1, 0.2]]), ["wide", "wide", "narrow"]
+    # cosines of 0.970 and 0.942, but the product with "narrow" is larger
+    query = np.array([[1.0, 0.6]])
+    for to_input in (np.asarray, sp.csr_array):
+        model = NearestCentroid(metric="cosine").fit(to_input(X), y)
+        assert model.predict(to_input(query)).tolist() == ["wide"]
 
 
 def test_nearest_centroid_equals_scikit_learn():
@@ -367,6 +384,15 @@ def test_nndsvd_of_a_matrix_of_lower_rank_is_finite():
     model = NMF(3, init="nndsvd").fit(X)
     assert np.isfinite(model.components_).all()
     assert model.reconstruction_err_ < 1e-6 * np.linalg.norm(X)
+
+
+def test_nndsvd_skips_a_pair_with_no_shared_sign(monkeypatch):
+    X = np.diag([2.0, 0.0])         # the pairs of a zero singular value have any sign
+    monkeypatch.setattr(np.linalg, "svd", lambda X, full_matrices: (
+        np.eye(2), np.array([2.0, 0.0]), np.diag([1.0, -1.0])))
+    W, H = _nndsvd(X, 2, None)
+    np.testing.assert_allclose(W @ H, X, atol=1e-15)
+    np.testing.assert_array_equal(W[:, 1], 0)
 
 
 def test_nmf_gives_an_empty_row_no_weight():

@@ -105,6 +105,10 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
     """Calibrate a classifier's scores with cross-validated Platt/isotonic maps.
 
     ``cv="prefit"`` calibrates an already-fitted estimator on the given data.
+
+    A sparse ``X`` goes to the estimator as CSR, so the estimator must accept it.
+    A class that a training fold lacks has the score 0 there. Its calibrator
+    then gives the frequency of the class in the test fold.
     """
 
     def __init__(self, estimator, method="sigmoid", cv=5):
@@ -119,9 +123,18 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
             return _IsotonicCalibrator()
         raise ValueError(f"Unknown method: {self.method!r}")
 
+    def _scores(self, est, X):
+        """The scores of ``est``, with a column for each class of this model."""
+        scores = _confidence_scores(est, X)
+        if scores.ndim == 1 or scores.shape[1] == len(self.classes_):
+            return scores
+        every = np.zeros((len(scores), len(self.classes_)))
+        every[:, self._le.transform(est.classes_)] = scores
+        return every
+
     def _fit_one(self, est, X, y_idx):
         """Fit one calibrator per class from a fitted estimator's scores."""
-        scores = _confidence_scores(est, X)
+        scores = self._scores(est, X)
         k = len(self.classes_)
         cals = []
         if k == 2:
@@ -135,7 +148,7 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y, sample_weight=None):
         from ..model_selection import _check_cv
-        X, y = check_X_y(X, y)
+        X, y = check_X_y(X, y, accept_sparse=True)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
@@ -155,11 +168,11 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
 
     def predict_proba(self, X):
         check_is_fitted(self, "calibrated_classifiers_")
-        X = check_array(X)
+        X = check_array(X, accept_sparse=True)
         k = len(self.classes_)
-        total = np.zeros((len(X), k))
+        total = np.zeros((X.shape[0], k))
         for est, cals in self.calibrated_classifiers_:
-            scores = _confidence_scores(est, X)
+            scores = self._scores(est, X)
             if k == 2:
                 p = cals[0].predict(scores)
                 total += np.column_stack([1 - p, p])
