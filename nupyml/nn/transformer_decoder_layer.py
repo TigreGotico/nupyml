@@ -31,7 +31,9 @@ class TransformerDecoderLayer(Module):
     def forward(self, x, mask=None):
         visible = causal_mask(x.shape[1])
         if mask is not None:
-            visible = visible & np.asarray(mask, dtype=bool)
+            # a hidden position still sees itself: a row with nothing to see would
+            # give equal weights to all positions, the future too
+            visible = visible & (np.asarray(mask, dtype=bool) | np.eye(x.shape[1], dtype=bool))
         h = self.norm1(x)
         x = x + self.attn(h, h, h, mask=visible)      # masked self-attention
         h = self.norm2(x)

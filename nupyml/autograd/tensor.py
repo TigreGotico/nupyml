@@ -771,21 +771,27 @@ class Tensor:
         return Tensor._make(np.where(chosen, a.data, b.data), (cond, a, b), backward, "where")
 
 
+def _graph(output):
+    """Every tensor that ``output`` was computed from, itself included."""
+    nodes, stack = {}, [output]
+    while stack:
+        node = stack.pop()
+        if id(node) not in nodes:
+            nodes[id(node)] = node
+            stack.extend(node._prev)
+    return list(nodes.values())
+
+
 def _input_gradient(output, x):
     """The gradient of the scalar ``output`` for ``x``, a leaf that only ``output`` uses.
 
     Every other gradient stays as it is.
     """
-    nodes, stack = {}, [output]
-    while stack:
-        node = stack.pop()
-        if id(node) not in nodes:
-            nodes[id(node)] = node, node.grad
-            stack.extend(node._prev)
+    saved = [(node, node.grad) for node in _graph(output)]
     output.backward()
     gradient = x.grad
-    for node, saved in nodes.values():
-        node.grad = saved
+    for node, grad in saved:
+        node.grad = grad
     return gradient
 
 

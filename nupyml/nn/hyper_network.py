@@ -27,14 +27,12 @@ class HyperNetwork(Module):
         rng = check_random_state(rng)
         self.in_dim, self.out_dim = in_dim, out_dim
         self.ctx_hidden = Linear(context_dim, hidden, rng=rng)
-        self.gen = Linear(hidden, in_dim * out_dim, rng=rng)
+        self.out = Linear(hidden, in_dim * out_dim, rng=rng)
         self._two_layers = True
 
     def generate_weight(self, context):
-        h = Tensor._wrap(context)
-        if self._two_layers:
-            h = self.ctx_hidden(h)
-        w = self.gen(h)                                  # (batch, in*out)
+        context = Tensor._wrap(context)                  # w: (batch, in*out)
+        w = self.out(self.ctx_hidden(context)) if self._two_layers else self.gen(context)
         return w.reshape(-1, self.in_dim, self.out_dim)
 
     def forward(self, context, x):

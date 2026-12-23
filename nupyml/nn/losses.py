@@ -25,7 +25,7 @@ import numpy as np
 
 from ..autograd import Tensor, no_grad
 from ..autograd import functional as F
-from ..autograd.tensor import _input_gradient
+from ..autograd.tensor import _graph, _input_gradient
 from .module import Module
 
 
@@ -562,7 +562,8 @@ def gradient_penalty(critic, real, fake, rng=None):
     training needs the derivative of a gradient, and the tape records first
     derivatives only. So the backward pass takes that second derivative as a central
     difference of the critic's first derivatives. For this ``critic`` is called four
-    times, and it must give the same output for the same input: no dropout.
+    times, and it must give the same output for the same input: no dropout. The step
+    of the difference is right for inputs of size 1 or more: scale tiny inputs up.
 
     Gulrajani et al. (2017).
     """
@@ -582,11 +583,13 @@ def gradient_penalty(critic, real, fake, rng=None):
                              "switch its dropout off")
     # d penalty / d parameters is the derivative of `grad` along d penalty / d grad
     direction = (2 * (norm - 1.0) / norm / len(norm)).reshape(eps.shape) * grad
-    longest = np.abs(direction).max() or 1.0       # 0 for a constant critic
-    step = np.finfo(score.dtype).eps ** (1 / 3) * max(1.0, np.abs(mixed.data).max())
-    shift = direction * (step / longest)
+    # no number moves by more than `share` of its size, so that a column with large
+    # numbers does not set the step of the others
+    longest = (np.abs(direction) / np.maximum(1.0, np.abs(mixed.data))).max() or 1.0
+    share = max(np.finfo(node.dtype).eps for node in _graph(score)) ** (1 / 3)
+    shift = direction * (share / longest)
     slope = (critic(Tensor(mixed.data + shift)).sum()
-             - critic(Tensor(mixed.data - shift)).sum()) * (longest / (2 * step))
+             - critic(Tensor(mixed.data - shift)).sum()) * (longest / (2 * share))
     return slope - slope.data + penalty
 
 

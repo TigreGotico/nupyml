@@ -99,12 +99,19 @@ def test_neural_spline_flow_min_bin():
 def test_hyper_network():
     model = nn.HyperNetwork(3, 4, 2, hidden=5, rng=0)
     context, x = rng.normal(size=(6, 3)), rng.normal(size=(6, 4))
-    a, b = model.ctx_hidden, model.gen
+    a, b = model.ctx_hidden, model.out
     assert a.weight.shape == (3, 5) and b.weight.shape == (5, 8)
     weight = ((context @ a.weight.data + a.bias.data) @ b.weight.data + b.bias.data)
     np.testing.assert_allclose(model(context, x).data,
                                np.einsum("ni,nij->nj", x, weight.reshape(6, 4, 2)), rtol=1e-12)
     check(model, model, context, x)
+
+
+def test_hyper_network_refuses_weights_of_the_old_form():
+    model = nn.HyperNetwork(5, 4, 2, hidden=5, rng=0)     # here the shapes would fit
+    old = {name.replace("out.", "gen."): value for name, value in model.state_dict().items()}
+    with pytest.raises(KeyError, match="gen.weight"):
+        model.load_state_dict(old)
 
 
 def test_hyper_network_saved_with_one_layer_works():
@@ -164,6 +171,19 @@ def test_transformer_decoder_layer_never_sees_the_future():
     other[:, 1] += rng.normal(size=(2, 8))
     np.testing.assert_array_equal(layer(x, seen).data[:, 2:], layer(other, seen).data[:, 2:])
     assert not np.allclose(layer(x).data[:, 2:], layer(other).data[:, 2:])
+
+
+def test_transformer_decoder_layer_with_padding_at_the_start():
+    layer = nn.TransformerDecoderLayer(8, 2, rng=0)
+    x = rng.normal(size=(2, 5, 8))
+    other = x.copy()
+    other[:, 3:] += rng.normal(size=(2, 2, 8))
+    seen = np.array([False, False, True, True, True])
+    np.testing.assert_array_equal(layer(x, seen).data[:, :3], layer(other, seen).data[:, :3])
+    # the real positions do not see the padding
+    other = x.copy()
+    other[:, :2] += rng.normal(size=(2, 2, 8))
+    np.testing.assert_array_equal(layer(x, seen).data[:, 2:], layer(other, seen).data[:, 2:])
 
 
 def test_energy_based_model_sampling_leaves_the_gradients_alone():

@@ -282,6 +282,29 @@ def test_gradient_penalty_against_differences_of_its_value(shape):
             assert p.grad[i] == pytest.approx((value[0] - value[1]) / 2e-5, abs=1e-7)
 
 
+@pytest.mark.parametrize("scale, dtype, tolerance", [
+    ([1, 1, 1], np.float64, 1e-8), ([1, 1, 1e6], np.float64, 1e-6), ([1e6] * 3, np.float64, 1e-6),
+    ([1, 1, 1], np.float32, 1e-3)])
+def test_gradient_penalty_against_its_second_derivative_by_hand(scale, dtype, tolerance):
+    r = np.random.RandomState(0)
+    first, last = nn.Linear(3, 4, rng=0), nn.Linear(4, 1, rng=1)
+    first.weight.data /= np.array(scale)[:, None]
+    x = r.normal(size=(6, 3)) * scale
+    w, b, v = (a.data.copy() for a in (first.weight, first.bias, last.weight))
+    critic = nn.Sequential(first, nn.Tanh(), last).astype(dtype)
+    nn.gradient_penalty(critic, x, x, rng=0).backward()
+    t = np.tanh(x @ w + b)                             # critic v tanh(x w + b)
+    s = 1 - t ** 2
+    g = (s * v[:, 0]) @ w.T                            # its gradient for x
+    norm = np.sqrt((g ** 2).sum(axis=1, keepdims=True) + 1e-12)
+    d = 2 * (norm - 1) / norm / len(x) * g             # of the penalty for g
+    along = d @ w
+    expected = (x.T @ (-2 * t * s * v[:, 0] * along) + d.T @ (s * v[:, 0]),
+                (-2 * t * s * v[:, 0] * along).sum(axis=0), (s * along).sum(axis=0)[:, None])
+    for p, e in zip((first.weight, first.bias, last.weight), expected):
+        assert np.abs(p.grad - e).max() <= tolerance * np.abs(e).max()
+
+
 def test_gradient_penalty_of_a_constant_critic():
     critic = nn.Linear(3, 1, rng=0)
     critic.weight.data[...] = 0

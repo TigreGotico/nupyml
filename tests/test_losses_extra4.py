@@ -49,7 +49,7 @@ def _alignment_costs(x, y, i=0, j=0):
             for rest in _alignment_costs(x, y, i + a, j + b)]
 
 
-@pytest.mark.parametrize("scale, gamma", [(1.0, 1.0), (1.0, 0.01), (40.0, 1.0), (1e4, 1.0)])
+@pytest.mark.parametrize("scale, gamma", [(1.0, 1.0), (1.0, 0.01), (40.0, 1.0), (1e4, 1.0), (1e6, 1.0)])
 def test_soft_dtw_is_the_soft_minimum_over_all_paths(scale, gamma):
     x, y = scale * np.array([0.0, 1.0, 0.5]), scale * np.array([2.0, 3.0, 2.0, 4.0])
     costs = np.array(_alignment_costs(x, y))

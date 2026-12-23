@@ -1,4 +1,6 @@
 """A DIFFERENTIABLE dynamic time warping distance (Cuturi & Blondel, 2017)."""
+import numpy as np
+
 from ..autograd import Tensor
 
 
@@ -23,13 +25,12 @@ def soft_dtw(x, y, gamma=1.0):
     x = Tensor._wrap(x); y = Tensor._wrap(y)
     xd = x.data.ravel(); yd = y.data.ravel()
     n, m = len(xd), len(yd)
-    INF = 1e10
     R = [[None] * (m + 1) for _ in range(n + 1)]
     R[0][0] = Tensor(0.0)
     for i in range(1, n + 1):
-        R[i][0] = Tensor(INF)
+        R[i][0] = Tensor(np.inf)
     for j in range(1, m + 1):
-        R[0][j] = Tensor(INF)
+        R[0][j] = Tensor(np.inf)
     for i in range(1, n + 1):
         for j in range(1, m + 1):
             d = (x[i - 1:i] - y[j - 1:j])
