@@ -23,7 +23,7 @@ see: index.md
 | `FuzzyCMeans` | class | `(n_clusters=8, m=2.0, max_iter=150, tol=0.0001, random_state=None)` | Soft clustering: each point belongs to every cluster, by degree. |
 | `HDBSCAN` | class | `(min_cluster_size=5, min_samples=None)` | Hierarchical DBSCAN over the mutual-reachability minimum spanning tree. |
 | `KMeans` | class | `(n_clusters=8, init='k-means++', n_init=10, max_iter=300, tol=0.0001, random_state=None)` | Partition points into k clusters by minimising within-cluster variance. |
-| `KMedoids` | class | `(n_clusters=8, metric='euclidean', max_iter=300, random_state=None)` | Like k-means, but each centre is an ACTUAL data point (a medoid). |
+| `KMedoids` | class | `(n_clusters=8, metric='euclidean', max_iter=300, random_state=None, method='pam')` | Like k-means, but each centre is an ACTUAL data point (a medoid). |
 | `KModes` | class | `(n_clusters=8, max_iter=100, random_state=None)` | K-means for CATEGORICAL data: modes, not means, and matching, not distance. |
 | `MeanShift` | class | `(bandwidth=None, max_iter=300, tol=0.001)` | Move every point uphill to a mode of the density; modes become clusters. |
 | `MiniBatchKMeans` | class | `(n_clusters=8, batch_size=256, max_iter=100, random_state=None)` | KMeans on random mini-batches: much faster, slightly worse. |

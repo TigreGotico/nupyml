@@ -156,7 +156,8 @@ def cusum(signal, threshold=None, drift=0.0):
     return peak if np.abs(S[peak]) > threshold else None
 
 
-def bocpd(signal, hazard=1 / 100, mu0=0.0, kappa0=1.0, alpha0=1.0, beta0=1.0):
+def bocpd(signal, hazard=1 / 100, mu0=0.0, kappa0=1.0, alpha0=1.0, beta0=1.0,
+          prune=0.0):
     """Bayesian Online Change-Point Detection: a posterior over the last change.
 
     THE IDEA
@@ -167,21 +168,28 @@ def bocpd(signal, hazard=1 / 100, mu0=0.0, kappa0=1.0, alpha0=1.0, beta0=1.0):
     to zero (a change, probability ``hazard``), and the new data reweights those
     possibilities by how well each predicts it (a Normal-Gamma conjugate model
     supplies the predictive probability). A change-point is a step where the
-    posterior mass suddenly collapses onto run-length zero.
+    posterior mass moves suddenly to short run lengths.
 
-    Unlike the point-estimate methods above, BOCPD gives calibrated UNCERTAINTY:
-    "there was probably a change around here, with this confidence" -- and it is
-    ONLINE, updating in constant time per step. The price is the conjugate-model
-    assumption and more machinery.
+    It is ONLINE: each step uses only the past. The cost of a step is linear in
+    the number of run lengths kept, so with ``prune=0`` (exact) it grows with the
+    data. ``prune > 0`` drops after each step every run length whose probability
+    is below ``prune`` and normalises the rest, so at most ``1 / prune`` are
+    kept. It limits each dropped probability, not the accumulated error: in a
+    test on a slow drift, ``prune=1e-4`` changed the run length at about half of
+    the steps.
+    ``prune`` must be below ``hazard``, the probability of a new run. Adams and
+    MacKay (section 2.4) discard only the tail instead; here the run with no
+    change keeps probability, so that rule can keep every run length.
 
     Adams & MacKay (2007). Returns, per time step, the most probable run length;
-    a drop to ~0 marks a change.
+    a drop to a short one marks a change.
     """
     x = np.asarray(signal, float)
     n = len(x)
-    # run-length distribution; R[r] after t steps = P(run length = r)
-    R = np.zeros(n + 1)
-    R[0] = 1.0
+    if prune and prune >= hazard:
+        raise ValueError("prune must be below hazard")
+    R = np.array([1.0])              # R[i] = P(run length = length[i])
+    length = np.array([0])
     run_lengths = np.zeros(n, dtype=int)
     # Normal-Gamma sufficient statistics per run length
     mu = np.array([mu0]); kappa = np.array([kappa0])
@@ -193,14 +201,12 @@ def bocpd(signal, hazard=1 / 100, mu0=0.0, kappa0=1.0, alpha0=1.0, beta0=1.0):
         scale = np.sqrt(beta * (kappa + 1) / (alpha * kappa))
         pred = stats.t.pdf(x[t], df=2 * alpha, loc=mu, scale=scale)
 
-        R_prev = R[:t + 1].copy()
-        growth = R_prev * pred * (1 - hazard)        # run continues
-        cp = np.sum(R_prev * pred * hazard)          # run resets (a change)
-        R[:t + 2] = 0
-        R[1:t + 2] = growth
-        R[0] = cp
-        R[:t + 2] /= R[:t + 2].sum() + 1e-300
-        run_lengths[t] = int(np.argmax(R[:t + 2]))
+        growth = R * pred * (1 - hazard)             # run continues
+        cp = np.sum(R * pred * hazard)               # run resets (a change)
+        R = np.concatenate([[cp], growth])
+        R /= R.sum() + 1e-300
+        length = np.concatenate([[0], length + 1])
+        run_lengths[t] = length[np.argmax(R)]
 
         # update the conjugate stats: extend existing runs, prepend the reset
         mu_new = np.concatenate([[mu0], (kappa * mu + x[t]) / (kappa + 1)])
@@ -209,6 +215,10 @@ def bocpd(signal, hazard=1 / 100, mu0=0.0, kappa0=1.0, alpha0=1.0, beta0=1.0):
         beta_new = np.concatenate([[beta0],
                                    beta + kappa * (x[t] - mu) ** 2 / (2 * (kappa + 1))])
         mu, kappa, alpha, beta = mu_new, kappa_new, alpha_new, beta_new
+        if prune:
+            keep = R >= prune
+            R, length = R[keep] / R[keep].sum(), length[keep]
+            mu, kappa, alpha, beta = mu[keep], kappa[keep], alpha[keep], beta[keep]
 
     return run_lengths
 
