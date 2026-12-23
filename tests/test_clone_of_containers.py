@@ -1,4 +1,6 @@
 """``clone`` of estimators in lists, tuples and dicts, as in scikit-learn."""
+from collections import namedtuple
+
 import numpy as np
 import pytest
 
@@ -60,3 +62,9 @@ def test_clone_goes_into_a_dict_and_keeps_other_values():
     assert not fitted_attributes(copy)
     assert copy["a"][1:] == ["passthrough", lm.Ridge]
     assert copy["b"][1] == 2
+
+
+def test_clone_copies_a_namedtuple_whole():
+    Pair = namedtuple("Pair", "model weight")
+    copy = clone(Pair(lm.Ridge(), 2))
+    assert type(copy) is Pair and copy.weight == 2

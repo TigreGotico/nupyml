@@ -231,3 +231,11 @@ def test_calibration_takes_a_search_of_an_svc_without_probability():
     model = CalibratedClassifierCV(ms.GridSearchCV(svm.SVC(), {}, cv=3), cv=3).fit(X, y)
     ref = CalibratedClassifierCV(svm.SVC(), cv=3).fit(X, y)
     np.testing.assert_allclose(model.predict_proba(X), ref.predict_proba(X))
+
+
+def test_a_pipeline_scores_only_if_its_final_step_does():
+    assert not hasattr(make_pipeline(StandardScaler(), "passthrough"), "score")
+
+
+def test_a_delegated_method_is_a_function_on_the_class():
+    assert Pipeline.predict.__name__ == "predict"
