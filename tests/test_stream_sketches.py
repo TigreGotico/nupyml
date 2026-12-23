@@ -333,3 +333,39 @@ def test_frequent_directions_keeps_a_late_direction():
         sketch.update(row)
     B = sketch.sketch()
     assert np.linalg.eigvalsh(A.T @ A - B.T @ B).max() <= np.sum(A ** 2) / ell + 1e-8
+
+
+@pytest.mark.parametrize("bucket_size", [1, 2, 3, 4])
+def test_cuckoo_filter_takes_capacity_items(bucket_size):
+    cuckoo = CuckooFilter(capacity=1900, bucket_size=bucket_size, random_state=0)
+    assert all([cuckoo.add(i) for i in range(1900)])
+
+
+@pytest.mark.parametrize("kwargs", [{"capacity": 0}, {"capacity": -5}, {"bucket_size": 0}])
+def test_cuckoo_filter_needs_positive_sizes(kwargs):
+    with pytest.raises(ValueError):
+        CuckooFilter(**kwargs)
+
+
+def test_cuckoo_filter_removes_one_copy():
+    cuckoo = CuckooFilter(random_state=0)
+    cuckoo.add("a")
+    cuckoo.add("a")
+    assert cuckoo.remove("a") and "a" in cuckoo and cuckoo.n_items == 1
+
+
+def test_space_saving_absent_item_with_free_counters():
+    summary = SpaceSaving(k=4)
+    summary.add("a", 5)
+    assert summary.estimate("b") == 0
+
+
+@pytest.mark.parametrize("count", [10**13, 10**16, 10**18])
+def test_morris_counter_takes_large_counts(count):
+    """The mean of 200 counters has a standard deviation of 0.05 of the count."""
+    estimates = []
+    for seed in range(200):
+        counter = MorrisCounter(random_state=seed)
+        counter.add(count)
+        estimates.append(counter.estimate() / count)
+    assert np.mean(estimates) == pytest.approx(1.0, abs=0.2)

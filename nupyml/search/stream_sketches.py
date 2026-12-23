@@ -2,7 +2,8 @@
 
 Each object reads a stream once and keeps a summary of bounded size. The hashed
 sketches use :func:`~nupyml.search.sketch._hash` or ``hashlib``, never the
-salted ``hash`` of Python, so a result does not change between processes.
+salted ``hash`` of Python, so a result does not change between processes for
+the items that :func:`~nupyml.search.sketch._hash` lists.
 """
 import hashlib
 import heapq
@@ -374,9 +375,12 @@ class CuckooFilter:
         self.fingerprint_bits = fingerprint_bits
         self.bucket_size = bucket_size
         self.max_kicks = max_kicks
-        # a power of two, so the exclusive or of two indices stays in range;
-        # sized for a load of at most 0.95
-        buckets = int(np.ceil(capacity / bucket_size / 0.95))
+        if capacity < 1 or bucket_size < 1:
+            raise ValueError("capacity and bucket_size must be at least 1")
+        # a power of two, so the exclusive or of two indices stays in range; small
+        # buckets fill up at a lower load
+        load = 0.95 if bucket_size >= 4 else 0.8 if bucket_size > 1 else 0.45
+        buckets = int(np.ceil(capacity / bucket_size / load))
         self.table = np.zeros((1 << max(1, buckets - 1).bit_length(), bucket_size), np.uint16)
         self.n_items = 0
         self._rng = check_random_state(random_state)
@@ -452,7 +456,10 @@ class MorrisCounter:
     def add(self, count=1):
         while count > 0:
             # the number of events up to the next growth is geometric
-            wait = self._rng.geometric(self.base ** -self.exponent)
+            p = self.base ** -self.exponent
+            # below 1e-12 the exponential law is equal and does not overflow
+            wait = (self._rng.geometric(p) if p > 1e-12
+                    else np.ceil(self._rng.exponential() / p))
             if wait > count:
                 return
             count -= wait
