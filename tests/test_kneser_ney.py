@@ -106,3 +106,15 @@ def test_models_saved_with_the_counts_only():
         unigrams_=Counter(a=3, b=2, d=1), vocab_={"a", "b", "d"}, n_bigram_types_=3)
     loaded = pickle.loads(pickle.dumps(sentences))
     assert loaded.prob("b", "a") == pytest.approx(0.25 / 2 + 0.75 * 2 / 2 / 3)
+
+
+def test_an_unknown_word_backs_off_to_the_uniform_distribution():
+    lm = NGramLanguageModel(n=2, discount=0.75).fit(CORPUS)      # 6 words with the two marks
+    assert lm.prob("new", ["other"]) == pytest.approx(1 / 6)
+    assert lm.prob("new", ["d"]) == pytest.approx(0.75 * 2 / 3 / 6)      # d: </s> 2, d 1
+
+
+def test_a_second_fit_of_the_sentence_model_replaces_the_counts():
+    lm = KneserNeyLM().fit(["x y"])
+    lm.prob("x", "y")
+    assert lm.fit(["a b a d", "a b"]).prob("a", "b") == pytest.approx(1.25 / 3 + 0.75 * 2 / 3 / 3)

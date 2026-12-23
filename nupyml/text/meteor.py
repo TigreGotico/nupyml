@@ -52,7 +52,8 @@ def meteor(reference, candidate, alpha=0.9, gamma=0.5, beta=3.0):
 
     When a repeated word allows several alignments, the one with the fewest chunks
     counts, as in Meteor 1.3 (Denkowski & Lavie, 2011). The 2005 paper took the one
-    with the fewest crossings.
+    with the fewest crossings. The search is exact for short text; for a long text
+    with many repeated words it can count too many chunks.
     """
     ref, cand = _tokenize(reference), _tokenize(candidate)
     if not cand or not ref:

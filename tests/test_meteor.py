@@ -16,7 +16,7 @@ def score(matches, chunks, n_ref, n_cand):
 @pytest.mark.parametrize("reference, candidate, matches, chunks", [
     ("a b c d", "a b c d", 4, 1),
     ("a b c d", "d c b a", 4, 4),
-    # the example of section 3.1 of the paper
+    # the example of section 2.2 of the paper
     ("the president then spoke to the audience", "the president spoke to the audience", 6, 2),
     ("the cat sat on the mat", "cat the mat sat", 4, 3),
     ("the cat sat on the mat", "on the mat sat the cat", 6, 3),   # "the" has two places
