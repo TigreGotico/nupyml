@@ -7,12 +7,13 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-2 classes and 0 functions. Read the docstring of each name for its parameters.
+3 classes and 0 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
 | `LinearDiscriminantAnalysis` | class | `(n_components=None, reg=1e-06)` |  |
 | `QuadraticDiscriminantAnalysis` | class | `(reg_param=1e-06)` |  |
+| `RegularizedDiscriminantAnalysis` | class | `(pooling=0.5, shrinkage=0.0)` | Friedman's regularised discriminant analysis (Friedman, 1989). |
 
 ---
 [← nupyml.decomposition](decomposition.md) · [Home](../index.md) · [nupyml.drift →](drift.md)
