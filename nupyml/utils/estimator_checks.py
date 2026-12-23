@@ -123,6 +123,9 @@ def _make_data(estimator):
         if kind == "text":
             documents = [" ".join(d) for d in documents]
         return documents, topics
+    if kind == "records":
+        X, y = _table(estimator)
+        return [{"group": "abc"[i % 3], "x": a, "y": b} for i, (a, b) in enumerate(X[:, :2].tolist())], y
     if kind == "ids":
         return _id_lists()
     if kind in ("graph", "edges"):

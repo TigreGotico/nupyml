@@ -1,11 +1,6 @@
 """Mean squared error in LOG space -- penalise relative, not absolute, error."""
-import numpy as np
 from ..autograd import Tensor
 from .module import Module
-
-
-def _float(t):
-    return np.asarray(t.data if isinstance(t, Tensor) else t, dtype=np.float64)
 
 
 class MSLELoss(Module):
@@ -19,7 +14,7 @@ class MSLELoss(Module):
     """
 
     def forward(self, pred, target):
-        y = Tensor(_float(target))
+        y = Tensor._wrap(target, pred.dtype)
         lp = (pred.relu() + 1.0).log()
         ly = (y + 1.0).log()
         return ((lp - ly) ** 2).mean()

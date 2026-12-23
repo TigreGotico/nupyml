@@ -49,7 +49,7 @@ class SoftTripleLoss(Module):
         scores = Tensor.concatenate(blocks, axis=1)         # (N, C)
         # large-margin softmax: subtract the margin on the true class
         onehot = np.zeros((n, self.n_classes)); onehot[np.arange(n), target] = 1.0
-        logits = (scores - Tensor(onehot) * self.margin) * self.scale
+        logits = (scores - Tensor(onehot, dtype=scores.dtype) * self.margin) * self.scale
         logp = F.log_softmax(logits, axis=-1)
         return -logp[np.arange(n), target].mean()
 
