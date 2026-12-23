@@ -1,11 +1,12 @@
 # Changelog
 
-## [4.1.2a1](https://github.com/TigreGotico/nupyml/tree/4.1.2a1) (2026-12-23)
+## [4.1.3a1](https://github.com/TigreGotico/nupyml/tree/4.1.3a1) (2026-12-23)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.1.1a1...4.1.2a1)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.1.1a1...4.1.3a1)
 
 **Merged pull requests:**
 
+- fix: noise scale, batch ends, archive spread and curved constraints in planning code [\#120](https://github.com/TigreGotico/nupyml/pull/120) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: time series, changepoint and kpss\_test defects [\#119](https://github.com/TigreGotico/nupyml/pull/119) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: repair wrong results in survival, causal, inference, GLM and copula estimators [\#118](https://github.com/TigreGotico/nupyml/pull/118) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix!: build scipy sparse arrays, not matrices [\#117](https://github.com/TigreGotico/nupyml/pull/117) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
