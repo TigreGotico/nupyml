@@ -65,8 +65,10 @@ def test_neural_spline_flow_is_a_density_where_the_spline_is_flat():
             s + (1 + inner - 2 * s) * u * (1 - u))
     x, step = -1.5, 1e-4
     slope = (rise(x + step) - rise(x - step)) / (2 * step)
-    expected = np.log(slope) - 0.5 * (rise(x) - 3) ** 2 - np.log(2 * np.pi)
-    np.testing.assert_allclose(flow.log_prob([[0.0, x]]).data, [expected], rtol=1e-6)
+    inside = np.log(slope) - 0.5 * (rise(x) - 3) ** 2 - np.log(2 * np.pi)
+    knot = -0.5 * 3 ** 2 - np.log(2 * np.pi)             # -3 stays -3 with the slope 1
+    np.testing.assert_allclose(flow.log_prob([[0.0, x], [0.0, -3.0]]).data, [inside, knot],
+                               rtol=1e-6)
 
 
 def test_glow():
