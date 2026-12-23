@@ -1,0 +1,157 @@
+"""Echo cancellers on a synthetic room, compared with the Wiener solution."""
+import numpy as np
+import pytest
+from scipy.signal import lfilter
+
+from nupyml.persistence import load, save
+from nupyml.signal import (KalmanEchoCanceller, MultidelayEchoCanceller,
+                           NLMSEchoCanceller)
+from nupyml.utils.estimator_checks import check_estimator
+
+RATE = 16000
+
+
+def room(n_taps, seed=0):
+    """A synthetic response: a delay, then decaying noise, gain about 0.3."""
+    rng = np.random.default_rng(seed)
+    h = rng.standard_normal(n_taps) * np.exp(-np.arange(n_taps) / (n_taps / 5))
+    h[:8] = 0
+    return 0.3 * h / np.linalg.norm(h)
+
+
+def scene(n, n_taps, noise=0.0, coloured=False, seed=1):
+    rng = np.random.default_rng(seed)
+    far = 0.3 * rng.standard_normal(n)
+    if coloured:
+        far = lfilter([1.0], [1.0, -0.8], far) * 0.6
+    h = room(n_taps)
+    mic = lfilter(h, [1.0], far) + noise * rng.standard_normal(n)
+    return far, mic, h
+
+
+def erle(mic, error):
+    return 10 * np.log10(np.sum(mic ** 2) / np.sum(error ** 2))
+
+
+def misalignment(estimate, h):
+    padded = np.r_[h, np.zeros(len(estimate) - len(h))]
+    return 10 * np.log10(np.sum((estimate - padded) ** 2) / np.sum(h ** 2))
+
+
+def small():
+    return [NLMSEchoCanceller(n_taps=128),
+            MultidelayEchoCanceller(block_size=64, n_partitions=2),
+            KalmanEchoCanceller(block_size=64, n_partitions=2)]
+
+
+@pytest.mark.parametrize("canceller", small(), ids=lambda c: type(c).__name__)
+@pytest.mark.parametrize("coloured", [False, True])
+def test_finds_a_noise_free_path(canceller, coloured):
+    far, mic, h = scene(64 * 600, 128, coloured=coloured)
+    error = canceller.fit().process(far, mic)
+    assert erle(mic[-8000:], error[-8000:]) > 30
+    assert misalignment(canceller.impulse_response_, h) < -25
+
+
+@pytest.mark.parametrize("canceller, within", [
+    (NLMSEchoCanceller(n_taps=64, mu=0.05), 1.0),
+    (MultidelayEchoCanceller(block_size=32, n_partitions=2, mu=0.05), 1.0),
+    (KalmanEchoCanceller(block_size=32, n_partitions=2, transition=0.9999), 1.0),
+], ids=["nlms", "multidelay", "kalman"])
+def test_approaches_the_wiener_solution_in_noise(canceller, within):
+    far, mic, _ = scene(32 * 2000, 64, noise=0.02)
+    lags = np.column_stack([np.r_[np.zeros(k), far[:len(far) - k]] for k in range(64)])
+    wiener = np.linalg.lstsq(lags, mic, rcond=None)[0]
+    error = canceller.fit().process(far, mic)
+    best = np.mean((mic - lags @ wiener)[-16000:] ** 2)
+    assert 10 * np.log10(np.mean(error[-16000:] ** 2) / best) < within
+    assert misalignment(canceller.impulse_response_, wiener) < -20
+
+
+def test_nlms_equals_the_recursion():
+    far, mic, _ = scene(300, 16, noise=0.1)
+    h, x = np.zeros(20), np.zeros(20)
+    want = []
+    for sample, heard in zip(far, mic):
+        x = np.r_[sample, x[:-1]]
+        e = heard - h @ x
+        h = h + 0.7 * e * x / (20 * 1e-6 + x @ x)
+        want.append(e)
+    canceller = NLMSEchoCanceller(n_taps=20, mu=0.7)
+    np.testing.assert_allclose(canceller.process(far, mic), want, atol=1e-12)
+    np.testing.assert_allclose(canceller.impulse_response_, h, atol=1e-12)
+
+
+@pytest.mark.parametrize("canceller", [
+    NLMSEchoCanceller(n_taps=32, double_talk=0.5),
+    MultidelayEchoCanceller(block_size=32, n_partitions=3, double_talk=0.5),
+    KalmanEchoCanceller(block_size=32, n_partitions=3),
+], ids=lambda c: type(c).__name__)
+def test_independent_of_the_blocks_and_saved(canceller, tmp_path):
+    far, mic, _ = scene(3000, 64, noise=0.05)
+    mic[1000:1200] += 0.8
+    want = canceller.fit().process(far, mic)
+    canceller.fit()
+    cuts = [0, 1, 1, 30, 31, 32, 500, 777, 1100, 1101, 2500]
+    parts = [canceller.process(f, m) for f, m in
+             zip(np.split(far, cuts), np.split(mic, cuts))]
+    np.testing.assert_allclose(np.concatenate(parts), want, atol=1e-12)
+    canceller.fit()
+    head = canceller.process(far[:1111], mic[:1111])
+    save(canceller, tmp_path / "c.npz")
+    tail = load(tmp_path / "c.npz").process(far[1111:], mic[1111:])
+    np.testing.assert_allclose(np.r_[head, tail], want, atol=1e-12)
+
+
+@pytest.mark.parametrize("canceller, rule", [
+    (NLMSEchoCanceller(n_taps=128), dict(double_talk=0.6)),
+    (MultidelayEchoCanceller(block_size=64, n_partitions=2),
+     dict(double_talk=0.6)),
+], ids=["nlms", "multidelay"])
+def test_double_talk_rule_keeps_the_path(canceller, rule):
+    far, mic, h = scene(64 * 600, 128)
+    start = 64 * 500
+    mic = mic.copy()
+    mic[start:] += 2.0 * np.random.default_rng(5).standard_normal(len(mic) - start)
+
+    def damage(**params):
+        c = canceller.fit().set_params(double_talk=None).set_params(**params)
+        c.process(far, mic)
+        return misalignment(c.impulse_response_, h)
+
+    assert damage(**rule) < -25
+    assert damage() > -5
+
+
+def test_kalman_holds_through_double_talk():
+    far, mic, h = scene(64 * 700, 128, noise=0.001)
+    mic = mic.copy()
+    mic[64 * 500:] += 0.3 * np.random.default_rng(5).standard_normal(64 * 200)
+
+    def after(canceller):
+        canceller.process(far[:64 * 600], mic[:64 * 600])
+        return misalignment(canceller.impulse_response_, h)
+
+    assert after(KalmanEchoCanceller(block_size=64, n_partitions=2)) < -10
+    assert after(MultidelayEchoCanceller(block_size=64, n_partitions=2)) > -3
+
+
+@pytest.mark.parametrize("canceller", small(), ids=lambda c: type(c).__name__)
+def test_silence_and_bad_input(canceller):
+    zero = np.zeros(640)
+    np.testing.assert_array_equal(canceller.fit().process(zero, zero), zero)
+    np.testing.assert_array_equal(canceller.impulse_response_, 0)
+    heard = np.random.default_rng(0).standard_normal(640)
+    np.testing.assert_allclose(canceller.process(zero, heard), heard)
+    assert len(canceller.process(zero[:0], zero[:0])) == 0
+    with pytest.raises(ValueError):
+        canceller.process(zero, zero[:-1])
+    with pytest.raises(ValueError):
+        canceller.process(np.r_[zero, np.nan], np.r_[zero, 0])
+
+
+@pytest.mark.parametrize("canceller", [NLMSEchoCanceller(), MultidelayEchoCanceller(),
+                                       KalmanEchoCanceller()],
+                         ids=lambda c: type(c).__name__)
+def test_conformance(canceller):
+    check_estimator(canceller)

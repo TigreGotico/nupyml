@@ -26,6 +26,7 @@ from .vad import StatisticalVAD
 from .pitch import yin
 from .filters import butterworth, sos_filter, SOSFilter, filtfilt_sos, kaiser_fir
 from .resample import resample_poly, Resampler
+from .echo import NLMSEchoCanceller, MultidelayEchoCanceller, KalmanEchoCanceller
 
 __all__ = ["dwt", "idwt", "wavelet_denoise",
            "stft", "spectrogram", "mel_spectrogram", "mfcc",
@@ -36,4 +37,5 @@ __all__ = ["dwt", "idwt", "wavelet_denoise",
            "preemphasis", "rasta_filter", "plp",
            "detect_endpoints", "StatisticalVAD", "yin",
            "butterworth", "sos_filter", "SOSFilter", "filtfilt_sos", "kaiser_fir",
-           "resample_poly", "Resampler"]
+           "resample_poly", "Resampler",
+           "NLMSEchoCanceller", "MultidelayEchoCanceller", "KalmanEchoCanceller"]
