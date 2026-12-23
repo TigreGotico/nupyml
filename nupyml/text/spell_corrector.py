@@ -41,14 +41,16 @@ class SpellCorrector:
     def fit(self, corpus, pairs=None):
         """Count the words of ``corpus``, and the errors of the ``(typo, word)`` ``pairs``.
 
-        A pair teaches with its one or two errors. A pair with more has no effect.
+        A pair teaches with its one or two errors. A pair with more has no effect. Each
+        call starts anew.
         """
+        self.freq_ = Counter()
         for line in corpus:
             self.freq_.update(tokenize(line))
         for name in ("_next_letters", "_exposure"):           # computed again on demand
             self.__dict__.pop(name, None)
+        self.errors_ = None if pairs is None else Counter()
         if pairs is not None:
-            self.errors_ = Counter()
             for typo, word in pairs:
                 typo, word = normalize(typo.lower()), normalize(word.lower())
                 ways = [] if typo == word else (list(_ways(word, typo, 1))

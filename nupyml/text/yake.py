@@ -9,14 +9,19 @@ from ._words import LETTERS, normalize
 from .rake_keywords import _STOPWORDS
 
 _PART = rf"(?:{LETTERS}|\d+(?:[.,]\d+)*)"
-_TOKEN = re.compile(rf"{_PART}(?:['-]?{_PART})*")
+_TOKEN = re.compile(rf"{_PART}(?:(?:-|'*){_PART})*")      # marks only between letters
+_MARKS = {0x2019: "'", 0x2010: "-", 0x2011: "-"}         # typographic apostrophe and hyphens
 _SENTENCE_END = re.compile(r"[.!?؟।]+(?=\s|$)|[。！？]+|\n\s*\n")
+
+
+def _clean(text):
+    return normalize(text).translate(_MARKS)
 
 
 def _blocks(text):
     """``(sentence number, starts the sentence, words)`` for each run without punctuation."""
     number = 0
-    for sentence in _SENTENCE_END.split(normalize(text)):
+    for sentence in _SENTENCE_END.split(_clean(text)):
         block, end, first = [], 0, True
         for token in _TOKEN.finditer(sentence):
             if block and sentence[end:token.start()].strip():
@@ -73,6 +78,13 @@ def yake_keywords(text, top_k=10, ngram=3, window=1, stopwords=None, dedup=0.9, 
     ``prod(scores) / (count * (1 + sum(scores)))``, so a phrase that occurs often wins. A
     candidate whose Levenshtein similarity to a better one is above ``dedup`` is dropped.
 
+    A stopword inside a phrase makes its score worse, unless the text always has it with
+    those two neighbours. This differs in three ways from the package ``yake`` of the
+    authors. The formula gives a negative score to a phrase with two such loose
+    stopwords: the package puts it first, and here it is dropped. With a ``window``
+    above 1, a stopword never counts as more than always present. The package joins a
+    word that ends in "s" with its singular, and this function does not.
+
     ``stopwords`` is a short English list by default: give one for each other language.
     A word with fewer than ``min_length`` characters is one too. Use 1 for a language
     with short words, such as Chinese. Returns ``[(phrase, score), ...]``, best first.
@@ -94,7 +106,7 @@ def yake_keywords(text, top_k=10, ngram=3, window=1, stopwords=None, dedup=0.9, 
                 if plain[i] and plain[j]:
                     follows[words[j], word] += 1
     stop = {word for word in tf if len(re.sub("['-]", "", word)) < min_length}
-    stop |= tf.keys() & set(_STOPWORDS if stopwords is None else stopwords)
+    stop |= tf.keys() & set(_STOPWORDS if stopwords is None else map(_clean, stopwords))
     scores = _word_scores(tf, stop, capitals, names, sentences, follows)
 
     phrases = Counter()
@@ -113,7 +125,7 @@ def yake_keywords(text, top_k=10, ngram=3, window=1, stopwords=None, dedup=0.9, 
         for i, word in enumerate(phrase):
             if word in stop:                    # a fixed expression costs nothing extra
                 left, right = phrase[i - 1], phrase[i + 1]
-                fixed = follows[left, word] / tf[left] * follows[word, right] / tf[right]
+                fixed = min(1, follows[left, word] / tf[left] * follows[word, right] / tf[right])
                 product *= 2 - fixed
                 total -= 1 - fixed
             else:
@@ -133,8 +145,9 @@ def yake_keywords(text, top_k=10, ngram=3, window=1, stopwords=None, dedup=0.9, 
 
 def _similar(a, b, limit):
     """Whether ``1 - distance / length`` is above ``limit``."""
-    most = (1 - limit) * max(len(a), len(b))
-    return abs(len(a) - len(b)) < most and levenshtein(a, b) < most
+    longest = max(len(a), len(b))
+    return (1 - abs(len(a) - len(b)) / longest > limit
+            and 1 - levenshtein(a, b) / longest > limit)
 
 
 __all__ = ["yake_keywords"]
