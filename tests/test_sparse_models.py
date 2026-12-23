@@ -448,11 +448,10 @@ def test_linear_svc_refuses_an_unknown_loss():
 
 @pytest.mark.parametrize("to_input", [np.asarray, sp.csr_array])
 @pytest.mark.parametrize("loss", ["hinge", "squared_hinge"])
-def test_linear_svc_gives_the_one_class(loss, to_input):
+def test_linear_svc_refuses_one_class(loss, to_input):
     X, _ = text(n=20)
-    model = LinearSVC(loss=loss).fit(to_input(X), ["only"] * 20)
-    assert model.predict(to_input(-9 * X)).tolist() == ["only"] * 20
-    assert model.predict(to_input(X)).tolist() == ["only"] * 20
+    with pytest.raises(ValueError, match="at least two classes"):
+        LinearSVC(loss=loss).fit(to_input(X), ["only"] * 20)
 
 
 @pytest.mark.parametrize("cls", [SVC, NuSVC])

@@ -29,12 +29,14 @@ from nupyml.ordinal import OrdinalLogistic
 from nupyml.pipeline import make_pipeline
 from nupyml.preprocessing import StandardScaler
 from nupyml.semi_supervised import PUClassifier, TriTraining
+from nupyml.svm import LinearSVC
 from nupyml.tsclass import RocketClassifier
 
 X = np.abs(np.random.default_rng(0).standard_normal((20, 3)))
 Y = np.full(20, 7)
 
-NEEDS_TWO = [lm.Perceptron, lm.SGDClassifier, ExpectationPropagationClassifier, ExplainableBoostingClassifier, OrdinalLogistic]
+NEEDS_TWO = [lm.Perceptron, lm.SGDClassifier, ExpectationPropagationClassifier, ExplainableBoostingClassifier, OrdinalLogistic,
+             LinearSVC]
 
 
 @pytest.mark.parametrize("cls", NEEDS_TWO, ids=lambda c: f"{c.__module__}.{c.__name__}")
@@ -93,6 +95,7 @@ def test_tri_training_draws_both_classes_of_a_rare_label():
     for seed in range(5):
         model = TriTraining(random_state=seed).fit(X_two, y)
         assert [list(c.classes_) for c in model.clfs_] == [[0, 1]] * 3
+        assert set(model.predict(X_two)) <= {0, 1}
 
 
 def test_rocket_classifier_gives_the_one_class():
@@ -125,6 +128,41 @@ def test_each_classifier_raises_or_gives_the_one_class(cls, arguments):
             assert "class" in str(error) or "binary" in str(error)
             return
         np.testing.assert_array_equal(model.predict(X + 0.5), y)
+
+
+S = np.arange(20) % 2                               # the sensitive group of each row
+SERIES = np.random.default_rng(1).standard_normal((20, 40))
+RECORDS = [{"a": str(i % 3), "b": str(i % 2)} for i in range(20)]
+# name: data, more arguments of fit, more arguments of predict, targets for each row
+OTHER_CALLS = {
+    "embed.LabelGuidedEmbeddings": (RECORDS, (), (), 1),
+    "fairness.ExponentiatedGradientReduction": (X, (S,), (), 1),
+    "fairness.ThresholdOptimizer": (X, (S,), (S,), 1),
+    "multiclass.ClassifierChain": (X, (), (), 2),
+    "multiclass.MultiOutputClassifier": (X, (), (), 2),
+    "tsclass.BOSS": (SERIES, (), (), 1),
+    "tsclass.ShapeletTransformClassifier": (SERIES, (), (), 1),
+}
+
+
+def test_each_classifier_with_other_data_has_a_call():
+    assert set(OTHER_CALLS) == OTHER_DATA
+
+
+@pytest.mark.parametrize("label", [0, 1, 7, "yes"])
+@pytest.mark.parametrize("name", sorted(OTHER_CALLS))
+def test_each_classifier_with_other_data_raises_or_gives_the_one_class(name, label):
+    data, fit_more, predict_more, width = OTHER_CALLS[name]
+    y = np.full(20, label) if width == 1 else np.full((20, width), label)
+    model = dict(registry.all_estimators())[name](**ARGUMENTS.get(name, {}))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        try:
+            model.fit(data, y, *fit_more)
+        except ValueError as error:
+            assert "class" in str(error) or "binary" in str(error)
+            return
+        np.testing.assert_array_equal(model.predict(data, *predict_more), y)
 
 
 # -- LogisticRegression keeps one class --------------------------------------
@@ -197,12 +235,14 @@ def test_learning_curve_takes_a_one_class_training_part():
 
 @pytest.mark.parametrize("call", [
     lambda model: ms.validation_curve(model, A, RARE, param_name="C", param_range=[0.1, 1], cv=3),
+    lambda model: ms.GridSearchCV(model, {"C": [0.1, 1]}, cv=3).fit(A, RARE).predict(A),
     lambda model: ms.GridSearchCV(model, {"C": [0.1, 1]}, cv=3).fit(A, RARE).predict_proba(A),
-    lambda model: ms.RandomizedSearchCV(model, {"C": [0.1, 1]}, n_iter=2, cv=3).fit(A, RARE),
-    lambda model: ms.HalvingGridSearchCV(model, {"C": [0.1, 1]}, cv=3).fit(A, RARE),
+    lambda model: ms.RandomizedSearchCV(model, {"C": [0.1, 1]}, n_iter=2, cv=3)
+    .fit(A, RARE).predict(A),
+    lambda model: ms.HalvingGridSearchCV(model, {"C": [0.1, 1]}, cv=3).fit(A, RARE).predict(A),
     lambda model: ms.permutation_importance(model.fit(A, 0 * RARE), A, 0 * RARE),
     lambda model: lm.LogisticRegressionCV(cv=3).fit(A, RARE).predict(A),
-], ids=["validation_curve", "grid", "randomized", "halving", "permutation", "logistic-cv"])
+], ids=["validation_curve", "grid-predict", "grid", "randomized", "halving", "permutation", "logistic-cv"])
 def test_each_model_selection_helper_takes_a_one_class_part(call):
     call(lm.LogisticRegression())
 
@@ -272,9 +312,24 @@ def test_margin_sampling_takes_one_class():
     assert len(margin_sampling(lm.LogisticRegression().fit(A, ONE), A, n_instances=3)) == 3
 
 
-def test_threshold_optimizer_fits_on_one_class():
-    model = ThresholdOptimizer(lm.LogisticRegression()).fit(A, ONE, np.arange(40) % 2)
+@pytest.mark.parametrize("constraint", ["demographic_parity", "equal_opportunity"])
+@pytest.mark.parametrize("base", [lm.LogisticRegression, lm.RidgeClassifier])
+@pytest.mark.parametrize("label", [0, 1, 7, "yes"])
+def test_threshold_optimizer_gives_the_one_class(label, base, constraint):
+    y, group = np.full(40, label), np.arange(40) % 2
+    model = ThresholdOptimizer(base(), constraint=constraint).fit(A, y, group)
     assert set(model.thresholds_) == {0, 1}
+    np.testing.assert_array_equal(model.predict(A, group), y)
+
+
+@pytest.mark.parametrize("label", [0, 1, 7])
+def test_threshold_optimizer_saved_with_one_class_predicts(label):
+    """``dev`` saved the fitted state of one class and could not predict it."""
+    group = np.arange(40) % 2
+    model = ThresholdOptimizer(lm.LogisticRegression())
+    model.estimator_ = lm.LogisticRegression().fit(A, np.full(40, label))
+    model.thresholds_, model.classes_ = {0: 0.0, 1: 0.0}, np.array([label])
+    np.testing.assert_array_equal(model.predict(A, group), np.full(40, label))
 
 
 class Halves:
@@ -302,8 +357,9 @@ class Keeps(lm.LogisticRegression):
 def test_stacking_puts_one_class_in_its_own_column(k):
     y = np.repeat(np.arange(k), 12)
     X_k = A[:len(y)]
-    StackingClassifier([("a", lm.LogisticRegression())], final_estimator=Keeps(),
-                       cv=Halves(y)).fit(X_k, y)
+    model = StackingClassifier([("a", lm.LogisticRegression())], final_estimator=Keeps(),
+                               cv=Halves(y)).fit(X_k, y)
+    assert set(model.predict(X_k)) <= set(y)
     seen_label = np.eye(k)[(y - 1) % k]         # the only label the fold model saw
     np.testing.assert_array_equal(Keeps.seen, seen_label[:, 1:] if k == 2 else seen_label)
 

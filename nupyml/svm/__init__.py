@@ -803,6 +803,8 @@ class LinearSVC(BaseEstimator, ClassifierMixin):
             raise ValueError(f"loss must be 'hinge' or 'squared_hinge', got {self.loss!r}")
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
+        if len(self.classes_) < 2:
+            raise ValueError("LinearSVC needs at least two classes in y, got 1")
         y_idx = self._le.transform(y)
         # two classes need one problem, more need one against the rest each
         k = len(self.classes_)
@@ -844,8 +846,8 @@ class LinearSVC(BaseEstimator, ClassifierMixin):
 
     def predict(self, X):
         scores = self.decision_function(X)
-        if scores.ndim == 1:        # two classes, or one
-            return self.classes_[(scores > 0) * (len(self.classes_) - 1)]
+        if scores.ndim == 1:
+            return self.classes_[(scores > 0).astype(int)]
         return self.classes_[np.argmax(scores, axis=1)]
 
 

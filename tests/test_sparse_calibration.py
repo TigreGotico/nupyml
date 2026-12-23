@@ -114,7 +114,7 @@ def test_a_class_that_a_training_fold_lacks(base, to_input):
 @pytest.mark.parametrize("method", ["sigmoid", "isotonic"])
 @pytest.mark.parametrize("rare", ["alarm", "weather"])      # the first class, or the second
 @pytest.mark.parametrize("base", [
-    MultinomialNB(), LinearSVC(), KNeighborsClassifier(n_neighbors=3),
+    MultinomialNB(), LogisticRegression(), KNeighborsClassifier(n_neighbors=3),
     GaussianNB(), DecisionTreeClassifier()], ids=lambda m: type(m).__name__)
 def test_a_training_fold_with_one_of_two_classes(base, rare, method, to_input):
     if to_input is sp.csr_array and isinstance(base, (GaussianNB, DecisionTreeClassifier)):
@@ -127,8 +127,6 @@ def test_a_training_fold_with_one_of_two_classes(base, rare, method, to_input):
     assert P.shape == (41, 2)
     np.testing.assert_allclose(P.sum(axis=1), 1)
     assert (model.predict(to_input(X))[y == "lights"] == "lights").all()
-    if isinstance(base, LinearSVC):
-        return
     # the score of this fold is constant: all of its rows get the same probability
     model.calibrated_classifiers_ = [(est, calibrators)]
     P = model.predict_proba(to_input(X))
@@ -160,9 +158,15 @@ def test_a_model_of_two_of_the_three_classes(base, method):
 
 
 def test_a_model_of_one_of_three_classes():
-    """The score of a ``LinearSVC`` of one class rises for that class."""
+    """One score of one class rises for that class."""
+    class Alarm:
+        classes_ = np.array(["alarm"])
+
+        def decision_function(self, X):
+            return X[:, :5].sum(axis=1)     # the words of "alarm"
+
     X, y = counts({"alarm": 60, "lights": 60, "weather": 60})
-    base = LinearSVC().fit(X[y == "alarm"], y[y == "alarm"])
+    base = Alarm()
     P = CalibratedClassifierCV(base, method="isotonic", cv="prefit").fit(X, y).predict_proba(X)
     assert P[y == "alarm", 0].mean() > P[y != "alarm", 0].mean() + 0.3
 
