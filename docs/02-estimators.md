@@ -142,7 +142,7 @@ A class with no `predict`, `forecast`, `transform` or `predict_proba` method get
 
 ## Pipelines
 
-`Pipeline` and `make_pipeline` chain transformers and one final estimator. `FeatureUnion` joins feature sets side by side. `ColumnTransformer` applies different transformers to different columns. Pass the whole pipeline to `cross_val_score`. Each step is then refitted inside each fold, so the test fold never leaks into scaling or selection. See [Evaluation and tuning](tutorials/evaluation-and-tuning.md).
+`Pipeline` and `make_pipeline` chain transformers and one final estimator. `FeatureUnion` joins feature sets side by side, as a CSR matrix when one of them is sparse. `ColumnTransformer` applies different transformers to different columns. Pass the whole pipeline to `cross_val_score`. Each step is then refitted inside each fold, so the test fold never leaks into scaling or selection. See [Evaluation and tuning](tutorials/evaluation-and-tuning.md).
 
 ### Text in an estimator that holds another one
 

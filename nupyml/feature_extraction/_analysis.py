@@ -18,6 +18,9 @@ a word, which helps with short texts and with inflected languages.
 """
 import re
 
+import numpy as np
+import scipy.sparse as sp
+
 _SPACES = re.compile(r"\s\s+")
 
 
@@ -57,6 +60,8 @@ def build_analyzer(analyzer, ngram_range, lowercase, token_pattern, stop_words=N
     if not 1 <= lo <= hi:
         raise ValueError(f"ngram_range must be (low, high) with 1 <= low <= high, "
                          f"got {ngram_range!r}")
+    if isinstance(stop_words, str):     # "in" on a string finds parts of words
+        raise ValueError(f"stop_words must be a list or a set of words, not the string {stop_words!r}")
     if analyzer == "word":
         pattern = re.compile(token_pattern)
         if pattern.groups > 1:
@@ -77,3 +82,21 @@ def build_analyzer(analyzer, ngram_range, lowercase, token_pattern, stop_words=N
         raise ValueError(f"analyzer must be 'word', 'char', 'char_wb' or a callable, "
                          f"got {analyzer!r}")
     return (lambda doc: split(doc.lower())) if lowercase else split
+
+
+def scale_rows(X, norm):
+    """Divide each row of a CSR matrix by its ``"l1"`` or ``"l2"`` norm; None changes nothing."""
+    if norm is None:
+        return X
+    if norm not in ("l1", "l2"):
+        raise ValueError(f"norm must be 'l1', 'l2' or None, got {norm!r}")
+    n = X.shape[0]
+    size = X.data * X.data if norm == "l2" else np.abs(X.data)
+    used = np.diff(X.indptr) > 0        # an empty row keeps the norm 1
+    norms = np.ones(n)
+    norms[used] = np.add.reduceat(size, X.indptr[:-1][used])
+    if norm == "l2":
+        norms = np.sqrt(norms)
+    norms[norms == 0.0] = 1.0           # hashed terms of opposite sign can cancel out
+    # a CSR diagonal: sp.diags costs more than all of the above for one sentence
+    return sp.csr_matrix((1.0 / norms, np.arange(n), np.arange(n + 1)), shape=(n, n)) @ X

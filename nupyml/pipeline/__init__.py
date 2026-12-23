@@ -27,8 +27,10 @@ depends on the classifier that consumes them.
   mixed numeric/categorical data needs.
 """
 import numpy as np
+import scipy.sparse as sp
 
 from ..base import BaseEstimator, clone, check_is_fitted
+from ..utils import _hstack
 
 
 class Pipeline(BaseEstimator):
@@ -129,6 +131,11 @@ def make_pipeline(*steps):
 
 
 class FeatureUnion(BaseEstimator):
+    """Join the outputs of several transformers of the same ``X`` side by side.
+
+    The result is CSR when one of the outputs is sparse, else a dense array.
+    """
+
     def __init__(self, transformer_list):
         self.transformer_list = transformer_list
 
@@ -138,8 +145,8 @@ class FeatureUnion(BaseEstimator):
         return self
 
     def transform(self, X):
-        return np.hstack([np.asarray(t.transform(X))
-                          for _, t in self.transformer_list])
+        blocks = [t.transform(X) for _, t in self.transformer_list]
+        return _hstack([b if sp.issparse(b) else np.asarray(b) for b in blocks])
 
     def fit_transform(self, X, y=None):
         return self.fit(X, y).transform(X)

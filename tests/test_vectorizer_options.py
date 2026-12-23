@@ -3,11 +3,13 @@ import hashlib
 
 import numpy as np
 import pytest
+import sklearn.feature_extraction
 import sklearn.feature_extraction.text as sktext
+from scipy import sparse
 
 import nupyml
 from nupyml.base import clone
-from nupyml.feature_extraction import CountVectorizer, HashingVectorizer, TfidfVectorizer
+from nupyml.feature_extraction import CountVectorizer, DictVectorizer, HashingVectorizer, TfidfVectorizer
 
 ENGLISH = ["Turn on the kitchen light, please!", "play   some\tmusic  in the kitchen", "it's 7 o'clock"]
 PORTUGUESE = ["Liga a luz da cozinha, por favor!", "põe música na sala de estar", "que horas são? São três."]
@@ -80,6 +82,52 @@ def test_hashing_gives_the_counts_of_scikit_learn(options):
     assert sorted(compact.T.tolist()) == sorted(R.T.tolist())
 
 
+@pytest.mark.parametrize("norm", ["l1", "l2"])
+def test_hashing_norm_equals_scikit_learn(norm):
+    """The arguments of the docs page give the defaults of scikit-learn, except the column numbers."""
+    docs = CORPORA["all"]
+    ours = HashingVectorizer(n_features=2 ** 20, token_pattern=WORDS, norm=norm).transform(docs)
+    R = sktext.HashingVectorizer(norm=norm).transform(docs)
+    for a, b in zip(ours, R, strict=True):
+        np.testing.assert_allclose(np.sort(np.abs(a.data)), np.sort(np.abs(b.data)), rtol=1e-12)
+    # two terms of opposite sign in the one column cancel out: the row stays 0
+    a, b = next(t for t in ("ab", "ac", "ad", "ae") if blake(t) >> 63), \
+        next(t for t in ("ba", "bc", "bd", "be") if not blake(t) >> 63)
+    np.testing.assert_array_equal(
+        HashingVectorizer(n_features=1, norm=norm).transform([f"{a} {b}", f"{a} {a}"]).toarray(), [[0.0], [1.0]])
+
+
+RECORDS = [{"city": "Porto", "x": 1.5}, {"city": "Lisboa", "y": -2, "x": 0}, {}, {"y": 3, "city": "Porto"}]
+
+
+def test_dict_vectorizer_gives_csr():
+    new = [*RECORDS, {"city": "Faro", "z": 1, "x": 4}]
+    ours = DictVectorizer(sparse=True).fit(RECORDS)
+    reference = sklearn.feature_extraction.DictVectorizer().fit(RECORDS)
+    order = [ours.vocabulary_[name] for name in reference.get_feature_names_out()]
+    X = ours.transform(new)
+    assert sparse.issparse(X) and X.format == "csr" and X.has_sorted_indices
+    np.testing.assert_array_equal(X.toarray()[:, order], reference.transform(new).toarray())
+    dense = DictVectorizer().fit(RECORDS)
+    del vars(dense)["sparse"]       # an older file does not hold it
+    np.testing.assert_array_equal(dense.transform(new), X.toarray())
+    assert isinstance(dense.transform(new), np.ndarray)
+    assert clone(dense).get_params() == {"sparse": False}
+
+
+@pytest.mark.parametrize("cls", [CountVectorizer, TfidfVectorizer])
+def test_stop_words_are_words(cls):
+    with pytest.raises(ValueError, match="stop_words must be a list or a set of words, not the string 'english'"):
+        cls(stop_words="english").fit(ENGLISH)
+    assert_equals_scikit_learn(cls.__name__, {"stop_words": ["the", "in"], "ngram_range": (1, 2)}, ENGLISH)
+
+
+@pytest.mark.parametrize("cls", [TfidfVectorizer, HashingVectorizer])
+def test_an_unknown_norm_raises(cls):
+    with pytest.raises(ValueError, match="norm must be 'l1', 'l2' or None, got 'max'"):
+        cls(norm="max").fit(ENGLISH).transform(ENGLISH)
+
+
 def blake(term):
     return int.from_bytes(hashlib.blake2b(term.encode(), digest_size=8, salt=bytes(8)).digest(), "little")
 
@@ -108,7 +156,7 @@ def test_an_unknown_value_raises(cls, options, message):
 
 
 NEW = {CountVectorizer: ("analyzer", "token_pattern"), TfidfVectorizer: ("analyzer", "token_pattern"),
-       HashingVectorizer: ("analyzer", "token_pattern", "ngram_range")}
+       HashingVectorizer: ("analyzer", "token_pattern", "ngram_range", "norm")}
 
 
 @pytest.mark.parametrize("cls", NEW)

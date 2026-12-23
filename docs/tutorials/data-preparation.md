@@ -63,7 +63,23 @@ print(vectorizer.get_feature_names_out().tolist())
 
 `"char_wb"` helps with short texts and with languages that have many word forms, because two forms of a word share terms.
 
-The word of `HashingVectorizer` is a run of characters with no space in it, so `"off!"` and `"off"` are two words. For the words of the other two classes, set `token_pattern=r"(?u)\b\w\w+\b"`. The hash of a term is BLAKE2b, so a term has the same column in each process.
+The word of `HashingVectorizer` is a run of characters with no space in it, so `"off!"` and `"off"` are two words. `norm` divides each row by its `"l1"` or `"l2"` norm, and the default `None` leaves the counts. The hash of a term is BLAKE2b, so a term has the same column in each process.
+
+These arguments give the defaults of the `HashingVectorizer` of scikit-learn:
+
+```python
+from nupyml.feature_extraction import HashingVectorizer
+
+vectorizer = HashingVectorizer(n_features=2 ** 20, norm="l2", token_pattern=r"(?u)\b\w\w+\b")
+print(abs(vectorizer.transform(["Turn off a light, turn on a lamp!"])).data.round(3))
+# [0.354 0.354 0.707 0.354 0.354]
+```
+
+The terms, the counts and the norms are then equal. The column and the sign of a term are not, because scikit-learn uses MurmurHash3. A model that was trained on the columns of one library cannot read the columns of the other.
+
+`stop_words` of `CountVectorizer` and `TfidfVectorizer` is a list or a set of words. A string raises `ValueError`.
+
+`DictVectorizer(sparse=True)` gives a CSR matrix. The default is a dense array.
 
 `nupyml.save` stores a vectorizer with a named `analyzer`. It refuses a callable that is not one of the [functions that a file can name](../13-save-load.md#functions-that-a-file-can-name).
 

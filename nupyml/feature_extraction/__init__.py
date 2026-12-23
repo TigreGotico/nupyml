@@ -38,7 +38,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
-from ._analysis import build_analyzer
+from ._analysis import build_analyzer, scale_rows
 
 WORD_PATTERN = r"(?u)\b\w\w+\b"
 
@@ -166,17 +166,7 @@ class TfidfVectorizer(CountVectorizer):
         if self.sublinear_tf:
             X.data = 1.0 + np.log(X.data)
         X.data *= self.idf_[X.indices]
-        if self.norm not in ("l1", "l2"):
-            return X
-        n = X.shape[0]
-        size = X.data * X.data if self.norm == "l2" else np.abs(X.data)
-        used = np.diff(X.indptr) > 0        # an empty row keeps the norm 1
-        norms = np.ones(n)
-        norms[used] = np.add.reduceat(size, X.indptr[:-1][used])
-        if self.norm == "l2":
-            norms = np.sqrt(norms)
-        # a CSR diagonal: sp.diags costs more than all of the above for one sentence
-        return sp.csr_matrix((1.0 / norms, np.arange(n), np.arange(n + 1)), shape=(n, n)) @ X
+        return scale_rows(X, self.norm)
 
 
 from ._hashing import FeatureHasher, DictVectorizer, HashingVectorizer  # noqa: E402

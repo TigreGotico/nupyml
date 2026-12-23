@@ -14,7 +14,7 @@ import numpy as np
 from scipy.sparse import csr_matrix
 
 from ..base import BaseEstimator, TransformerMixin
-from ._analysis import build_analyzer
+from ._analysis import build_analyzer, scale_rows
 
 HASH_CACHE = 2 ** 16    # terms whose hash one transform keeps: a hash costs more than a lookup
 
@@ -86,10 +86,14 @@ class DictVectorizer(BaseEstimator, TransformerMixin):
     one-hot column ``"city=Paris"``. So mixed numeric/categorical records become a
     clean numeric matrix with an inspectable, reversible column mapping -- the
     thing you give up with hashing in exchange for that inspectability.
+
+    ``sparse=True`` gives a CSR matrix, for many features of which a sample has few.
     """
 
-    def __init__(self):
-        pass
+    sparse = False      # for a model that was saved before the class had the parameter
+
+    def __init__(self, sparse=False):
+        self.sparse = sparse
 
     def fit(self, X, y=None):
         self.vocabulary_ = {}
@@ -102,16 +106,37 @@ class DictVectorizer(BaseEstimator, TransformerMixin):
         return self
 
     def transform(self, X):
+        if self.sparse:
+            return self._csr(X)
         rows = []
         for sample in X:
             row = np.zeros(len(self.vocabulary_))
-            for key, value in sample.items():
-                name = f"{key}={value}" if isinstance(value, str) else key
-                if name in self.vocabulary_:
-                    # string -> one-hot (value 1), numeric -> its value
-                    row[self.vocabulary_[name]] = 1 if isinstance(value, str) else value
+            for column, value in self._entries(sample).items():
+                row[column] = value
             rows.append(row)
         return np.array(rows)
+
+    def _entries(self, sample):
+        """The value of each column that the sample has."""
+        entries = {}
+        for key, value in sample.items():
+            name = f"{key}={value}" if isinstance(value, str) else key
+            if name in self.vocabulary_:
+                # string -> one-hot (value 1), numeric -> its value
+                entries[self.vocabulary_[name]] = 1 if isinstance(value, str) else value
+        return entries
+
+    def _csr(self, X):
+        indptr, indices, data = [0], [], []
+        for sample in X:
+            entries = self._entries(sample)
+            indices += entries
+            data += entries.values()
+            indptr.append(len(indices))
+        out = csr_matrix((np.array(data, dtype=np.float64), indices, indptr),
+                         shape=(len(indptr) - 1, len(self.vocabulary_)))
+        out.sort_indices()
+        return out
 
     def fit_transform(self, X, y=None):
         return self.fit(X).transform(X)
@@ -132,6 +157,7 @@ class HashingVectorizer(BaseEstimator, TransformerMixin):
     ``token_pattern=r"(?u)\\b\\w\\w+\\b"`` gives the words of ``CountVectorizer``. The
     text is always in lower case, except for a callable ``analyzer``. The hash is
     BLAKE2b of the UTF-8 text, so each process gives a term the same column.
+    ``norm`` is ``"l1"``, ``"l2"`` or None, which leaves the counts.
     """
 
     _estimator_tags = {"input": "text"}
@@ -139,14 +165,16 @@ class HashingVectorizer(BaseEstimator, TransformerMixin):
     analyzer = "word"
     ngram_range = (1, 1)
     token_pattern = r"\S+"
+    norm = None
 
     def __init__(self, n_features=2 ** 18, alternate_sign=True, analyzer="word",
-                 ngram_range=(1, 1), token_pattern=r"\S+"):
+                 ngram_range=(1, 1), token_pattern=r"\S+", norm=None):
         self.n_features = n_features
         self.alternate_sign = alternate_sign
         self.analyzer = analyzer
         self.ngram_range = ngram_range
         self.token_pattern = token_pattern
+        self.norm = norm
 
     def fit(self, X, y=None):
         return self
@@ -164,7 +192,8 @@ class HashingVectorizer(BaseEstimator, TransformerMixin):
                 rows.append(i)
                 cols.append(h % self.n_features)
                 data.append(sign * count)
-        return csr_matrix((data, (rows, cols)), shape=(n, self.n_features))
+        X = csr_matrix((data, (rows, cols)), shape=(n, self.n_features))
+        return scale_rows(X, self.norm)
 
 
 __all__ = ["FeatureHasher", "DictVectorizer", "HashingVectorizer"]

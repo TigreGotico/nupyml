@@ -15,7 +15,7 @@ import sklearn.naive_bayes
 import sklearn.pipeline
 from scipy import sparse
 
-from nupyml.base import clone
+from nupyml.base import BaseEstimator, ClassifierMixin, TransformerMixin, clone
 from nupyml.calibration import CalibratedClassifierCV
 from nupyml.discriminant import LinearDiscriminantAnalysis
 from nupyml.ensemble import (AdaBoostClassifier, BaggingClassifier, BaggingRegressor, RandomForestClassifier,
@@ -31,7 +31,7 @@ from nupyml.multiclass import (ClassifierChain, MultiOutputClassifier, MultiOutp
 from nupyml.multilabel import BinaryRelevance, LabelPowerset, RAkEL
 from nupyml.naive_bayes import MultinomialNB
 from nupyml.neighbors import KNeighborsClassifier
-from nupyml.pipeline import Pipeline
+from nupyml.pipeline import FeatureUnion, Pipeline
 from nupyml.semi_supervised import SelfTrainingClassifier
 from nupyml.svm import SVC, LinearSVC
 from nupyml.tree import DecisionTreeClassifier
@@ -226,6 +226,56 @@ def test_one_vs_one_votes_with_the_prediction_of_the_inner_model(inner):
         votes[np.arange(90), np.where(est.predict(X) == 1, b, a)] += 1
     # the confidence part of the score is below 1/3
     np.testing.assert_array_equal(model.decision_function(X).round(), votes)
+
+
+class Threshold(BaseEstimator, ClassifierMixin):
+    """The score is the first column; a score of 0 is the first class, as in the linear models."""
+
+    def fit(self, X, y):
+        self.classes_ = np.unique(y)
+        return self
+
+    def decision_function(self, X):
+        return X[:, 0]
+
+    def predict(self, X):
+        return self.classes_[(self.decision_function(X) > 0).astype(int)]
+
+
+def test_one_vs_one_gives_a_score_of_zero_to_the_first_class():
+    model = OneVsOneClassifier(Threshold()).fit(np.zeros((3, 1)), [0, 1, 2])
+    np.testing.assert_array_equal(model.decision_function([[0.0]]), [[2.0, 1.0, 0.0]])
+
+
+# ---- feature unions -----------------------------------------------------------
+
+class TextLength(BaseEstimator, TransformerMixin):
+    def fit(self, X, y=None):
+        return self
+
+    def transform(self, X):
+        return np.array([[len(t)] for t in X], dtype=float)
+
+
+@kinds
+@pytest.mark.parametrize("dense_block", [False, True])
+def test_feature_union_of_text_equals_scikit_learn(kind, dense_block):
+    X = KINDS[kind](TEXTS)
+    ours = [("w", TfidfVectorizer()), ("c", TfidfVectorizer(**CHARACTERS))]
+    reference = [("w", sktext.TfidfVectorizer()), ("c", sktext.TfidfVectorizer(**CHARACTERS))]
+    if dense_block:
+        ours.append(("n", TextLength()))
+        reference.append(("n", TextLength()))
+    got = FeatureUnion(ours).fit_transform(X)
+    assert sparse.issparse(got) and got.format == "csr"
+    np.testing.assert_allclose(got.toarray(),
+                               sklearn.pipeline.FeatureUnion(reference).fit_transform(X).toarray(), atol=1e-14)
+
+
+def test_a_feature_union_of_text_in_a_calibrated_pipeline():
+    union = FeatureUnion([("w", TfidfVectorizer()), ("c", TfidfVectorizer(**CHARACTERS))])
+    model = CalibratedClassifierCV(Pipeline([("u", union), ("c", LogisticRegression())]), cv=3).fit(TEXTS, Y)
+    assert np.mean(model.predict(TEXTS) == Y) > 0.9
 
 
 # ---- a pipeline whose last step has no decision_function --------------------
