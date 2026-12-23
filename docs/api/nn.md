@@ -68,7 +68,7 @@ see: index.md
 | `DeepSets` | class | `(in_dim, hidden=64, out_dim=1, rng=None)` | Permutation-INVARIANT network over a set (Zaheer et al., 2017). |
 | `DenoisingAutoEncoder` | class | `(n_features, latent_dim, hidden=(64,), noise='gaussian', noise_level=0.3, rng=None, output_activation=<class 'nupyml.nn.layers.Sigmoid'>)` | Corrupt the input, reconstruct the original. |
 | `DiceLoss` | class | `(smooth=1.0)` | 1 - Dice coefficient: optimise OVERLAP, not per-pixel correctness. |
-| `DifferentiableNeuralComputer` | class | `(n_slots=16, slot_dim=8, input_dim=8, controller_dim=64, rng=None)` | The NTM's successor: memory it can ALLOCATE and free (Graves et al., 2016). |
+| `DifferentiableNeuralComputer` | class | `(n_slots=16, slot_dim=8, input_dim=8, controller_dim=64, rng=None, addressing='dynamic')` | The NTM's successor: memory it can ALLOCATE and free (Graves et al., 2016). |
 | `Discriminator` | class | `(n_features, hidden=(64, 64), rng=None)` | Data in, one logit out: high means real. |
 | `DistillationLoss` | class | `(temperature=4.0, alpha=0.5)` | Train a small model to imitate a big one's soft predictions. |
 | `Dropout` | class | `(p=0.5, rng=None)` |  |
