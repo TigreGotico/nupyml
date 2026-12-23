@@ -147,11 +147,31 @@ def test_pu_learning_accepts_any_two_labels(pos, other, pu_data):
                                PUClassifier(random_state=0).fit(X, s).predict_proba(X)[:, 1])
 
 
-@pytest.mark.parametrize("s", [[0, 0, 0, 0], [1, 1, 1, 1], ["a", "b", "a", "b"],
-                               [0, 1, 2, 1]])
+@pytest.mark.parametrize("s", [["a", "b", "a", "b"], ["a", "a", "a", "a"],
+                               [0, 1, 2, 1], [2, 3, 2, 3]])
 def test_pu_learning_refuses_labels_with_no_clear_positive(s):
     with pytest.raises(ValueError, match="pos_label=1 and one other"):
         PUClassifier().fit(np.eye(4), s)
+
+
+@pytest.mark.parametrize("pos, other, classes", [
+    (1, 0, [0, 1]), (0, 1, [0, 1]), (True, False, [False, True]), (1.0, 0.0, [0.0, 1.0]),
+    (1, -1, [-1, 1]), (1, 2, [1, 2]), ("yes", "no", ["no", "yes"]), ("a", "bbb", ["a", "bbb"])])
+def test_pu_learning_with_one_label(pos, other, classes):
+    """Positives only: each row is positive. No positive: the other label, and NaN."""
+    X = np.random.RandomState(0).normal(size=(12, 2))
+    model = PUClassifier(pos_label=pos).fit(X, np.full(12, pos))
+    assert model.predict(X).tolist() == [pos] * 12
+    known = classes if set(classes) == {0, 1} else [pos]        # the other name is not known
+    assert model.classes_.tolist() == known
+    np.testing.assert_array_equal(model.predict_proba(X), [[c == pos for c in known]] * 12)
+
+    with pytest.warns(RuntimeWarning, match="empty slice"):
+        model = PUClassifier(pos_label=pos).fit(X, np.full(12, other))
+    assert model.predict(X).tolist() == [other] * 12
+    assert model.classes_.tolist() == classes
+    assert model.classes_.dtype.kind == np.array([other]).dtype.kind
+    assert np.isnan(model.predict_proba(X)).all() and model.predict_proba(X).shape == (12, 2)
 
 
 def test_a_pu_model_saved_before_pos_label_still_works(pu_data):
