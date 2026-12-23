@@ -1,8 +1,20 @@
 # Changelog
 
+## [4.0.5a1](https://github.com/TigreGotico/nupyml/tree/4.0.5a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.0.4a1...4.0.5a1)
+
+**Merged pull requests:**
+
+- fix: undo each difference in ARIMA and SARIMA forecasts [\#88](https://github.com/TigreGotico/nupyml/pull/88) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.4a1](https://github.com/TigreGotico/nupyml/tree/4.0.4a1) (2026-12-23)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.0.2a1...4.0.4a1)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.0.3a1...4.0.4a1)
+
+## [4.0.3a1](https://github.com/TigreGotico/nupyml/tree/4.0.3a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.0.2a1...4.0.3a1)
 
 **Merged pull requests:**
 
