@@ -25,6 +25,8 @@ class KNeighborsTimeSeriesClassifier(BaseEstimator, ClassifierMixin):
     ``X`` is ``(n_series, time)`` or ``(n_series, time, features)``.
     """
 
+    _estimator_tags = {"input": "panel"}
+
     def __init__(self, n_neighbors=1, metric="dtw", window=None):
         self.n_neighbors = n_neighbors
         self.metric = metric

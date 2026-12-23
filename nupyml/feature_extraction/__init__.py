@@ -37,11 +37,14 @@ import numpy as np
 import scipy.sparse as sp
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
+from ..utils._index32 import narrow_indices
 
 _TOKEN_RE = re.compile(r"(?u)\b\w\w+\b")
 
 
 class CountVectorizer(BaseEstimator, TransformerMixin):
+    _estimator_tags = {"input": "text"}
+
     def __init__(self, lowercase=True, ngram_range=(1, 1), min_df=1,
                  max_df=1.0, max_features=None, binary=False, stop_words=None):
         self.lowercase = lowercase
@@ -105,8 +108,8 @@ class CountVectorizer(BaseEstimator, TransformerMixin):
             rows.extend([i] * len(counts))
             cols.extend(counts.keys())
             vals.extend(counts.values())
-        X = sp.csr_matrix((vals, (rows, cols)),
-                          shape=(len(docs), len(vocab)), dtype=np.float64)
+        X = narrow_indices(sp.csr_array(
+            (vals, (rows, cols)), shape=(len(docs), len(vocab)), dtype=np.float64))
         if self.binary:
             X.data[:] = 1.0
         return X
@@ -153,13 +156,13 @@ class TfidfVectorizer(CountVectorizer):
             X.data = 1.0 + np.log(X.data)
         X = X.multiply(self.idf_).tocsr()
         if self.norm == "l2":
-            norms = np.sqrt(np.asarray(X.multiply(X).sum(axis=1))).ravel()
+            norms = np.sqrt(X.multiply(X).sum(axis=1))
             norms[norms == 0.0] = 1.0
-            X = sp.diags(1.0 / norms) @ X
+            X = sp.diags_array(1.0 / norms) @ X
         elif self.norm == "l1":
-            norms = np.abs(X).sum(axis=1).A.ravel()
+            norms = abs(X).sum(axis=1)
             norms[norms == 0.0] = 1.0
-            X = sp.diags(1.0 / norms) @ X
+            X = sp.diags_array(1.0 / norms) @ X
         return X.tocsr()
 
 

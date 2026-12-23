@@ -24,6 +24,8 @@ class struc2vec(BaseEstimator):
     a compact single-layer version using degree-sequence distance.
     """
 
+    _estimator_tags = {"input": "graph"}
+
     def __init__(self, n_dim=16, n_walks=20, walk_length=20, window=5, n_hops=2,
                  epochs=5, random_state=None):
         self.n_dim = n_dim

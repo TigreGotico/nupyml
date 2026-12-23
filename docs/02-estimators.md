@@ -69,6 +69,8 @@ Tags tell `check_estimator` which data an estimator accepts. `nupyml.base.DEFAUL
 
 The linear models (`nupyml.linear_model`) and the naive Bayes models (`nupyml.naive_bayes`) accept a `scipy.sparse` matrix or array in `fit`, `partial_fit` and each prediction method. How close the results are to the results on the dense copy depends on the model. See [Agreement with the dense copy](#agreement-with-the-dense-copy).
 
+Sparse input has two dimensions. `X[i]` of a sparse array is one-dimensional, and an estimator refuses it with a `ValueError`. For one row, use `X[[i]]`.
+
 ```python
 from scipy import sparse
 from nupyml.naive_bayes import MultinomialNB
@@ -115,7 +117,7 @@ These linear regressors accept `y` of shape `(n_samples, n_targets)`: `LinearReg
 
 ## A target with one class
 
-A training part of cross-validation can hold one class. `LogisticRegression`, `LogisticRegressionCV`, `RidgeClassifier`, the naive Bayes models and the tree and neighbour classifiers give that class for each row. So does `nupyml.ensemble.ExplainableBoostingClassifier`. `predict_proba` of `LogisticRegression` then has one column, of ones. `neg_log_loss` and `neg_brier_score` give each label that the model did not see a probability of 0. `OneVsRestClassifier` and the multilabel classifiers also give the constant class, and so does `ThresholdOptimizer` when its estimator fits one class.
+A training part of cross-validation can hold one class. `LogisticRegression`, `LogisticRegressionCV`, `RidgeClassifier`, the naive Bayes models and the tree and neighbour classifiers give that class for each row. So does `nupyml.ensemble.ExplainableBoostingClassifier`. `predict_proba` of `LogisticRegression` then has one column, of ones. `neg_log_loss` and `neg_brier_score` give each label that the model did not see a probability of 0. `OneVsRestClassifier` and the multilabel classifiers also give the constant class, and so does `ThresholdOptimizer` when its estimator fits one class. So does `PUClassifier`: without a labelled positive its probabilities are NaN, and with positives only they are 1.
 
 `SGDClassifier`, `Perceptron`, `LinearSVC`, `ExpectationPropagationClassifier`, `OrdinalLogistic` and `nupyml.explain.ExplainableBoostingClassifier` need two classes and raise a `ValueError` in `fit`. A meta-estimator or a cross-validation helper that fits one of them on one class raises this error too.
 
@@ -123,10 +125,29 @@ A training part of cross-validation can hold one class. `LogisticRegression`, `L
 
 `check_estimator` runs the contract against any estimator. It returns the names of the checks that ran and raises `AssertionError` at the first violation.
 
-`nupyml.registry.all_estimators()` lists each public estimator class as `(name, class)`. `tests/test_registry.py` runs `check_estimator` over that list. `tests/conformance_xfail.json` names each class that fails and the first check that it fails. A class that is in the file has a contract defect, or the check cannot test it. There are two causes of the second kind:
+`nupyml.registry.all_estimators()` lists each public estimator class as `(name, class)`. Each public class with a `fit` method subclasses `BaseEstimator`. `tests/test_registry.py` runs `check_estimator` over that list. `tests/conformance_xfail.json` names each class that fails, the first check that it fails and the first line of the error. The test fails when a class fails another check or with another exception type than the file records, and when a listed class passes. A class that is in the file has a contract defect, or the check cannot test it.
 
-- The class takes input that is not a table of numbers, such as text, graphs or sequences, and the check has no data for it.
-- The signature of `fit` is `fit(X, y=None)`. The check then calls `fit(X)` with no `y` and treats the estimator as unsupervised. The search classes and `SelectFromModel` need a `y` and fail for this reason.
+The check makes its data from the tag `input` of the class, in `_estimator_tags`:
+
+| `input` | `X` | `y` |
+| :--- | :--- | :--- |
+| `"table"` (default) | 2-D float array | class labels or a regression target |
+| `"text"` | list of strings | topic of each document |
+| `"tokens"` | list of word lists | topic of each document |
+| `"ids"` | list of int id lists | topic of each list |
+| `"graph"` | square 0/1 adjacency matrix | type of each node, `"a"` or `"b"` |
+| `"edges"` | int array of node pairs | none |
+| `"sequence"` | list of int64 `(n_tokens, n_slots)` matrices | list of label arrays |
+| `"series"` | 1-D float array | none |
+| `"demand"` | 1-D float array with zeros between the demands | none |
+| `"multiseries"` | `(n_times, n_series)` float array | none |
+| `"panel"` | one series in each row | class of each series |
+
+`fit` gets `y` by name when it has a parameter `y` after the first. It gets `y` as the second argument when the second parameter has another name and no default. A class with `fit(X, y=None)` gets `y` and can ignore it. For `"series"`, `"multiseries"` and `"demand"` the checks call `forecast(5)` on a class with a `forecast` method. A class of these kinds with no `forecast` method gets `predict(X)`, which must give one row for each value of `X`. For `"sequence"` they join the label arrays of all sentences into one array.
+
+`check_init_does_not_modify_params` also gives each required array argument as a nested list, so it finds an `__init__` that converts such an argument. For each parameter with an `int` or `float` default it gives a different value. It reports an `__init__` that raises for that value or changes it. It does not try other values.
+
+A class with no `predict`, `forecast`, `transform` or `predict_proba` method gets the parameter, clone, `repr` and `fit` checks only. No check compares its output. Examples are the clusterers with `fit_predict`, the samplers and the word embeddings.
 
 `benchmarks/conformance_report.py` rebuilds the file.
 

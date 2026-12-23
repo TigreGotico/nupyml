@@ -8,9 +8,10 @@ streaming or web-scale problem that map can be enormous and must be kept in memo
 and in sync between training and serving. The hashing trick removes it entirely.
 """
 import numpy as np
-from scipy.sparse import csr_matrix
+from scipy.sparse import csr_array
 
 from ..base import BaseEstimator, TransformerMixin
+from ..utils._index32 import narrow_indices
 
 
 def _hash(s, seed=0):
@@ -44,6 +45,8 @@ class FeatureHasher(BaseEstimator, TransformerMixin):
     Weinberger et al. (2009).
     """
 
+    _estimator_tags = {"input": "tokens"}
+
     def __init__(self, n_features=1024, alternate_sign=True):
         self.n_features = n_features
         self.alternate_sign = alternate_sign
@@ -66,7 +69,8 @@ class FeatureHasher(BaseEstimator, TransformerMixin):
                 rows.append(i)
                 cols.append(col)
                 data.append(sign * value)
-        return csr_matrix((data, (rows, cols)), shape=(len(raw), self.n_features))
+        return narrow_indices(csr_array((data, (rows, cols)),
+                                        shape=(len(raw), self.n_features)))
 
 
 class DictVectorizer(BaseEstimator, TransformerMixin):
@@ -120,6 +124,8 @@ class HashingVectorizer(BaseEstimator, TransformerMixin):
     hash, and no way to map a column back to its word.
     """
 
+    _estimator_tags = {"input": "text"}
+
     def __init__(self, n_features=2 ** 18, alternate_sign=True):
         self.n_features = n_features
         self.alternate_sign = alternate_sign
@@ -141,7 +147,8 @@ class HashingVectorizer(BaseEstimator, TransformerMixin):
                 rows.append(i)
                 cols.append(h % self.n_features)
                 data.append(sign * count)
-        return csr_matrix((data, (rows, cols)), shape=(n, self.n_features))
+        return narrow_indices(csr_array((data, (rows, cols)),
+                                        shape=(n, self.n_features)))
 
 
 __all__ = ["FeatureHasher", "DictVectorizer", "HashingVectorizer"]

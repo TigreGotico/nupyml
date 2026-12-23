@@ -15,6 +15,8 @@ class MSTL(BaseEstimator):
     ``periods`` is the list of season lengths (largest effect first works best).
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, periods, iterations=2):
         self.periods = list(periods)
         self.iterations = iterations
