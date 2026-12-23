@@ -23,6 +23,19 @@ import hashlib
 import numpy as np
 
 
+def _key(item):
+    """``item`` with each NumPy scalar, also inside a tuple, as its Python value.
+
+    Booleans, numbers, strings and bytes only: ``datetime64.item()`` can give an
+    int, which would be a different item.
+    """
+    if isinstance(item, np.generic) and item.dtype.kind in "biufcSU":
+        return item.item()
+    if type(item) is tuple:
+        return tuple(_key(part) for part in item)
+    return item
+
+
 def _hash(item, seed):
     """A seeded, stable hash of any hashable item.
 
@@ -32,8 +45,12 @@ def _hash(item, seed):
     so keying ``blake2b`` by the seed gives a genuinely deterministic family of
     hash functions -- identical on every process and machine -- which is what
     every sketch below relies on.
+
+    The rule for items: a NumPy scalar counts as the Python value that its
+    ``.item()`` gives, and otherwise the type and the value tell items apart
+    (``1``, ``1.0`` and ``True`` are three items).
     """
-    h = hashlib.blake2b(repr(item).encode(), digest_size=8,
+    h = hashlib.blake2b(repr(_key(item)).encode(), digest_size=8,
                         salt=(seed % 65536).to_bytes(2, "little"))
     return int.from_bytes(h.digest(), "little") & 0x7FFFFFFF
 

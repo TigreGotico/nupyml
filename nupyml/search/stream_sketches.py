@@ -11,12 +11,7 @@ from bisect import bisect_right
 import numpy as np
 
 from ..utils import check_random_state
-from .sketch import _hash
-
-
-def _key(item):
-    """A NumPy scalar hashes like the Python value it holds."""
-    return item.item() if isinstance(item, np.generic) else item
+from .sketch import _hash, _key
 
 
 def _positive_count(count):
@@ -129,7 +124,6 @@ class CountSketch:
         self.table = np.zeros((depth, width), dtype=np.int64)
 
     def _cells(self, item):
-        item = _key(item)
         hashes = [_hash(item, self.seed * self.depth + row) for row in range(self.depth)]
         columns = np.array([h % self.width for h in hashes])
         # the sign comes from the top bit, the column from the value modulo width
@@ -391,8 +385,8 @@ class CuckooFilter:
         return (index ^ _hash(fingerprint, 1)) % len(self.table)
 
     def _locate(self, item):
-        h = _hash(_key(item), 0)
-        fingerprint = _hash(_key(item), 2) % ((1 << self.fingerprint_bits) - 1) + 1
+        h = _hash(item, 0)
+        fingerprint = _hash(item, 2) % ((1 << self.fingerprint_bits) - 1) + 1
         first = h % len(self.table)
         return fingerprint, first, self._other(first, fingerprint)
 
