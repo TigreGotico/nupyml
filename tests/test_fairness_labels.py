@@ -2,6 +2,8 @@
 
 The expected values come from a count over the rows in plain Python.
 """
+from decimal import Decimal
+
 import numpy as np
 import pytest
 
@@ -287,3 +289,20 @@ def test_nan_as_pos_label_is_not_found_beside_another_label(metric):
 def test_pos_label_is_one_value(metric, pos_label, labels):
     with pytest.raises(ValueError, match="pos_label is one value"):
         _call(metric, labels, labels, GROUP, pos_label=pos_label)
+
+
+@pytest.mark.parametrize("metric", TABLE)
+@pytest.mark.parametrize("nan", [float("nan"), np.float32("nan"), Decimal("NaN")],
+                         ids=["float", "float32", "Decimal"])
+@pytest.mark.parametrize("other", [np.nan, 0.0], ids=["one-label", "two-labels"])
+def test_pos_label_must_not_be_nan(metric, nan, other):
+    labels = [np.nan, other] * 4
+    with pytest.raises(ValueError, match="pos_label must not be NaN"):
+        _call(metric, labels, labels, GROUP, pos_label=nan)
+
+
+@pytest.mark.parametrize("make", [np.float32, Decimal], ids=["float32", "Decimal"])
+def test_each_kind_of_nan_in_an_object_array_is_one_label(make):
+    # a new object in each row
+    only_nan = np.array([make("nan") for _ in range(8)], dtype=object)
+    assert selection_rate(only_nan, GROUP, pos_label=1) == {"a": 0.0, "b": 0.0}

@@ -11,8 +11,11 @@ Each metric takes ``pos_label``, the value of the positive label. Each other val
 is negative. Without ``pos_label``, the labels must be 0 and 1, or -1 and 1, and
 1 is positive. Other values raise ``ValueError``. A ``pos_label`` that is not one
 of two or more labels raises ``ValueError``. Data that holds one label only is
-accepted: a model can select no row. Each NaN is the same label.
+accepted: a model can select no row. Each NaN is the same label. A NaN
+``pos_label`` raises ``ValueError``.
 """
+from decimal import Decimal
+
 import numpy as np
 
 
@@ -34,11 +37,11 @@ def _positive(pos_label, *labels):
     """One boolean "is positive" array for each array of labels."""
     if isinstance(pos_label, np.ndarray) or np.ndim(pos_label):
         raise ValueError(f"pos_label is one value, not {pos_label!r}")
+    if pos_label != pos_label:
+        raise ValueError("pos_label must not be NaN")
     arrays = [np.asarray(a) for a in labels]
-    # NaN is not equal to NaN, so a set keeps each one: put one object for all of
-    # them, a new one, so that a NaN pos_label is never found by identity
-    nan = float("nan")
-    found = [{nan if isinstance(v, float) and v != v else v
+    # NaN is not equal to NaN, so a set keeps each one: put one object for all
+    found = [{np.nan if isinstance(v, (float, np.floating, Decimal)) and v != v else v
               for v in a.ravel().tolist()} for a in arrays]
     values = set().union(*found)
     names = ", ".join(sorted(set(map(repr, values)))[:10])
