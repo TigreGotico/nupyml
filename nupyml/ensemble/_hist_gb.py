@@ -305,6 +305,10 @@ def _weights(sample_weight):
     if sample_weight is None:
         return None
     w = np.asarray(sample_weight, dtype=np.float64)
+    if not np.isfinite(w).all():
+        raise ValueError("sample_weight holds NaN or infinity")
+    if (w < 0).any():
+        raise ValueError("sample_weight holds a negative value")
     if not (w > 0).any():
         raise ValueError("sample_weight is 0 for each row")
     return w

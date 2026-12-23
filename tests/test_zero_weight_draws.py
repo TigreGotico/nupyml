@@ -116,3 +116,18 @@ def test_hist_classifier_starts_from_the_weighted_shares():
     model = ensemble.HistGradientBoostingClassifier(max_iter=1).fit(X, y, sample_weight=w)
     # 34, 33 and 33 rows
     np.testing.assert_allclose(np.exp(model.init_), np.array([34, 66, 198]) / 298)
+
+
+@pytest.mark.parametrize("bad,message", [(-1.0, "negative value"),
+                                         (np.nan, "NaN or infinity"),
+                                         (np.inf, "NaN or infinity")])
+@pytest.mark.parametrize("rows", [1, 100], ids=["one-row", "each-row"])
+@pytest.mark.parametrize("model,y", [(m, Y_REG) for m in REGRESSORS + [HIST[0]()]]
+                         + [(m, Y_CLF) for m in CLASSIFIERS + [HIST[1]()]],
+                         ids=[type(m).__name__ for m in REGRESSORS] + [HIST[0].__name__]
+                         + [type(m).__name__ for m in CLASSIFIERS] + [HIST[1].__name__])
+def test_a_weight_that_is_no_weight_is_named(model, y, rows, bad, message):
+    w = np.ones(100)
+    w[:rows] = bad
+    with pytest.raises(ValueError, match=f"sample_weight holds (a )?{message}"):
+        model.fit(X, y, sample_weight=w)
