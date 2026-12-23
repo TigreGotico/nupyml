@@ -1,13 +1,6 @@
 """Score with a RECALL bias and a fragmentation penalty (Banerjee & Lavie, 2005)."""
-import re
 from collections import Counter, defaultdict
-
-
-def _tokenize(text):
-    return _WORD.findall(text.lower())
-
-
-_WORD = re.compile(r"[A-Za-z']+")
+from ._words import tokenize
 
 
 def meteor(reference, candidate, alpha=0.9, gamma=0.5, beta=3.0):
@@ -20,7 +13,7 @@ def meteor(reference, candidate, alpha=0.9, gamma=0.5, beta=3.0):
     n-gram matches. It correlates with human judgement markedly better than BLEU at
     the sentence level. Exact-match version here (no stem/synonym tables).
     """
-    ref, cand = _tokenize(reference), _tokenize(candidate)
+    ref, cand = tokenize(reference), tokenize(candidate)
     if not cand or not ref:
         return 0.0
     ref_count = Counter(ref)
