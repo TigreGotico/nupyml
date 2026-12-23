@@ -8,9 +8,13 @@ import numpy as np
 import pytest
 import scipy.sparse as sp
 from sklearn import manifold as sk_manifold
+from sklearn import random_projection as sk_projection
 from sklearn.feature_extraction import text as sk_text
 
 import nupyml
+import nupyml.linear_model as lm
+import nupyml.naive_bayes as nb
+import nupyml.neighbors as neighbors
 from nupyml.cluster import SpectralClustering
 from nupyml.ensemble import RandomTreesEmbedding
 from nupyml.feature_extraction import (CountVectorizer, FeatureHasher,
@@ -18,9 +22,12 @@ from nupyml.feature_extraction import (CountVectorizer, FeatureHasher,
 from nupyml.image.graph_cut import graph_cut_segmentation
 from nupyml.manifold import Isomap, TSNEBarnesHut
 from nupyml.manifold.tsne_barnes_hut import _joint_probabilities_nn
-from nupyml.random_projection import SparseRandomProjection
+from nupyml.random_projection import (GaussianRandomProjection,
+                                      SparseRandomProjection)
 from nupyml.sequence import (HashedLinearTagger, LinearChainCRF, MEMM,
                              StructuredPerceptron)
+from nupyml.tree import DecisionTreeClassifier
+from test_sparse_input import case, make
 
 MATRIX_CALL = re.compile(r"\b(csr|csc|coo|lil|dok|bsr|dia)_matrix\(")
 MATRIX_WARNING = r"\s*(csr|csc|coo|lil|dok|bsr|dia)_matrix is being replaced"
@@ -29,6 +36,7 @@ DOCS = ["the cat sat on the mat", "the dog ate the cat food", "",
 TAGGERS = [(HashedLinearTagger, {}), (HashedLinearTagger, {"loss": "perceptron"}),
            (LinearChainCRF, {}), (LinearChainCRF, {"solver": "adagrad"}),
            (MEMM, {}), (StructuredPerceptron, {})]
+ONE_ROW = r"use X\[\[i\]\]"
 
 
 @contextmanager
@@ -199,3 +207,76 @@ def test_taggers_build_no_matrix_from_dense_or_ids(no_matrix_warning, cls, param
     for given in (X, ids):
         model = cls(n_labels=3, n_features=8, **params).fit(given, y)
         assert len(model.predict(given)) == len(X)
+
+
+@pytest.mark.parametrize("dense_output", [True, False])
+@pytest.mark.parametrize("to_input", [np.asarray, sp.csr_matrix, sp.csr_array])
+def test_sparse_projection_output_form(to_input, dense_output):
+    X = np.random.RandomState(0).rand(20, 9)
+    X[X < 0.6] = 0.0
+    model = SparseRandomProjection(n_components=4, dense_output=dense_output,
+                                   random_state=0).fit(X)
+    out = model.transform(to_input(X))
+    theirs = sk_projection.SparseRandomProjection(
+        n_components=4, dense_output=dense_output, random_state=0).fit(X)
+    assert sp.issparse(out) == sp.issparse(theirs.transform(to_input(X)))
+    if sp.issparse(out):
+        assert_array32(out)
+        out = out.toarray()
+    components = model.components_
+    if sp.issparse(components):
+        components = components.toarray()
+    np.testing.assert_allclose(out, X @ components, rtol=0, atol=1e-12)
+
+
+def test_gaussian_projection_of_sparse_input_is_dense():
+    X = np.random.RandomState(0).rand(20, 9)
+    model = GaussianRandomProjection(n_components=4, random_state=0).fit(X)
+    out = model.transform(sp.csr_array(X))
+    np.testing.assert_allclose(out, X @ model.components_, rtol=0, atol=1e-12)
+
+
+@pytest.mark.parametrize("cls", [lm.LinearRegression, lm.Ridge,
+                                 lm.LogisticRegression, nb.MultinomialNB,
+                                 nb.GaussianNB, neighbors.KNeighborsClassifier,
+                                 DecisionTreeClassifier,
+                                 SparseRandomProjection])
+def test_one_sparse_row_is_refused(cls):
+    X = np.random.RandomState(0).randint(0, 3, size=(20, 5)).astype(float)
+    y = np.arange(20) % 2
+    model = cls().fit(X, y)
+    row = sp.csr_array(X)[0]
+    method = getattr(model, "predict", None) or model.transform
+    with pytest.raises(ValueError, match=ONE_ROW):
+        method(row)
+    with pytest.raises(ValueError, match=ONE_ROW):
+        cls().fit(row, y[:5])
+
+
+@pytest.mark.parametrize("cls, params", TAGGERS)
+def test_taggers_refuse_one_sparse_row(cls, params):
+    X, y = sentences()
+    model = cls(n_labels=3, **params).fit(X, y)
+    row = sp.csr_array(X[0])[0]
+    for given in (row, [row], [sp.csr_array(X[0]), row]):
+        with pytest.raises(ValueError, match=ONE_ROW):
+            model.predict(given)
+
+
+@pytest.mark.parametrize("name", lm.__all__ + nb.__all__ + neighbors.__all__)
+def test_array_input_builds_no_matrix(name):
+    module = next(m for m in (lm, nb, neighbors) if name in m.__all__)
+    cls = getattr(module, name)
+    X, y = case(name)
+    given = sp.csr_array(X)
+    with matrix_warnings_fail():
+        try:
+            model = make(cls).fit(given, y)
+        except TypeError as refusal:
+            # these neighbour estimators take dense input only
+            assert module is neighbors and "Sparse input" in str(refusal)
+            return
+        for method in ("predict", "predict_proba", "predict_log_proba",
+                       "decision_function", "transform"):
+            if hasattr(model, method):
+                getattr(model, method)(given)
