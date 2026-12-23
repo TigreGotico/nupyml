@@ -240,6 +240,16 @@ def test_partial_fit_weights_the_slope_of_a_row():
     np.testing.assert_allclose(model.coef_, -0.1 * (X.T @ G).T, rtol=1e-12)
 
 
+@pytest.mark.parametrize("loss", SLOPES)
+def test_the_loss_of_the_stop_rule_is_the_one_that_the_steps_lower(loss):
+    function = _sgd._CLASSIFIER_LOSSES[loss]
+    Z, h = np.linspace(-3.05, 3.05, 40)[:, None], 1e-6
+    for T in (np.ones_like(Z), -np.ones_like(Z)):
+        numeric = [(function(z + h, t)[0] - function(z - h, t)[0]) / (2 * h) for z, t in zip(Z, T)]
+        np.testing.assert_allclose(function(Z, T)[1].ravel(), numeric, atol=1e-6)
+        assert function(4 * T, T)[0] < 1            # a clear right answer costs little
+
+
 def test_stop_rule_counts_epochs_after_the_best_loss():
     X, y = small_problem()
     for patience in (1, 4):
