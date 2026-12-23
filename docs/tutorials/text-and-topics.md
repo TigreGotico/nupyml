@@ -47,7 +47,7 @@ print(bm25.score(["apple"]).round(3))
 | `bleu`, `rouge_n`, `rouge_l`, `chrf`, `meteor` | Generation metrics |
 | `PLSA`, `AhoCorasick`, `soundex`, `metaphone`, `LanguageDetector`, `good_turing_smoothing` | Topics by EM, multi-pattern matching, phonetic codes, language identification and smoothing |
 
-The functions of `text` that take a string split it into words in the same way. A word is a run of letters of any script, in lower case, with its accents and its apostrophes. The two Unicode spellings of an accented letter give the same word. `yake_keywords` also keeps hyphens. Text without spaces between words, such as Chinese or Thai, gives one word for each run of letters, so split it first.
+The functions of `text` that take a string split it into words in the same way. A word is a run of letters of any script, in lower case, with its accents. An apostrophe belongs to a word only between letters, so `don't` and `d'água` stay whole. The typographic apostrophe counts as `'`. A mark at the start or the end of a word is read as a quotation mark: `'deposit'` gives `deposit`, and `dogs'` gives `dogs`. The two Unicode spellings of an accented letter give the same word. `yake_keywords` also keeps hyphens. Text without spaces between words, such as Chinese or Thai, gives one word for each run of letters, so split it first.
 
 `soundex` and `metaphone` are defined on the English alphabet only. They read an accented letter as its base letter and skip a letter that has none.
 
@@ -60,8 +60,8 @@ from nupyml.text import bleu, chrf
 
 reference, candidate = "o gato sentou no tapete", "o gato está no tapete"
 print(round(bleu(reference, candidate), 3), round(bleu(reference, candidate, smoothing=2), 3))
-# 0.0 0.447
 print(round(chrf("кот сидит на коврике", "кот сидел на ковре"), 3))
+# 0.0 0.447
 # 0.484
 ```
 
@@ -74,8 +74,8 @@ from nupyml.text import good_turing_smoothing, metaphone
 
 p0, p = good_turing_smoothing({"gato": 3, "pato": 2, "sapo": 1, "rato": 1})
 print(round(p0, 3), round(p0 + sum(p.values()), 3))
-# 0.286 1.0
 print(metaphone("knight"), metaphone("night"))
+# 0.286 1.0
 # NT NT
 ```
 

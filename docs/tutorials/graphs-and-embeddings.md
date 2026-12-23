@@ -54,9 +54,9 @@ from nupyml.embed import BPETokenizer, WordPieceTokenizer
 corpus = ["o coração não para"] * 3
 bpe = BPETokenizer(vocab_size=30).fit(corpus)
 print(bpe.decode(bpe.encode("o coração bate")))
-# o coração <unk>a<unk><unk>
 wordpiece = WordPieceTokenizer(vocab_size=30).fit(corpus)
 print(wordpiece.decode(wordpiece.encode("o coração bate")))
+# o coração <unk>a<unk><unk>
 # o coração [UNK]
 ```
 
