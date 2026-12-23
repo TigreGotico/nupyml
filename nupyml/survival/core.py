@@ -157,37 +157,58 @@ class CoxPH(BaseEstimator):
     without ever estimating the nuisance curve. That cancellation is the whole
     reason Cox regression dominates its field.
 
+    TIED EVENT TIMES
+    ----------------
+    Each row observed at a time or later is in the risk set of an event at that
+    time. ``ties="breslow"`` uses that set for each of the tied events.
+    ``ties="efron"`` removes a share ``k / d`` of the ``d`` tied events from the
+    set of the ``k``-th one, which is less biased when ties are frequent. See
+    Therneau, "A Package for Survival Analysis in R", on tied event times.
+
     Cox (1972).
     """
 
-    def __init__(self, l2=0.0, max_iter=100):
+    ties = "breslow"     # for a model saved without the parameter
+
+    def __init__(self, l2=0.0, max_iter=100, ties="breslow"):
         self.l2 = l2
         self.max_iter = max_iter
+        self.ties = ties
 
-    def _neg_partial_loglik(self, beta, X, order, event_mask):
+    def _risk_sets(self, exp_eta, X, times, event_mask):
+        """For each event: the sum of ``exp_eta`` over its risk set, and the
+        same sum of ``exp_eta * x``. The rows are sorted by time."""
+        first = np.searchsorted(times, times[event_mask])   # first tied row
+        weighted = exp_eta[:, None] * X
+        risk = np.cumsum(exp_eta[::-1])[::-1][first]
+        total = np.cumsum(weighted[::-1], axis=0)[::-1][first]
+        if self.ties == "efron":
+            _, start, group, size = np.unique(
+                times[event_mask], return_index=True, return_inverse=True,
+                return_counts=True)
+            share = (np.arange(len(group)) - start[group]) / size[group]
+            risk = risk - share * np.add.reduceat(exp_eta[event_mask], start)[group]
+            total = total - share[:, None] * np.add.reduceat(
+                weighted[event_mask], start, axis=0)[group]
+        return risk, total
+
+    def _neg_partial_loglik(self, beta, X, times, event_mask):
         """Negative log partial likelihood, with subjects sorted by time.
 
-        Because the data is sorted in ascending time, the risk set of an event
-        (everyone with time >= this one) is a SUFFIX of the array, so the sum over
-        risk sets is a reverse cumulative sum -- O(n) rather than O(n^2).
+        The risk set of an event (everyone with time >= its time) is a SUFFIX of
+        the sorted array, so the sums over risk sets are reverse cumulative sums
+        -- O(n) rather than O(n^2).
         """
         eta = X @ beta
-        exp_eta = np.exp(eta)
-        # reverse cumsum = sum over the risk set (all later-or-equal times)
-        risk_sum = np.cumsum(exp_eta[::-1])[::-1]
+        risk, _ = self._risk_sets(np.exp(eta), X, times, event_mask)
         # each event contributes eta_i - log(sum of exp_eta over its risk set)
-        ll = np.sum(eta[event_mask] - np.log(risk_sum[event_mask]))
+        ll = np.sum(eta[event_mask] - np.log(risk))
         ll -= self.l2 * (beta @ beta)          # optional ridge on the coefficients
         return -ll
 
-    def _grad(self, beta, X, order, event_mask):
-        eta = X @ beta
-        exp_eta = np.exp(eta)
-        risk_sum = np.cumsum(exp_eta[::-1])[::-1]
-        # weighted covariate sums over each risk set, again as a reverse cumsum
-        weighted = np.cumsum((exp_eta[:, None] * X)[::-1], axis=0)[::-1]
-        expected = weighted / risk_sum[:, None]
-        grad = np.sum((X - expected)[event_mask], axis=0)
+    def _grad(self, beta, X, times, event_mask):
+        risk, total = self._risk_sets(np.exp(X @ beta), X, times, event_mask)
+        grad = np.sum(X[event_mask] - total / risk[:, None], axis=0)
         grad -= 2 * self.l2 * beta
         return -grad
 
@@ -195,6 +216,8 @@ class CoxPH(BaseEstimator):
         X = check_array(X)
         durations = np.asarray(durations, float)
         events = np.asarray(events, int)
+        if self.ties not in ("breslow", "efron"):
+            raise ValueError(f"ties must be 'breslow' or 'efron', got {self.ties!r}")
 
         # sort by time so risk sets are suffixes -- the key to the O(n) likelihood
         order = np.argsort(durations)
@@ -204,22 +227,21 @@ class CoxPH(BaseEstimator):
         Xc = Xs - self._mean                    # centring aids the optimiser
 
         res = minimize(self._neg_partial_loglik, np.zeros(X.shape[1]),
-                       args=(Xc, order, event_mask),
+                       args=(Xc, durations[order], event_mask),
                        jac=self._grad, method="L-BFGS-B",
                        options={"maxiter": self.max_iter})
         self.coef_ = res.x
         self.hazard_ratios_ = np.exp(res.x)     # the interpretable output
         self.log_partial_likelihood_ = -res.fun
 
-        # Breslow's baseline cumulative hazard, so absolute risks can be recovered
+        # the baseline cumulative hazard, with the same rule for ties, so absolute risks can be recovered
         self._baseline(Xc, durations[order], event_mask)
         return self
 
     def _baseline(self, Xc, times, event_mask):
-        exp_eta = np.exp(Xc @ self.coef_)
-        risk_sum = np.cumsum(exp_eta[::-1])[::-1]
+        risk, _ = self._risk_sets(np.exp(Xc @ self.coef_), Xc, times, event_mask)
         self.baseline_times_ = times[event_mask]
-        increments = 1.0 / risk_sum[event_mask]
+        increments = 1.0 / risk
         self.baseline_cumhaz_ = np.cumsum(increments)
 
     def predict_risk(self, X):

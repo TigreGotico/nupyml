@@ -478,7 +478,7 @@ class SpectralClustering(BaseEstimator, ClusterMixin):
             vals, vecs = np.linalg.eigh(L_sym)
             U = vecs[:, :k]
         else:
-            vals, U = sp.linalg.eigsh(sp.csr_matrix(L_sym), k=k, which="SM")
+            vals, U = sp.linalg.eigsh(sp.csr_array(L_sym), k=k, which="SM")
         U = U / np.maximum(np.linalg.norm(U, axis=1, keepdims=True), 1e-12)
         km = KMeans(n_clusters=k, random_state=self.random_state).fit(U)
         self.labels_ = km.labels_

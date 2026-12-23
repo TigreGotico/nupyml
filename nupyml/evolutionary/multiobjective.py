@@ -134,6 +134,9 @@ class NSGA2:
     ``front_`` holds the non-dominated solutions and ``front_objectives_`` what
     they cost -- there is no ``best_``, deliberately, because the method's whole
     claim is that no such thing exists.
+
+    The length of that vector decides the number of objectives: two or more work, and
+    ``n_objectives`` is not read.
     """
 
     def __init__(self, func, bounds, n_objectives=2, population_size=50,

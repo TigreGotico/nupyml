@@ -16,7 +16,8 @@ class MOEAD(BaseEstimator):
     together -- each subproblem improved using solutions from its NEIGHBOURS in
     weight space. Because neighbouring weights have similar optima, information
     shares cheaply, and the population sweeps out the Pareto front. ``objectives``
-    returns a vector to be minimised.
+    returns a vector to be minimised. The mutation step is a tenth of the range in
+    ``bounds``.
 
     TWO GOALS OR MORE
     -----------------
@@ -41,6 +42,7 @@ class MOEAD(BaseEstimator):
     def fit(self):
         rng = check_random_state(self.random_state)
         lo, hi = self.bounds
+        step = 0.1 * np.broadcast_to(np.subtract(hi, lo), self.n_var)   # mutation
         pop = rng.uniform(lo, hi, (self.pop_size, self.n_var))
         F = np.array([self.objectives(x) for x in pop])
         if F.ndim == 2 and F.shape[1] > 2:
@@ -59,7 +61,7 @@ class MOEAD(BaseEstimator):
                 a, b, c = pop[rng.choice(B[i], 3, replace=True)]
                 trial = a + self.F * (b - c)                 # DE-style offspring
                 mut = rng.rand(self.n_var) < 1.0 / self.n_var
-                trial[mut] += rng.normal(0, 0.1, mut.sum())  # exploration mutation
+                trial[mut] += step[mut] * rng.randn(mut.sum())  # exploration mutation
                 trial = np.clip(trial, lo, hi)
                 ft = self.objectives(trial)
                 z = np.minimum(z, ft)
