@@ -58,7 +58,7 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.multilabel](multilabel.md) | 5 | 0 |
 | [nupyml.naive_bayes](naive_bayes.md) | 5 | 0 |
 | [nupyml.neighbors](neighbors.md) | 8 | 0 |
-| [nupyml.nn](nn.md) | 210 | 23 |
+| [nupyml.nn](nn.md) | 212 | 23 |
 | [nupyml.nonparametric](nonparametric.md) | 16 | 1 |
 | [nupyml.optimal_transport](optimal_transport.md) | 0 | 10 |
 | [nupyml.optimize](optimize.md) | 0 | 31 |

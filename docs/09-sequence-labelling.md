@@ -1,7 +1,7 @@
 # Sequence labelling
 <!-- agent-hint
-covers: the taggers of nupyml.sequence, their input forms, sample weights, fitted attributes and limits, BrillTagger and the NLTK converter of nupyml.export
-source: nupyml/sequence/
+covers: the five taggers of nupyml.sequence, their input forms, sample weights, fitted attributes and limits, the neural tagger nn.SequenceTagger with nn.CRF, BrillTagger and the NLTK converter of nupyml.export
+source: nupyml/sequence/, nupyml/nn/sequence_tagger.py, nupyml/nn/crf.py, nupyml/export/nltk.py
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
 see: 11-export-taggers.md
@@ -149,6 +149,73 @@ For the L-BFGS trainers and `HMMTagger`, a weight of 2 has the same effect as a 
 
 `n_features` and `n_labels` are taken from the data when you do not give them. Give both when the corpus does not contain the largest id or the last label.
 
+## The neural tagger
+
+`nn.SequenceTagger` learns its features from word ids and character ids, so your code makes no feature names. It is an `nn.Module`, not an estimator: you write the training loop.
+
+```mermaid
+flowchart LR
+    W[Word ids] --> E[Word embedding]
+    C[Character ids] --> N[Character CNN, optional]
+    E --> R[Bidirectional LSTM or GRU layers]
+    N --> R
+    R --> L[Linear layer: emissions]
+    L --> D[CRF, optional: best path]
+```
+
+```python
+from nupyml import nn
+
+vocabulary = {word: i for i, word in enumerate(sorted({w for text, _ in corpus for w in text.split()}), 1)}
+
+
+def batch_of(texts):
+    """Word ids, character ids and lengths. Word id 0 is an unknown word."""
+    split = [text.split() for text in texts]
+    lengths = np.array([len(words) for words in split])
+    words = np.zeros((len(split), lengths.max()), dtype=np.int64)
+    chars = np.zeros((*words.shape, 8), dtype=np.int64)
+    for i, sentence in enumerate(split):
+        for t, word in enumerate(sentence):
+            words[i, t] = vocabulary.get(word, 0)
+            chars[i, t, :len(word)] = [ord(letter) - 96 for letter in word]
+    return words, chars, lengths
+
+
+words, chars, lengths = batch_of([text for text, _ in corpus])
+labels = np.zeros_like(words)
+for i, sentence in enumerate(y):
+    labels[i, :len(sentence)] = sentence
+
+tagger = nn.SequenceTagger(num_words=len(vocabulary) + 1, num_labels=len(LABELS), embed_dim=16,
+                           hidden_size=16, num_chars=27, rng=0)
+opt = nn.Adam(tagger.parameters(), lr=0.02)
+for step in range(60):
+    opt.zero_grad()
+    tagger.loss(words, labels, chars, lengths).backward()
+    opt.step()
+tagger.eval()
+found = tagger.predict(*batch_of(["the old bird barks", "a dog runs"]))
+print([[LABELS[i] for i in path] for path in found])
+# [['DET', 'ADJ', 'NOUN', 'VERB'], ['DET', 'NOUN', 'VERB']]
+```
+
+| Call | Result |
+| :--- | :--- |
+| `tagger(words, chars=None, lengths=None)` | The emissions, `(n_sentences, n_tokens, num_labels)` |
+| `tagger.loss(words, labels, chars=None, lengths=None)` | With the CRF: the negative log-likelihood, a mean over the sentences. With `crf=False`: the cross-entropy, a mean over the tokens |
+| `tagger.predict(words, chars=None, lengths=None)` | A list of integer arrays, one for each sentence |
+
+- Pad `words` and `labels` on the right and give `lengths`. A padded word id must be a valid id, for example 0, because the model looks it up. Its value does not change the result. The padded labels are not read.
+- A word id that is not from 0 to `num_words - 1` raises `ValueError`.
+- `chars` has the shape `(n_sentences, n_tokens, n_chars)`. Id 0 marks the places after the last character of a word, so give each character an id from 1. The amount of padding does not change the result.
+- `cell="gru"` uses GRU layers, `num_layers` sets the depth and `dropout` applies to the embeddings and to the output of each layer. Call `eval()` before `predict` when you use dropout.
+- Without `num_chars` the model has no character CNN and reads the word ids only.
+
+`nn.CRF` is the last layer on its own. Use it on the emissions of any network: `crf(emissions, labels, lengths)` is the loss, and `crf.decode(emissions, lengths)` gives the best paths. Its parameters `transitions` (row = the label before), `start` and `end` have the same meaning as the fitted attributes of `LinearChainCRF`.
+
+`to_onnx` writes the emissions of the tagger for a fixed number of tokens and characters. The file does not hold the CRF: read `crf.transitions`, `crf.start` and `crf.end` from `state_dict()` and decode in the host. `lengths` cannot be an input of the file, so export and run one sentence length at a time.
+
 ## Limits
 
 - `HMMTagger` scores a word that it did not see in training from the label prior and the other slots. A frequent closed class, such as determiners, can attract such words. Give suffix and shape features in the other slots to reduce this.
@@ -266,7 +333,8 @@ These parts do not convert, and raise `ValueError`:
 | :--- | :--- |
 | Export a fitted tagger | [Export taggers](11-export-taggers.md) |
 | The dynamic programs (Viterbi, forward-backward) | `nupyml/sequence/_chain.py` |
-| Every class and its signature | [nupyml.sequence](api/sequence.md) |
+| Recurrent layers and `lengths` | [Neural networks](03-neural-networks.md#sequences-of-different-lengths) |
+| Every class and its signature | [nupyml.sequence](api/sequence.md), [nupyml.nn](api/nn.md) |
 
 ---
 [← Statistics and inference](08-statistics.md) · [Home](index.md) · [Export to ONNX →](10-export-onnx.md)

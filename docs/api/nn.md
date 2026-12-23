@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-210 classes and 23 functions. Read the docstring of each name for its parameters.
+212 classes and 23 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
@@ -44,6 +44,7 @@ see: index.md
 | `BoundaryLoss` | class | `()` | Weight errors by their distance to the true BOUNDARY (Kervadec et al., 2019). |
 | `BoxRegressionLoss` | class | `(mode='ciou')` | IoU-family losses for bounding boxes: the metric IS the objective |
 | `BoxRegressionLoss2` | class | `(mode='eiou')` | Refined IoU box-regression losses: EIoU and SIoU (Zhang 2021, Gevorgyan 2022). |
+| `CRF` | class | `(num_labels, reduction='mean')` | Scores whole label paths on top of the emissions of a network. |
 | `CTCLoss` | class | `(blank=0, reduction='mean')` | CTC loss over log-probabilities, summing across every valid alignment. |
 | `CapsuleLayer` | class | `(n_in, d_in, n_out, d_out, routing_iters=3, rng=None)` | Vector neurons routed by AGREEMENT, not by pooling (Sabour et al., 2017). |
 | `CausalConv1d` | class | `(in_ch, out_ch, kernel_size, dilation=1, rng=None)` | A dilated CAUSAL 1-D convolution: output t depends only on inputs <= t. |
@@ -179,6 +180,7 @@ see: index.md
 | `SSIMLoss` | class | `(c1=0.0001, c2=0.0009)` | Optimise for perceived STRUCTURE, not per-pixel error (Wang et al., 2004). |
 | `SWA` | class | `(params)` | Stochastic Weight Averaging -- average the weights along the SGD trajectory. |
 | `SeesawLoss` | class | `(class_counts, p=0.8)` | Rebalance the punishment of negative classes for long-tailed data |
+| `SequenceTagger` | class | `(num_words, num_labels, embed_dim=64, hidden_size=64, num_layers=1, cell='lstm', num_chars=None, char_dim=16, char_filters=32, char_kernel=3, dropout=0.0, crf=True, rng=None)` | One label for each token: embedding, BiLSTM or BiGRU stack, linear, CRF. |
 | `Sequential` | class | `(*layers)` |  |
 | `SetTransformer` | class | `(in_dim, embed_dim=32, num_heads=4, out_dim=1, rng=None)` | Attention-based set model with pooling-by-attention (Lee et al., 2019). |
 | `Shampoo` | class | `(params, lr=0.01, eps=0.0001, update_freq=1, weight_decay=0.0)` | Precondition each gradient by the geometry of its OWN history (Gupta, 2018). |

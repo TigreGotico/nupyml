@@ -11,9 +11,9 @@ from registry_cases import ARGUMENTS, NO_BASE
 
 XFAIL = json.loads((Path(__file__).parent / "conformance_xfail.json").read_text())
 
-N_CLASSES = 818
+N_CLASSES = 820
 N_ESTIMATORS = 520
-N_MODULES = 169
+N_MODULES = 171
 N_OTHER = 129
 
 

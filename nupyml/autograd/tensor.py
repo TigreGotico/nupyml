@@ -54,6 +54,7 @@ trillion entries, while the VJP is just another matmul.
 calls each closure. The ordering is not a detail; see ``Tensor.backward``.
 """
 import contextlib
+import math
 
 import numpy as np
 
@@ -426,22 +427,23 @@ class Tensor:
         other = self._wrap(other)
         a, b = self.data, other.data
         def backward(g):
+            # numpy reads a 1-D left operand as a row and a 1-D right one as a column.
+            a2 = a[None, :] if a.ndim == 1 else a
+            b2 = b[:, None] if b.ndim == 1 else b
+            if a.ndim == 1 or b.ndim == 1:
+                batch = np.broadcast_shapes(a2.shape[:-2], b2.shape[:-2])
+                g = g.reshape(*batch, a2.shape[-2], b2.shape[-1])
             if self.requires_grad:
-                if b.ndim == 1:
-                    ga = np.outer(g, b) if a.ndim == 2 else g[..., None] * b
-                elif a.ndim == 1:
-                    ga = g @ np.swapaxes(b, -1, -2)
-                else:
-                    ga = g @ np.swapaxes(b, -1, -2)
-                self._accumulate(ga.reshape(a.shape) if ga.shape != a.shape and ga.size == a.size else ga)
+                self._accumulate(g @ np.swapaxes(b2, -1, -2))
             if other.requires_grad:
-                if a.ndim == 1:
-                    gb = np.outer(a, g) if b.ndim == 2 else a[..., None] * g
-                elif b.ndim == 1:
-                    gb = np.swapaxes(a, -1, -2) @ g
+                if b2.ndim == 2 and a2.ndim > 2 and b2.shape[1] >= a2.shape[-2]:
+                    # For a wide output, one product over all rows is faster than one
+                    # (K, M) array for each batch entry. For a narrow output it is slower.
+                    rows = math.prod(a2.shape[:-1])
+                    gb = a2.reshape(rows, a2.shape[-1]).T @ g.reshape(rows, b2.shape[1])
                 else:
-                    gb = np.swapaxes(a, -1, -2) @ g
-                other._accumulate(gb.reshape(b.shape) if gb.shape != b.shape and gb.size == b.size else gb)
+                    gb = np.swapaxes(a2, -1, -2) @ g
+                other._accumulate(gb[..., 0] if b.ndim == 1 else gb)
         return Tensor._make(a @ b, (self, other), backward, "matmul")
 
     def __rmatmul__(self, other):
@@ -695,10 +697,15 @@ class Tensor:
             idx = idx._as_bool()
         elif isinstance(idx, tuple):
             idx = tuple(i._as_bool() if isinstance(i, Tensor) else i for i in idx)
+        basic = all(isinstance(i, (int, np.integer, slice)) and not isinstance(i, bool)
+                    for i in (idx if isinstance(idx, tuple) else (idx,)))
         def backward(g):
             if self.requires_grad:
                 full = np.zeros_like(self.data)
-                np.add.at(full, idx, g)
+                if basic:
+                    full[idx] = g
+                else:
+                    np.add.at(full, idx, g)  # an index array can repeat an element
                 self._accumulate(full)
         return Tensor._make(self.data[idx], (self,), backward, "getitem", {"idx": idx})
 
