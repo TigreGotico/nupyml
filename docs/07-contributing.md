@@ -70,12 +70,12 @@ A new subpackage needs one more line, in `AREAS` of `docs/img/plot_library_map.p
 ## Merge `dev` into a branch
 
 1. Run `git fetch origin`, then `git --attr-source=origin/dev merge origin/dev`. The option reads `.gitattributes` from `dev`, also when the branch does not have the file yet.
-2. When a generated file has a conflict, take either side. For a documentation page, do this only for a generated alt text or table row.
-3. When `tools/timeline/records.json` or `links.json` has a conflict, take the side of `dev`. Then run `python tools/timeline/verify.py`, which looks up each source that has no record.
+2. When a generated file has a conflict, take the side of `dev`. For a documentation page, do this only for a generated alt text or table row. `tests/test_registry.py` holds no count: take the side of `dev` there too.
+3. When `tools/timeline/records.json` or `links.json` has a conflict, keep the blocks of both sides. Each key is one block. Do not drop a record with `"via": "read"` or `"reference"`, because `verify.py` cannot find it again. Then run `python tools/timeline/verify.py`, which looks up each source that has no record.
 4. Run `PYTHONPATH=. python tools/regenerate.py`.
 5. Commit the merge and the files that the command changed.
 
-The files in `tools/timeline/entries/` and `tools/timeline/helpers.txt` use the `union` merge of git, which keeps the lines of both sides. The tests report a name that is there twice.
+The files in `tools/timeline/entries/` and `tools/timeline/helpers.txt` use the `union` merge of git, which keeps the lines of both sides. The tests report a name that is there twice, and `regenerate.py` reports a `+` line that the merge moved or removed. GitHub does not use `.gitattributes`: when GitHub reports a conflict, do these steps in a clone and push.
 
 ## Add a layer
 

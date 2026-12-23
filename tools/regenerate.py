@@ -84,11 +84,14 @@ def pages(root):
         for path, text in texts.items():
             text = re.sub(rf"!\[[^\]\n]*\]\(img/{re.escape(picture)}\)", lambda _: alt, text)
             for header, rows in tables.items():
-                if header in text.split("\n"):
+                if f"](img/{picture})" in text and header in text.split("\n"):
                     text = replace_table(text, header, rows)
             for start, sentence in lines.items():
                 text = re.sub(rf"{re.escape(start)}.*", lambda _: sentence, text)
             texts[path] = text
+        for header in tables:
+            if not any(header in text.split("\n") for text in texts.values()):
+                raise SystemExit(f"no page has the table {header!r} of {script.name}; take the page of dev")
     return texts
 
 
@@ -117,6 +120,39 @@ def merged_helpers(text):
             package = head
         out.append(f"{reason} | {' '.join(words)}")
     return "".join(line + "\n" for line in out)
+
+
+def sources_of(text):
+    """Return ``{names of an entry: its "+" lines}`` for the text of an entry file."""
+    found, names = {}, None
+    for line in text.splitlines():
+        if line.startswith("+"):
+            found[names].add(line.strip())
+        elif line.strip():
+            names = line.split(" | ")[0]
+            found[names] = set()
+    return found
+
+
+def misplaced_sources(root):
+    """List the "+" lines that a side of the merge has and that their entry does not have here.
+
+    A union merge can put such a line under another entry, or keep one line of two equal ones.
+    """
+    def git(*args):
+        done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8")
+        return done.stdout.strip() if done.returncode == 0 else None
+
+    sides = ["HEAD", "MERGE_HEAD"] if git("rev-parse", "-q", "--verify", "MERGE_HEAD") else ["HEAD^1", "HEAD^2"]
+    if not git("rev-parse", "-q", "--verify", sides[1]):
+        return []
+    lost = []
+    for path in sorted((root / "tools" / "timeline" / "entries").glob("*.txt")):
+        here = sources_of(path.read_text(encoding="utf-8"))
+        for side in sides:
+            for names, lines in sources_of(git("show", f"{side}:{path.relative_to(root)}") or "").items():
+                lost += [f"{path.name}: {names}: {line}" for line in sorted(lines - here.get(names, lines))]
+    return list(dict.fromkeys(lost))
 
 
 def run(root, *command, **env):
@@ -191,7 +227,7 @@ def main():
     conflicted = [name for name, content in before.items()
                   if name.endswith((".md", ".txt")) and re.search(rb"^<{7} ", content, re.M)]
     if conflicted:
-        print("resolve these conflicts first (take either side of a generated part):", *conflicted, sep="\n  ")
+        print("resolve these conflicts first (take the side of dev for a generated part):", *conflicted, sep="\n  ")
         return 1
     with tempfile.TemporaryDirectory() as tmp:
         root = ROOT
@@ -201,6 +237,10 @@ def main():
         ok = build(root)
         after = snapshot(root)
     changed = sorted(n for n in before.keys() | after.keys() if before.get(n) != after.get(n))
+    lost = misplaced_sources(ROOT)
+    if lost:
+        print("the merge moved or removed these sources; put each one under its entry:", *lost, sep="\n  ")
+        ok = False
     title = "stale" if args.check else "changed"
     print(f"{len(after)} files checked, {len(changed)} {title}", *changed, sep="\n  ")
     return 1 if not ok or (args.check and changed) else 0
