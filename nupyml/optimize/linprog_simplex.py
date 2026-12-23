@@ -19,9 +19,10 @@ def linprog_simplex(c, A_ub, b_ub, max_iter=1000):
     THE STARTING VERTEX
     -------------------
     With ``b_ub >= 0`` the origin is a vertex, and the walk starts there. A negative
-    ``b_ub`` cuts the origin off, so a PHASE 1 runs first: subtract one artificial
-    variable from each row and minimise it with the same pivots. If it reaches 0,
-    the vertex found is feasible for the real problem. If not, no point is.
+    ``b_ub`` cuts the origin off, so a PHASE 1 runs first: each such row gets an
+    artificial variable that measures how far the row is broken, and the same pivots
+    minimise their sum. If all reach 0, the vertex found is feasible for the real
+    problem. If not, no point is.
 
     Write an equality ``a·x = b`` as the two rows ``a·x <= b`` and ``-a·x <= -b``.
 
@@ -35,29 +36,41 @@ def linprog_simplex(c, A_ub, b_ub, max_iter=1000):
     A = np.asarray(A_ub, float)
     b = np.asarray(b_ub, float)
     m, n = A.shape
+    # The tolerances of the walk are absolute, so it runs in units where the largest
+    # entry of each row, of each column and of c is near 1. Powers of two change no
+    # digit.
+    row = _unit(A, axis=1)
+    col = _unit(A * row[:, None], axis=0)
     # tableau: [A | I | b] on top, [c | 0 | 0] as the objective row
     T = np.zeros((m + 1, n + m + 1))
-    T[:m, :n] = A
+    T[:m, :n] = A * row[:, None] * col
     T[:m, n:n + m] = np.eye(m)
-    T[:m, -1] = b
+    T[:m, -1] = b * row
     basis = list(range(n, n + m))                    # start with slacks basic
     if m and b.min() < 0:
         T = _phase_one(T, basis, max_iter)
-    T[-1, :n] = c
+    T[-1, :n] = c * col * _unit(c * col)
     for i, bvar in enumerate(basis):                 # basic variables cost nothing
         T[-1] -= T[-1, bvar] * T[i]
     _walk(T, basis, max_iter)
     x = np.zeros(n + m)
     x[basis] = T[:m, -1]
-    return x[:n], float(c @ x[:n])
+    x = x[:n] * col
+    return x, float(c @ x)
+
+
+def _unit(values, axis=None):
+    """The power of two that brings the largest absolute value near 1."""
+    largest = np.max(np.abs(values), axis=axis, initial=0.0)
+    return 2.0 ** -np.round(np.log2(np.where(largest > 0, largest, 1.0)))
 
 
 def _pivot(T, basis, i, j):
     """Make variable ``j`` basic in row ``i``."""
     T[i] /= T[i, j]
-    for k in range(len(T)):
-        if k != i:
-            T[k] -= T[k, j] * T[i]
+    others = T[:, j].copy()
+    others[i] = 0
+    T -= np.outer(others, T[i])
     basis[i] = j
 
 
@@ -83,20 +96,28 @@ def _walk(T, basis, max_iter):
 
 def _phase_one(T, basis, max_iter):
     """A tableau with a feasible basis and a zero objective row."""
-    m = len(basis)
-    scale = np.abs(T[:m, -1]).max()
-    art = T.shape[1] - 1
-    P = np.insert(T, art, -1.0, axis=1)              # A x + s - artificial = b
-    P[-1] = 0.0
-    P[-1, art] = 1.0
-    _pivot(P, basis, int(np.argmin(P[:m, -1])), art)  # now every row is >= 0
+    m, art = len(basis), T.shape[1] - 1
+    below = np.flatnonzero(T[:m, -1] < 0)
+    count = len(below)
+    P = np.insert(T, [art] * count, 0.0, axis=1)
+    P[below] *= -1                                   # -A x - s + artificial = -b
+    P[below, art + np.arange(count)] = 1.0
+    P[-1, art:-1] = 1.0
+    for k, i in enumerate(below):
+        basis[i] = art + k
+        P[-1] -= P[i]
     _walk(P, basis, max_iter)
-    if -P[-1, -1] > 1e-9 * scale:
+    x = np.zeros(art + count)
+    x[basis] = P[:m, -1]
+    # Each row has its own limit: a large bound in one hides no error in another.
+    size = 1 + np.abs(T[below, -1]) + np.abs(T[below, :art]) @ np.abs(x[:art])
+    if np.any(x[art:] > 1e-12 * size):
         raise ValueError("LP is infeasible")
-    if art in basis:                                 # basic at 0: exchange it
-        i = basis.index(art)
-        _pivot(P, basis, i, int(np.argmax(np.abs(P[i, :art]))))
-    P = np.delete(P, art, axis=1)
+    for i in range(m):
+        if basis[i] >= art:                          # basic at 0: exchange it
+            P[i, -1] = 0.0
+            _pivot(P, basis, i, int(np.argmax(np.abs(P[i, :art]))))
+    P = np.delete(P, np.s_[art:art + count], axis=1)
     P[-1] = 0.0
     return P
 

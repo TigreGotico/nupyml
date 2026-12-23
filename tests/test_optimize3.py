@@ -119,3 +119,24 @@ def test_interior_point_qp_finds_a_start_between_two_bounds():
 def test_interior_point_qp_reports_an_objective_without_a_bound():
     with pytest.raises(RuntimeError, match="unbounded"):
         interior_point_qp(np.zeros((1, 1)), [-1.0], [[-1.0]], [1.0])
+
+
+def test_interior_point_qp_finds_a_start_for_a_problem_of_medium_size():
+    rng = np.random.RandomState(0)
+    G, inside = rng.randn(200, 60), 3 * rng.randn(60)
+    h = G @ inside + rng.uniform(0.1, 1, 200)
+    P, q = np.eye(60), rng.randn(60)
+    x = interior_point_qp(P, q, G, h)
+    assert np.all(G @ x <= h)
+    assert _suboptimality(P, q, G, h, x) < 1e-5
+
+
+def test_interior_point_qp_explains_a_singular_newton_system():
+    P = np.array([[5.29830675, 0.17285943], [0.17285943, 1.1401013]])
+    q, h = np.array([-742165.02040644, -333057.40144132]), np.array([-2308999.33740408])
+    G = np.array([[-0.85409574, -2.55298982]])
+    with pytest.raises(RuntimeError, match="scale the problem"):
+        interior_point_qp(P, q, G, h)
+    # the same problem in units of 1e6
+    x = interior_point_qp(P, q / 1e6, G, h / 1e6)
+    assert _suboptimality(P, q / 1e6, G, h / 1e6, x) < 1e-5

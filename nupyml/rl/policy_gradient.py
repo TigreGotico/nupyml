@@ -60,6 +60,8 @@ def _returns(rewards, dones, gamma):
     G = np.zeros(len(rewards))
     if dones is None:
         dones = G
+    if len(dones) != len(rewards):
+        raise ValueError(f"{len(dones)} dones for {len(rewards)} rewards")
     running = 0.0
     for t in reversed(range(len(rewards))):
         running = rewards[t] + gamma * running * (1 - dones[t])

@@ -556,3 +556,9 @@ def test_policy_gradient_keeps_two_episodes_apart(make):
     two = make().update(states[2:], actions[2:], rewards[2:])
     both = make().update(states, actions, rewards, dones=[0, 1, 0, 1])
     assert both == pytest.approx((one + two) / 2)
+
+
+@pytest.mark.parametrize("dones", [[0, 1], [0, 0, 1, 0]])
+def test_policy_gradient_needs_one_done_for_each_reward(dones):
+    with pytest.raises(ValueError, match="dones for 3 rewards"):
+        ActorCritic(2, 2, random_state=0).update(np.eye(3, 2), [0, 1, 0], [1.0, 2.0, 3.0], dones)

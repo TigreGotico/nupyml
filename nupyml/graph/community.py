@@ -54,7 +54,7 @@ def louvain(A, max_iter=100, random_state=None):
     optimum, not necessarily the global one, and can occasionally produce slightly
     disconnected communities -- which is what the Leiden refinement later fixed.
 
-    ``A`` holds edge weights of at least 0. The graph is undirected: a matrix that is
+    ``A`` holds finite edge weights of at least 0. The graph is undirected: a matrix that is
     not symmetric is read as ``(A + A.T) / 2``. A diagonal entry is a self loop, with
     the convention of ``modularity``. A node with no edge to another node keeps a
     community of its own. ``max_iter`` limits the passes over the nodes on each level.
@@ -63,8 +63,8 @@ def louvain(A, max_iter=100, random_state=None):
     Blondel, Guillaume, Lambiotte & Lefebvre (2008), arXiv:0803.0476.
     """
     A = np.asarray(A, float)
-    if not np.all(A >= 0):
-        raise ValueError("louvain needs edge weights of at least 0")
+    if not np.all((A >= 0) & np.isfinite(A)):
+        raise ValueError("louvain needs finite edge weights of at least 0")
     A = (A + A.T) / 2
     rng = check_random_state(random_state)
     labels = np.arange(len(A))

@@ -22,7 +22,8 @@ def interior_point_qp(P, q, G=None, h=None, max_iter=100, tol=1e-8):
     leave no interior (as in ``x <= 1`` with ``-x <= -1``). It stops when the duality
     gap for each row and the gradient of the Lagrangian are below ``tol``, and raises
     ``RuntimeError`` when ``max_iter`` steps do not get there, as with an objective
-    that has no lower bound.
+    that has no lower bound, or when the numbers are so large that the Newton system
+    becomes singular.
     """
     P = np.asarray(P, float); q = np.asarray(q, float)
     n = len(q)
@@ -45,7 +46,11 @@ def interior_point_qp(P, q, G=None, h=None, max_iter=100, tol=1e-8):
         # Schur complement on x
         H = P + G.T @ np.diag(lam * Sinv) @ G
         rhs = G.T @ (Sinv * r_cent) - r_dual
-        dx = np.linalg.solve(H + 1e-9 * np.eye(n), rhs)
+        try:
+            dx = np.linalg.solve(H + 1e-9 * np.eye(n), rhs)
+        except np.linalg.LinAlgError:
+            raise RuntimeError("the Newton system became singular; scale the problem so "
+                               "that x and the objective are near 1") from None
         ds = -(G @ dx)                                   # from h - G x = s
         dlam = -Sinv * (r_cent + lam * ds)
         # step length keeping s, lam > 0
@@ -60,13 +65,16 @@ def interior_point_qp(P, q, G=None, h=None, max_iter=100, tol=1e-8):
 
 def _interior_point(G, h):
     """A point with ``G x < h``: the one with the largest smallest slack, up to 1."""
-    # Minimise t subject to G(u - v) - t <= h - 1 with u, v, t >= 0. The smallest
-    # slack of x = u - v is then 1 - t.
+    # x = 0 has the smallest slack low = min(h) <= 0. Maximise the gain t subject to
+    # G(u - v) + t <= h - low and t <= 1 - low, with u, v, t >= 0 and x = u - v.
     m, n = G.shape
-    cost = np.append(np.zeros(2 * n), 1.0)
-    z, t = linprog_simplex(cost, np.hstack([G, -G, -np.ones((m, 1))]), h - 1.0)
-    if t > 1 - 1e-9:
-        raise ValueError("no point satisfies G x < h")
+    low = h.min()
+    A = np.block([[G, -G, np.ones((m, 1))], [np.zeros((1, 2 * n)), np.ones((1, 1))]])
+    cost = np.append(np.zeros(2 * n), -1.0)
+    z, value = linprog_simplex(cost, A, np.append(h - low, 1 - low),
+                               max_iter=100 * (m + n))
+    if low - value < 1e-9:
+        raise ValueError("no point satisfies G x < h by more than 1e-9")
     return z[:n] - z[n:2 * n]
 
 

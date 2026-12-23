@@ -255,8 +255,8 @@ def test_louvain_reads_a_one_sided_matrix_as_undirected():
     assert np.array_equal(louvain(one_sided, random_state=0), louvain(A, random_state=0))
 
 
-@pytest.mark.parametrize("bad", [-1.0, np.nan])
-def test_louvain_rejects_negative_and_nan_weights(bad):
+@pytest.mark.parametrize("bad", [-1.0, np.nan, np.inf])
+def test_louvain_rejects_negative_and_non_finite_weights(bad):
     with pytest.raises(ValueError, match="at least 0"):
         louvain([[0.0, bad], [bad, 0.0]])
 

@@ -151,3 +151,27 @@ def test_linprog_breaks_a_tie_by_the_lowest_variable():
     basis = [2, 1]
     _walk(tableau, basis, max_iter=5)
     assert basis == [2, 0]
+
+
+def test_linprog_finds_a_contradiction_beside_a_large_bound():
+    A = [[-1.0, 0.0], [1.0, 0.0], [0.0, -1.0]]                       # x >= 1, x <= 0.5
+    for bound in (1e3, 1e6, 1e9):
+        with pytest.raises(ValueError, match="infeasible"):
+            linprog_simplex([1.0, 1.0], A, [-1.0, 0.5, -bound])      # y >= bound
+        x, _ = linprog_simplex([1.0, 1.0], A, [-0.25, 0.5, -bound])
+        assert np.allclose(x, [0.25, bound], rtol=1e-12)
+
+
+def test_linprog_does_not_depend_on_the_units():
+    """Rows, columns and the cost in units from 1e-6 to 1e6."""
+    rng = np.random.RandomState(0)
+    for _ in range(100):
+        m, n = rng.randint(2, 7), rng.randint(2, 6)
+        A, inside = rng.randn(m, n), rng.rand(n)
+        b = A @ inside + rng.rand(m)
+        c = rng.rand(n) - A.T @ rng.rand(m)                 # a dual point: bounded below
+        expected = linprog(c, A, b).fun
+        row, col = 10.0 ** rng.randint(-6, 7, m), 10.0 ** rng.randint(-6, 7, n)
+        x, value = linprog_simplex(c * col, A * row[:, None] * col, b * row)
+        assert value == pytest.approx(expected, rel=1e-7, abs=1e-9)
+        assert np.all(A @ (x * col) <= b + 1e-8)
