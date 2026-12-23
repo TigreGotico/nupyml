@@ -17,15 +17,23 @@ def _array(items):
     try:
         return np.asarray(items)
     except ValueError:
-        out = np.empty(len(items), dtype=object)
-        out[:] = list(items)
-        return out
+        return _objects(items)
+
+
+def _objects(items):
+    """A 1-D array that holds each item as it is."""
+    out = np.empty(len(items), dtype=object)
+    for i, item in enumerate(items):
+        out[i] = item
+    return out
 
 
 def _paired(y_true, pred_a, pred_b):
     y, a, b = _array(y_true), _array(pred_a), _array(pred_b)
     if len(y) == 0 or not len(y) == len(a) == len(b):
         raise ValueError("y_true and both predictions need the same length > 0")
+    if a.shape != b.shape:  # else a swap of items broadcasts one into the other
+        a, b = _objects(pred_a), _objects(pred_b)
     return y, a, b
 
 
@@ -43,7 +51,9 @@ def mcnemar(y_true, pred_a, pred_b, method="exact"):
     freedom. If no item separates the models the p-value is 1.
     """
     y, a, b = _paired(y_true, pred_a, pred_b)
-    right_a, right_b = a == y, b == y
+    # an item may be a label or a whole sequence: it is right if all of it is
+    right_a, right_b = (np.array([np.array_equal(p, t) for p, t in zip(pred, y)])
+                        for pred in (a, b))
     n10 = int((right_a & ~right_b).sum())
     n01 = int((~right_a & right_b).sum())
     if method not in ("exact", "corrected"):
@@ -195,6 +205,8 @@ def delong_test(y_true, score_a, score_b):
     implementation of DeLong's algorithm"), so ties count one half.
     """
     y, a, b = _paired(y_true, score_a, score_b)
+    if not y.ndim == a.ndim == b.ndim == 1:
+        raise ValueError("y_true and the scores must be 1-D")
     classes = np.unique(y)
     if len(classes) != 2:
         raise ValueError("y_true needs exactly two classes")

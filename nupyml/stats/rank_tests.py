@@ -97,7 +97,7 @@ def mann_whitney_u(x, y, alternative="two-sided", method="auto",
     or "auto" (exact up to 100 values in total). The exact table has
     (n1 + 1) (N (N + 1) + 1) numbers of 8 bytes for N values in total and grows
     with the cube of the size; above 5e7 numbers (400 MB, about 200 against
-    200) "exact" raises. The asymptotic law is normal
+    200, which takes about 40 s on one core) "exact" raises. The asymptotic law is normal
     with mean n1 n2 / 2 and variance
     n1 n2 / 12 * (n + 1 - sum(t^3 - t) / (n (n - 1))) over the groups of t tied
     values; by default the statistic moves 0.5 towards the mean.
@@ -117,7 +117,8 @@ def mann_whitney_u(x, y, alternative="two-sided", method="auto",
         if cells > _EXACT_CELLS:
             raise ValueError(
                 f"the exact law for {n1} and {n2} values needs {cells * 8 / 1e9:.1f}"
-                " GB; use method='asymptotic' or give the smaller sample first")
+                " GB; use method='asymptotic', or give the smaller sample first"
+                " ('less' and 'greater' then swap)")
         # count[s, t]: number of subsets of size s with doubled rank sum t
         count = np.zeros((n1 + 1, doubled.sum() + 1))
         count[0, 0] = 1.0

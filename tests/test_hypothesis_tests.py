@@ -270,3 +270,40 @@ def test_fisher_infinite_odds_ratio():
 def test_fisher_counts_outcomes_of_equal_probability():
     # two outcomes are equally probable on paper and differ by rounding
     assert ns.fisher_exact([[1, 1], [6, 2]])[1] == pytest.approx(1.0)
+
+
+def _rows(n, ones):
+    """n rows of four answers with ``ones`` successes each."""
+    rng = np.random.default_rng(0)
+    return np.array([rng.permutation([1] * ones + [0] * (4 - ones))
+                     for _ in range(n)])
+
+
+@pytest.mark.parametrize("function, data, method", [
+    # 13! / (4! 4! 5!) = 90090 splits, and 252252 with one value more
+    (ns.kruskal_wallis, [[1, 2, 7, 9], [3, 4, 8, 12], [5, 6, 10, 11, 13]],
+     "exact"),
+    (ns.kruskal_wallis, [[1, 2, 7, 9], [3, 4, 8, 12, 14], [5, 6, 10, 11, 13]],
+     "asymptotic"),
+    # 6^7 = 279936 rank tables, 6^8 = 1679616
+    (ns.friedman, [[[1, 2, 3]] * 5 + [[2, 1, 3], [3, 1, 2]]], "exact"),
+    (ns.friedman, [[[1, 2, 3]] * 5 + [[2, 1, 3], [3, 1, 2], [1, 3, 2]]],
+     "asymptotic"),
+    # 4^9 = 262144 tables with the same row sums, 4^10 = 1048576
+    (ns.cochran_q, [_rows(9, 1)], "exact"),
+    (ns.cochran_q, [_rows(10, 1)], "asymptotic"),
+    (ns.cochran_q, [_rows(7, 2)], "exact"),
+    (ns.cochran_q, [_rows(8, 2)], "asymptotic"),
+])
+def test_auto_chooses_by_the_number_of_arrangements(function, data, method):
+    other = {"exact": "asymptotic", "asymptotic": "exact"}[method]
+    assert function(*data) == function(*data, method=method)
+    assert function(*data) != function(*data, method=other)
+
+
+def test_mann_whitney_auto_is_exact_at_fifty_against_fifty():
+    x = np.arange(50.0)
+    y = x + 7.5
+    assert ns.mann_whitney_u(x, y) == ns.mann_whitney_u(x, y, method="exact")
+    assert ns.mann_whitney_u(x, y) != ns.mann_whitney_u(x, y,
+                                                        method="asymptotic")

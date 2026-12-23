@@ -165,3 +165,14 @@ def test_trueskill_draw_between_far_players():
     a, b = nr.trueskill_update([(1000, 25 / 3)], [(0, 25 / 3)], 0.5)
     assert np.isfinite(a).all() and np.isfinite(b).all()
     assert a[0][0] < 1000 and b[0][0] > 0
+
+
+def test_bradley_terry_where_a_full_newton_step_overshoots():
+    wins = np.array([[0, 41.3, 71337293.7, 0, 608.6], [0, 0, 1708, 0, 2447934.3],
+                     [2737523.5, 31.8, 0, 7831261.6, 90.9],
+                     [2452.8, 0, 0, 121423.5, 7332817], [7772, 0, 2.3, 0, 53863]])
+    np.fill_diagonal(wins, 0)
+    p = nr.bradley_terry(wins)
+    # at the maximum each item wins as often as the model expects
+    expected = (wins + wins.T) * (p[:, None] / (p[:, None] + p[None, :]))
+    assert expected.sum(axis=1) == pytest.approx(wins.sum(axis=1), rel=1e-6)
