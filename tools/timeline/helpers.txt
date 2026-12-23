@@ -1,0 +1,14 @@
+base classes and tools of the estimator interface | base.BaseEstimator ClassifierMixin RegressorMixin TransformerMixin ClusterMixin DensityMixin clone check_is_fitted is_fitted get_tags outlier.OutlierMixin registry.public_classes all_estimators all_modules utils.check_random_state check_array check_X_y column_or_1d check_consistent_length num_samples unique_labels sigmoid persistence.save load autograd.is_grad_enabled
+building blocks of networks | nn.Parameter Module Sequential ModuleList DataLoader Optimizer LRScheduler Flatten Tanh Sigmoid
+simple schedules with no single source | nn.StepLR ExponentialLR PolynomialLR
+data sets | datasets.make_blobs make_moons make_circles make_classification make_regression make_spiral Bunch load_iris load_wine load_breast_cancer load_digits load_diabetes load_linnerud
+exchange with NLTK | export.NltkVocabulary from_nltk to_nltk
+export to ONNX and to tables | export.estimator_graph Graph GraphBuilder to_linear_table write_linear_table read_linear_table predict_linear_table OnnxModule to_onnx to_torch graph_to_onnx load_onnx trace
+pipelines and search tools | pipeline.Pipeline make_pipeline FeatureUnion ColumnTransformer model_selection.train_test_split ParameterGrid GridSearchCV learning_curve validation_curve get_scorer get_scorer_names check_scoring PredefinedSplit
+kernel building blocks | gaussian_process.ConstantTimes Kernel ConstantKernel WhiteKernel Sum Product
+tensor operations | tensor.unfold fold mode_dot khatri_rao cp_to_tensor tucker_to_tensor tt_to_tensor
+simple scaling, encoding and glue with no single source | preprocessing.StandardScaler MinMaxScaler MaxAbsScaler RobustScaler Normalizer LabelEncoder LabelBinarizer OneHotEncoder OrdinalEncoder PolynomialFeatures Binarizer KBinsDiscretizer FunctionTransformer encoders.BinaryEncoder CountEncoder RareLabelEncoder CyclicalEncoder DateTimeFeatures feature_extraction.CountVectorizer DictVectorizer embed.CategoricalVectorizer impute.SimpleImputer MissingIndicator timeseries.fourier_features
+simple feature filters | feature_selection.VarianceThreshold SelectKBest SelectPercentile SelectFpr SelectFromModel
+elementary metrics with no single source | metrics.accuracy_score confusion_matrix precision_score recall_score f1_score classification_report mean_squared_error root_mean_squared_error mean_absolute_error r2_score balanced_accuracy_score explained_variance_score max_error mean_absolute_percentage_error mean_gamma_deviance mean_poisson_deviance median_absolute_error top_k_accuracy_score ranking.hit_rate_at_k
+elementary losses with no single source | nn.MSELoss MAELoss LogCoshLoss MSLELoss PoissonNLLLoss
+baselines and simple methods with no single source | dummy.DummyClassifier DummyRegressor covariance.EmpiricalCovariance ordinal.OrdinalRidge imbalance.RandomOverSampler RandomUnderSampler fairness.CorrelationRemover signal.find_peaks zero_crossing_rate autograd.gradcheck

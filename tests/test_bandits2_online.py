@@ -82,3 +82,15 @@ def test_online_quantile_matches_true_quantile():
     assert abs(oq.quantile() - np.quantile(vals, 0.9)) < 0.1
     med = OnlineQuantile(0.5).update_batch(vals)
     assert abs(med.quantile() - np.median(vals)) < 0.1
+
+
+def test_dyna_q_stops_the_return_at_the_end_of_an_episode():
+    """One step pays 1 and ends the episode. The state after it is a start state."""
+    dq = DynaQ(1, 1, gamma=0.9, random_state=0)
+    for _ in range(50):
+        dq.update(0, 0, 1.0, 0, done=True)
+    assert dq.Q[0, 0] == pytest.approx(1.0)
+    endless = DynaQ(1, 1, gamma=0.9, random_state=0)
+    for _ in range(500):
+        endless.update(0, 0, 1.0, 0)
+    assert endless.Q[0, 0] == pytest.approx(10.0)                    # 1 / (1 - gamma)

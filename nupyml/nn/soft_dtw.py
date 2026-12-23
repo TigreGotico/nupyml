@@ -1,4 +1,6 @@
 """A DIFFERENTIABLE dynamic time warping distance (Cuturi & Blondel, 2017)."""
+import math
+
 from ..autograd import Tensor
 
 
@@ -18,10 +20,14 @@ def soft_dtw(x, y, gamma=1.0):
     or a metric for clustering time series of unequal length or phase. ``gamma``
     controls the softness (``->0`` recovers exact DTW). Returns a scalar Tensor,
     differentiable w.r.t. both sequences.
+
+    ``x`` and ``y`` are ``(time,)`` or ``(time, features)``. The cost of a pair of
+    elements is the squared Euclidean distance, as in the paper.
     """
     x = Tensor._wrap(x); y = Tensor._wrap(y)
-    xd = x.data.ravel(); yd = y.data.ravel()
-    n, m = len(xd), len(yd)
+    if math.prod(x.data.shape[1:]) != math.prod(y.data.shape[1:]):
+        raise ValueError(f"need equal features, got {x.data.shape} and {y.data.shape}")
+    n, m = len(x.data), len(y.data)
     INF = 1e10
     R = [[None] * (m + 1) for _ in range(n + 1)]
     R[0][0] = Tensor(0.0)
@@ -32,7 +38,7 @@ def soft_dtw(x, y, gamma=1.0):
     for i in range(1, n + 1):
         for j in range(1, m + 1):
             d = (x[i - 1:i] - y[j - 1:j])
-            cost = (d * d).reshape(())
+            cost = (d * d).sum()
             R[i][j] = cost + _soft_min(R[i - 1][j], R[i][j - 1],
                                        R[i - 1][j - 1], gamma)
     return R[n][m]

@@ -1,6 +1,6 @@
 """A contour that RELAXES onto an edge (Kass, Witkin & Terzopoulos, 1988)."""
 import numpy as np
-from .vision import harris_corners, corner_peaks, _gray
+from .vision import _gray
 
 
 def active_contour(image, init_snake, alpha=0.1, beta=0.1, gamma=0.1,
@@ -12,7 +12,7 @@ def active_contour(image, init_snake, alpha=0.1, beta=0.1, gamma=0.1,
     ``alpha`` and ``beta``) and an EXTERNAL energy that drags it toward strong image
     gradients. Minimising their sum, the curve settles onto the object boundary,
     interpolating across gaps where the edge is weak. An optional ``balloon`` force
-    inflates (positive) or deflates (negative) the curve along its normal so it
+    inflates (positive) or deflates (negative) the curve along its normal (Cohen, 1991) so it
     reliably travels to a distant boundary instead of stalling in a flat region.
     Solved implicitly with the pentadiagonal internal-force matrix. ``init_snake``
     is an (N, 2) array of (row, col) points enclosing the object.
@@ -35,10 +35,13 @@ def active_contour(image, init_snake, alpha=0.1, beta=0.1, gamma=0.1,
         c = np.clip(snake[:, 1].astype(int), 0, img.shape[1] - 1)
         force = np.column_stack([fy[r, c], fx[r, c]]) * w_edge
         if balloon:
-            centroid = snake.mean(axis=0)                 # inward/outward normal
-            normal = centroid - snake
+            after, before = np.roll(snake, -1, 0), np.roll(snake, 1, 0)
+            tangent = after - before
+            # the sign of the enclosed area tells which side of the curve is outside
+            side = np.sign(np.sum(snake[:, 0] * after[:, 1] - after[:, 0] * snake[:, 1]))
+            normal = side * np.column_stack([tangent[:, 1], -tangent[:, 0]])
             normal /= np.linalg.norm(normal, axis=1, keepdims=True) + 1e-9
-            force = force + balloon * normal              # +: deflate toward centre
+            force = force + balloon * normal              # +: outward
         snake = inv @ (snake + gamma * force)
         snake[:, 0] = np.clip(snake[:, 0], 0, img.shape[0] - 1)
         snake[:, 1] = np.clip(snake[:, 1], 0, img.shape[1] - 1)
