@@ -30,7 +30,7 @@ see: index.md
 | `GaussianProcessRegressor` | class | `(length_scale=1.0, signal_variance=1.0, noise=1e-06)` | A GP with an RBF kernel: predictions WITH calibrated uncertainty. |
 | `GibbsSampler` | class | `(conditional_samplers, random_state=None)` | Update one coordinate at a time from its exact conditional distribution. |
 | `HamiltonianMC` | class | `(log_prob, grad_log_prob, step_size=0.1, n_leapfrog=20, random_state=None)` | Use the gradient to propose distant, high-acceptance moves. |
-| `JackknifePlus` | class | `(estimator, alpha=0.1, cv=5, random_state=None)` | Cross-conformal (CV+) regression intervals with a coverage proof |
+| `JackknifePlus` | class | `(estimator, alpha=0.1, cv=5, random_state=None)` | Jackknife+ and CV+ regression intervals with a coverage proof |
 | `MarkovSwitchingModel` | class | `(n_regimes=2, max_iter=100, tol=0.0001, random_state=None)` | A series that JUMPS between regimes (Hamilton, 1989). |
 | `MeanFieldVI` | class | `(log_prob, dim, n_samples=20, lr=0.05, n_iter=500, random_state=None)` | Variational inference (ADVI) -- turn posterior SAMPLING into OPTIMISATION. |
 | `MetropolisHastings` | class | `(log_prob, step_size=0.5, random_state=None)` | Random-walk Metropolis: propose, then accept on the density ratio. |
@@ -41,7 +41,7 @@ see: index.md
 | `RaoBlackwellisedParticleFilter` | class | `(A, modes, process_cov, obs_cov, n_particles=100, mode_trans=None, random_state=None)` | Marginalise out the LINEAR part, sample only the rest (Doucet, 2000). |
 | `RelevanceVectorMachine` | class | `(gamma=1.0, max_iter=500, tol=1e-05, threshold=100000.0)` | A sparse Bayesian kernel regressor with a predictive distribution |
 | `SVGD` | class | `(grad_log_prob, n_particles=50, step_size=0.1, n_iter=500, bandwidth=None, random_state=None)` | Move a set of PARTICLES to the posterior by a deterministic flow |
-| `SequentialMonteCarlo` | class | `(log_prior, log_likelihood, dim, n_particles=500, n_steps=20, random_state=None)` | SMC sampler -- anneal from the prior distribution to the posterior with a PARTICLE cloud. |
+| `SequentialMonteCarlo` | class | `(log_prior, log_likelihood, dim, n_particles=500, n_steps=20, random_state=None, prior_sampler=None)` | SMC sampler -- anneal from the prior distribution to the posterior with a PARTICLE cloud. |
 | `SliceSampler` | class | `(log_prob, width=1.0, max_stepout=50, random_state=None)` | MCMC with no step-size to tune -- it finds its own (Neal, 2003). |
 | `SparseVariationalGP` | class | `(n_inducing=10, length_scale=1.0, signal_var=1.0, noise=0.1, random_state=None)` | Gaussian-process regression that SCALES via inducing points (Titsias, 2009). |
 | `VennAbersCalibrator` | class | `(estimator, calibration_fraction=0.3, random_state=None)` | Calibrated probabilities WITH a validity guarantee -- as an interval [p0,p1]. |

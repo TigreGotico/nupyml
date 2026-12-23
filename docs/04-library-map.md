@@ -21,7 +21,7 @@ print(nupyml.cluster.__doc__.splitlines()[0])
 # Clustering: finding structure without labels.
 ```
 
-![Public classes by library area: Neural networks has the most, and Export and Vision have the fewest. Bars add the public functions of each area.](img/library_map.png)
+![Public classes by library area: Neural networks has the most, and Vision has the fewest. Bars add the public functions of each area.](img/library_map.png)
 
 `img/plot_library_map.py` makes this figure from `api/surface.json`.
 
@@ -43,7 +43,7 @@ The figure shows the number of public classes of each area. A public name is an 
 | Statistics and probabilistic models | `stats`, `inference`, `pgm`, `hmm`, `causal`, `survival`, `changepoint`, `copula` | Regression with inference, MCMC, conformal prediction, graphical models, causal and survival methods. |
 | Time series and sequences | `timeseries`, `tsclass`, `sequence`, `signal` | Forecasting, series classification, sequence taggers, sequence distances and signal transforms. |
 | Text and embeddings | `text`, `topic`, `embed` | Language models, topic models and embeddings. |
-| Export | `export` | ONNX files for modules, taggers and estimators, and the int16 weight table of a tagger. |
+| Export | `export` | ONNX files for modules, taggers and estimators, the int16 weight table of a tagger and the NLTK converter. |
 | Graphs and transport | `graph`, `optimal_transport`, `metric_learning` | Graph algorithms, optimal transport and learned distances. |
 | Vision | `image` | Descriptors, filters, segmentation and geometry. |
 | Recommendation and ranking | `recommend`, `ranking` | Matrix factorisation, neural recommenders and learning to rank. |

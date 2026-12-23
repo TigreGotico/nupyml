@@ -1,5 +1,6 @@
 """Build a weighted combination of controls that mimics the treated unit"""
 import numpy as np
+from scipy.optimize import nnls
 from ..base import BaseEstimator, clone
 from ..utils import check_array
 
@@ -16,9 +17,13 @@ class SyntheticControl(BaseEstimator):
     weights are non-negative and sum to one, so the synthetic unit stays an
     interpolation of real units (no extrapolation). ``fit`` on pre-period matrices,
     ``effect`` on the post period.
+
+    The weights are the least-squares optimum on the simplex, whatever the scale
+    of each unit. ``max_iter`` limits the steps of the solver; ``lr`` has no
+    effect and stays for older code.
     """
 
-    def __init__(self, max_iter=5000, lr=0.01):
+    def __init__(self, max_iter=5000, lr=None):
         self.max_iter = max_iter
         self.lr = lr
 
@@ -26,14 +31,14 @@ class SyntheticControl(BaseEstimator):
         # controls_pre: (T_pre, n_controls); treated_pre: (T_pre,)
         Y = check_array(controls_pre)
         t = np.asarray(treated_pre, float)
-        n = Y.shape[1]
-        w = np.full(n, 1.0 / n)
-        for _ in range(self.max_iter):                # projected gradient on the simplex
-            grad = Y.T @ (Y @ w - t)
-            w = w - self.lr * grad / len(t)
-            w = np.maximum(w, 0)
-            s = w.sum()
-            w = w / s if s > 0 else np.full(n, 1.0 / n)
+        # With w = s * v, v on the simplex and q the squared error of v, the
+        # least-squares problem below is s^2 q + (s - 1)^2. Its minimum over s is
+        # q / (1 + q), which grows with q, so v is the optimum on the simplex.
+        gap = Y - t[:, None]
+        gap = gap / (np.abs(gap).max() or 1.0)
+        w, _ = nnls(np.vstack([gap, np.ones(Y.shape[1])]),
+                    np.r_[np.zeros(len(t)), 1.0], maxiter=self.max_iter)
+        w /= w.sum()
         self.weights_ = w
         return self
 
