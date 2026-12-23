@@ -81,11 +81,11 @@ print(MultinomialNB().fit(X, y).predict(X))
 
 | Fit | Sparse `X` |
 | :--- | :--- |
-| `LogisticRegression`, `LogisticRegressionCV`, `SGDClassifier`, `SGDRegressor`, `PoissonRegressor`, `GammaRegressor`, `TweedieRegressor`, `LinearSVR`, `MultinomialNB`, `ComplementNB`, `BernoulliNB` | Stays sparse. The fit uses only products with `X`. Use these models for wide text features. |
+| `LogisticRegression`, `LogisticRegressionCV`, `SGDClassifier`, `SGDRegressor`, `PoissonRegressor`, `GammaRegressor`, `TweedieRegressor`, `LinearSVR`, `MultinomialNB`, `ComplementNB`, `BernoulliNB`, `NBSVMClassifier`, `PassiveAggressiveClassifier`, `PassiveAggressiveRegressor`, `AROWClassifier`, `SCWClassifier`, `WinnowClassifier` | Stays sparse. The fit uses only products with `X` or its stored values. Use these models for wide text features. |
 | `HuberRegressor` | Becomes a dense copy. On data with features of different scales, a fit on sparse products does not agree with the dense fit. |
-| The other linear models, `GaussianNB`, `CategoricalNB` | Becomes a dense copy. The fit code is written for a dense array: it centres `X`, or reads its rows or columns. |
+| The other linear models, `GaussianNB`, `CategoricalNB`, `TreeAugmentedNB`, `AODE` | Becomes a dense copy. The fit code is written for a dense array: it centres `X`, or reads its rows or columns. |
 
-A prediction of a linear model is a product with `X`, so `X` stays sparse. `BayesianRidge`, `RANSACRegressor`, `GaussianNB` and `CategoricalNB` make a dense copy to predict. `BernoulliNB` makes a dense copy when `binarize` is below 0, because each zero then becomes 1. A sparse `X` that contains NaN or infinity raises the same `ValueError` as a dense `X`. A 1-D sparse array given to one of these models raises the same `ValueError` as a 1-D dense array.
+A prediction of a linear model is a product with `X`, so `X` stays sparse. `BayesianRidge`, `RANSACRegressor`, `GaussianNB`, `CategoricalNB`, `TreeAugmentedNB` and `AODE` make a dense copy to predict. `BernoulliNB` makes a dense copy when `binarize` is below 0, because each zero then becomes 1. A sparse `X` that contains NaN or infinity raises the same `ValueError` as a dense `X`. A 1-D sparse array given to one of these models raises the same `ValueError` as a 1-D dense array.
 
 The splitters of `nupyml.model_selection` and `train_test_split` accept CSR input. The folds are equal to the folds of the dense copy.
 
@@ -179,7 +179,7 @@ Between naive Bayes and QDA are `RegularizedDiscriminantAnalysis`, `TreeAugmente
 | Score with folds | `cross_val_score`, `cross_val_predict` with `KFold`, `StratifiedKFold`, `GroupKFold` or `TimeSeriesSplit` |
 | Tune parameters | `GridSearchCV`, `RandomizedSearchCV`, `HalvingGridSearchCV`, `HyperbandSearchCV`, `BOHBSearchCV`, `TPESearchCV` |
 | Diagnose fit | `learning_curve`, `validation_curve`, `permutation_importance` |
-| Judge predictions | `nupyml.metrics`: 41 functions for classification, regression, ranking and clustering |
+| Judge predictions | `nupyml.metrics`: 49 functions for classification, regression, ranking, clustering, detection and agreement |
 
 `scoring` takes a string such as `"roc_auc"`. `get_scorer_names()` lists the strings.
 
@@ -192,7 +192,7 @@ A search never selects a candidate with a score of `nan`. It raises `ValueError`
 | Capability | Where it is available |
 | :--- | :--- |
 | `sample_weight` in `fit` | Examples: eight linear models, the decision trees, forests, extra-trees, bagging, `GradientBoostingRegressor`, `HistGradientBoosting*`, naive Bayes, `SVC`, `NuSVC`, `SVR`, `KMeans` |
-| `partial_fit` | Examples: `SGDClassifier`, `SGDRegressor`, four naive Bayes classes, `StandardScaler`, `MinMaxScaler`, `MiniBatchKMeans`, `IncrementalPCA`, `MondrianForest` |
+| `partial_fit` | Examples: `SGDClassifier`, `SGDRegressor`, the passive-aggressive models, `AROWClassifier`, `SCWClassifier`, `WinnowClassifier`, four naive Bayes classes, `StandardScaler`, `MinMaxScaler`, `MiniBatchKMeans`, `IncrementalPCA`, `MondrianForest` |
 | `warm_start` | Forests, extra-trees, `GradientBoostingRegressor`, `MLPClassifier`, `MLPRegressor` |
 
 Persistence: the classic estimators have no save and load methods. `nn.Module` has `save` and `load`. See [Neural networks](03-neural-networks.md).

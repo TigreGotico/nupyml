@@ -1,6 +1,6 @@
 # Text, topics and language models
 <!-- agent-hint
-covers: the topic and text packages: topic models, ranking, language models, taggers and generation metrics
+covers: the topic and text packages: topic models, ranking, stems, sound keys, term statistics, language identification, language models and generation metrics
 source: nupyml/topic/, nupyml/text/
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
@@ -59,21 +59,23 @@ print([int(i) for i, score in fused])
 | :--- | :--- |
 | `rslp_stem` | Portuguese stems (RSLP, made for Brazilian Portuguese; it misses some European forms). The word needs its accents |
 | `porter_stem` | English stems (Porter, as in the paper) |
+| `snowball_stem` | The Snowball stemmers of English, French, German, Italian, Portuguese and Spanish |
 | `cologne_phonetics` | Sound key for German |
 | `nysiis`, `double_metaphone` | Sound keys for surnames; `double_metaphone` gives two |
+| `phone_distance`, `phonetic_distance`, `nearest_names` | Distances between sounds, words and names in IPA |
 
 A stemmer lets the forms of a word count as one. A sound key finds a name that was written by ear.
 
 ```python
 from nupyml.text import (cologne_phonetics, double_metaphone, porter_stem,
-                         rslp_stem)
+                         rslp_stem, snowball_stem)
 
 print([rslp_stem(w) for w in "os meninos cantavam canções bonitas".split()])
-print(porter_stem("connections"))
+print(porter_stem("connections"), snowball_stem("cantavam", "portuguese"))
 print([cologne_phonetics(n) for n in ("Müller", "Mueller", "Miller")])
 print(double_metaphone("Schmidt"), double_metaphone("Smith"))
 # ['os', 'menin', 'cant', 'cancao', 'bonit']
-# connect
+# connect cant
 # ['657', '657', '657']
 # ('XMT', 'SMT') ('SM0', 'XMT')
 ```
@@ -133,16 +135,20 @@ print(c99(news, n_segments=2))
 
 ## Language identification
 
-`LangID` follows `langid.py`: naive Bayes on byte n-grams, kept when they tell the language and say little about the kind of text. No model ships with it. Fit it on your own texts, and give `domains` when the texts are of several kinds. `LanguageDetector` is the simpler model on character n-grams.
+`LangID` follows `langid.py`: naive Bayes on byte n-grams, kept when they tell the language and say little about the kind of text. No model ships with it. Fit it on your own texts, and give `domains` when the texts are of several kinds. `LanguageDetector` is the simpler model on character n-grams. `HeLI` scores each word, so it also gives the language of each part of a text and finds an English title in a Portuguese command.
 
 ```python
-from nupyml.text import LangID
+from nupyml.text import HeLI, LangID
 
 texts = ["o gato não está em casa", "amanhã vou à praia",
          "el gato no está en casa", "mañana voy a la playa"]
 model = LangID(n_features=100).fit(texts, ["pt", "pt", "es", "es"])
 print(model.predict(["não vou", "no voy"]))
+model = HeLI().fit(["toca uma música na sala", "play the dark side of the moon"],
+                   ["pt", "en"])
+print(model.spans("toca the dark side of the moon na sala"))
 # ['pt' 'es']
+# [('toca', 'pt'), ('the dark side of the moon', 'en'), ('na sala', 'pt')]
 ```
 
 ## Language
@@ -157,10 +163,9 @@ print(model.predict(["não vou", "no voy"]))
 | `beam_search` | Beam-search decoding |
 | `SpellCorrector` | The Norvig corrector. Its alphabet is that of the training text |
 | `word_movers_distance` | Optimal transport over word embeddings |
-| `bleu`, `rouge_n`, `rouge_l`, `chrf`, `meteor` | Generation metrics. `meteor` matches exact words and takes the alignment with the fewest chunks |
+| `bleu`, `rouge_n`, `rouge_l`, `chrf`, `meteor`, `translation_edit_rate` | Generation metrics. `meteor` matches exact words and takes the alignment with the fewest chunks. For `translation_edit_rate`, lower is better |
+| `GzipClassifier`, `normalized_compression_distance` | Classify and compare texts with a compressor, with no features |
 | `PLSA`, `AhoCorasick`, `soundex`, `metaphone`, `LanguageDetector`, `good_turing_smoothing` | Topics by EM, multi-pattern matching, phonetic codes, language identification and smoothing |
-| `snowball_stem` | The Snowball stemmers of English, French, German, Italian, Portuguese and Spanish |
-| `HeLI` | Language of a text and of each span, so that an English title is found in a Portuguese command |
 | `number_to_words`, `words_to_number` | Cardinal numbers in English, Spanish and European and Brazilian Portuguese |
 
 The functions of `text` that take a string split it into words in the same way. A word is a run of letters of any script, in lower case, with its accents and its apostrophes. The two Unicode spellings of an accented letter give the same word. `yake_keywords` also keeps hyphens. Text without spaces between words, such as Chinese or Thai, gives one word for each run of letters, so split it first.
@@ -168,16 +173,10 @@ The functions of `text` that take a string split it into words in the same way. 
 `soundex` and `metaphone` are defined on the English alphabet only. They read an accented letter as its base letter and skip a letter that has none.
 
 ```python
-from nupyml.text import HeLI, number_to_words, snowball_stem, words_to_number
+from nupyml.text import number_to_words, words_to_number
 
 print(number_to_words(1100, "pt-PT"), "|", words_to_number("vinte e três", "pt-PT"))
-print(snowball_stem("cantavam", "portuguese"))
-model = HeLI().fit(["toca uma música na sala", "play the dark side of the moon"],
-                   ["pt", "en"])
-print(model.spans("toca the dark side of the moon na sala"))
 # mil e cem | 23
-# cant
-# [('toca', 'pt'), ('the dark side of the moon', 'en'), ('na sala', 'pt')]
 ```
 
 To decode the output of a CTC speech network, use `nn.CTCBeamSearch`. It takes a language model and a list of names to favour.

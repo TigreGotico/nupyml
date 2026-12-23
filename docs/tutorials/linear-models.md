@@ -31,6 +31,8 @@ print("lasso zero coefficients:", int((lasso.coef_ == 0).sum()))
 | Least squares and penalties | `LinearRegression`, `Ridge`, `Lasso`, `ElasticNet`, `Lars`, `LassoLars`, `OrthogonalMatchingPursuit` |
 | Classification | `LogisticRegression`, `RidgeClassifier`, `Perceptron` |
 | Stochastic gradient | `SGDClassifier`, `SGDRegressor` (both have `partial_fit`) |
+| Online | `PassiveAggressiveClassifier`, `PassiveAggressiveRegressor`, `AROWClassifier`, `SCWClassifier`, `WinnowClassifier` (all have `partial_fit`) |
+| Word counts | `NBSVMClassifier`, a linear SVM on naive Bayes features |
 | Outlier resistant | `HuberRegressor`, `QuantileRegressor` (linear program), `TheilSenRegressor`, `RANSACRegressor` |
 | Bayesian | `BayesianRidge`, `ARDRegression` |
 | Generalised linear models | `PoissonRegressor`, `GammaRegressor`, `TweedieRegressor` (log and identity links) |
@@ -40,7 +42,7 @@ print("lasso zero coefficients:", int((lasso.coef_ == 0).sum()))
 
 ## Discriminant analysis
 
-`discriminant` holds `LinearDiscriminantAnalysis` (a classifier and a transform) and `QuadraticDiscriminantAnalysis`.
+`discriminant` holds `LinearDiscriminantAnalysis` (a classifier and a transform) and `QuadraticDiscriminantAnalysis`. `RegularizedDiscriminantAnalysis` lies between the two: `pooling` mixes the covariance of a class with that of all classes, and `shrinkage` pulls it towards a multiple of the identity. Use it when a class has too few samples for QDA.
 
 ## Sample weights
 
@@ -48,8 +50,9 @@ print("lasso zero coefficients:", int((lasso.coef_ == 0).sum()))
 
 ## Related pages
 
+- [Classifiers for little data, online learning and refusal](../02-estimators.md#classifiers-for-little-data-online-learning-and-refusal): an example of the online classifiers and of `NBSVMClassifier`.
 - [Estimators](../02-estimators.md): the contract that all of these follow.
 - [Statistics and inference](../08-statistics.md): regression with standard errors and p-values.
 
 ---
-[← Tutorials](index.md) · [Home](../index.md) · [Trees and ensembles →](trees-and-ensembles.md)
+[← Which algorithm for which task](which-algorithm.md) · [Home](../index.md) · [Trees and ensembles →](trees-and-ensembles.md)

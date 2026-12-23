@@ -47,7 +47,7 @@ print(search.best_params_, search.score(Xte, yte))
 | [Benchmarks](05-benchmarks.md) | The bench suite: write a submission or a task, run the harness |
 | [Reading guide](06-reading-guide.md) | The order in which to read the code, and the files worth reading |
 | [Contributing](07-contributing.md) | Add an estimator or a layer, test rules, commit rules |
-| [Statistics and inference](08-statistics.md) | Regression with p-values, diagnostics, MCMC and conformal prediction |
+| [Statistics and inference](08-statistics.md) | Regression with p-values, diagnostics, hypothesis tests, comparison of models, MCMC and conformal prediction |
 | [Sequence labelling](09-sequence-labelling.md) | Five taggers on hashed feature ids: input forms, weights, fitted tables. A neural tagger on word and character ids |
 | [Export to ONNX](10-export-onnx.md) | Write an `nn` module as an ONNX file, read it back, and the classes that export |
 | [Export taggers](11-export-taggers.md) | The ONNX graph of a tagger and the int16 weight table |
@@ -55,7 +55,7 @@ print(search.best_params_, search.score(Xte, yte))
 | [Save and load](13-save-load.md) | Write a fitted estimator to one file with no pickle, and read it back |
 | [Export to torch and loom](14-export-torch-loom.md) | The torch twin of a tagger or a layer stack, and the loom file of a linear tagger |
 | [Signal processing](15-signal.md) | Borders, windows, the inverse STFT, mel bands, peaks and DTW on frames |
-| [Tutorials](tutorials/index.md) | One page per family: the ideas behind the algorithms |
+| [Tutorials](tutorials/index.md) | One page per family: the ideas behind the algorithms, and a page that helps you to choose one |
 | [API reference](api/index.md) | Every public class and function, generated from the package |
 
 ## Design in one paragraph
