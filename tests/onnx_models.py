@@ -192,6 +192,8 @@ ROWS = [
         nn.Linear(5, 6, rng=0), nn.ReLU(), nn.Linear(6, 4, rng=1))),
         lambda rng, n: (rng.standard_normal((n, 5)), rng.standard_normal((n, 5))),
         {"input_0": {0: "batch"}, "input_1": {0: "batch"}}),
+    Row("MatryoshkaEncoder", lambda: nn.MatryoshkaEncoder(nn.Linear(5, 8, rng=0), 4),
+        floats(5), BATCH),
     Row("SimSiamEncode", lambda: Method(nn.SimSiam(in_dim=4, hidden=8, proj_dim=4, rng=0), "encode"),
         floats(4), BATCH),
     Row("Sequential", lambda: nn.Sequential(nn.Linear(3, 3, rng=0), nn.Tanh()), floats(3), BATCH),
