@@ -1,28 +1,5 @@
 # Changelog
 
-## [4.1.5a2](https://github.com/TigreGotico/nupyml/tree/4.1.5a2) (2026-12-23)
-
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.1.1a1...4.1.5a2)
-
-**Merged pull requests:**
-
-- test: seed the GIN graph test [\#125](https://github.com/TigreGotico/nupyml/pull/125) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: noise scale, batch ends, archive spread and curved constraints in planning code [\#120](https://github.com/TigreGotico/nupyml/pull/120) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: time series, changepoint and kpss\_test defects [\#119](https://github.com/TigreGotico/nupyml/pull/119) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: repair wrong results in survival, causal, inference, GLM and copula estimators [\#118](https://github.com/TigreGotico/nupyml/pull/118) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix!: build scipy sparse arrays, not matrices [\#117](https://github.com/TigreGotico/nupyml/pull/117) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- chore: Python 3.11 is the oldest supported version [\#111](https://github.com/TigreGotico/nupyml/pull/111) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: HDBSCAN stability, stream labels, utility search and conformal ranks [\#106](https://github.com/TigreGotico/nupyml/pull/106) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: Good-Turing, BLEU smoothing, metaphone, chrF, subword tokenizers and word splitting [\#104](https://github.com/TigreGotico/nupyml/pull/104) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: planning, solvers and community detection give the promised results [\#103](https://github.com/TigreGotico/nupyml/pull/103) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: gradients that stop, impossible CTC targets, LSUV and pruned weights in nn [\#102](https://github.com/TigreGotico/nupyml/pull/102) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: keep every DWT sample, add istft, repair windows, mel bands, DTW frames and flat peaks [\#100](https://github.com/TigreGotico/nupyml/pull/100) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: BUILD and SWAP in KMedoids, the Minnesota prior in BayesianVAR [\#92](https://github.com/TigreGotico/nupyml/pull/92) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- docs: timeline page of the algorithms, with a check and a Pages workflow [\#86](https://github.com/TigreGotico/nupyml/pull/86) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: add BrillTagger, a transformation-based tagger with an NLTK converter [\#83](https://github.com/TigreGotico/nupyml/pull/83) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: targets of several columns, one-class targets and passthrough steps [\#80](https://github.com/TigreGotico/nupyml/pull/80) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: check data for text, graph, sequence and series estimators [\#57](https://github.com/TigreGotico/nupyml/pull/57) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [4.1.1a1](https://github.com/TigreGotico/nupyml/tree/4.1.1a1) (2026-12-23)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.1.0a3...4.1.1a1)
