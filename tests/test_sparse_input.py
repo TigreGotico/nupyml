@@ -5,6 +5,7 @@ array. The dense fit is the reference: the fitted attributes and every
 prediction method must agree to 1e-10. The class lists come from the
 ``__all__`` of each package, so a new class is in the check at once.
 """
+import copy
 import tracemalloc
 import warnings
 from fractions import Fraction
@@ -527,14 +528,15 @@ def test_sgd_regressor_keeps_its_weights_when_partial_fit_raises():
     model = lm.SGDRegressor(learning_rate=1e-4)
     for _ in range(300):
         model.partial_fit(X, y)
-    coef, intercept = model.coef_.copy(), model.intercept_
+    twin = copy.deepcopy(model)         # never sees the bad chunk
     with warnings.catch_warnings():     # the overflow itself
         warnings.simplefilter("ignore", RuntimeWarning)
         with pytest.raises(ValueError, match="SGDRegressor diverged"):
             model.partial_fit(np.full((1, 3), 1e200), [0.0])
-    np.testing.assert_array_equal(model.coef_, coef)
-    assert model.intercept_ == intercept
-    np.testing.assert_allclose(model.partial_fit(X, y).coef_, [1, 2, 3], rtol=1e-6)
+    np.testing.assert_array_equal(model.coef_, twin.coef_)
+    assert model.intercept_ == twin.intercept_
+    np.testing.assert_array_equal(model.partial_fit(X, y).coef_,
+                                  twin.partial_fit(X, y).coef_)
 
 
 @pytest.mark.parametrize("method", ["fit", "partial_fit"])
