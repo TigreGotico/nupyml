@@ -254,6 +254,17 @@ def test_watershed_shares_flat_ground_by_distance():
     assert np.array_equal(labels[clear], steps.argmin(axis=0)[clear] + 1)
 
 
+def test_watershed_meets_on_the_ridge():
+    """The ridge is near the first marker, and distance alone would put the border in
+    the middle."""
+    image = np.zeros((3, 12))
+    image[:, 2] = 9.0
+    markers = np.zeros((3, 12), int)
+    markers[1, 0], markers[1, 11] = 1, 2
+    labels = watershed(image, markers)
+    assert np.all(labels[:, :2] == 1) and np.all(labels[:, 3:] == 2)
+
+
 def test_active_contour_balloon_moves_along_the_normal():
     """With no image force and no stiffness, each of ``n_iter`` steps moves a point of
     a regular polygon by ``gamma * balloon`` along the radius."""
@@ -291,6 +302,16 @@ def test_slic_gives_the_grid_when_position_decides():
     """49 segments on 49 x 49 pixels are 49 squares of 7 x 7 pixels."""
     labels = slic(np.zeros((49, 49)), n_segments=49)
     assert np.array_equal(np.bincount(labels.ravel()), np.full(49, 49))
+
+
+def test_slic_centres_are_the_means_of_their_pixels():
+    """On a flat image k-means ends when each pixel is nearest to the mean of its own
+    segment. The grid of 25 centres does not fit 49 pixels, so they must move."""
+    labels = slic(np.zeros((49, 49)), n_segments=30, n_iter=50).ravel()
+    pixels = np.argwhere(np.ones((49, 49)))
+    means = np.array([pixels[labels == k].mean(axis=0) for k in range(labels.max() + 1)])
+    squared = ((pixels[:, None] - means) ** 2).sum(axis=2)
+    assert np.all(squared[np.arange(49 * 49), labels] <= squared.min(axis=1) + 1e-9)
 
 
 def test_slic_separates_colours_of_equal_grey():
