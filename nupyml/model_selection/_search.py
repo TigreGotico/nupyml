@@ -3,19 +3,13 @@ import numpy as np
 import scipy.sparse as sp
 
 from ..base import BaseEstimator, check_is_fitted, clone
-from ..utils import check_random_state, num_samples
+from ..utils import _index, check_random_state, num_samples
 from ._scoring import check_scoring
 
 
 def _scorer_or_default(scoring):
     scorer = check_scoring(scoring)
     return scorer if scorer is not None else (lambda est, X, y: est.score(X, y))
-
-
-def _index(X, idx):
-    if hasattr(X, "toarray"):
-        return X[idx]
-    return np.asarray(X)[idx]
 
 
 class ParameterSampler:
