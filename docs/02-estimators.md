@@ -136,9 +136,11 @@ print(model.predict(words.transform(["is the light on", "what time is it"])))
 # ['light' 'time']
 ```
 
-`learning_rate` of `SGDClassifier` is `"optimal"` by default. The step then starts large and becomes smaller, and `alpha` alone sets it. `"invscaling"` and `"constant"` use `eta0`. These three make one step for each row of a batch. A number makes one step on the mean gradient of the batch, which is smaller: use it for dense, scaled features. On dense data with noisy labels and 20 columns, the default `"optimal"` gave an accuracy 6 to 12 points below `learning_rate=0.01`. On the iris data it was better by 6 to 8 points, so compare the two. `SGDRegressor` accepts the same values, and its default is the number 0.01.
+`learning_rate` of `SGDClassifier` is `"optimal"` by default. The step starts large and becomes smaller, and `alpha` alone sets it. `"invscaling"` and `"constant"` use `eta0`. These three make one step for each row of a batch. A number makes one step on the mean gradient of the batch, which is smaller. The default of `SGDRegressor` is the number 0.01.
 
-A fit stops after `n_iter_no_change` epochs that did not lower the best loss by `tol * max(1, best loss)`. `partial_fit` continues the step sizes from the rows that the model has seen, which are in `t_`.
+With `"optimal"`, `"invscaling"` or `"constant"`, `fit` divides the step by 5 when `n_iter_no_change` epochs in sequence did not lower the best loss by `tol * max(1, best loss)`. After four divisions, the next time ends the fit. With a number, the step stays the same, and the fit stops at the first epoch that changes the loss by less than `tol * max(1, loss)`.
+
+`partial_fit` sees each chunk once and cannot compare losses. It limits an `"optimal"` step to a size that does not jump over the minimum of the batch. The step sizes continue from the rows that the model has seen, which are in `t_`. After `fit`, `partial_fit` continues with the last, small step, so new chunks change the model only a little. For a stream, use `partial_fit` from the start.
 
 `penalty` is `"l2"`, `"l1"`, `"elasticnet"` or `None`. `LogisticRegression` has `l1_ratio` instead: 0 is L2, 1 is L1, and a value between them mixes the two. Its L1 fit stops when no weight violates its optimality condition by more than `tol`.
 

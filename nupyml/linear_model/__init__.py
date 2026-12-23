@@ -569,10 +569,10 @@ class Perceptron(BaseEstimator, ClassifierMixin):
 
     WHEN IT STOPS
     -------------
-    After an epoch with no mistake, after ``n_iter_no_change`` epochs in
-    sequence that did not lower the best loss by ``tol``, or after ``max_iter``
-    epochs. The loss is the mean distance by which the wrong class won.
-    ``tol=None`` keeps going until an epoch has no mistake.
+    After an epoch with no mistake, or after ``max_iter`` epochs. With a number
+    for ``tol``, also after ``n_iter_no_change`` epochs in sequence that did not
+    lower the best loss by ``tol``. The loss is the mean distance by which the
+    wrong class won. This saves time when no flat boundary separates the classes.
 
     Use it for a quick linear baseline. ``SGDClassifier`` has a margin, so it
     usually predicts better.
@@ -583,7 +583,7 @@ class Perceptron(BaseEstimator, ClassifierMixin):
     n_iter_no_change = 5
 
     def __init__(self, max_iter=1000, eta0=1.0, shuffle=True, random_state=None,
-                 tol=1e-3, n_iter_no_change=5):
+                 tol=None, n_iter_no_change=5):
         self.max_iter = max_iter
         self.eta0 = eta0
         self.shuffle = shuffle

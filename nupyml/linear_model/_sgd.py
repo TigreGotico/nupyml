@@ -26,6 +26,7 @@ from ..utils import (check_X_y, check_array, check_random_state, check_two_class
 _DIVERGED = ("SGDRegressor diverged: the weights grow without limit. Scale the features or "
              "lower learning_rate. If the kept weights are very large, call fit again.")
 _INTERCEPT_LIMIT = 1 / 16       # of 1 / alpha, measured on dense sets and on text
+_STEP_CUTS = [5.0 ** -i for i in range(5)]      # fit ends after the last one
 _SCHEDULES = ("optimal", "invscaling", "constant")
 _PENALTIES = ("l2", "l1", "elasticnet", None)
 
@@ -57,6 +58,9 @@ def _squared(Z, T):
 
 
 _CLASSIFIER_LOSSES = {"hinge": _hinge, "log": _log, "modified_huber": _modified_huber}
+# the most that a slope changes when the score moves by 1; the hinge has a kink, and
+# with 1 a step from the kink ends one margin away
+_CURVATURE = {_hinge: 1.0, _log: 0.25, _modified_huber: 2.0, _squared: 1.0}
 
 
 def _batches(X, batch_size):
@@ -132,8 +136,9 @@ class _SGD(BaseEstimator):
     l1_ratio = 0.15
     eta0 = 0.01
     power_t = 0.25
-    n_iter_no_change = 5
+    n_iter_no_change = 3
     t_ = 0
+    step_cut_ = 1.0
 
     @property
     def _steepest_slope(self):
@@ -183,17 +188,19 @@ class _SGD(BaseEstimator):
         filled = X.count_nonzero() if sp.issparse(X) else np.count_nonzero(X)
         return max(0.01, filled / (X.shape[0] * X.shape[1]))
 
-    def _pass(self, X, T, weights, loss, t, batch_size, intercept_rate, sample_weight=None):
+    def _pass(self, X, T, weights, loss, t, batch_size, intercept_rate, sample_weight=None,
+              cut=1.0, stream=False):
         """One pass over the rows in their order. Returns the sum of the loss."""
-        total = 0.0
+        total, scheduled = 0.0, isinstance(self.learning_rate, str)
         for rows, columns, Xb in _batches(X, batch_size):
             value, slope = loss(weights.scores(Xb, columns), T[rows])
             total += value
             if sample_weight is not None:
                 slope = slope * sample_weight[rows, None]
             eta = self._step_size(t + rows.start, Xb.shape[0])
-            if loss is _squared and isinstance(self.learning_rate, str):
-                eta = min(eta, _largest_safe_step(Xb))
+            if scheduled and loss is _squared or stream and self.learning_rate == "optimal":
+                eta = min(eta, _largest_safe_step(Xb, intercept_rate) / _CURVATURE[loss])
+            eta *= cut
             rate = intercept_rate
             if self.learning_rate == "optimal" and Xb.shape[0] > 1:
                 # The penalty pulls the weights back from a large first batch, but
@@ -209,23 +216,35 @@ class _SGD(BaseEstimator):
         rng = check_random_state(self.random_state)
         weights = self._start(np.zeros((d, T.shape[1])), np.zeros(T.shape[1]))
         intercept_rate = self._intercept_rate(X)
-        best, stale = np.inf, 0
+        scheduled = isinstance(self.learning_rate, str)
+        best, previous, stale, cuts = np.inf, np.inf, 0, 0
         for epoch in range(self.max_iter):
             order = rng.permutation(n)
-            value = self._pass(X[order], T[order], weights, loss, epoch * n,
-                               self.batch_size, intercept_rate) / n
-            if self.tol is not None:
-                needed = self.tol * max(1.0, best) if epoch else 0.0
-                stale = 0 if value < best - needed else stale + 1
-                best = min(best, value)
-                if stale >= self.n_iter_no_change:
+            value = self._pass(X[order], T[order], weights, loss, epoch * n, self.batch_size,
+                               intercept_rate, cut=_STEP_CUTS[cuts]) / n
+            if self.tol is None:
+                continue
+            if not scheduled:
+                if abs(previous - value) < self.tol * max(1.0, previous):
                     break
-        # The stop rule ends a diverging fit before a weight overflows. A fit that
-        # is twice as bad as a prediction of zero did not converge.
+                previous = value
+                continue
+            falls = epoch == 0 or value < best - self.tol * max(1.0, best)
+            best = min(best, value)
+            stale = 0 if falls else stale + 1
+            if stale >= self.n_iter_no_change:
+                # The loss is level because the steps jump over the minimum, or
+                # because this is the minimum. A smaller step tells which.
+                if cuts == len(_STEP_CUTS) - 1:
+                    break
+                cuts, stale = cuts + 1, 0
+        # A diverging fit can end before a weight overflows. A fit that is twice as
+        # bad as a prediction of zero did not converge.
         if loss is _squared and not value <= 2 * np.mean(T ** 2):
             raise ValueError(_DIVERGED)
         self.n_iter_ = epoch + 1
         self.t_ = self.n_iter_ * n
+        self.step_cut_ = _STEP_CUTS[cuts]
         return weights.finish()
 
     def _update_weights(self, X, T, W, intercept, loss, sample_weight):
@@ -237,7 +256,7 @@ class _SGD(BaseEstimator):
             sample_weight = np.asarray(sample_weight, dtype=np.float64)
         batch_size = self.batch_size if isinstance(self.learning_rate, str) else X.shape[0]
         self._pass(X, T, weights, loss, self.t_, batch_size, self._intercept_rate(X),
-                   sample_weight)
+                   sample_weight, cut=self.step_cut_, stream=True)
         return weights.finish()
 
 
@@ -249,16 +268,16 @@ def one_entry_per_cell(X):
     return X
 
 
-def _largest_safe_step(X):
+def _largest_safe_step(X, intercept_rate=1.0):
     """A step size at which the squared loss of the batch cannot grow.
 
     The steps of the rows add up, so a batch of similar rows can pass the
     minimum. That needs a step above ``2 / L``, where ``L`` is the largest
-    eigenvalue of ``X X' + 1`` (the 1 is the intercept). ``L`` is at most the
-    largest row sum of the absolute values.
+    eigenvalue of ``X X' + intercept_rate``. ``L`` is at most the largest row
+    sum of the absolute values.
     """
     size = abs(X)
-    return 1 / (np.max(size @ np.asarray(size.sum(axis=0)).ravel()) + X.shape[0])
+    return 1 / (np.max(size @ np.asarray(size.sum(axis=0)).ravel()) + intercept_rate * X.shape[0])
 
 
 class SGDClassifier(_SGD, ClassifierMixin):
@@ -304,9 +323,7 @@ class SGDClassifier(_SGD, ClassifierMixin):
     Too large diverges, too small crawls. ``learning_rate`` is one of:
 
     * ``"optimal"``: ``1 / (alpha * (t0 + t))`` after ``t`` rows (Bottou). It
-      starts large and shrinks, and ``alpha`` alone sets it. Use it first,
-      above all for text, where a word occurs in few rows and each of its
-      steps must count. On dense, noisy data it stays noisy. The first step is
+      starts large and shrinks, and ``alpha`` alone sets it. The first step is
       ``alpha ** -0.25`` divided by the steepest slope of the loss, which is 4
       for ``modified_huber`` and 1 for the others. scikit-learn takes 1 for
       ``modified_huber`` too, so its first step is 4 times larger. A batch uses
@@ -316,7 +333,17 @@ class SGDClassifier(_SGD, ClassifierMixin):
     * ``"constant"``: ``eta0``, for a stream whose distribution moves.
     * a number: one step of this size on the MEAN gradient of the batch. The
       other three make a step for each row of the batch, so a batch of 32 rows
-      moves 32 times as far. Use a small number for dense, scaled features.
+      moves 32 times as far.
+
+    With the three named schedules, ``fit`` also divides the step by 5 each time
+    the loss stops falling. A large step crosses the space fast and then jumps
+    around the minimum; on noisy labels these jumps cost accuracy. The smaller
+    steps settle. No single step size does both.
+
+    ``partial_fit`` sees each chunk once, so it has no loss to compare. There an
+    "optimal" step is at most the inverse of the curvature of its batch, which
+    is the size that does not jump over the minimum of the batch. After ``fit``,
+    it continues with the last, small step.
 
     THE PENALTY
     -----------
@@ -327,10 +354,17 @@ class SGDClassifier(_SGD, ClassifierMixin):
 
     WHEN IT STOPS
     -------------
-    After ``n_iter_no_change`` epochs in sequence that did not lower the best
-    loss by ``tol * max(1, best loss)``, or after ``max_iter`` epochs. The loss
-    of an epoch is the mean over the rows of the sum over the classes. With
-    ``tol=None`` all ``max_iter`` epochs run.
+    With a named schedule: when ``n_iter_no_change`` epochs in sequence did not
+    lower the best loss by ``tol * max(1, best loss)``, the step becomes 5 times
+    smaller. After four such cuts, the next time ends the fit. So a loss that
+    still falls never ends it, and neither does a loss that is level only
+    because the steps are too large.
+
+    With a number, the step does not change, and the fit ends at the first epoch
+    whose loss differs from the one before by less than ``tol * max(1, loss)``.
+
+    The loss of an epoch is the mean over the rows of the sum over the classes.
+    With ``tol=None`` all ``max_iter`` epochs run and the step is not cut.
 
     When the data fits in memory and you want the exact optimum, use
     ``LogisticRegression`` or ``svm.LinearSVC``: they have no step size.
@@ -339,7 +373,7 @@ class SGDClassifier(_SGD, ClassifierMixin):
     def __init__(self, loss="hinge", alpha=1e-4, max_iter=1000, tol=1e-3,
                  learning_rate="optimal", batch_size=32, random_state=None,
                  penalty="l2", l1_ratio=0.15, eta0=0.01, power_t=0.25,
-                 n_iter_no_change=5):
+                 n_iter_no_change=3):
         self.loss = loss
         self.alpha = alpha
         self.max_iter = max_iter
@@ -452,7 +486,7 @@ class SGDRegressor(_SGD, RegressorMixin):
 
     def __init__(self, alpha=1e-4, max_iter=1000, tol=1e-4, learning_rate=0.01,
                  batch_size=32, random_state=None, penalty="l2", l1_ratio=0.15,
-                 eta0=0.01, power_t=0.25, n_iter_no_change=5):
+                 eta0=0.01, power_t=0.25, n_iter_no_change=3):
         self.alpha = alpha
         self.max_iter = max_iter
         self.tol = tol

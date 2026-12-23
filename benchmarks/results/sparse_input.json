@@ -93,7 +93,7 @@
       "class": "Perceptron",
       "format": "csr_matrix",
       "fit_keeps_csr": true,
-      "max_abs_difference": 1.4210854715202004e-14,
+      "max_abs_difference": 2.842170943040401e-14,
       "compared": [
         "coef_",
         "decision_function",
@@ -114,7 +114,8 @@
         "coef_",
         "decision_function",
         "intercept_",
-        "predict"
+        "predict",
+        "step_cut_"
       ],
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
@@ -125,11 +126,12 @@
       "class": "SGDRegressor",
       "format": "csr_matrix",
       "fit_keeps_csr": true,
-      "max_abs_difference": 1.7763568394002505e-15,
+      "max_abs_difference": 8.881784197001252e-16,
       "compared": [
         "coef_",
         "intercept_",
-        "predict"
+        "predict",
+        "step_cut_"
       ],
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
@@ -735,7 +737,7 @@
       "class": "Perceptron",
       "format": "csr_array",
       "fit_keeps_csr": true,
-      "max_abs_difference": 1.4210854715202004e-14,
+      "max_abs_difference": 2.842170943040401e-14,
       "compared": [
         "coef_",
         "decision_function",
@@ -753,7 +755,8 @@
         "coef_",
         "decision_function",
         "intercept_",
-        "predict"
+        "predict",
+        "step_cut_"
       ],
       "warnings": []
     },
@@ -761,11 +764,12 @@
       "class": "SGDRegressor",
       "format": "csr_array",
       "fit_keeps_csr": true,
-      "max_abs_difference": 1.7763568394002505e-15,
+      "max_abs_difference": 8.881784197001252e-16,
       "compared": [
         "coef_",
         "intercept_",
-        "predict"
+        "predict",
+        "step_cut_"
       ],
       "warnings": []
     },
@@ -1454,7 +1458,7 @@
       "scaled": false,
       "fitted": 0.0,
       "labels_changed": 0,
-      "proba": 1.787459069646502e-14,
+      "proba": 4.440892098500626e-16,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
@@ -1466,7 +1470,7 @@
       "scaled": true,
       "fitted": 0.0,
       "labels_changed": 0,
-      "proba": 1.3322676295501878e-15,
+      "proba": 1.7763568394002505e-15,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
@@ -1490,7 +1494,7 @@
       "scaled": true,
       "fitted": 0.0,
       "labels_changed": 0,
-      "proba": 6.661338147750939e-16,
+      "proba": 3.3881317890172014e-19,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
@@ -1502,7 +1506,7 @@
       "scaled": false,
       "fitted": 0.0,
       "labels_changed": 0,
-      "proba": 0.0,
+      "proba": 1.231355648143539e-46,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
@@ -1549,7 +1553,11 @@
       "error": "SGDRegressor diverged: the weights grow without limit. Scale the features or lower learning_rate. If the kept weights are very large, call fit again.",
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
-        "DeprecationWarning: csr_matrix is being replaced by csr_array."
+        "DeprecationWarning: csr_matrix is being replaced by csr_array.",
+        "RuntimeWarning: invalid value encountered in scalar subtract",
+        "RuntimeWarning: invalid value encountered in subtract",
+        "RuntimeWarning: overflow encountered in matmul",
+        "RuntimeWarning: overflow encountered in square"
       ]
     },
     {
@@ -1572,6 +1580,7 @@
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array.",
         "RuntimeWarning: invalid value encountered in matmul",
+        "RuntimeWarning: invalid value encountered in scalar subtract",
         "RuntimeWarning: overflow encountered in matmul",
         "RuntimeWarning: overflow encountered in reduce",
         "RuntimeWarning: overflow encountered in square"

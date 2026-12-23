@@ -95,9 +95,15 @@ def traced_peak(work):
 # SGD: one step, and the whole loop
 # ---------------------------------------------------------------------------
 
+@pytest.fixture
+def no_stream_limit(monkeypatch):
+    """``partial_fit`` then makes the step of the schedule, as ``fit`` does."""
+    monkeypatch.setattr(_sgd, "_largest_safe_step", lambda *args: np.inf)
+
+
 @pytest.mark.parametrize("loss", SLOPES)
 @pytest.mark.parametrize("schedule", SCHEDULES)
-def test_each_schedule_makes_the_step_of_its_formula(schedule, loss):
+def test_each_schedule_makes_the_step_of_its_formula(schedule, loss, no_stream_limit):
     alpha = 0.01
     x, y = np.array([[1.0, -2.0, 0.0, 3.0]]), np.array([1])
     model = lm.SGDClassifier(loss=loss, learning_rate=schedule, eta0=0.5, power_t=0.3,
@@ -114,7 +120,7 @@ def test_each_schedule_makes_the_step_of_its_formula(schedule, loss):
         assert model.t_ == t + 1
 
 
-def test_optimal_steps_are_the_ones_of_scikit_learn():
+def test_optimal_steps_are_the_ones_of_scikit_learn(no_stream_limit):
     X, y = np.array([[1.0, 2.0], [0.5, -1.0], [-1.0, 1.0]]), np.array([1, 0, 1])
     for alpha in (1e-4, 1e-2):
         ours = lm.SGDClassifier(alpha=alpha, batch_size=1).partial_fit(X, y, classes=[0, 1])
@@ -135,7 +141,7 @@ def test_optimal_steps_in_batches_reach_the_score_of_scikit_learn(load, alpha):
 
 
 @pytest.mark.parametrize("rows, limited", [(1, False), (32, True)])
-def test_a_batch_moves_the_intercept_by_a_limited_distance(rows, limited):
+def test_a_batch_moves_the_intercept_by_a_limited_distance(rows, limited, no_stream_limit):
     X, y = np.ones((rows, 1)), np.ones(rows, dtype=int)
     model = lm.SGDClassifier(alpha=0.5, batch_size=32).partial_fit(X, y, classes=[0, 1])
     distance = 1 / (16 * 0.5) if limited else step_size("optimal", 0, 0.5, "hinge")
@@ -233,7 +239,7 @@ def test_duplicate_csr_entries_add_up():
     np.testing.assert_array_equal(X.data, [1.0, 2.0, 1.0, 4.0])
 
 
-def test_partial_fit_continues_the_schedule():
+def test_partial_fit_continues_the_schedule(no_stream_limit):
     X = np.ones((90, 3)) * np.random.RandomState(0).randn(90, 1)    # no zero cells
     y = (X[:, 0] > 0.3).astype(int)
     whole = lm.SGDClassifier(batch_size=10).partial_fit(X, y, classes=[0, 1])
@@ -249,6 +255,32 @@ def test_partial_fit_continues_the_schedule():
     fitted.partial_fit(np.zeros((1, 3)), y[:1])         # a row of zeros: only the decay
     decay = 1 - 1e-4 * step_size("optimal", 180, 1e-4, "hinge")
     np.testing.assert_allclose(fitted.coef_, before * decay, rtol=1e-12)
+
+
+@pytest.mark.parametrize("loss, curvature", [("hinge", 1), ("log", 0.25), ("modified_huber", 2)])
+def test_a_step_of_a_stream_does_not_jump_over_the_minimum_of_its_batch(loss, curvature):
+    x = np.array([[1.0, -2.0, 0.0, 3.0]])
+    model = lm.SGDClassifier(loss=loss).partial_fit(x, [1], classes=[0, 1])
+    limit = 1 / (curvature * (14 + 0.75))       # x'x, and the rate of the intercept
+    np.testing.assert_allclose(model.coef_[0], -limit * SLOPES[loss](0.0, 1.0) * x[0], rtol=1e-12)
+    if loss != "log":
+        np.testing.assert_allclose(model.decision_function(x), 1.0)     # the margin
+
+
+def test_partial_fit_after_fit_continues_with_the_last_small_step():
+    X, y = small_problem()
+    model = lm.SGDClassifier(random_state=0).fit(X, y)
+    before = model.coef_.copy()
+    row = X[:1] * 1e-3                          # so small that the limit is not active
+    label = y[:1]
+    slope = np.array([SLOPES["hinge"](z * t, t) for z, t in
+                      zip(model.decision_function(row)[0], signs(label, 3)[0])])
+    eta = step_size("optimal", model.t_, 1e-4, "hinge") / 625
+    model.partial_fit(row, label)
+    expected = (1 - eta * 1e-4) * before - eta * np.outer(slope, row[0])
+    np.testing.assert_allclose(model.coef_, expected, rtol=1e-12, atol=1e-15)
+    assert model.fit(X, y).step_cut_ == 1 / 625
+    assert clone(model).set_params(max_iter=1).fit(X, y).step_cut_ == 1
 
 
 def test_partial_fit_weights_the_slope_of_a_row():
@@ -284,31 +316,110 @@ def test_the_loss_of_the_stop_rule_is_the_one_that_the_steps_lower(loss):
         assert function(4 * T, T)[0] < 1            # a clear right answer costs little
 
 
-def test_stop_rule_counts_epochs_after_the_best_loss():
+def test_stop_rule_ends_the_fit_after_four_cuts_of_the_step():
     X, y = small_problem()
     for patience in (1, 4):
         model = lm.SGDClassifier(tol=1e9, n_iter_no_change=patience, random_state=0).fit(X, y)
-        assert model.n_iter_ == 1 + patience    # the first epoch always sets a best loss
+        assert model.n_iter_ == 1 + 5 * patience    # the first epoch always sets a best loss
     assert lm.SGDClassifier(tol=None, max_iter=37, random_state=0).fit(X, y).n_iter_ == 37
 
 
-def test_stop_rule_uses_the_best_loss_and_not_the_last(monkeypatch):
+@pytest.mark.parametrize("losses, patience, cuts_after", [
     # epochs 4 and 5 improve on the epoch before them, but not on the best one
-    losses = iter([5.0, 3.0, 4.0, 3.5, 2.999, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0])
-    X, y = small_problem()
-    monkeypatch.setattr(lm.SGDClassifier, "_pass",
-                        lambda self, *args, **kwargs: next(losses) * len(X))
-    assert lm.SGDClassifier(tol=1e-2, n_iter_no_change=4).fit(X, y).n_iter_ == 10
-    losses = iter([5.0, 3.0, 4.0, 3.5, 2.999, 2.0])
-    assert lm.SGDClassifier(tol=1e-2, n_iter_no_change=3).fit(X, y).n_iter_ == 5
+    ([5.0, 3.0, 4.0, 3.5, 2.999] + [2.0] * 30, 4, [10, 14, 18, 22, 26]),
+    ([5.0, 3.0, 4.0, 3.5, 2.999] + [2.0] * 30, 3, [5, 9, 12, 15, 18]),
     # a loss of 100 must fall by 1, not by 0.01
-    losses = iter([100.0, 98.0, 97.5, 97.2, 97.1])
-    assert lm.SGDClassifier(tol=1e-2, n_iter_no_change=2).fit(X, y).n_iter_ == 4
+    ([100.0, 98.0, 97.5, 97.2] + [97.1] * 30, 2, [4, 6, 8, 10, 12]),
+    # a loss that still falls does not end the fit
+    ([float(v) for v in range(60, 0, -1)] + [1.0] * 30, 2, [62, 64, 66, 68, 70]),
+])
+@pytest.mark.parametrize("schedule", SCHEDULES)
+def test_a_level_loss_divides_the_step_by_five(monkeypatch, schedule, losses, patience,
+                                               cuts_after):
+    X, y = small_problem()
+    values, cuts = iter(losses), []
+
+    def one_pass(self, *args, cut, **kwargs):
+        cuts.append(cut)
+        return next(values) * len(X)
+
+    monkeypatch.setattr(lm.SGDClassifier, "_pass", one_pass)
+    model = lm.SGDClassifier(learning_rate=schedule, tol=1e-2, n_iter_no_change=patience)
+    assert model.fit(X, y).n_iter_ == cuts_after[-1]
+    expected = [0.2 ** sum(epoch >= end for end in cuts_after) for epoch in range(cuts_after[-1])]
+    np.testing.assert_allclose(cuts, expected)
+
+
+@pytest.mark.parametrize("cls", [lm.SGDClassifier, lm.SGDRegressor])
+def test_a_number_as_learning_rate_keeps_its_step_and_its_stop_rule(cls):
+    """One small change of the loss ends the fit, and the step stays the same."""
+    X, y = small_problem(2)
+    T = signs(y, 2)[:, 0] if cls is lm.SGDClassifier else 5 * X[:, 1] + 5 * np.random.RandomState(1).randn(90)
+    model = cls(learning_rate=0.05, batch_size=16, random_state=4, tol=1e-3)
+    model.fit(X, y if cls is lm.SGDClassifier else T)
+    w, b, rng, previous = np.zeros(12), 0.0, np.random.RandomState(4), np.inf
+    for epoch in range(1, 1001):
+        order, total = rng.permutation(90), 0.0
+        for start in range(0, 90, 16):
+            batch = order[start:start + 16]
+            z, t = X[batch] @ w + b, T[batch]
+            if cls is lm.SGDClassifier:
+                total += np.maximum(1 - t * z, 0).sum()
+                slope = -t * (t * z < 1)
+            else:
+                total += np.sum((z - t) ** 2)
+                slope = z - t
+            w = w - 0.05 * (X[batch].T @ slope / len(batch) + 1e-4 * w)
+            b -= 0.05 * slope.mean()
+        if abs(previous - total / 90) < 1e-3 * max(1, previous):
+            break
+        previous = total / 90
+    assert 3 < model.n_iter_ == epoch < 1000
+    np.testing.assert_allclose(np.ravel(model.coef_), w, rtol=1e-9)
+    np.testing.assert_allclose(model.intercept_, b, rtol=1e-9)
 
 
 # ---------------------------------------------------------------------------
 # SGD: accuracy, probabilities, penalties
 # ---------------------------------------------------------------------------
+
+def halves(X, y):
+    return X[::2], y[::2], X[1::2], y[1::2]
+
+
+def noisy_labels(seed):
+    X, y = datasets.make_classification(1000, 20, n_informative=5, flip_y=0.2, random_state=seed)
+    return halves(StandardScaler().fit_transform(X), y)
+
+
+@pytest.mark.parametrize("loss", SLOPES)
+@pytest.mark.parametrize("name, floor", [("raw iris", 0.9), ("raw wine", 0.64),
+                                         ("noisy labels", 0.77), ("text", 0.87)])
+def test_the_default_sgd_is_accurate_on_each_kind_of_data(text, name, floor, loss):
+    """One default for all: a fixed step of 0.01 fails on iris and on text, and
+    "optimal" steps with no cut fail on the three dense ones."""
+    problems = {"raw iris": lambda: [halves(*datasets.load_iris(return_X_y=True))],
+                "raw wine": lambda: [halves(*datasets.load_wine(return_X_y=True))],
+                "noisy labels": lambda: [noisy_labels(seed) for seed in range(3)],
+                "text": lambda: [text]}[name]()
+    scores = [lm.SGDClassifier(loss=loss, random_state=seed).fit(X, y).score(X_test, y_test)
+              for X, y, X_test, y_test in problems for seed in range(3)]
+    assert np.mean(scores) > floor, scores
+
+
+@pytest.mark.parametrize("loss", SLOPES)
+def test_a_stream_is_accurate_on_noisy_labels_and_on_text(text, loss):
+    for problems, size, floor in (([noisy_labels(seed) for seed in range(3)], 10, 0.75),
+                                  ([text], 100, 0.84)):
+        scores = []
+        for X, y, X_test, y_test in problems:
+            model = lm.SGDClassifier(loss=loss)
+            for start in range(0, X.shape[0], size):
+                rows = slice(start, start + size)
+                model.partial_fit(X[rows], y[rows], classes=np.unique(y))
+            scores.append(model.score(X_test, y_test))
+        assert np.mean(scores) > floor, scores
+
 
 @pytest.mark.parametrize("loss", SLOPES)
 def test_default_sgd_is_as_accurate_as_scikit_learn_on_text(text, loss):
@@ -402,13 +513,14 @@ def test_safe_step_is_below_the_inverse_of_the_largest_eigenvalue(to_input):
     rng = np.random.RandomState(0)
     for _ in range(20):
         X = rng.randn(16, 5) * rng.lognormal(size=5)
-        largest = np.linalg.eigvalsh(X @ X.T + 1)[-1]
-        assert 0 < _sgd._largest_safe_step(to_input(X)) <= 1 / largest
+        for rate in (1.0, 0.01):
+            largest = np.linalg.eigvalsh(X @ X.T + rate)[-1]
+            assert 0 < _sgd._largest_safe_step(to_input(X), rate) <= 1 / largest
 
 
 @pytest.mark.parametrize("max_iter", [6, 1000])
-def test_regressor_raises_when_the_stop_rule_ends_a_diverging_fit(max_iter):
-    X, y = datasets.load_wine(return_X_y=True)      # the weights are finite, near 1e118
+def test_regressor_raises_when_a_diverging_fit_ends(max_iter):
+    X, y = datasets.load_wine(return_X_y=True)      # after 6 epochs the weights are finite
     with pytest.raises(ValueError, match="diverged"):
         lm.SGDRegressor(random_state=0, max_iter=max_iter).fit(X, y)
 
@@ -421,7 +533,7 @@ def test_regressor_raises_when_the_fit_is_worse_than_a_prediction_of_zero(eta0, 
     X, y = np.ones((4, 1)), np.ones(4)
     if diverges:
         with pytest.raises(ValueError, match="diverged"):
-            model.fit(X, y)                     # the stop rule ends it at a loss near 2.6
+            model.fit(X, y)                     # the factor is -1.1, so the loss grows
     else:
         np.testing.assert_allclose(model.fit(X, y).predict(X), y, atol=0.1)
 
@@ -475,15 +587,15 @@ def test_perceptron_stops_at_the_first_epoch_without_a_mistake():
     X = np.column_stack([np.cos(angles), np.sin(angles)]) * 5
     X += np.random.RandomState(0).randn(100, 2) * 0.2
     y = np.repeat(np.arange(5), 20)
-    model = lm.Perceptron(random_state=0, tol=None).fit(X, y)
+    model = lm.Perceptron(random_state=0).fit(X, y)
     assert model.score(X, y) == 1.0
     assert model.n_iter_ < 1000
 
 
 def test_perceptron_stops_when_the_loss_no_longer_falls():
     X = np.array([[1.0], [1.0]])                # the same row with two labels
-    assert lm.Perceptron(random_state=0).fit(X, [0, 1]).n_iter_ < 20
-    assert lm.Perceptron(random_state=0, tol=None, max_iter=50).fit(X, [0, 1]).n_iter_ == 50
+    assert lm.Perceptron(random_state=0, tol=1e-3).fit(X, [0, 1]).n_iter_ < 20
+    assert lm.Perceptron(random_state=0, max_iter=50).fit(X, [0, 1]).n_iter_ == 50
 
 
 @pytest.mark.parametrize("seed", range(4))
@@ -825,7 +937,7 @@ def test_wide_csr_input_stays_sparse(name):
     assert peak < (600e6 if name == "LogisticRegression-l1" else 60e6), peak
 
 
-NEW_SGD = ["penalty", "l1_ratio", "eta0", "power_t", "n_iter_no_change", "t_"]
+NEW_SGD = ["penalty", "l1_ratio", "eta0", "power_t", "n_iter_no_change", "t_", "step_cut_"]
 OLD_STATE = {
     lm.SGDClassifier: (NEW_SGD, {"learning_rate": 0.01, "random_state": 0}),
     lm.SGDRegressor: (NEW_SGD, {"random_state": 0}),
