@@ -1,4 +1,6 @@
 """Cross-conformal (CV+) regression intervals with a coverage proof"""
+import numbers
+
 import numpy as np
 from ..base import BaseEstimator, clone, check_is_fitted
 from ..utils import check_X_y, check_array, check_random_state
@@ -17,7 +19,8 @@ class JackknifePlus(BaseEstimator):
 
     This is provably ~``1 - 2*alpha`` covered without a separate calibration split,
     so it is far more data-efficient on small datasets. ``cv`` folds trade cost for
-    tightness (``cv = n`` is the exact jackknife+).
+    tightness (``cv = n`` is the exact jackknife+). ``cv`` is also a splitter or
+    (train, test) index pairs whose test parts are a partition of the rows.
     """
 
     def __init__(self, estimator, alpha=0.1, cv=5, random_state=None):
@@ -27,14 +30,17 @@ class JackknifePlus(BaseEstimator):
         self.random_state = random_state
 
     def fit(self, X, y):
-        from ..model_selection import KFold
+        from ..model_selection import KFold, _check_cv, _partition_folds
         X, y = check_X_y(X, y, y_numeric=True)
         rng = check_random_state(self.random_state)
-        kf = KFold(n_splits=self.cv, shuffle=True,
-                   random_state=rng.randint(2 ** 31 - 1))
+        if isinstance(self.cv, numbers.Integral):
+            cv = KFold(n_splits=self.cv, shuffle=True,
+                       random_state=rng.randint(2 ** 31 - 1))
+        else:
+            cv = _check_cv(self.cv)
         self.models_ = []
         self.residuals_ = []
-        for tr, te in kf.split(X):
+        for tr, te in _partition_folds(cv, X, y):
             m = clone(self.estimator).fit(X[tr], y[tr])
             self.models_.append(m)
             self.residuals_.extend(np.abs(y[te] - m.predict(X[te])))

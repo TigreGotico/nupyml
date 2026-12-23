@@ -343,15 +343,17 @@ class RFECV(RFE):
         self.min_features_to_select = min_features_to_select
 
     def fit(self, X, y):
-        from ..model_selection import cross_val_score
+        from ..model_selection import cross_val_score, _check_cv
         X = check_array(X)
         n_features = X.shape[1]
+        is_clf = getattr(self.estimator, "_estimator_type", None) == "classifier"
+        cv = _check_cv(self.cv, y, classifier=is_clf)      # a generator is read once
         # evaluate CV score for every candidate size along one elimination path
         support = np.ones(n_features, dtype=bool)
         path = []
         while support.sum() >= self.min_features_to_select:
             score = cross_val_score(clone(self.estimator), X[:, support], y,
-                                    cv=self.cv, scoring=self.scoring).mean()
+                                    cv=cv, scoring=self.scoring).mean()
             path.append((support.copy(), score))
             if support.sum() == self.min_features_to_select:
                 break
@@ -379,9 +381,11 @@ class SequentialFeatureSelector(_SelectorMixin, BaseEstimator):
         self.scoring = scoring
 
     def fit(self, X, y):
-        from ..model_selection import cross_val_score
+        from ..model_selection import cross_val_score, _check_cv
         X = check_array(X)
         n_features = X.shape[1]
+        is_clf = getattr(self.estimator, "_estimator_type", None) == "classifier"
+        cv = _check_cv(self.cv, y, classifier=is_clf)      # a generator is read once
         target = self.n_features_to_select or n_features // 2
         if self.direction == "forward":
             selected = np.zeros(n_features, dtype=bool)
@@ -391,7 +395,7 @@ class SequentialFeatureSelector(_SelectorMixin, BaseEstimator):
                     trial = selected.copy()
                     trial[j] = True
                     score = cross_val_score(clone(self.estimator), X[:, trial],
-                                            y, cv=self.cv,
+                                            y, cv=cv,
                                             scoring=self.scoring).mean()
                     if score > best_score:
                         best_j, best_score = j, score
@@ -404,7 +408,7 @@ class SequentialFeatureSelector(_SelectorMixin, BaseEstimator):
                     trial = selected.copy()
                     trial[j] = False
                     score = cross_val_score(clone(self.estimator), X[:, trial],
-                                            y, cv=self.cv,
+                                            y, cv=cv,
                                             scoring=self.scoring).mean()
                     if score > best_score:
                         best_j, best_score = j, score
