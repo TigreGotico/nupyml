@@ -15,9 +15,12 @@ from .spectral import stft, spectrogram, mel_spectrogram, mfcc
 from .decompose import emd, find_peaks, envelope, zero_crossing_rate
 from .features import delta, shifted_delta_cepstra, cmvn
 from .pcen import PCEN
+from .lpc import (levinson_durbin, lpc, lpc_to_cepstrum, real_cepstrum, lpc_to_lsf,
+                  lsf_to_lpc)
 
 __all__ = ["dwt", "idwt", "wavelet_denoise",
            "stft", "spectrogram", "mel_spectrogram", "mfcc",
            "emd", "find_peaks", "envelope", "zero_crossing_rate",
            "delta", "shifted_delta_cepstra", "cmvn",
-           "PCEN"]
+           "PCEN", "levinson_durbin", "lpc", "lpc_to_cepstrum", "real_cepstrum",
+           "lpc_to_lsf", "lsf_to_lpc"]
