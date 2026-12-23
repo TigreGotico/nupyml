@@ -24,6 +24,12 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
       positive input and raises ``ValueError`` for other values. That is why
       Yeo-Johnson is the safer default.
 
+    With ``standardize=False`` the output is the textbook formula in the unit of
+    ``X``. For a large unit and a negative lambda, ``x**lambda`` is then lost
+    next to the 1 and distinct inputs give equal outputs, with no error. Divide
+    ``X`` by a typical value first, or keep ``standardize=True``, which does so
+    for Box-Cox.
+
     The exponent ``lambda`` is chosen per feature by MAXIMUM LIKELIHOOD -- the
     value from -2 to 3 that makes the transformed data most Gaussian. So it is not a fixed
     "take the log"; it is a log, a square root, a reciprocal, or anything between,
@@ -35,6 +41,9 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
 
     # the transform that fit used; a model saved without it used Yeo-Johnson
     _method = "yeo-johnson"
+    # Box-Cox with standardize divides by this first: the result is the same, and
+    # a large value to a negative lambda does not vanish next to the 1
+    _unit = 1.0
 
     def __init__(self, method="yeo-johnson", standardize=True):
         self.method = method
@@ -84,14 +93,21 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
         if self.method not in ("yeo-johnson", "box-cox"):
             raise ValueError(f"unknown method {self.method!r}")
         self._method = self.method
+        self._unit = 1.0
+        if self._method == "box-cox":
+            if np.any(X <= 0):
+                raise ValueError("Box-Cox needs positive values")
+            # the best lambda does not depend on the unit of X, and a geometric
+            # mean of 1 keeps the precision
+            unit = np.exp(np.log(X).mean(axis=0))
+            if self.standardize:
+                self._unit = unit
         self.lambdas_ = np.empty(X.shape[1])
         for j in range(X.shape[1]):
             # find the lambda that maximises Gaussian likelihood for this feature
             x = X[:, j]
-            if self._method == "box-cox" and np.all(x > 0):
-                # the best lambda does not depend on the unit of x, and a
-                # geometric mean of 1 keeps the precision
-                x = x / np.exp(np.mean(np.log(x)))
+            if self._method == "box-cox":
+                x = x / unit[j]
             res = minimize_scalar(self._neg_loglik, bounds=(-2, 3),
                                   args=(x,), method="bounded")
             self.lambdas_[j] = res.x
@@ -102,6 +118,7 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
         return self
 
     def _transform_raw(self, X):
+        X = X / self._unit
         return np.column_stack([self._power(X[:, j], self.lambdas_[j])
                                 for j in range(X.shape[1])])
 

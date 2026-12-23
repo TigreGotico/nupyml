@@ -103,9 +103,12 @@ class SequentialMonteCarlo(BaseEstimator):
     Moral, Doucet & Jasra, 2006). The first factor of each weight removes ``q``
     again. The particles must then reach the region of the posterior: centre and
     scale the parameters so that ``q`` covers it. A posterior much wider than
-    ``q`` comes out too narrow with no warning.
+    ``q`` comes out too narrow.
 
-    A step that leaves fewer than 5 effective particles gives a warning. The
+    Two signs of a wrong result give a warning: a step that leaves fewer than 5
+    effective particles, and a cloud whose mean or spread still changes in the
+    moves of the last step. Neither finds every wrong result, and the first also
+    comes for some right ones. The
     likelihood is called only where the prior is above zero.
     """
 
@@ -166,6 +169,7 @@ class SequentialMonteCarlo(BaseEstimator):
             # MCMC move at the current temperature, scaled to the cloud
             mean = weights @ parts
             scale = 2.38 / np.sqrt(self.dim) * np.sqrt(weights @ (parts - mean) ** 2)
+            before = parts.copy()
             for _ in range(3):
                 prop = parts + rng.randn(*parts.shape) * scale
                 prop_target = log_posterior(prop)
@@ -177,6 +181,17 @@ class SequentialMonteCarlo(BaseEstimator):
                         -np.inf)
                 accept = np.log(rng.rand(n)) < log_ratio
                 parts[accept], target[accept] = prop[accept], prop_target[accept]
+        # at the posterior the last moves change no mean and no spread
+        def moments(x):
+            mean = weights @ x
+            return mean, np.sqrt(weights @ (x - mean) ** 2)
+
+        (mean, sd), (mean0, sd0) = moments(parts), moments(before)
+        change = np.maximum(np.abs(mean - mean0), np.abs(sd - sd0))
+        if np.any(change > 8 / np.sqrt(n) * sd0):
+            warnings.warn("the particles still move at the last step, so the "
+                          "result can be wrong; give prior_sampler, centre and "
+                          "scale the parameters or raise n_steps", RuntimeWarning)
         self.particles_, self.weights_ = parts, weights
         self.posterior_mean_ = weights @ parts
         return self

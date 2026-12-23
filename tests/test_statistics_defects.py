@@ -565,3 +565,37 @@ def test_smc_saved_without_a_prior_sampler():
     del smc.__dict__["prior_sampler"]
     assert smc.get_params()["prior_sampler"] is None
     assert np.isfinite(smc.fit().posterior_mean_).all()
+
+
+@pytest.mark.parametrize("unit", [1e8, 1e12])
+def test_box_cox_output_does_not_depend_on_the_unit(unit):
+    rng = np.random.RandomState(0)
+    x = (1 - 0.225 * rng.normal(size=(300, 1)).clip(-3, 3)) ** (-1 / 1.5)
+    want = PowerTransformer(method="box-cox").fit_transform(x)
+    np.testing.assert_allclose(
+        PowerTransformer(method="box-cox").fit_transform(unit * x), want, atol=1e-6)
+
+
+def test_smc_warns_for_a_posterior_much_wider_than_the_start_cloud():
+    for seed in range(5):
+        with pytest.warns(RuntimeWarning, match="still move"):
+            SequentialMonteCarlo(lambda p: -0.5 * (p[0] / 100) ** 2, lambda p: 0.0,
+                                 dim=1, n_particles=1000, random_state=seed).fit()
+
+
+def test_gamma_glm_with_one_huge_value():
+    for seed in range(20):
+        rng = np.random.RandomState(seed)
+        X = rng.normal(size=(40, 2))
+        y = rng.gamma(1.0, np.exp(X @ [1, -1]))
+        y[0] *= 1e8
+        model = GLM(family="gamma").fit(X, y)
+        score = np.column_stack([np.ones(40), X]).T @ (y / model.mu_ - 1)
+        np.testing.assert_allclose(score, 0, atol=1e-5)
+
+
+def test_nested_sampling_of_a_step():
+    # 1 on half of the box and exp(-1) on the rest
+    z = [NestedSampling(lambda x: 0.0 if x[0] < 0.5 else -1.0, ([0.0], [1.0]),
+                        random_state=s).run().log_evidence_ for s in range(20)]
+    assert np.mean(z) == pytest.approx(np.log(0.5 + 0.5 * np.exp(-1)), abs=0.05)
