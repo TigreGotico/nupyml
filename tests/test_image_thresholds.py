@@ -246,8 +246,14 @@ def test_a_pixel_on_the_edge_of_a_bin(function):
 
 
 @pytest.mark.parametrize("function", [otsu_threshold, yen_threshold, max_entropy_threshold,
-                                      intermeans_threshold, triangle_threshold,
-                                      minimum_error_threshold])
+                                      intermeans_threshold, triangle_threshold])
 def test_neighbouring_floats(function):
-    image = np.array([1.0] * 5 + [np.nextafter(1.0, 2)] * 3)
-    assert (image > function(image)).sum() == 3
+    for low, high in ((1.0, np.nextafter(1.0, 2)), (10, 11)):
+        for n_low, n_high in ((5, 3), (3, 5)):
+            image = np.array([low] * n_low + [high] * n_high)
+            assert (image > function(image)).sum() == n_high
+
+
+def test_neighbouring_floats_have_no_minimum_error_split():
+    with pytest.raises(ValueError, match="two levels in each class"):
+        minimum_error_threshold(np.array([1.0] * 5 + [np.nextafter(1.0, 2)] * 3))

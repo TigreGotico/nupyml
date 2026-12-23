@@ -100,7 +100,7 @@ def triangle_threshold(image, n_bins=256):
     some implementations add one or move by a bin.
     """
     counts, levels = _histogram(image, n_bins)
-    if len(levels) == 1:
+    if len(levels) <= 2:                   # two levels: the split is between them
         return levels[0]
     peak = np.argmax(counts)
     flip = peak < len(counts) - 1 - peak               # the long tail goes left
