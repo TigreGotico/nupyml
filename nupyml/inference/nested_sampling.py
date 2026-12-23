@@ -61,12 +61,6 @@ class NestedSampling(BaseEstimator):
         for _ in range(self.max_iter):
             worst = live_ll.argmin()
             Lworst = live_ll[worst]
-            if Lworst == live_ll.max():       # a flat top: no point is higher
-                break
-            logwt = log_width - removed / self.n_live + Lworst   # this slice
-            logZ = np.logaddexp(logZ, logwt)
-            samples.append(live[worst].copy()); weights.append(logwt)
-            removed += 1
             # replace the worst with a higher-likelihood draw from the prior
             for _ in range(200):
                 cand = rng.uniform(lo, hi, d)
@@ -74,7 +68,13 @@ class NestedSampling(BaseEstimator):
                 if cand_ll > Lworst:
                     break
             else:
+                if Lworst == live_ll.max():   # a flat top: no point is higher
+                    break
                 cand, cand_ll = self._walk(rng, lo, hi, live, live_ll, Lworst)
+            logwt = log_width - removed / self.n_live + Lworst   # this slice
+            logZ = np.logaddexp(logZ, logwt)
+            samples.append(live[worst].copy()); weights.append(logwt)
+            removed += 1
             live[worst], live_ll[worst] = cand, cand_ll
             # stop when the volume that is left cannot add to the evidence
             if live_ll.max() - removed / self.n_live < logZ - 8:

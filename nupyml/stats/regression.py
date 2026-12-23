@@ -342,6 +342,8 @@ class GLM(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
         if self.family == "gamma":
             # the shape k solves log(k) - digamma(k) = half the mean deviance
             half = np.mean(y / mu - np.log(y / mu)) - 1
+            if half < 1e-10:              # an exact fit has no finite shape
+                return np.inf
             k = brentq(lambda k: np.log(k) - digamma(k) - half, 1e-8, 1e12)
             return float(np.sum(stats.gamma.logpdf(y, k, scale=mu / k)))
 

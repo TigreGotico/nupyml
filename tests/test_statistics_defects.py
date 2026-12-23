@@ -324,3 +324,15 @@ def test_models_saved_without_the_new_state_still_work():
     del bart.__dict__["_trees"]           # the earlier state kept no trees
     np.testing.assert_allclose(bart.predict(X), expected)
     np.testing.assert_allclose(bart.predict(X + 1e-9), expected)
+
+
+def test_gamma_glm_exact_fit():
+    model = GLM(family="gamma").fit(np.arange(5.0)[:, None], np.full(5, 2.0))
+    np.testing.assert_allclose(model.params_, [np.log(2), 0], atol=1e-12)
+
+
+def test_nested_sampling_finds_a_region_no_live_point_is_in():
+    # the likelihood is 0 outside 2 % of the box, where the 10 live points start
+    ns = NestedSampling(lambda x: 0.0 if x[0] < 0.02 else -np.inf, ([0.0], [1.0]),
+                        n_live=10, random_state=0).run()
+    assert ns.log_evidence_ > -np.inf
