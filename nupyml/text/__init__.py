@@ -34,6 +34,8 @@ from .good_turing import good_turing_smoothing
 from .stemmers import rslp_stem, porter_stem
 from .sound_keys import cologne_phonetics, nysiis
 from .double_metaphone import double_metaphone
+from .term_statistics import log_likelihood_ratio, log_odds_dirichlet, c_value
+from .suffix_array import suffix_array, find_ngram
 
 __all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "UnigramTokenizer", "beam_search", "word_movers_distance",
@@ -43,4 +45,6 @@ __all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "PLSA", "AhoCorasick", "soundex", "metaphone", "yake_keywords",
            "LanguageDetector", "good_turing_smoothing",
            "rslp_stem", "porter_stem",
-           "cologne_phonetics", "nysiis", "double_metaphone"]
+           "cologne_phonetics", "nysiis", "double_metaphone",
+           "log_likelihood_ratio", "log_odds_dirichlet", "c_value",
+           "suffix_array", "find_ngram"]
