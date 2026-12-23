@@ -114,6 +114,9 @@ def _make_data(estimator):
         if kind == "text":
             documents = [" ".join(d) for d in documents]
         return documents, topics
+    if kind == "pairs":
+        words = ["ship", "shop", "fish", "dish", "cash", "hat", "that", "thin"] * 2
+        return [(w, w.replace("sh", "S").replace("th", "T")) for w in words], None
     if kind == "ids":
         return _id_lists()
     if kind in ("graph", "edges"):
