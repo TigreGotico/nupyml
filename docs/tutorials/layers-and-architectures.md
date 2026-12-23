@@ -58,7 +58,7 @@ Attention is a soft dictionary lookup. Each position emits a query, a key and a 
 | Group | Classes |
 | :--- | :--- |
 | Sets and graphs | `DeepSets`, `SetTransformer`, `GIN`, `GATv2`, `GraphTransformer`, `PointNet`, `VGAE` |
-| Sequence models | `TemporalConvNet` (dilated causal), `WaveNet` (gated, dilated, causal), `StateSpaceModel` (S4), `PointerNetwork`, `EchoStateNetwork`, `CausalLanguageModel`, `Bidirectional` |
+| Sequence models | `TemporalConvNet` (dilated causal), `WaveNet` (gated, dilated, causal), `StateSpaceModel` (linear recurrence with learned real decays), `PointerNetwork`, `EchoStateNetwork`, `CausalLanguageModel`, `Bidirectional` |
 | Building blocks | `ResidualBlock`, `HighwayNetwork`, `SqueezeExcitation`, `HyperNetwork`, `SpatialTransformer`, `CapsuleLayer` (dynamic routing), `KAN`, `NeuralODE`, `MixtureDensityNetwork`, `SiameseNetwork`, `DeepBeliefNetwork`, `BernoulliRBM`, `VisionTransformer`, `NeuralTuringMachine`, `DifferentiableNeuralComputer`, `ModernHopfieldNetwork`, `ConditionalNeuralProcess`, `EnergyBasedModel` |
 
 ## Generative and self-supervised models

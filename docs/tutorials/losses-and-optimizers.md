@@ -49,6 +49,8 @@ The `nn` package holds 66 classes whose names end in `Loss`, and several loss fu
 
 `BoxRegressionLoss` covers the IoU, GIoU, DIoU and CIoU losses. `BoxRegressionLoss2` covers EIoU and SIoU.
 
+`CTCLoss` is infinite, with a NaN gradient, when the input is too short to spell a target. Set `zero_infinity=True` to give such a sequence loss 0 and gradient 0. `gradient_penalty` returns a float. It measures the penalty and cannot train the critic.
+
 ## Optimizers
 
 The optimizers form a line of reasoning. The gradient says which way is downhill here. It does not say how far to step.
@@ -72,6 +74,8 @@ More optimizers: `Adagrad`, `Adadelta`, `Nadam`, `RAdam`, `Adamax`, `AMSGrad`, `
 | Schedulers | `StepLR`, `CosineAnnealingLR`, `WarmupLR`, `ExponentialLR`, `PolynomialLR`, `CyclicalLR`, `OneCycleLR` |
 | Utilities | `clip_grad_norm`, `DataLoader`, `Parameter`, `mixup`, `cutmix`, `drop_path`, `GaussianNoiseAugment`, `MaskingAugment` |
 | Compression | `magnitude_prune`, `quantize_weights`, `low_rank_approximation`, `KnowledgeDistillation` |
+
+`quantize_weights` keeps a weight of exactly 0 at 0, so it can follow `magnitude_prune`. It rounds the values and keeps them in floating point, so the memory use does not change.
 
 ---
 [← Layers and architectures](layers-and-architectures.md) · [Home](../index.md) · [Probabilistic graphical models and hidden Markov models →](graphical-models.md)

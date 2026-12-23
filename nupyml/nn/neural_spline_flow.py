@@ -7,12 +7,13 @@ from .module import Module, Parameter
 from .layers import Linear
 
 
-def _rq_spline_tensor(x_np, widths, heights, deriv, left=-3.0, right=3.0):
-    """Autograd rational-quadratic spline of a column ``x_np``.
+def _rq_spline_tensor(x, widths, heights, deriv, left=-3.0, right=3.0):
+    """Autograd rational-quadratic spline of a column ``x``.
 
     ``widths``/``heights`` are (B, K) Tensors (softmaxed); ``deriv`` is (B, K+1)
     positive. Returns (transformed column Tensor, log-derivative Tensor). Only the
-    discrete bin selection uses numpy; every value flows through the tape.
+    discrete bin selection uses numpy; every value flows through the tape. Outside
+    ``[left, right]`` the transform is the identity, with log-derivative 0.
     """
     B, K = widths.shape
     span = right - left
@@ -21,23 +22,24 @@ def _rq_spline_tensor(x_np, widths, heights, deriv, left=-3.0, right=3.0):
         [[1.0 if j < m else 0.0 for m in range(K + 1)] for j in range(K)])
     cw = widths @ Tensor(pref)                           # (B, K+1) cumulative widths
     ch = heights @ Tensor(pref)
-    xin = np.clip((x_np - left) / span, 1e-6, 1 - 1e-6)
+    inside = (x.data >= left) & (x.data <= right)
+    xin = (x.clip(left, right) - left) / span
     cwd = cw.data
-    k = np.clip(np.array([np.searchsorted(cwd[i], xin[i], "right") - 1
+    k = np.clip(np.array([np.searchsorted(cwd[i], xin.data[i], "right") - 1
                           for i in range(B)]), 0, K - 1)
     idx = np.arange(B)
     w = widths[idx, k]; h = heights[idx, k]
     x0 = cw[idx, k]; y0 = ch[idx, k]
     d0 = deriv[idx, k]; d1 = deriv[idx, k + 1]
     s = h / w
-    xi = (Tensor(xin) - x0) / w
+    xi = (xin - x0) / w
     omxi = 1.0 - xi
     num = h * (s * xi * xi + d0 * xi * omxi)
     den = s + (d0 + d1 - 2.0 * s) * xi * omxi
     y = y0 + num / den
     dnum = s * s * (d1 * xi * xi + 2.0 * s * xi * omxi + d0 * omxi * omxi)
     logdet = (dnum + 1e-9).log() - 2.0 * (den + 1e-9).log()
-    return left + span * y, logdet
+    return Tensor.where(inside, left + span * y, x), Tensor.where(inside, logdet, 0.0)
 
 
 class NeuralSplineFlow(Module):
@@ -86,7 +88,7 @@ class NeuralSplineFlow(Module):
             cols, ld = [], Tensor(np.zeros(n))
             for j in range(n_dim):
                 widths, heights, deriv = self._params(net, n_dim, j)
-                yj, ldj = _rq_spline_tensor(zb.data[:, j], widths, heights, deriv)
+                yj, ldj = _rq_spline_tensor(zb[:, j], widths, heights, deriv)
                 cols.append(yj.reshape(n, 1)); ld = ld + ldj
             z = Tensor.concatenate([za] + cols, axis=1)
             total_logdet = total_logdet + ld
