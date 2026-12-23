@@ -18,6 +18,7 @@ from .pcen import PCEN
 from .lpc import (levinson_durbin, lpc, lpc_to_cepstrum, real_cepstrum, lpc_to_lsf,
                   lsf_to_lpc)
 from .plp import preemphasis, rasta_filter, plp
+from .endpoint import detect_endpoints
 
 __all__ = ["dwt", "idwt", "wavelet_denoise",
            "stft", "spectrogram", "mel_spectrogram", "mfcc",
@@ -25,4 +26,5 @@ __all__ = ["dwt", "idwt", "wavelet_denoise",
            "delta", "shifted_delta_cepstra", "cmvn",
            "PCEN", "levinson_durbin", "lpc", "lpc_to_cepstrum", "real_cepstrum",
            "lpc_to_lsf", "lsf_to_lpc",
-           "preemphasis", "rasta_filter", "plp"]
+           "preemphasis", "rasta_filter", "plp",
+           "detect_endpoints"]
