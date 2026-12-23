@@ -126,13 +126,12 @@ class DenoisingAutoEncoder(AutoEncoder):
         """Only during training: at eval time a clean input is what we want."""
         if not self.training:
             return x
-        data = x.data if isinstance(x, Tensor) else np.asarray(x)
+        x = Tensor._wrap(x)
         if self.noise == "gaussian":
-            return Tensor(data + self._rng.normal(scale=self.noise_level,
-                                                  size=data.shape))
+            return x + self._rng.normal(scale=self.noise_level, size=x.shape)
         if self.noise == "masking":
-            keep = self._rng.uniform(size=data.shape) >= self.noise_level
-            return Tensor(data * keep)
+            keep = self._rng.uniform(size=x.shape) >= self.noise_level
+            return x * keep.astype(x.dtype)
         raise ValueError(f"Unknown noise: {self.noise!r}")
 
     def forward(self, x):

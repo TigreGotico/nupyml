@@ -14,6 +14,8 @@ class CrostonTSB(BaseEstimator):
     exactly where Croston fails. ``alpha`` smooths sizes, ``beta`` the probability.
     """
 
+    _estimator_tags = {"input": "demand"}
+
     def __init__(self, alpha=0.1, beta=0.05):
         self.alpha = alpha
         self.beta = beta
@@ -35,6 +37,8 @@ class CrostonTSB(BaseEstimator):
 
     def predict(self, steps=1):
         return np.full(steps, self.rate_)
+
+    forecast = predict
 
 
 __all__ = ["CrostonTSB"]

@@ -45,7 +45,7 @@ see: index.md
 | `BoxRegressionLoss` | class | `(mode='ciou')` | IoU-family losses for bounding boxes: the metric IS the objective |
 | `BoxRegressionLoss2` | class | `(mode='eiou')` | ``BoxRegressionLoss`` with EIoU as the default mode (Zhang 2021). |
 | `CRF` | class | `(num_labels, reduction='mean')` | Scores whole label paths on top of the emissions of a network. |
-| `CTCLoss` | class | `(blank=0, reduction='mean')` | CTC loss over log-probabilities, summing across every valid alignment. |
+| `CTCLoss` | class | `(blank=0, reduction='mean', zero_infinity=False)` | CTC loss over log-probabilities, summing across every valid alignment. |
 | `CapsuleLayer` | class | `(n_in, d_in, n_out, d_out, routing_iters=3, rng=None)` | Vector neurons routed by AGREEMENT, not by pooling (Sabour et al., 2017). |
 | `CausalConv1d` | class | `(in_ch, out_ch, kernel_size, dilation=1, rng=None)` | A dilated CAUSAL 1-D convolution: output t depends only on inputs <= t. |
 | `CausalLanguageModel` | class | `(vocab_size, embed_dim=64, num_heads=4, num_layers=2, max_len=128, rng=None)` | A decoder-only (GPT-style) language model over token ids. |
@@ -170,7 +170,7 @@ see: index.md
 | `RankNetLoss` | class | `()` | Learn an ORDER from pairwise preferences (Burges et al., 2005). |
 | `ReLU` | class | `()` |  |
 | `RealNVP` | class | `(dim, n_layers=6, hidden=(64,), rng=None)` | A stack of coupling layers, with the masks alternating. |
-| `RelativePositionAttention` | class | `(dim, max_len=64, rng=None)` | Attention scored by the DISTANCE between tokens (Shaw 2018, Dai 2019). |
+| `RelativePositionAttention` | class | `(dim, max_len=64, rng=None)` | Attention with a learned bias for each relative position (after Shaw et al., 2018). |
 | `ResidualBlock` | class | `(dim, hidden=None, rng=None)` | A pre-norm residual MLP block: ``x + FF(norm(x))``. |
 | `RotaryPositionalEmbedding` | class | `(dim, base=10000.0)` | RoPE: rotate q and k so their dot product depends on relative position. |
 | `SAM` | class | `(base_optimizer, rho=0.05)` | Sharpness-Aware Minimisation -- seek FLAT minima (Foret et al., 2021). |
@@ -241,7 +241,7 @@ see: index.md
 | `magnitude_prune` | function | `(model, sparsity=0.5)` | Zero the smallest-magnitude weights GLOBALLY (Han et al., 2015). |
 | `mixup` | function | `(X, y, alpha=0.2, n_classes=None, rng=None)` | Train on BLENDS of pairs of examples, with blended labels. |
 | `pcgrad` | function | `(task_grads)` | PCGrad: project away CONFLICTING task gradients (Yu et al., 2020). |
-| `quantize_weights` | function | `(model, bits=8)` | Round each weight tensor to ``2**bits`` uniform levels (post-training). |
+| `quantize_weights` | function | `(model, bits=8)` | Round each parameter to ``2**bits`` uniform levels (post-training). |
 | `region_mutual_information` | function | `(pred, target)` | Tie a segmentation to its target through MUTUAL INFORMATION (Zhao et al., 2019). |
 | `scaled_dot_product_attention` | function | `(q, k, v, mask=None)` | ``softmax(Q K' / sqrt(d)) V``. |
 | `soft_dtw` | function | `(x, y, gamma=1.0)` | A DIFFERENTIABLE dynamic time warping distance (Cuturi & Blondel, 2017). |

@@ -20,6 +20,8 @@ class Item2Vec(BaseEstimator):
     items.
     """
 
+    _estimator_tags = {"input": "ids"}
+
     def __init__(self, dim=32, epochs=20, lr=0.025, n_negative=5, random_state=None):
         self.dim = dim
         self.epochs = epochs

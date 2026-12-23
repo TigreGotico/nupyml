@@ -2,6 +2,7 @@
 from itertools import combinations
 
 import numpy as np
+import scipy.sparse as sp
 
 from ..base import clone
 from ..utils import check_array, check_random_state
@@ -36,6 +37,9 @@ def permutation_importance(estimator, X, y, scoring=None, n_repeats=5,
     is the point.
     """
     from ..metrics import accuracy_score, r2_score
+    if sp.issparse(X):
+        raise TypeError("permutation_importance needs a dense array, not a scipy.sparse "
+                        "matrix or array. Convert it with X.toarray().")
     X = check_array(X)
     y = np.asarray(y)
     rng = check_random_state(random_state)
@@ -87,7 +91,7 @@ def partial_dependence(estimator, X, feature, grid=None, n_points=50,
         X_mod = X.copy()
         X_mod[:, feature] = v                       # force the feature for all rows
         out = predict(X_mod)
-        pd_values[i] = np.mean(out[:, 1] if out.ndim > 1 else out)
+        pd_values[i] = np.mean(out[:, min(1, out.shape[1] - 1)] if out.ndim > 1 else out)
     return np.asarray(grid), pd_values
 
 
@@ -113,7 +117,7 @@ def ice(estimator, X, feature, grid=None, n_points=50, predict_method="predict")
         X_mod = X.copy()
         X_mod[:, feature] = v
         out = predict(X_mod)
-        curves[:, i] = out[:, 1] if out.ndim > 1 else out
+        curves[:, i] = out[:, min(1, out.shape[1] - 1)] if out.ndim > 1 else out
     return np.asarray(grid), curves
 
 

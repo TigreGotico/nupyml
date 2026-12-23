@@ -1,6 +1,7 @@
 """Beta calibration: a flexible 2-parameter map for binary probabilities"""
 import numpy as np
 from ..base import BaseEstimator
+from ..utils import _positive_proba
 
 
 class BetaCalibration(BaseEstimator):
@@ -28,7 +29,7 @@ class BetaCalibration(BaseEstimator):
     def transform(self, scores):
         p = np.clip(np.asarray(scores, float), 1e-6, 1 - 1e-6)
         feats = np.column_stack([np.log(p), -np.log(1 - p)])
-        return self.lr_.predict_proba(feats)[:, 1]
+        return _positive_proba(self.lr_, feats)
 
 
 __all__ = ["BetaCalibration"]

@@ -44,7 +44,7 @@ class ConditionalNeuralProcess(Module):
         cx = Tensor._wrap(cx); cy = Tensor._wrap(cy); tx = Tensor._wrap(tx)
         r = _run(self.encoder, Tensor.concatenate([cx, cy], axis=1))
         r = r.mean(axis=0, keepdims=True)                 # aggregate the context
-        r_rep = Tensor(np.tile(r.data, (tx.shape[0], 1)))
+        r_rep = Tensor(np.ones((tx.shape[0], 1), dtype=r.dtype)) @ r   # one copy for each target
         out = _run(self.decoder, Tensor.concatenate([r_rep, tx], axis=1))
         mean = out[:, :self.y_dim]
         log_sigma = out[:, self.y_dim:]
