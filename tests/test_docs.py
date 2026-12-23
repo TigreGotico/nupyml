@@ -72,6 +72,17 @@ def test_api_pages_match_generator():
     assert not stale, f"stale API pages: {stale[:5]}"
 
 
+def test_the_figures_and_page_parts_follow_the_measured_files():
+    command = regenerate()
+    for script in command.plot_scripts(ROOT, aggregates=False):
+        module = load_plot_module(script)
+        assert module.build() == module.read_data(), f"{script.stem}: run PYTHONPATH=. python tools/regenerate.py"
+        assert command.picture_is_current(script), f"{script.stem}: run PYTHONPATH=. python tools/regenerate.py"
+    stale = [page.name for page, text in command.pages(ROOT, aggregates=False).items()
+             if text != page.read_text(encoding="utf-8")]
+    assert not stale, f"{stale}: run PYTHONPATH=. python tools/regenerate.py"
+
+
 @pytest.mark.skipif(not os.environ.get("NUPYML_CHECK_AGGREGATES"),
                     reason="the aggregates are refreshed after a group of merges; set NUPYML_CHECK_AGGREGATES=1")
 def test_the_aggregates_are_current():
@@ -190,6 +201,27 @@ def test_a_plus_line_that_a_merge_moves_or_drops_is_reported(tmp_path):
     assert regenerate().misplaced_sources(tmp_path) == []
     file.write_text("a | x\nb | y\n+ 1990 | S\n", encoding="utf-8")
     assert regenerate().misplaced_sources(tmp_path) == ["text.txt: a: + 1990 | S"]
+
+
+def test_a_plus_line_that_one_side_removes_is_not_reported(tmp_path):
+    file = tmp_path / "tools" / "timeline" / "entries" / "text.txt"
+    file.parent.mkdir(parents=True)
+
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args],
+                       cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q", "-b", "a")
+    file.write_text("a | x\n+ 1990 | S\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-qm", "base")
+    git("checkout", "-qb", "b")
+    file.write_text("a | x\n", encoding="utf-8")
+    git("commit", "-qam", "remove")
+    git("checkout", "-q", "a")
+    git("commit", "-q", "--allow-empty", "-m", "other")
+    git("merge", "-q", "--no-ff", "-m", "m", "b")
+    assert regenerate().misplaced_sources(tmp_path) == []
 
 
 def test_the_helper_lines_of_one_reason_are_joined():

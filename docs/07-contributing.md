@@ -63,7 +63,7 @@ Do not edit a generated file by hand. This command writes the files that a pull 
 PYTHONPATH=. python tools/regenerate.py
 ```
 
-It writes the API reference, `tests/registry_names.txt`, `tests/loadable_functions.json` and the timeline data. `tests/test_registry.py` compares the registry with `registry_names.txt`, and names each class that the list and the registry do not share. The command also reports each public name that has no timeline entry. With `--check` it changes nothing and exits with code 1 when one of these files is stale. It uses no network and it runs no benchmark. `--help` gives the details.
+It writes the API reference, `tests/registry_names.txt`, `tests/loadable_functions.json` and the timeline data. It also writes the figures of `bench/results.json` and `benchmarks/results/onnx_support.json`, with their data, alt texts and tables. `tests/test_registry.py` compares the registry with `registry_names.txt`, and names each class that the list and the registry do not share. The command also reports each public name that has no timeline entry. With `--check` it changes nothing and exits with code 1 when one of these files is stale. It uses no network and it runs no benchmark. `--help` gives the details.
 
 A new subpackage needs one more line, in `AREAS` of `docs/img/plot_library_map.py`.
 
@@ -71,8 +71,8 @@ A new subpackage needs one more line, in `AREAS` of `docs/img/plot_library_map.p
 
 An aggregate counts the whole library, so each new class changes it. A feature pull request does not change these files:
 
-- the figure data and pictures in `docs/img/`
-- the alt texts, tables and sentence that these data give on the documentation pages
+- `docs/img/library_map.json` and `docs/img/library_map.png`
+- the alt text and the table of the library map
 - `benchmarks/results/registry_count.json`
 
 Refresh them in a `chore:` pull request after a group of merges, and before a release:
@@ -88,7 +88,7 @@ Without `NUPYML_CHECK_AGGREGATES`, the tests skip the check of the aggregates.
 
 1. Run `git fetch origin`, then `git --attr-source=origin/dev merge origin/dev`. The option reads `.gitattributes` from `dev`, also when the branch does not have the file yet.
 2. When a generated file or an aggregate has a conflict, take the side of `dev`: `git checkout --theirs -- <file>`. For a documentation page, do this only for a generated part. `tests/test_registry.py` holds no count: take the side of `dev` there too.
-3. When the branch changed an aggregate picture or data file, take the file of `dev`, also with no conflict: `git checkout origin/dev -- <file>`.
+3. When the branch changed an [aggregate](#refresh-the-aggregates), take the file of `dev`, also with no conflict: `git checkout origin/dev -- <file>`.
 4. When `tools/timeline/records.json` or `links.json` has a conflict, keep the blocks of both sides. Each key is one block. Do not drop a record with `"via": "read"` or `"reference"`, because `verify.py` cannot find it again. Then run `python tools/timeline/verify.py`, which looks up each source that has no record.
 5. Run `PYTHONPATH=. python tools/regenerate.py`.
 6. Commit the merge and the files that the command changed.

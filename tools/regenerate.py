@@ -7,12 +7,13 @@
 A pull request that adds a name runs it with no option. It writes the API
 reference, tests/registry_names.txt, the list of loadable functions and the
 timeline data, and joins two lines of tools/timeline/helpers.txt that have the
-same reason. It needs the ``test`` extra.
+same reason. It also writes each figure of a measured result file, with its
+data, alt text, tables and sentence. It needs the ``test`` extra.
 
 The aggregates count the whole library, so each new class changes them:
-the figure data and pictures, their alt texts, tables and sentence on the
-documentation pages, and benchmarks/results/registry_count.json. Only
---aggregates writes them, in a ``chore:`` pull request of their own.
+the library map (data, picture, alt text and table) and
+benchmarks/results/registry_count.json. Only --aggregates writes them, in a
+``chore:`` pull request of their own.
 
 A picture is drawn again only when its data file differs from the data that the
 picture holds. After a change of the drawing code only, delete the picture.
@@ -36,6 +37,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HELPERS = "tools/timeline/helpers.txt"
+AGGREGATE = "plot_library_map"  # the figure that counts the classes; the others show a measured file
 
 
 def load_module(path):
@@ -50,8 +52,9 @@ def load_module(path):
     return module
 
 
-def plot_scripts(root):
-    return sorted(p for p in (root / "docs" / "img").glob("plot_*.py") if p.stem != "plot_style")
+def plot_scripts(root, aggregates):
+    skip = {"plot_style"} if aggregates else {"plot_style", AGGREGATE}
+    return sorted(p for p in (root / "docs" / "img").glob("plot_*.py") if p.stem not in skip)
 
 
 def figure_of(script):
@@ -77,10 +80,10 @@ def replace_table(text, header, rows):
     return "\n".join(lines[:start] + rows + lines[end:])
 
 
-def pages(root):
+def pages(root, aggregates=True):
     """Return ``{path: text}``: each page with the alt texts and tables that the data gives."""
     texts = {p: p.read_text(encoding="utf-8") for p in [root / "README.md", *sorted((root / "docs").rglob("*.md"))]}
-    for script in plot_scripts(root):
+    for script in plot_scripts(root, aggregates):
         module = load_module(script)
         data = module.read_data()
         picture = figure_of(script)[1].name
@@ -145,6 +148,7 @@ def misplaced_sources(root):
     """List the "+" lines that a side of the merge has and that their entry does not have here.
 
     A union merge can put such a line under another entry, or keep one line of two equal ones.
+    A line that one side removed or changed on purpose is in the merge base, and is not listed.
     """
     def git(*args):
         done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8")
@@ -153,12 +157,15 @@ def misplaced_sources(root):
     sides = ["HEAD", "MERGE_HEAD"] if git("rev-parse", "-q", "--verify", "MERGE_HEAD") else ["HEAD^1", "HEAD^2"]
     if not git("rev-parse", "-q", "--verify", sides[1]):
         return []
+    base = git("merge-base", *sides)
     lost = []
     for path in sorted((root / "tools" / "timeline" / "entries").glob("*.txt")):
         here = sources_of(path.read_text(encoding="utf-8"))
-        for side in sides:
-            for names, lines in sources_of(git("show", f"{side}:{path.relative_to(root)}") or "").items():
-                lost += [f"{path.name}: {names}: {line}" for line in sorted(lines - here.get(names, lines))]
+        old, *new = [sources_of(git("show", f"{commit}:{path.relative_to(root)}") or "") for commit in (base, *sides)]
+        for side, other in (new, new[::-1]):
+            for names, lines in side.items():
+                removed = old.get(names, set()) - other.get(names, set())
+                lost += [f"{path.name}: {names}: {line}" for line in sorted(lines - here.get(names, lines) - removed)]
     return list(dict.fromkeys(lost))
 
 
@@ -172,11 +179,11 @@ def run(root, *command, **env):
     return done.returncode == 0
 
 
-def build_aggregates(root):
-    """Write the files that change with each new class. A feature pull request leaves them alone."""
-    ok = [run(root, root / "benchmarks" / "registry_count.py")]
+def build_figures(root, aggregates):
+    """Write the figures with their data, and the parts of the pages that come from the data."""
+    ok = []
     drawing = importlib.util.find_spec("matplotlib") is not None
-    for script in plot_scripts(root):
+    for script in plot_scripts(root, aggregates):
         written = run(root, script, DOCS_FIGURES_DATA_ONLY="1")
         if written and not picture_is_current(script):
             if drawing:
@@ -186,7 +193,7 @@ def build_aggregates(root):
                 print(f"skipped: {name} is stale and was not drawn, because matplotlib is not installed")
         ok.append(written)
     if all(ok):  # the pages come from the data files above
-        for path, text in pages(root).items():
+        for path, text in pages(root, aggregates).items():
             path.write_text(text, encoding="utf-8")
     return all(ok)
 
@@ -211,8 +218,10 @@ def build(root, aggregates):
     ok.append(run(root, root / "tools" / "timeline" / "inventory.py"))
     if ok[-1]:
         ok.append(run(root, root / "tools" / "timeline" / "build_site.py"))
-    if aggregates and all(ok):  # they come from the files above
-        ok.append(build_aggregates(root))
+    if aggregates:
+        ok.append(run(root, root / "benchmarks" / "registry_count.py"))
+    if all(ok):  # the figures come from the files above
+        ok.append(build_figures(root, aggregates))
     return all(ok)
 
 
@@ -239,11 +248,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="change nothing; exit 1 when a file is stale")
     parser.add_argument("--aggregates", action="store_true",
-                        help="also the pictures, their data and page parts, and registry_count.json")
+                        help="also the library map and registry_count.json")
     args = parser.parse_args()
     if not args.aggregates:
-        print("aggregates (pictures, their data and page parts, registry_count.json) not touched; "
-              "--aggregates writes them")
+        print("aggregates (the library map and registry_count.json) not touched; --aggregates writes them")
     before = snapshot(ROOT)
     conflicted = [name for name, content in before.items()
                   if name.endswith((".md", ".txt")) and re.search(rb"^<{7} ", content, re.M)]
