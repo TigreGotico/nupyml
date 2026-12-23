@@ -144,7 +144,7 @@ class BaseEstimator:
         return np.array([f"{prefix}{i}" for i in range(n_out)])
 
 
-class available_if:
+class _available_if:
     """A method that an object has only when ``check(object)`` is true."""
 
     def __init__(self, check):

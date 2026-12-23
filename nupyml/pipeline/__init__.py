@@ -28,14 +28,14 @@ depends on the classifier that consumes them.
 """
 import numpy as np
 
-from ..base import BaseEstimator, available_if, clone, check_is_fitted
+from ..base import BaseEstimator, _available_if, clone, check_is_fitted
 
 
 SKIPPED = (None, "passthrough")     # a step with one of these values does nothing
 
 
 def _final_has(name):
-    return available_if(lambda self: self.steps and hasattr(self._final, name))
+    return _available_if(lambda self: self.steps and hasattr(self._final, name))
 
 
 def _can_transform(self):
@@ -121,13 +121,13 @@ class Pipeline(BaseEstimator):
         check_is_fitted(self, "fitted_")
         return self._final.decision_function(self._transform_through(X))
 
-    @available_if(_can_transform)
+    @_available_if(_can_transform)
     def transform(self, X):
         check_is_fitted(self, "fitted_")
         X = self._transform_through(X)
         return X if self._final in SKIPPED else self._final.transform(X)
 
-    @available_if(_can_transform)
+    @_available_if(_can_transform)
     def fit_transform(self, X, y=None):
         self.fit(X, y)
         return self.transform(X)

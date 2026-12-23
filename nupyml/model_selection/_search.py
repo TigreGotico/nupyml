@@ -2,7 +2,7 @@
 import numpy as np
 import scipy.sparse as sp
 
-from ..base import BaseEstimator, available_if, check_is_fitted, clone
+from ..base import BaseEstimator, _available_if, check_is_fitted, clone
 from ..utils import check_random_state, num_samples
 from ._scoring import check_scoring
 
@@ -44,7 +44,7 @@ class ParameterSampler:
 
 
 def _estimator_has(name):
-    return available_if(lambda self: hasattr(
+    return _available_if(lambda self: hasattr(
         getattr(self, "best_estimator_", self.estimator), name))
 
 
