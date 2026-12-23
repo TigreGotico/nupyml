@@ -278,6 +278,9 @@ class FactorizationMachine(BaseEstimator):
     reduces exactly to biased matrix factorization -- which is why it is the
     bridge from recommendation to general sparse prediction.
 
+    With ``task="classification"`` the target takes two labels of any kind, or
+    only 0 and 1. The columns of ``predict_proba`` follow ``classes_``.
+
     Rendle (2010).
     """
 
@@ -301,6 +304,15 @@ class FactorizationMachine(BaseEstimator):
     def fit(self, X, y):
         from ..utils import check_X_y
         X, y = check_X_y(X, y, y_numeric=(self.task == "regression"))
+        if self.task == "classification":
+            found = np.unique(y)
+            if len(found) != 2:
+                if not np.isin(found, [0, 1]).all():
+                    raise ValueError("classification needs two classes in y, "
+                                     f"got {len(found)}")
+                found = np.array([0, 1])
+            self.classes_ = found
+            y = y == found[1]
         rng = check_random_state(self.random_state)
         n, d = X.shape
         self.w0_ = 0.0
@@ -333,7 +345,9 @@ class FactorizationMachine(BaseEstimator):
         X = check_array(X)
         raw = np.array([self._predict_raw(x) for x in X])
         if self.task == "classification":
-            return (raw > 0).astype(int)
+            # a model saved without ``classes_`` has the labels 0 and 1
+            labels = vars(self).get("classes_", np.array([0, 1]))
+            return labels[(raw > 0).astype(int)]
         return raw
 
     def predict_proba(self, X):

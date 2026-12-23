@@ -101,7 +101,8 @@ class ThresholdOptimizer(BaseEstimator, ClassifierMixin):
     net).
 
     Hardt, Price & Srebro (2016). ``constraint`` is
-    'demographic_parity' or 'equal_opportunity'.
+    'demographic_parity' or 'equal_opportunity'. The second label in ``classes_``
+    is the positive decision.
     """
 
     def __init__(self, estimator, constraint="demographic_parity", grid=101):
@@ -122,11 +123,12 @@ class ThresholdOptimizer(BaseEstimator, ClassifierMixin):
         groups = np.unique(s)
         cand = np.linspace(scores.min(), scores.max(), self.grid)
 
+        positive = y == self.estimator_.classes_[-1]
         # target rate to equalise: overall selection rate or overall TPR
         if self.constraint == "demographic_parity":
             target = (scores >= np.median(scores)).mean()
         else:
-            target = ((scores >= np.median(scores)) & (y == 1))[y == 1].mean()
+            target = (scores >= np.median(scores))[positive].mean()
 
         self.thresholds_ = {}
         for g in groups:
@@ -137,7 +139,7 @@ class ThresholdOptimizer(BaseEstimator, ClassifierMixin):
                 if self.constraint == "demographic_parity":
                     rate = pred.mean()
                 else:
-                    pos = y[m] == 1
+                    pos = positive[m]
                     rate = pred[pos].mean() if pos.any() else 0.0
                 gap = abs(rate - target)
                 if gap < best_gap:
@@ -171,7 +173,8 @@ class ExponentiatedGradientReduction(BaseEstimator, ClassifierMixin):
 
     The point is that you never write a fair learner -- you call an ordinary one
     repeatedly with shifting weights and let the game converge. This version
-    targets demographic parity for binary classification.
+    targets demographic parity for binary classification: the second label in
+    ``classes_`` is the positive decision.
 
     Agarwal et al. (2018).
     """
@@ -201,10 +204,10 @@ class ExponentiatedGradientReduction(BaseEstimator, ClassifierMixin):
             est.fit(X, y, sample_weight=w)
             self.predictors_.append(est)
             # measure violation and update the multipliers multiplicatively
-            pred = est.predict(X)
-            overall = (pred == 1).mean()
+            selected = est.predict(X) == est.classes_[-1]
+            overall = selected.mean()
             for gi, g in enumerate(groups):
-                rate = (pred[s == g] == 1).mean()
+                rate = selected[s == g].mean()
                 lam[gi] += self.eta * (overall - rate)   # raise weight if under-selected
         self.classes_ = self.predictors_[-1].classes_
         return self
@@ -213,8 +216,9 @@ class ExponentiatedGradientReduction(BaseEstimator, ClassifierMixin):
         check_is_fitted(self, "predictors_")
         X = check_array(X)
         # majority vote of the per-round predictors (the averaged classifier)
-        votes = np.mean([p.predict(X) for p in self.predictors_], axis=0)
-        return self.classes_[(votes >= 0.5).astype(int)]
+        votes = np.mean([p.predict(X) == self.classes_[-1]
+                         for p in self.predictors_], axis=0)
+        return self.classes_[np.where(votes >= 0.5, -1, 0)]
 
 
 __all__ = ["Reweighing", "CorrelationRemover", "ThresholdOptimizer",
