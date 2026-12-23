@@ -64,7 +64,8 @@ def log_odds_dirichlet(corpus_a, corpus_b, prior=0.01):
         return _ranked(words, np.zeros(len(words)))
     if isinstance(prior, dict):
         alpha = np.array([prior.get(w, 0.0) or 0.01 for w in words])
-        total = alpha.sum() + sum(v for w, v in prior.items() if w not in words)
+        present = set(words)
+        total = alpha.sum() + sum(v for w, v in prior.items() if w not in present)
     else:
         alpha = np.full(len(words), float(prior))
         total = alpha.sum()

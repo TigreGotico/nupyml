@@ -65,3 +65,13 @@ def test_rslp_reads_case_and_decomposed_accents():
 def test_short_and_empty_words(stem):
     assert stem("") == ""
     assert stem("a") == "a"
+
+
+def test_rslp_removes_the_adverb_ending_before_the_feminine_one():
+    assert rslp_stem("rapidamente") == "rap"                    # Apache Lucene
+
+
+# NLTK 3.10.4, original mode: "y" ends no short syllable, a final "kk" is cut
+@pytest.mark.parametrize("word, stem", [("gaye", "gay"), ("trekking", "trek")])
+def test_porter_short_syllable_and_double_consonant(word, stem):
+    assert porter_stem(word) == stem

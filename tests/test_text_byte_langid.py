@@ -1,4 +1,8 @@
 """LangID against a brute-force information gain and scikit-learn."""
+import importlib
+import tracemalloc
+from collections import Counter
+
 import numpy as np
 import pytest
 from sklearn.metrics import mutual_info_score
@@ -68,3 +72,46 @@ def test_predict_save_and_bad_input(tmp_path):
     assert np.allclose(loaded.predict_proba(new), model.predict_proba(new))
     with pytest.raises(ValueError):
         model.fit(TEXTS, Y[:-1])
+
+
+@pytest.mark.parametrize("domains", [None, DOMAINS])
+def test_features_do_not_depend_on_rounding_noise(monkeypatch, domains):
+    module = importlib.import_module("nupyml.text.byte_ngram_langid")
+    exact = module._information_gain
+    expected = LangID(max_order=2, n_features=15).fit(TEXTS, Y, domains).features_
+    rng = np.random.default_rng(0)
+
+    def noisy(present, totals):
+        gain = exact(present, totals)
+        return gain + rng.integers(-2, 3, gain.shape) * 1e-16
+
+    monkeypatch.setattr(module, "_information_gain", noisy)
+    for _ in range(5):
+        model = LangID(max_order=2, n_features=15).fit(TEXTS, Y, domains)
+        assert model.features_ == expected
+
+
+def test_candidates_are_the_n_grams_in_most_texts():
+    frequency = Counter()
+    for text in TEXTS:
+        data = text.encode()
+        frequency.update({data[i:i + 1] for i in range(len(data))})
+    top = sorted(frequency, key=lambda g: (-frequency[g], g))[:5]
+    model = LangID(max_order=1, max_candidates=5).fit(TEXTS, Y)
+    assert model.features_ == sorted(top)
+
+
+def test_counting_does_not_keep_each_occurrence():
+    texts = ["o gato dorme no telhado " * 2000, "the cat sleeps on the roof " * 2000]
+    model = LangID(n_features=20).fit(["o gato", "the cat"], ["pt", "en"])
+    tracemalloc.start()
+    model.predict(texts)
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert peak < 1e6                       # 100 kB of text took 9 MB as a list
+
+
+@pytest.mark.parametrize("texts, labels", [([], []), (["", ""], ["a", "b"])])
+def test_fit_without_text_is_an_error(texts, labels):
+    with pytest.raises(ValueError, match="not empty"):
+        LangID().fit(texts, labels)

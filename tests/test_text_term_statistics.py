@@ -1,4 +1,6 @@
 """Term statistics and the suffix array against scipy, closed forms and naive search."""
+import time
+
 import numpy as np
 import pytest
 from scipy.stats import chi2_contingency
@@ -97,3 +99,11 @@ def test_suffix_array_of_tokens_and_of_nothing():
     assert list(find_ngram(A, array, ["o", "gato"])) == [0, 3]
     assert len(suffix_array("")) == 0
     assert len(find_ngram("", suffix_array(""), "a")) == 0
+
+
+def test_log_odds_with_a_large_prior_takes_linear_time():
+    words = [f"w{i}" for i in range(20_000)]
+    prior = {f"p{i}": 1.0 for i in range(50_000)}
+    start = time.process_time()
+    log_odds_dirichlet(words, words, prior=prior)
+    assert time.process_time() - start < 3         # 15 s when it was quadratic

@@ -23,11 +23,15 @@ def rslp_stem(word):
     """The RSLP stem of a Portuguese word (Orengo and Huyck, 2001).
 
     "A Stemming Algorithm for the Portuguese Language". Eight steps remove the
-    plural, the feminine, the adverb ending, the augmentative or diminutive, then a
+    plural, the adverb ending, the feminine, the augmentative or diminutive, then a
     noun ending, else a verb ending, else the last vowel, and then the accents. Use
     it to match Portuguese words by their root when there is little data to learn
     from. A stem need not be a word. The word is read in lower case, and it must
     have its accents: the rules look for "ões", not "oes".
+
+    RSLP was made for Brazilian Portuguese, and it misses some forms of European
+    Portuguese: "cantámos" gives "cantam" while "cantamos" gives "cant", and
+    "acção" gives "acc" while "ação" gives "acao".
 
     The rules (file ``portuguese.rslp``) and their order are those of the
     ``PortugueseStemmer`` of Apache Lucene, under the Apache License 2.0.

@@ -22,7 +22,7 @@ def _rank_matrix(similarity, window):
     return np.divide(lower, examined, out=np.zeros_like(lower), where=examined > 0)
 
 
-def _split(ranks):
+def _split(ranks, n_cuts):
     """Divisive clustering: the boundaries in the order made, and each density."""
     n = len(ranks)
     total = np.zeros((n + 1, n + 1))
@@ -34,7 +34,7 @@ def _split(ranks):
     segments = [(0, n)]
     s, area = inside(0, n), n * n
     boundaries, densities = [], [s / area]
-    for _ in range(n - 1):
+    for _ in range(min(n_cuts, n - 1)):
         best = None
         for start, end in sorted(segments):
             cuts = np.arange(start + 1, end)
@@ -63,8 +63,14 @@ def _n_boundaries(densities, c):
         return 0
     mask = np.array([1, 2, 4, 8, 4, 2, 1]) / 22
     smooth = np.convolve(np.pad(gain, 3, mode="edge"), mask, mode="valid")
+    threshold = gain.mean() + c * gain.std()
     above = np.flatnonzero(smooth > smooth.mean() + c * smooth.std())
-    return int(above[-1]) + 1 if len(above) else 0
+    if not len(above):
+        return 0
+    m = int(above[-1]) + 1
+    while m and gain[m - 1] <= threshold:       # the smoothing reached past the last
+        m -= 1
+    return m
 
 
 def c99(sentences, n_segments=None, window=11, c=1.2, stop_words=(), stemmer=None):
@@ -82,9 +88,16 @@ def c99(sentences, n_segments=None, window=11, c=1.2, stop_words=(), stemmer=Non
     language. With ``n_segments=None``, the number of segments is where the gain
     in density, smoothed, is last above its mean plus ``c`` standard deviations;
     the paper does not say how to smooth at the ends, and the end values are
-    repeated here. The smoothing spreads a large gain to the next split, so the
-    number found can be one high; give ``n_segments`` when you know it. ``window``
-    is the odd side of the rank mask. Of equal cuts, the first is made.
+    repeated here. The smoothing spreads a large gain to the next splits, so, as
+    an addition to the paper, the count then steps back while the gain of the last
+    split, not smoothed, is not above the mean plus ``c`` standard deviations of
+    those gains. ``window`` is the odd side of the rank mask. Of equal cuts, the
+    first is made.
+
+    The threshold is relative to the gains of the document, so it cannot say that
+    there is one topic only: such a document can get cuts. When no two sentences
+    share a word, each sentence is a segment of its own. Give ``n_segments`` when
+    you know the number.
 
     Returns the ascending indices of the first sentence of each segment after the
     first.
@@ -105,7 +118,8 @@ def c99(sentences, n_segments=None, window=11, c=1.2, stop_words=(), stemmer=Non
             counts[i, vocabulary[word]] = count
     norm = np.linalg.norm(counts, axis=1, keepdims=True)
     unit = np.divide(counts, norm, out=np.zeros_like(counts), where=norm > 0)
-    boundaries, densities = _split(_rank_matrix(unit @ unit.T, window))
+    boundaries, densities = _split(
+        _rank_matrix(unit @ unit.T, window), n if n_segments is None else n_segments - 1)
     m = _n_boundaries(densities, c) if n_segments is None else n_segments - 1
     return sorted(boundaries[:max(m, 0)])
 

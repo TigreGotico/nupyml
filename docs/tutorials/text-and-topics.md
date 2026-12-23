@@ -57,7 +57,7 @@ print([int(i) for i, score in fused])
 
 | Name | Notes |
 | :--- | :--- |
-| `rslp_stem` | Portuguese stems (RSLP). The word needs its accents |
+| `rslp_stem` | Portuguese stems (RSLP, made for Brazilian Portuguese; it misses some European forms). The word needs its accents |
 | `porter_stem` | English stems (Porter, as in the paper) |
 | `cologne_phonetics` | Sound key for German |
 | `nysiis`, `double_metaphone` | Sound keys for surnames; `double_metaphone` gives two |

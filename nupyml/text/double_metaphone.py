@@ -11,7 +11,8 @@
 # Changes made for nupyml: rewritten from Java in Python; each letter rule returns
 # its two codes in place of appending to a result object; both keys come from one
 # call; the length limit can be left out; accented letters other than "Ç" and "Ñ"
-# count as their base letter.
+# count as their base letter; a final J adds nothing to the second key, where the
+# Java code adds a space.
 """Double Metaphone (Philips, 2000): two sound keys for a name.
 
 The rules are those of the reference implementation in Apache Commons Codec
@@ -300,7 +301,7 @@ _RULES = {
 def _prepare(word):
     """Upper case, accents removed except those of "Ç" and "Ñ", which have rules."""
     out = []
-    for c in unicodedata.normalize("NFC", word.strip()).upper():
+    for c in unicodedata.normalize("NFC", word.strip().lower().upper()):
         out.append(c if c in "ÇÑ" else unicodedata.normalize("NFD", c)[0])
     return "".join(out)
 

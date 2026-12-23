@@ -124,8 +124,7 @@ def test_c99_finds_the_topics_and_their_number():
     rng = np.random.default_rng(0)
     sentences = [" ".join(rng.choice(topic, 5)) for topic in TOPICS for _ in range(10)]
     assert c99(sentences, n_segments=3) == [10, 20]
-    found = c99(sentences)
-    assert {10, 20} <= set(found) and len(found) <= 3
+    assert c99(sentences) == [10, 20]
 
 
 def test_c99_edge_cases():
@@ -135,3 +134,48 @@ def test_c99_edge_cases():
     assert c99(["", "", ""]) == []
     assert c99(["a", "b", "c"], n_segments=1) == []
     assert len(c99(["a", "b", "c"], n_segments=9)) == 2
+
+
+def mixed_topics(seed, n_topics, common):
+    """Ten sentences of eight words for each topic; ``common`` words of each are
+    from a list that all topics share."""
+    rng = np.random.default_rng(seed)
+    shared = [f"common{i}" for i in range(20)]
+    return [[*rng.choice(shared, common),
+             *rng.choice([f"t{t}w{i}" for i in range(20)], 8 - common)]
+            for t in range(n_topics) for _ in range(10)]
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2])
+@pytest.mark.parametrize("n_topics", [2, 3, 5])
+def test_c99_finds_the_number_of_topics_with_common_words(n_topics, seed):
+    assert len(c99(mixed_topics(seed, n_topics, common=2))) == n_topics - 1
+
+
+def test_c99_without_a_shared_word_cuts_everywhere():
+    assert c99([f"word{chr(97 + i)}" for i in range(10)]) == list(range(1, 10))
+
+
+def test_c99_uses_stop_words_and_stemmer():
+    topics = [["rat", "cat", "milk"], ["sail", "sea", "port"]]
+    bags = [list(topics[i // 4]) for i in range(8)]
+    assert c99(bags, n_segments=2) == [4]
+    # with every word removed, or every word the same, all cuts are equal
+    every = [w.upper() for w in topics[0] + topics[1]]
+    assert c99(bags, n_segments=2, stop_words=every) == [1]
+    assert c99(bags, n_segments=2, stemmer=lambda w: "x") == [1]
+
+
+def test_lesk_counts_shared_words_and_ignores_the_case_of_stop_words():
+    senses = {"short": "river", "long": "river water boat a b c d e f g h i"}
+    assert simplified_lesk("river water boat", senses) == "long"
+    senses = {"a": "the", "b": "moon"}
+    assert simplified_lesk("the moon", senses, stop_words=["The"]) == "b"
+    assert simplified_lesk("the moon", {"a": "the moon", "b": "moon the"},
+                           stop_words=["The"]) == "a"
+
+
+def test_luhn_min_count():
+    sentences = ["alfa beta alfa beta", "alfa"]
+    assert luhn_scores(sentences) == [4.0, 1.0]
+    assert luhn_scores(sentences, min_count=3) == [2 ** 2 / 3, 1.0]

@@ -10,9 +10,10 @@ from ..naive_bayes import MultinomialNB
 
 
 def _ngrams(text, max_order):
+    """A generator: a list of all n-grams takes far more memory than the text."""
     data = text.encode("utf-8") if isinstance(text, str) else bytes(text)
-    return [data[i:i + n] for n in range(1, max_order + 1)
-            for i in range(len(data) - n + 1)]
+    return (data[i:i + n] for n in range(1, max_order + 1)
+            for i in range(len(data) - n + 1))
 
 
 def _entropy(counts):
@@ -47,7 +48,10 @@ class LangID(BaseEstimator, ClassifierMixin):
 
     No model comes with the class: fit it on your own texts. ``fit`` takes texts
     (``str``, or ``bytes`` in any encoding), their languages and, optionally, the
-    domain of each text; without domains nothing is subtracted.
+    domain of each text; without domains nothing is subtracted. Scores that are
+    equal to 12 decimals are a tie, and the n-gram that comes first in byte order
+    is kept. An empty text, or one with no chosen n-gram, gets the class shares of
+    the training texts, not "unknown".
 
     Parameters: ``max_order`` is the longest n-gram, ``n_features`` the number
     kept per language, ``max_candidates`` the number of n-grams of each length, by
@@ -65,6 +69,8 @@ class LangID(BaseEstimator, ClassifierMixin):
         texts, y = list(X), np.asarray(y)
         if len(texts) != len(y) or (domains is not None and len(domains) != len(y)):
             raise ValueError("texts, labels and domains must have the same length")
+        if not any(len(text) for text in texts):
+            raise ValueError("fit needs at least one text that is not empty")
         frequency = Counter()
         for text in texts:
             frequency.update(set(_ngrams(text, self.max_order)))
@@ -91,7 +97,9 @@ class LangID(BaseEstimator, ClassifierMixin):
             one = np.column_stack((present[:, k], present.sum(axis=1) - present[:, k]))
             against_rest = np.array([totals[k], totals.sum() - totals[k]])
             score = _information_gain(one, against_rest) - domain_gain
-            chosen.update(np.argsort(-score, kind="stable")[:self.n_features].tolist())
+            # candidates are in byte order, so a stable sort breaks ties by it
+            best = np.argsort(-np.round(score, 12), kind="stable")[:self.n_features]
+            chosen.update(best.tolist())
         keep = sorted(chosen)
         self.features_ = [candidates[j] for j in keep]
         self.nb_ = MultinomialNB(alpha=self.alpha).fit(counts[:, keep], y)
@@ -99,12 +107,13 @@ class LangID(BaseEstimator, ClassifierMixin):
         return self
 
     def _count(self, texts, index):
-        rows, cols = [], []
-        for i, text in enumerate(texts):
-            found = [index[g] for g in _ngrams(text, self.max_order) if g in index]
-            rows += [i] * len(found)
-            cols += found
-        return sp.csr_matrix((np.ones(len(rows)), (rows, cols)),
+        counts, cols, ends = [], [], [0]
+        for text in texts:
+            found = Counter(index[g] for g in _ngrams(text, self.max_order) if g in index)
+            cols += found.keys()
+            counts += found.values()
+            ends.append(len(cols))
+        return sp.csr_matrix((np.array(counts, dtype=float), cols, ends),
                              shape=(len(texts), len(index)))
 
     def _features_of(self, X):

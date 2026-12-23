@@ -3,7 +3,7 @@ import unicodedata
 
 import pytest
 
-from nupyml.text import cologne_phonetics, double_metaphone, nysiis
+from nupyml.text import cologne_phonetics, double_metaphone, nysiis, soundex
 
 # abydos 0.5.0, Koelner
 COLOGNE = """
@@ -94,3 +94,22 @@ def test_keys_of_accented_and_empty_words():
     assert double_metaphone("") == ("", "")
     assert double_metaphone("123") == ("", "")
     assert cologne_phonetics("") == nysiis("") == ""
+
+
+def test_capital_sharp_s_counts_as_s():
+    assert cologne_phonetics("STRA\u1e9eE") == cologne_phonetics("Stra\u00dfe") == "8278"
+    assert double_metaphone("STRA\u1e9eE") == double_metaphone("Stra\u00dfe")
+    assert nysiis("STRA\u1e9eE") == nysiis("Strasse")
+    assert soundex("\u1e9e") == soundex("ss")
+
+
+def test_cologne_d_before_c():
+    assert cologne_phonetics("ADC") == "08"                     # abydos 0.5.0
+
+
+# Apache Commons Codec DoubleMetaphone
+@pytest.mark.parametrize("word, keys", [
+    ("Poggi", ("PJ", "PK")), ("Matthaus", ("M0S", "MTS")),
+    ("Chisholm", ("XSLM", "XSLM")), ("Brasia", ("PRS", "PRX"))])
+def test_double_metaphone_rare_rules(word, keys):
+    assert double_metaphone(word) == keys

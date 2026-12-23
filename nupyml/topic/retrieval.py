@@ -15,6 +15,7 @@ from ..base import BaseEstimator, check_is_fitted
 
 def _count_matrix(documents, vocabulary):
     """Documents by terms counts, in CSC form. New terms are added to ``vocabulary``."""
+    documents = list(documents)
     rows, cols = [], []
     for i, document in enumerate(documents):
         for term in document:
@@ -53,7 +54,7 @@ class QueryLikelihood(_Ranker):
     ranker with one parameter, and as the first pass of ``rm3``.
 
     A query term that no document holds is ignored: its probability is zero in
-    every model.
+    every model. ``mu`` must be above 0.
     """
 
     def __init__(self, mu=2000.0):
@@ -85,7 +86,8 @@ def rm3(model, query, n_docs=10, n_terms=10, original_weight=0.5):
 
     Lavrenko and Croft, "Relevance based language models" (2001), give the
     relevance model: the word distribution of the ``n_docs`` best documents, each
-    weighted by the probability it gives to the query. As Abdul-Jaleel et al. do
+    weighted by the probability it gives to the query. Only documents that hold a
+    query term are taken, as a search engine returns them. As Abdul-Jaleel et al. do
     ("UMass at TREC 2004"), and as is now called RM3, the ``n_terms`` likeliest
     words of it are kept and mixed with the query, which has the share
     ``original_weight``. Use it when
@@ -100,7 +102,9 @@ def rm3(model, query, n_docs=10, n_terms=10, original_weight=0.5):
     total = sum(query.values())
     if not total:
         return {}
-    best = model.rank(query, n_docs)
+    best = model.rank(query)
+    held = sum(_column(model.counts_, model.vocabulary_[t]) for t, w in query.items() if w)
+    best = best[held[best] > 0][:n_docs]
     log_likelihood = model.score(query)[best]
     posterior = np.exp(log_likelihood - log_likelihood.max())
     posterior /= posterior.sum()
@@ -145,7 +149,7 @@ class BM25Plus(_Ranker):
     def score(self, query):
         check_is_fitted(self, "counts_")
         scores = np.zeros(len(self.doc_len_))
-        relative = self.doc_len_ / max(self.doc_len_.mean(), 1e-12)
+        relative = self.doc_len_ * len(self.doc_len_) / max(self.doc_len_.sum(), 1)
         norm = self.k1 * (1 - self.b + self.b * relative)
         for term, weight in _weights(query).items():
             j = self.vocabulary_.get(term)
@@ -286,9 +290,9 @@ def maximal_marginal_relevance(relevance, similarity, k=None, lambda_=0.5):
     order = [int(np.argmax(relevance))]
     closest = similarity[:, order[0]].copy()
     while len(order) < k:
-        value = lambda_ * relevance - (1 - lambda_) * closest
-        value[order] = -np.inf
-        order.append(int(np.argmax(value)))
+        left = np.setdiff1d(np.arange(n), order)
+        value = lambda_ * relevance[left] - (1 - lambda_) * closest[left]
+        order.append(int(left[np.argmax(value)]))
         closest = np.maximum(closest, similarity[:, order[-1]])
     return np.array(order)
 

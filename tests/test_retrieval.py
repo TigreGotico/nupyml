@@ -1,4 +1,6 @@
 """Ranking, fusion and relevance feedback against closed forms and worked examples."""
+import warnings
+
 import numpy as np
 import pytest
 import scipy.sparse as sp
@@ -175,3 +177,56 @@ def test_save_and_load(tmp_path, model, documents):
     path = tmp_path / "model.npz"
     nupyml.save(model, path)
     assert np.allclose(nupyml.load(path).score(QUERY), model.score(QUERY))
+
+
+def test_rm3_takes_no_document_without_a_query_term():
+    docs = [[f"filler{i}"] * 2 for i in range(30)]
+    docs += [["tuga", "fado", "guitarra"] * 4, ["tuga", "fado", "lisboa"] * 4]
+    expanded = rm3(QueryLikelihood().fit(docs), ["tuga"])
+    assert expanded.keys() == {"tuga", "fado", "guitarra", "lisboa"}
+    # both documents score the same, so each word has its share of one document
+    assert np.isclose(expanded["tuga"], 0.5 + 0.5 / 3)
+    assert np.isclose(expanded["fado"], 0.5 / 3)
+    assert np.isclose(expanded["guitarra"], 0.5 / 6)
+
+
+def test_rm3_normalises_the_query_and_drops_words_without_weight():
+    model = QueryLikelihood().fit(DOCS)
+    got = rm3(model, ["cat", "cat", "sat"], original_weight=1.0, n_terms=1000)
+    assert got["cat"] == 2 / 3 and got["sat"] == 1 / 3
+    assert "log" in got
+    only = rm3(model, ["log"], n_terms=1000)
+    assert only.keys() == set(DOCS[1]) and all(w > 0 for w in only.values())
+
+
+@pytest.mark.parametrize("model", [QueryLikelihood(), BM25Plus(), BM25F()])
+def test_equal_scores_keep_the_document_order(model):
+    documents = [["b"], ["a"], ["a"]]
+    if isinstance(model, BM25F):
+        documents = [{"body": d} for d in documents]
+    assert list(model.fit(documents).rank(["a"])) == [1, 2, 0]
+
+
+def test_reciprocal_rank_fusion_uses_k():
+    assert dict(reciprocal_rank_fusion([["a", "b"]], k=1)) == {"a": 1 / 2, "b": 1 / 3}
+
+
+@pytest.mark.parametrize("lambda_", [0.0, 0.5, 1.0])
+def test_maximal_marginal_relevance_with_minus_infinity(lambda_):
+    with np.errstate(invalid="ignore"):
+        order = maximal_marginal_relevance([1, -np.inf, -np.inf], np.eye(3),
+                                           lambda_=lambda_)
+    assert sorted(order) == [0, 1, 2]
+
+
+@pytest.mark.parametrize("ranker", [QueryLikelihood, BM25Plus])
+def test_rankers_take_a_generator_of_documents(ranker):
+    scores = ranker().fit(d for d in DOCS).score(QUERY)
+    assert np.allclose(scores, ranker().fit(DOCS).score(QUERY))
+
+
+@pytest.mark.parametrize("ranker", [QueryLikelihood, BM25Plus, BM25F])
+def test_rankers_fit_an_empty_collection_without_warnings(ranker):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        assert len(ranker().fit([]).score(["a"])) == 0
