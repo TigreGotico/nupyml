@@ -1,7 +1,16 @@
+# This file is derived from Apache Lucene, Copyright 2001-2025 The Apache Software
+# Foundation:
+# lucene/analysis/common/src/resources/org/apache/lucene/analysis/pt/portuguese.rslp
+#
+# Lucene is licensed to the Apache Software Foundation (ASF) under one or more
+# contributor license agreements and under the Apache License, Version 2.0. You may
+# obtain a copy of the License in the LICENSE file of this repository or at
+# https://www.apache.org/licenses/LICENSE-2.0
+#
+# Changes made for nupyml: the rules are written as Python tuples in place of the
+# Lucene file format, the comments are left out, and a shortest word of 0 is
+# replaced by the value that Lucene computes for it. No rule is changed.
 """The rule table of the RSLP stemmer (Orengo and Huyck, 2001).
-
-The rules are those of ``portuguese.rslp`` of Apache Lucene (Apache License 2.0),
-written here as Python tuples. No rule is changed.
 
 A step is (name, shortest word, endings of which the word must have one, whether
 an exception is a whole word or an ending, rules). A rule is (ending, shortest

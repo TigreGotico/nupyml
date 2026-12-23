@@ -1,3 +1,17 @@
+# The letter rules of this file are derived from Apache Commons Codec, Copyright
+# 2002-2026 The Apache Software Foundation:
+# src/main/java/org/apache/commons/codec/language/DoubleMetaphone.java
+#
+# Licensed to the Apache Software Foundation (ASF) under one or more contributor
+# license agreements. See the NOTICE file distributed with that work for additional
+# information regarding copyright ownership. The ASF licenses that file under the
+# Apache License, Version 2.0. You may obtain a copy of the License in the LICENSE
+# file of this repository or at https://www.apache.org/licenses/LICENSE-2.0
+#
+# Changes made for nupyml: rewritten from Java in Python; each letter rule returns
+# its two codes in place of appending to a result object; both keys come from one
+# call; the length limit can be left out; accented letters other than "Ç" and "Ñ"
+# count as their base letter.
 """Double Metaphone (Philips, 2000): two sound keys for a name.
 
 The rules are those of the reference implementation in Apache Commons Codec
