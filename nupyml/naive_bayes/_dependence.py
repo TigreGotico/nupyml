@@ -105,8 +105,9 @@ class TreeAugmentedNB(_CategoricalModel):
 
     A column of up to ``max_categories`` (100) different whole numbers is taken
     as category codes; ``fit`` refuses a column with more. Cut a numeric column
-    of whole numbers, such as an age or a price, into bins first, also when it
-    has fewer: as codes its values have no order.
+    of whole numbers, such as an age or a price, into bins first (with
+    ``preprocessing.KBinsDiscretizer``), also when it has fewer: as codes its
+    values have no order.
     """
 
     def __init__(self, smoothing=5.0, n_bins=5, max_categories=100):
@@ -194,8 +195,9 @@ class AODE(_CategoricalModel):
 
     A column of up to ``max_categories`` (100) different whole numbers is taken
     as category codes; ``fit`` refuses a column with more. Cut a numeric column
-    of whole numbers, such as an age or a price, into bins first, also when it
-    has fewer: as codes its values have no order.
+    of whole numbers, such as an age or a price, into bins first (with
+    ``preprocessing.KBinsDiscretizer``), also when it has fewer: as codes its
+    values have no order.
     """
 
     def __init__(self, alpha=1.0, min_parent_count=30, n_bins=5, max_categories=100):
