@@ -147,3 +147,20 @@ def test_default_threshold():
                   for s in (0.25, 0.15)])[:, None]
     vad = StatisticalVAD(a01=0.5, a10=0.5, alpha=0.0).fit(np.ones((1, 1)))
     assert vad.predict(X).tolist() == [True, False]
+
+
+@pytest.mark.parametrize("bad", [np.zeros(3), np.full(3, np.inf), np.r_[0.0, 1, 1],
+                                 np.ones(1), np.ones((2, 1)), 1.0])
+def test_noise_power_must_be_positive_finite_and_of_the_shape_of_the_frames(bad):
+    with pytest.raises(ValueError, match="noise_power"):
+        StatisticalVAD().fit(np.ones((2, 3))).predict(np.ones((2, 3)), noise_power=bad)
+
+
+def test_the_stream_goes_on_from_the_last_given_noise_power():
+    rng = np.random.RandomState(0)
+    X, noise = rng.exponential(1.0, (5, 3)), rng.uniform(0.5, 2.0, (4, 3))
+    vad = StatisticalVAD(a01=0.5, a10=0.5, alpha=0.0, noise_smoothing=0.5)
+    vad.fit(np.ones((2, 3))).partial_decision_function(X[:4], noise)
+    xi = np.maximum(X[4] / noise[3] - 1, 10 ** -2.5)
+    expected = np.log(frames_ratio(X[4], noise[3], xi))
+    assert np.allclose(vad.partial_decision_function(X[4:]), expected)
