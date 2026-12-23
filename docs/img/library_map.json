@@ -1,6 +1,6 @@
 {
  "subpackages": 78,
- "classes": 820,
+ "classes": 821,
  "areas": [
   {
    "area": "Neural networks",
@@ -221,7 +221,7 @@
     "image"
    ],
    "summary": "Descriptors, filters, segmentation and geometry",
-   "classes": 3,
+   "classes": 4,
    "functions": 46
   }
  ]

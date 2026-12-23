@@ -51,6 +51,26 @@ print(ii[-1, -1], img.sum())
 | Denoising | `bilateral_filter`, `non_local_means`, `total_variation_denoise`, `anisotropic_diffusion` |
 | Geometry | `estimate_homography`, `ransac_homography`, `fundamental_matrix`, `ransac_fundamental` |
 | Detection | `ViolaJones` |
+| Face recognition | `LBPFaceRecognizer` |
+
+## Faces from LBP histograms
+
+`LBPFaceRecognizer` (Ahonen, Hadid and Pietikainen, 2004) tells apart a few known people from a few pictures each. It cuts each face into a grid, counts the uniform local binary patterns of each region and takes the name of the nearest gallery face by chi-square distance. Give it grey images of one size that are cropped and aligned on the face. It does not find faces. `partial_fit` adds a face. The result is always a known name, so set a limit on `distances` to refuse a stranger.
+
+```python
+import numpy as np
+from nupyml.image import LBPFaceRecognizer
+
+rng = np.random.RandomState(0)
+faces = rng.randint(30, 200, (2, 32, 32))          # two synthetic "faces"
+again = faces + rng.randint(-5, 6, faces.shape)    # the same two with noise
+
+model = LBPFaceRecognizer(grid=(4, 4)).fit(faces, ["ana", "bo"])
+print(model.predict(again).tolist())
+print(model.distances(again).argmin(axis=1).tolist())
+# ['ana', 'bo']
+# [0, 1]
+```
 
 ## Notes on filters and segmentation
 
