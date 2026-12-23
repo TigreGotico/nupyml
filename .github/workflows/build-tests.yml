@@ -19,7 +19,8 @@ jobs:
   torch:
     uses: OpenVoiceOS/gh-automations/.github/workflows/build-tests.yml@dev
     with:
-      python_versions: '["3.12"]'
+      # Not a version of the build job: each job uploads build-result-<version>.
+      python_versions: '["3.13"]'
       pre_install_pip: 'torch --index-url https://download.pytorch.org/whl/cpu'
       install_extras: 'test'
       test_path: 'tests/test_export_torch.py tests/test_export_torch_absent.py tests/test_export_loom_script.py tests/test_docs.py'
