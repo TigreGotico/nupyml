@@ -16,6 +16,8 @@ class GraRep(BaseEstimator):
     blocks, which captures long-range community structure a single order misses.
     """
 
+    _estimator_tags = {"input": "graph"}
+
     def __init__(self, dim=16, max_order=3, beta=None):
         self.dim = dim
         self.max_order = max_order

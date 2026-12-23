@@ -16,6 +16,8 @@ class SPOT(BaseEstimator):
     detection with a statistical guarantee. ``q`` is the desired anomaly probability.
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, q=1e-3, init_quantile=0.95):
         self.q = q
         self.init_quantile = init_quantile

@@ -17,6 +17,8 @@ class BayesianVAR(BaseEstimator):
     ``lam`` controls the overall shrinkage tightness.
     """
 
+    _estimator_tags = {"input": "multiseries"}
+
     def __init__(self, p=1, lam=0.1):
         self.p = p
         self.lam = lam

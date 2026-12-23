@@ -57,6 +57,8 @@ class Rocket(BaseEstimator, TransformerMixin):
     it with any linear classifier (see :class:`RocketClassifier`).
     """
 
+    _estimator_tags = {"input": "panel"}
+
     def __init__(self, n_kernels=1000, random_state=None):
         self.n_kernels = n_kernels
         self.random_state = random_state
@@ -100,6 +102,8 @@ class RocketClassifier(BaseEstimator, ClassifierMixin):
     the way an unregularised model would. Features are standardised first, as the
     ppv and max summaries live on very different scales.
     """
+
+    _estimator_tags = {"input": "panel"}
 
     def __init__(self, n_kernels=1000, alpha=1.0, random_state=None):
         self.n_kernels = n_kernels

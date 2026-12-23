@@ -18,6 +18,8 @@ class PLSA(BaseEstimator):
     factorisation. ``n_topics`` sets the number of latent topics.
     """
 
+    _estimator_tags = {"requires_positive_X": True}
+
     def __init__(self, n_topics=10, max_iter=50, tol=1e-4, random_state=None):
         self.n_topics = n_topics
         self.max_iter = max_iter

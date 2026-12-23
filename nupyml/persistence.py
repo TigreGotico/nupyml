@@ -2,25 +2,31 @@
 
 The file has one entry ``header``, a strict JSON document stored as ``uint8``,
 and one entry per array (``a0``, ``a1``, ...). ``load`` reads it with
-``allow_pickle=False`` and builds only registry estimators, classes of the
-``nupyml`` package and module-level names of ``nupyml``, ``numpy`` and ``math``.
-It runs no code of the file.
+``allow_pickle=False`` and builds only registry estimators and classes of the
+``nupyml`` package. A function of the file is one of the set that
+``docs/13-save-load.md`` lists; none of them reads or writes a file.
+``load`` imports no module that the file names and calls no function of the
+file. ``predict``, ``transform`` and ``fit`` of the loaded model do call them,
+so a file from a source that you do not trust stays a risk.
 
 The header is ``{"format": 1, "nupyml": version, "objects": [...], "root": node}``.
 Each estimator and each helper object is one entry of ``objects`` and a node
 refers to it as ``{"__ref__": n}``. A function is ``{"__function__": name,
-"module": module}``. An object that occurs twice is stored once, a
-cycle ends, and a chain of 5000 linked nodes needs no recursion: the writer
-visits objects through a queue, and the nesting of the JSON stays shallow.
+"module": module}``. A ``Counter`` and a ``defaultdict`` keep their type, and
+the factory of a ``defaultdict`` is ``None`` or a type of ``FACTORIES``. An
+object that occurs twice is stored once, a cycle ends, and a chain of 5000
+linked nodes needs no recursion: the writer visits objects through a queue, and
+the nesting of the JSON stays shallow.
 """
 import base64
-import importlib
 import inspect
 import json
 import math
 import os
 import sys
+import types
 import warnings
+from collections import Counter, defaultdict
 from functools import cache
 
 import numpy as np
@@ -30,9 +36,31 @@ from .version import VERSION_STR
 __all__ = ["save", "load"]
 
 FORMAT = 1
-TRUSTED_ROOTS = ("nupyml", "numpy", "math")
+# modules outside nupyml whose functions a file may name
+REFERENCE_MODULES = ("numpy", "numpy.fft", "numpy.linalg", "math")
+# the top-level numpy functions that a file may name, in addition to each ufunc
+NUMPY_FUNCTIONS = frozenset("""
+    all amax amin angle any argmax argmin argsort around average clip column_stack
+    concatenate convolve corrcoef correlate count_nonzero cov cross cumprod cumsum diag diff
+    digitize dot einsum expand_dims flip hstack imag inner interp kron max mean median min
+    nan_to_num nanmax nanmean nanmedian nanmin nanstd nansum nanvar ones_like outer pad
+    percentile prod ptp quantile ravel real reshape roll round searchsorted sinc sort squeeze
+    stack std sum take tensordot trace transpose tril triu unique var vdot vstack where
+    zeros_like""".split())
+# nupyml modules whose functions a file may name: feature scores, metrics, string
+# and series distances and array utilities. A function of another module is
+# refused. The packages include their submodules.
+FUNCTION_PACKAGES = ("nupyml.feature_selection", "nupyml.metrics", "nupyml.ranking.metrics",
+                     "nupyml.sequence.distance")
+FUNCTION_MODULES = ("nupyml.utils",)
+# private nupyml functions that a fitted estimator holds
+PRIVATE_FUNCTIONS = frozenset((("nupyml.evolutionary.cartesian_gp", "_protected_div"),))
+FUNCTION_TYPES = (types.FunctionType, types.BuiltinFunctionType, np.ufunc, type(np.dot))
 FLOATS = {"nan": math.nan, "inf": math.inf, "-inf": -math.inf}
 BIT_GENERATORS = ("PCG64", "PCG64DXSM", "MT19937", "Philox", "SFC64")
+# default factories that a file names by their type name
+FACTORIES = {t.__name__: t for t in (bool, int, float, complex, str, bytes, list, tuple, set,
+                                     frozenset, dict, Counter)}
 
 
 @cache
@@ -49,29 +77,75 @@ def _version_line(text):
     return tuple(text.split(".")[:2])
 
 
-def _is_trusted(module_name):
-    return module_name is not None and module_name.split(".")[0] in TRUSTED_ROOTS
-
-
-def _lookup(module_name, qualname):
-    """Return the module-level function or class that a header names."""
-    if not _is_trusted(module_name):
-        raise ValueError(f"the file names {module_name}.{qualname}, "
-                         f"outside {', '.join(TRUSTED_ROOTS)}")
-    try:
-        found = importlib.import_module(module_name)
-        for i, part in enumerate(qualname.split(".")):
-            if i and not inspect.isclass(found):
-                raise ValueError(f"the file names {module_name}.{qualname}, "
-                                 "which is not a module-level function or class")
-            found = getattr(found, part)
-    except (ImportError, AttributeError) as exc:
-        raise ValueError(f"the file names {module_name}.{qualname}, which does not exist") from exc
-    owner = getattr(found, "__module__", "numpy" if isinstance(found, np.ufunc) else None)
-    if not callable(found) or not _is_trusted(owner):
-        raise ValueError(f"the file names {module_name}.{qualname}, "
-                         "which is not a function or class of a trusted package")
+def _named(module_name, name):
+    """Return what ``name`` holds in a module that a file may name. Import nothing."""
+    if type(module_name) is not str or type(name) is not str:
+        raise ValueError("the file names a module or a name that is not a string")
+    full = f"{module_name}.{name}"
+    if module_name.split(".")[0] != "nupyml" and module_name not in REFERENCE_MODULES:
+        raise ValueError(f"the file names {full}, outside nupyml, "
+                         + ", ".join(REFERENCE_MODULES))
+    module = sys.modules.get(module_name)
+    found = None if module is None or name.startswith("__") else vars(module).get(name)
+    if found is None:
+        raise ValueError(f"the file names {full}, which does not exist")
     return found
+
+
+def _function(module_name, name):
+    """Return the function, numpy scalar type or registry class of a ``__function__`` node."""
+    found = _named(module_name, name)
+    in_nupyml = module_name.split(".")[0] == "nupyml"
+    owner = getattr(found, "__module__", "numpy" if isinstance(found, np.ufunc) else None)
+    if isinstance(found, type):
+        allowed = issubclass(found, np.generic) if module_name == "numpy" else \
+            in_nupyml and _is_registry_class(found)
+    else:
+        allowed = type(found) in FUNCTION_TYPES and _is_listed(module_name, name, found)
+    private = any(part.startswith("_") for part in [*module_name.split("."), name])
+    if private and (module_name, name) not in PRIVATE_FUNCTIONS:
+        allowed = False
+    if not allowed or owner != module_name:
+        raise ValueError(f"the file names {module_name}.{name}, "
+                         "which is not a function or class that a file can name, "
+                         "see docs/13-save-load.md")
+    return found
+
+
+def _is_listed(module_name, name, function):
+    """Whether a file may name this function. A function that reads or writes files never is."""
+    if module_name == "numpy":
+        return isinstance(function, np.ufunc) or name in NUMPY_FUNCTIONS
+    if module_name in REFERENCE_MODULES or (module_name, name) in PRIVATE_FUNCTIONS:
+        return True
+    return module_name in FUNCTION_MODULES or any(
+        module_name == p or module_name.startswith(p + ".") for p in FUNCTION_PACKAGES)
+
+
+def _is_registry_class(cls):
+    from .base import BaseEstimator
+    return issubclass(cls, BaseEstimator) and cls.__module__.startswith("nupyml.") \
+        and _registry().get(_estimator_name(cls)) is cls
+
+
+def _helper_class(dotted):
+    """Return the class of an ``__object__`` entry: a nupyml class that is no estimator."""
+    from .base import BaseEstimator
+    from .nn import Module
+    if type(dotted) is not str:
+        raise ValueError("the file names a class that is not a string")
+    module_name, _, name = dotted.rpartition(".")
+    cls = _named(module_name, name)
+    if not (module_name.split(".")[0] == "nupyml" and isinstance(cls, type)
+            and cls.__module__ == module_name) or issubclass(cls, (BaseEstimator, Module)):
+        raise ValueError(f"the file names {dotted}, which is not a class of nupyml")
+    return cls
+
+
+def _is_plain(value):
+    if type(value) is dict:
+        return all(map(_is_plain, value.values()))
+    return type(value) in (str, int, float, np.ndarray)
 
 
 def _slot_names(cls):
@@ -119,8 +193,12 @@ class _Writer:
         if kind is dict:
             if all(type(k) is str for k in value):
                 return {"__dict__": {k: self.node(v, f"{path}[{k!r}]") for k, v in value.items()}}
-            return {"__items__": [[self.node(k, f"{path} key"), self.node(v, f"{path}[{k!r}]")]
-                                  for k, v in value.items()]}
+            return {"__items__": self.items(value, path)}
+        if kind is Counter:
+            return {"__counter__": self.items(value, path)}
+        if kind is defaultdict:
+            return {"__defaultdict__": self.items(value, path),
+                    "factory": self.factory(value.default_factory, f"{path}.default_factory")}
         if kind is np.ndarray:
             return self.array(value, path)
         if isinstance(value, np.generic):
@@ -141,6 +219,18 @@ class _Writer:
             return self.kdtree(value, path)
         return self.other(value, path)
 
+    def items(self, mapping, path):
+        return [[self.node(k, f"{path} key"), self.node(v, f"{path}[{k!r}]")]
+                for k, v in mapping.items()]
+
+    def factory(self, value, path):
+        if value is None:
+            return None
+        for name, known in FACTORIES.items():
+            if value is known:
+                return name
+        self.refuse(path, value)
+
     def kdtree(self, value, path):
         return {"__kdtree__": {
             "data": self.node(value.data, f"{path}.data"),
@@ -153,6 +243,11 @@ class _Writer:
             node = self.function(value)
             if node is not None:
                 return node
+            if type(value) in FUNCTION_TYPES:
+                name = getattr(value, "__qualname__", value.__name__)
+                module = getattr(value, "__module__", None)
+                raise TypeError(f"cannot save {path}: {f'{module}.' if module else ''}{name} is not "
+                                "a function that a file can name, see docs/13-save-load.md")
         return self.object(value, path)
 
     def refuse(self, path, value):
@@ -180,7 +275,7 @@ class _Writer:
         module_name = getattr(value, "__module__", "numpy" if isinstance(value, np.ufunc) else None)
         qualname = getattr(value, "__qualname__", getattr(value, "__name__", None))
         try:
-            if _lookup(module_name, qualname) is value:
+            if _function(module_name, qualname) is value:
                 return {"__function__": qualname, "module": module_name}
         except ValueError:
             pass
@@ -270,9 +365,7 @@ class _Reader:
         self.objects = [None] * len(self.table)
 
     def build_objects(self):
-        from .base import BaseEstimator
-        from .nn import Module
-        registry = _registry()
+        registry = _registry()     # imports the package, so no name needs an import
         for i, entry in enumerate(self.table):
             if "__estimator__" in entry:
                 name = entry["__estimator__"]
@@ -281,17 +374,16 @@ class _Reader:
                                      "which is not in nupyml.registry")
                 cls = registry[name]
             else:
-                module_name, _, qualname = entry["__object__"].rpartition(".")
-                cls = _lookup(module_name, qualname)
-                if not (inspect.isclass(cls) and cls.__module__.startswith("nupyml.")) \
-                        or issubclass(cls, (BaseEstimator, Module)):
-                    raise ValueError(f"the file names {entry['__object__']}, "
-                                     "which is not a class of nupyml")
+                cls = _helper_class(entry["__object__"])
             self.objects[i] = cls.__new__(cls)
         for obj, entry in zip(self.objects, self.table):
             for part in ("params", "state"):
                 for name, value in entry.get(part, {}).items():
-                    if name.startswith("__") and name.endswith("__"):
+                    # a property setter would run code on a value of the file, and
+                    # a method name would replace what a caller of the model runs
+                    if (name.startswith("__") and name.endswith("__")) or isinstance(
+                            inspect.getattr_static(obj, name, None),
+                            (property, types.FunctionType, staticmethod, classmethod)):
                         raise ValueError(f"the file sets the attribute {name}")
                     setattr(obj, name, self.node(value))
 
@@ -301,6 +393,21 @@ class _Reader:
                 raise ValueError(f"the file has no array {key}")
             self.arrays[key] = self.archive[key]
         return self.arrays[key]
+
+    def state(self, value):
+        """The state of a random generator: plain dicts, numbers, strings and arrays."""
+        state = self.node(value)
+        if type(state) is not dict or type(state.get("bit_generator")) is not str \
+                or not _is_plain(state):
+            raise ValueError("the file holds a generator state that is not a plain dict")
+        return state
+
+    def data(self, value):
+        """An array for scipy."""
+        array = self.node(value)
+        if type(array) is not np.ndarray:
+            raise ValueError("the file holds scipy data that is not an array")
+        return array
 
     def node(self, value):
         if isinstance(value, list):
@@ -331,14 +438,26 @@ class _Reader:
             return {k: self.node(v) for k, v in value["__dict__"].items()}
         if "__items__" in value:
             return {self.node(k): self.node(v) for k, v in value["__items__"]}
+        if "__counter__" in value:
+            return Counter({self.node(k): self.node(v) for k, v in value["__counter__"]})
+        if "__defaultdict__" in value:
+            factory = value.get("factory", "missing")
+            if factory is not None:
+                if type(factory) is not str or factory not in FACTORIES:
+                    raise ValueError(f"unknown default factory {factory!r}")
+                factory = FACTORIES[factory]
+            return defaultdict(factory, {self.node(k): self.node(v)
+                                         for k, v in value["__defaultdict__"]})
         if "__sparse__" in value:
             import scipy.sparse as sparse
             build = sparse.csr_array if value["family"] == "array" else sparse.csr_matrix
-            csr = build((self.node(value["data"]), self.node(value["indices"]),
-                         self.node(value["indptr"])), shape=tuple(value["shape"]))
+            csr = build((self.data(value["data"]), self.data(value["indices"]),
+                         self.data(value["indptr"])), shape=tuple(value["shape"]))
+            # scipy writes at these indices in compiled code, with no range check
+            csr.check_format(full_check=True)
             return csr.asformat(value["__sparse__"])
         if "__generator__" in value:
-            state = self.node(value["__generator__"])
+            state = self.state(value["__generator__"])
             if state["bit_generator"] not in BIT_GENERATORS:
                 raise ValueError(f"unknown bit generator {state['bit_generator']!r}")
             bits = getattr(np.random, state["bit_generator"])()
@@ -346,16 +465,17 @@ class _Reader:
             return np.random.Generator(bits)
         if "__random_state__" in value:
             state = np.random.RandomState()
-            state.set_state(self.node(value["__random_state__"]))
+            state.set_state(self.state(value["__random_state__"]))
             return state
         if "__kdtree__" in value:
             from scipy.spatial import cKDTree
             spec = value["__kdtree__"]
-            return cKDTree(self.node(spec["data"]),
+            return cKDTree(self.data(spec["data"]),
                            leafsize=self.node(spec["leafsize"]),
-                           boxsize=self.node(spec["boxsize"]))
+                           boxsize=None if spec["boxsize"] is None
+                           else self.data(spec["boxsize"]))
         if "__function__" in value:
-            return _lookup(value["module"], value["__function__"])
+            return _function(value.get("module"), value["__function__"])
         raise ValueError(f"the file holds an unknown node: {sorted(value)}")
 
 
