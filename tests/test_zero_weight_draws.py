@@ -131,3 +131,11 @@ def test_a_weight_that_is_no_weight_is_named(model, y, rows, bad, message):
     w[:rows] = bad
     with pytest.raises(ValueError, match=f"sample_weight holds (a )?{message}"):
         model.fit(X, y, sample_weight=w)
+
+
+@pytest.mark.parametrize("cls,y", [(ensemble.BaggingRegressor, Y_REG),
+                                   (ensemble.BaggingClassifier, Y_CLF)])
+def test_bagging_takes_a_column_of_weights(cls, y):
+    flat = cls(random_state=0).fit(X, y, sample_weight=W)
+    column = cls(random_state=0).fit(X, y, sample_weight=W[:, None])
+    np.testing.assert_array_equal(column.predict(Z), flat.predict(Z))
