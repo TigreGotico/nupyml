@@ -1,8 +1,25 @@
 # Changelog
 
+## [3.7.1a1](https://github.com/TigreGotico/nupyml/tree/3.7.1a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.6.2a1...3.7.1a1)
+
+**Merged pull requests:**
+
+- fix: random thresholds for extra trees, forest classes for each tree [\#74](https://github.com/TigreGotico/nupyml/pull/74) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: make PLSCanonical canonical and bound the PLS fit [\#73](https://github.com/TigreGotico/nupyml/pull/73) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: neural sequence tagger, CRF layer and sequence lengths [\#72](https://github.com/TigreGotico/nupyml/pull/72) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: record tensor comparisons on the tape and export them to ONNX [\#71](https://github.com/TigreGotico/nupyml/pull/71) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: one registry contract \(roadmap 1.3\) [\#55](https://github.com/TigreGotico/nupyml/pull/55) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: accept CSR input in the linear models and naive Bayes [\#53](https://github.com/TigreGotico/nupyml/pull/53) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.6.2a1](https://github.com/TigreGotico/nupyml/tree/3.6.2a1) (2026-12-22)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.6.0a1...3.6.2a1)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.6.1a1...3.6.2a1)
+
+## [3.6.1a1](https://github.com/TigreGotico/nupyml/tree/3.6.1a1) (2026-12-22)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.6.0a1...3.6.1a1)
 
 **Merged pull requests:**
 
