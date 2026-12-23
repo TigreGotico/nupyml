@@ -19,7 +19,7 @@ from sklearn.preprocessing import StandardScaler
 import nupyml.linear_model as lm
 import nupyml.model_selection as ms
 import nupyml.naive_bayes as nb
-from nupyml.sequence import (HashedLinearTagger, LinearChainCRF, MEMM,
+from nupyml.sequence import (HashedLinearTagger, HMMTagger, LinearChainCRF, MEMM,
                              StructuredPerceptron)
 
 TOL = 1e-10
@@ -399,6 +399,29 @@ def fit_tagger_both(name, to_sparse):
 def test_tagger_fit_on_csr_sentences_equals_fit_on_dense(name, to_sparse):
     found = fit_tagger_both(name, to_sparse)
     assert max(found.values()) <= TOL, found
+
+
+@pytest.mark.parametrize("to_sparse", SPARSE_FORMATS)
+def test_hmm_tagger_refuses_sparse_sentences(to_sparse):
+    X, y = float_sentences()
+    with pytest.raises(TypeError, match="int id rows only"):
+        HMMTagger().fit([to_sparse(sentence) for sentence in X], y)
+    model = HMMTagger().fit([(sentence > 0).astype(int) for sentence in X], y)
+    with pytest.raises(TypeError, match="int id rows only"):
+        model.predict([to_sparse(sentence) for sentence in X])
+
+
+@pytest.mark.xfail(strict=True, reason="review of PR 53: diverged weights are NaN")
+@pytest.mark.parametrize("method", ["fit", "partial_fit"])
+@pytest.mark.parametrize("to_input", [np.asarray] + SPARSE_FORMATS)
+def test_sgd_regressor_raises_when_it_diverges(to_input, method):
+    X, y = datasets.load_wine(return_X_y=True)
+    model = lm.SGDRegressor(max_iter=100, random_state=0)
+    with warnings.catch_warnings():     # the overflow itself
+        warnings.simplefilter("ignore", RuntimeWarning)
+        with pytest.raises(ValueError, match="SGDRegressor diverged"):
+            for _ in range(200 if method == "partial_fit" else 1):
+                getattr(model, method)(to_input(X), y)
 
 
 GROUPS = np.arange(12) % 4

@@ -122,3 +122,19 @@ def test_bernoulli_on_wide_data_matches_scikit_learn(weighted):
     theirs = sk_nb.BernoulliNB().fit(X, y, sample_weight=weights)
     np.testing.assert_allclose(ours.predict_log_proba(X),
                                theirs.predict_log_proba(X), rtol=0, atol=1e-10)
+
+
+@pytest.mark.xfail(strict=True, reason="review of PR 53, note: duplicate CSR entries")
+@pytest.mark.parametrize("to_sparse", [sp.csr_matrix, sp.csr_array])
+@pytest.mark.parametrize("name", ["MultinomialNB", "ComplementNB"])
+def test_a_cell_stored_as_3_and_minus_1_is_2(name, to_sparse):
+    # cell (0, 0) is stored twice, as 3 and as -1
+    data = [3.0, -1.0, 1.0, 3.0, 1.0]
+    X = to_sparse((data, [0, 0, 1, 1, 0], [0, 3, 4, 5]), shape=(3, 2))
+    dense = np.array([[2.0, 1.0], [0.0, 3.0], [1.0, 0.0]])
+    y = [0, 1, 0]
+    expected = getattr(sk_nb, name)().fit(dense, y).predict_proba(dense)
+    for model in (getattr(nb, name)().fit(X, y),
+                  getattr(nb, name)().partial_fit(X, y, classes=[0, 1])):
+        np.testing.assert_allclose(model.predict_proba(X), expected, rtol=1e-12)
+    np.testing.assert_array_equal(X.data, data)
