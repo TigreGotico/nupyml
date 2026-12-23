@@ -138,6 +138,39 @@ Standardise the features before you fit an iterative model. `LogisticRegression`
 
 `Pipeline` and `make_pipeline` chain transformers and one final estimator. `FeatureUnion` joins feature sets side by side. `ColumnTransformer` applies different transformers to different columns. Pass the whole pipeline to `cross_val_score`. Each step is then refitted inside each fold, so the test fold never leaks into scaling or selection. See [Evaluation and tuning](tutorials/evaluation-and-tuning.md).
 
+## Classifiers for little data, online learning and refusal
+
+`NBSVMClassifier` is a strong baseline for word counts with few examples. `PassiveAggressiveClassifier`, `AROWClassifier`, `SCWClassifier` and `WinnowClassifier` learn with `partial_fit` from CSR rows that stay sparse. `GzipClassifier` compares texts with a compressor and needs no features.
+
+The rejectors in `nupyml.anomaly` (`ChowRejector`, `MaxSoftmaxRejector`, `MahalanobisRejector`, `DeepKNNRejector`, `TrustScoreRejector` and `SelectiveRejector`) have one shape. A higher `score_samples` means that the input is more trustworthy, and `predict` returns 1 to accept an input and -1 to refuse it. Two other names in `nupyml.anomaly` go the opposite way: for `energy_score` and for the `decision_function` of each detector, such as `MahalanobisDetector` and `KNN`, a higher number means that the input is more unknown.
+
+```python
+import numpy as np
+from nupyml.anomaly import MahalanobisRejector
+from nupyml.linear_model import NBSVMClassifier, PassiveAggressiveClassifier
+from nupyml.text import GzipClassifier
+
+counts = np.array([[2, 0, 0], [1, 1, 0], [0, 0, 3], [0, 1, 1]])
+intents = ["light", "light", "music", "music"]
+print(NBSVMClassifier().fit(counts, intents).predict([[1, 0, 0], [0, 0, 1]]))
+online = PassiveAggressiveClassifier(C=1.0).partial_fit(counts, intents, classes=["light", "music"])
+print(online.predict([[1, 0, 0], [0, 0, 1]]))
+
+known = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [5.0, 5.0], [6.0, 5.0], [5.0, 6.0]])
+rejector = MahalanobisRejector().fit(known, [0, 0, 0, 1, 1, 1])
+print(rejector.predict([[0.3, 0.3], [20.0, -20.0]]))
+
+texts = ["turn on the light", "switch off the lamp", "play some music", "play the next song"]
+model = GzipClassifier(n_neighbors=1).fit(texts, intents)
+print(model.predict(["turn on the lamp", "play a song"]))
+# ['light' 'music']
+# ['light' 'music']
+# [ 1 -1]
+# ['light' 'music']
+```
+
+Between naive Bayes and QDA are `RegularizedDiscriminantAnalysis`, `TreeAugmentedNB` and `AODE`. `LVQClassifier` and `GLVQClassifier` keep a few prototypes for each class. `TreeAugmentedNB` and `AODE` take categorical input: a column of whole numbers holds category codes, and a column with other numbers is cut into `n_bins` bins of equal frequency. `CondensedNearestNeighbour` and `EditedNearestNeighbours` select training samples with `fit_resample`.
+
 ## Cross-validation, search and metrics
 
 | Task | Use |

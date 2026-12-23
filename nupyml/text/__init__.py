@@ -44,6 +44,7 @@ from .byte_ngram_langid import LangID
 from .snowball import snowball_stem
 from .heli import HeLI
 from .number_words import number_to_words, words_to_number
+from .compression import GzipClassifier, normalized_compression_distance
 
 __all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "UnigramTokenizer", "beam_search", "word_movers_distance",
@@ -58,4 +59,5 @@ __all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "suffix_array", "find_ngram",
            "simplified_lesk", "luhn_scores", "luhn_summary", "c99", "LangID",
            "snowball_stem", "HeLI",
-           "number_to_words", "words_to_number"]
+           "number_to_words", "words_to_number",
+           "GzipClassifier", "normalized_compression_distance"]
