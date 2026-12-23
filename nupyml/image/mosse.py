@@ -40,6 +40,7 @@ def _spectrum(window):
         values = np.zeros_like(values)
     else:
         values -= values.mean()
+        values /= np.abs(values).max()  # the squares of very small values are 0
         values /= np.linalg.norm(values)
     height, width = values.shape
     return np.fft.rfft2(values * np.outer(np.hanning(height), np.hanning(width)))
@@ -73,8 +74,11 @@ class MOSSETracker(BaseEstimator):
     Gaussian peak at the centre. ``update`` correlates the filter with the next
     frame, moves the box to the peak and learns the new appearance. All of this
     is element-wise work on 2-D Fourier transforms, so it is cheap. Use it to
-    follow one object that moves less than half a box between two frames. The
-    box keeps its size: the tracker does not estimate scale or rotation.
+    follow one object that moves by a small part of its box between two frames.
+    Half a box is the limit of the method, and the cosine window lowers it: with
+    the default parameters, expect steps up to about an eighth of the side of a
+    box of 48 pixels or more, and smaller steps for a smaller box. The box
+    keeps its size: the tracker does not estimate scale or rotation.
 
     The filter is ``numerator_ / (denominator_ + regularization)``, the
     conjugate filter H* of the paper.
@@ -90,6 +94,7 @@ class MOSSETracker(BaseEstimator):
       ``perturbation``, and the centre stays.
     * The logarithm is ``log(1 + pixel)``, and a window that leaves the frame
       repeats the edge pixels.
+    * A colour frame becomes grey: each pixel is the mean of its channels.
     * The default ``regularization`` of 0.1 is the value of figure 4 of the
       paper. That figure compares filters, and it uses its own image scale.
 

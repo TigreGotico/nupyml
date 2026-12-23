@@ -69,7 +69,7 @@ print(tracker.found_)
 # True
 ```
 
-The tracker is for one object that moves less than half a box between two frames. The box keeps its size, so a large change of scale or rotation can lose the object. When the peak of the response is weak, `found_` is false, the box stays and the filter does not change. A box of less than about 32 pixels on a side gives a weak peak: set `psr_threshold` lower for it.
+The tracker is for one object that moves by a small part of its box between two frames: with the default parameters, about an eighth of the side of a box of 48 pixels or more, and less for a smaller box. The box keeps its size, so a large change of scale or rotation can lose the object. When the peak of the response is weak, `found_` is false, the box stays and the filter does not change. A box of less than about 32 pixels on a side gives a weak peak: set `psr_threshold` lower for it.
 
 ## Notes on filters and segmentation
 

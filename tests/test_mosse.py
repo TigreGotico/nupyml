@@ -99,6 +99,64 @@ def test_one_window_without_regularization_gives_the_gaussian_back():
     np.testing.assert_allclose(tracker.response_.ravel(), _peak((15, 17), 2.0), atol=1e-6)
 
 
+def _warped(frame, centre, shape, matrix):
+    """The window around ``centre`` after the 2 x 2 ``matrix``, pixel by pixel.
+
+    Bilinear weights of the four neighbours; a point outside the frame takes the
+    nearest pixel of the frame. Also tells if a point was outside.
+    """
+    rows, columns = frame.shape
+    window, outside = np.zeros(shape), False
+    for i in range(shape[0]):
+        for j in range(shape[1]):
+            y, x = matrix @ [i - shape[0] // 2, j - shape[1] // 2] + centre
+            outside |= not (0 <= y <= rows - 1 and 0 <= x <= columns - 1)
+            y, x = min(max(y, 0), rows - 1), min(max(x, 0), columns - 1)
+            top, left = min(int(y), rows - 2), min(int(x), columns - 2)
+            dy, dx = y - top, x - left
+            window[i, j] = ((1 - dy) * (1 - dx) * frame[top, left]
+                            + (1 - dy) * dx * frame[top, left + 1]
+                            + dy * (1 - dx) * frame[top + 1, left]
+                            + dy * dx * frame[top + 1, left + 1])
+    return window, outside
+
+
+@pytest.mark.parametrize("box", [(6, 7, 15, 15), (0, 0, 9, 8), (11, 12, 20, 20)])
+def test_first_filter_is_the_ridge_regression_on_the_box_and_its_warped_copies(box):
+    frame = _texture((20, 20), 13)
+    x1, y1, x2, y2 = box
+    shape, centre = (y2 - y1, x2 - x1), (y1 + (y2 - y1) // 2, x1 + (x2 - x1) // 2)
+    tracker = MOSSETracker(sigma=1.5, regularization=0.2, n_perturbations=3,
+                           perturbation=0.3, random_state=5).fit(frame, box)
+    rng = np.random.RandomState(5)
+    matrices = [np.eye(2)] + [np.eye(2) + rng.uniform(-0.3, 0.3, (2, 2)) for _ in range(3)]
+    assert all(np.abs(m - np.eye(2)).max() <= 0.3 for m in matrices)
+    assert any((m - np.eye(2)).min() < 0 for m in matrices)
+    windows, outside = zip(*[_warped(frame, centre, shape, m) for m in matrices])
+    assert any(outside) == (box != (6, 7, 15, 15))
+    np.testing.assert_array_equal(windows[0], frame[y1:y2, x1:x2])
+    h = _ridge(windows, [0.25] * 4, 1.5, 0.2)
+    np.testing.assert_allclose(tracker.response_.ravel(),
+                               _shifts(_prepared(windows[0])) @ h, atol=1e-10)
+
+
+def test_a_colour_frame_counts_as_the_mean_of_its_channels():
+    channels = [_texture((40, 40), seed) for seed in (20, 21, 22)]
+    grey = MOSSETracker(random_state=0).fit(sum(channels) / 3, (8, 8, 24, 25))
+    colour = MOSSETracker(random_state=0).fit(np.dstack(channels), (8, 8, 24, 25))
+    np.testing.assert_allclose(colour.numerator_, grey.numerator_, atol=1e-12)
+    np.testing.assert_allclose(colour.denominator_, grey.denominator_, atol=1e-12)
+
+
+@pytest.mark.parametrize("scale", [1e-300, 1e-200])
+def test_very_small_pixel_values(scale):
+    frame = _scene(40, 40) * scale
+    tracker = MOSSETracker(random_state=0).fit(frame, (40, 40, 72, 72))
+    assert np.isfinite(tracker.numerator_).all() and np.isfinite(tracker.denominator_).all()
+    assert tracker.update(_scene(42, 43) * scale).tolist() == [43, 42, 75, 74]
+    assert tracker.found_
+
+
 @pytest.mark.parametrize("seed", range(3))
 def test_perturbation_of_size_zero_gives_copies_of_the_box(seed):
     frame = _texture((40, 40), seed)
@@ -194,6 +252,15 @@ def test_the_centre_stays_in_the_frame():
         centre = box[:2] + 8
         assert (centre >= 0).all() and (centre <= 63).all()
     assert box[0] < 0 or box[1] < 0
+
+
+def test_the_centre_stops_at_the_far_edge_of_the_frame():
+    scene = _texture((200, 200), 12)
+    views = [scene[60 - 2 * k:156 - 2 * k, 60 - 2 * k:156 - 2 * k] for k in range(11)]
+    tracker = MOSSETracker(psr_threshold=-np.inf, random_state=0)
+    tracker.fit(views[0], (60, 60, 92, 92))
+    centres = [(tracker.update(view)[:2] + 16).tolist() for view in views[1:]]
+    assert centres == [[min(76 + 2 * k, 95)] * 2 for k in range(1, 11)]
 
 
 def test_a_box_too_small_for_a_sidelobe():
