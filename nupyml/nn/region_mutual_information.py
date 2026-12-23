@@ -1,10 +1,9 @@
 """Tie a segmentation to its target through MUTUAL INFORMATION (Zhao et al., 2019)."""
-import numpy as np
 from ..autograd import Tensor
 
 
 def _mi_term(pjoint, pa, pb):
-    return pjoint * (pjoint / (pa * pb + 1e-9) + 1e-9).log()
+    return pjoint * ((pjoint + 1e-9).log() - (pa * pb + 1e-9).log())
 
 
 def region_mutual_information(pred, target):
@@ -20,7 +19,7 @@ def region_mutual_information(pred, target):
     binary.
     """
     p = Tensor._wrap(pred).reshape(-1)
-    y = np.asarray(target, float).ravel()
+    y = Tensor._wrap(target, p.dtype).data.ravel()
     yt = Tensor(y)
     n = len(y)
     # soft 2x2 joint distribution of (pred, target)

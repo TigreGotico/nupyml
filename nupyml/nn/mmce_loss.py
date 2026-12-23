@@ -31,10 +31,9 @@ class MMCELoss(Module):
         pred = np.argmax(probs.data, axis=1)
         conf = probs[np.arange(n), pred]                    # top-class confidence (diff'able)
         correct = (pred == target).astype(float)
-        r = Tensor(correct) - conf                          # per-sample calibration gap
-        # Laplacian kernel over confidences (constant weights, not differentiated)
-        cd = np.abs(conf.data[:, None] - conf.data[None, :])
-        k = Tensor(np.exp(-cd / self.h))
+        r = Tensor(correct, dtype=conf.dtype) - conf       # per-sample calibration gap
+        # Laplacian kernel over confidences
+        k = (-(conf.reshape((n, 1)) - conf.reshape((1, n))).abs() / self.h).exp()
         ri = r.reshape((n, 1)); rj = r.reshape((1, n))
         mmce_sq = (ri * rj * k).sum() * (1.0 / (n * n))     # PSD kernel -> non-negative
         return (mmce_sq + 1e-12).sqrt()

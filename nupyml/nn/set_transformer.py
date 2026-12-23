@@ -34,7 +34,7 @@ class SetTransformer(Module):
         b = x.shape[0]
         z = self.proj(x)
         z = self.norm(z + self.sab(z, z, z))          # elements attend to each other
-        seed = self.seed(Tensor(np.ones((b, 1, 1))))  # one learnable seed per batch
+        seed = self.seed(Tensor(np.ones((b, 1, 1)), dtype=x.dtype))  # one learnable seed per batch
         pooled = self.pma(seed, z, z)                 # seed attends to the set
         return self.out(pooled[:, 0])
 

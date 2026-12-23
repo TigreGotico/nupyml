@@ -1,6 +1,6 @@
 """The multivariate CRPS -- a proper score for VECTOR forecasts (Gneiting, 2008)."""
-import numpy as np
 from ..autograd import Tensor
+from ..autograd.tensor import _array
 
 
 def _norm(v, axis):
@@ -21,7 +21,7 @@ def energy_score(forecast_samples, y):
     """
     X = Tensor._wrap(forecast_samples)
     B, n, d = X.shape
-    y = Tensor(np.asarray(y, float)).reshape(B, 1, d)
+    y = Tensor(_array(y)).reshape(B, 1, d)
     term1 = _norm(X - y, axis=2).mean(axis=1)             # E||X - y||
     xi = X.reshape(B, n, 1, d)
     xj = X.reshape(B, 1, n, d)
