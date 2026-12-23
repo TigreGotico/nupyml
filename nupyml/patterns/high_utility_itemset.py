@@ -1,5 +1,5 @@
 """High-utility itemset mining: find itemsets that are PROFITABLE, not just frequent."""
-from numbers import Integral
+from numbers import Rational
 
 
 def high_utility_itemsets(transactions, external_utility, min_utility):
@@ -21,7 +21,7 @@ def high_utility_itemsets(transactions, external_utility, min_utility):
     and an item that is not in it has profit 0. Returns ``(itemset, utility)`` pairs for
     each itemset whose total utility reaches ``min_utility``, the largest utility first.
     A float total that is below ``min_utility`` by a relative 1e-9 or less reaches it,
-    because of the rounding of a sum. Integer utilities are compared exactly.
+    because of the rounding of a sum. Integers and fractions are compared exactly.
     """
     rows = [{it: q * external_utility.get(it, 0) for it, q in t.items()}
             for t in transactions]
@@ -29,7 +29,7 @@ def high_utility_itemsets(transactions, external_utility, min_utility):
     items = sorted({it for row in rows for it in row})
     results = []
     # 0.7 + 0.7 + 0.7 is 2.0999999999999996: the slack lets it reach 2.1
-    exact = all(isinstance(u, Integral) for row in rows for u in row.values())
+    exact = all(isinstance(u, Rational) for row in rows for u in row.values())
     limit = min_utility if exact else min_utility - abs(min_utility) * 1e-9
 
     def grow(itemset, start, partial):

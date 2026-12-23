@@ -6,6 +6,7 @@ miss; frequent-subgraph mining finds a planted triangle motif. The last two also
 with a search over all itemsets and over all connected edge sets.
 """
 from collections import Counter
+from fractions import Fraction
 from itertools import combinations, permutations
 
 import numpy as np
@@ -117,6 +118,24 @@ def test_high_utility_compares_integers_exactly(total):
     txns = [{"a": 1}]
     assert high_utility_itemsets(txns, {"a": total}, total) == [(("a",), total)]
     assert high_utility_itemsets(txns, {"a": total - 1}, total) == []
+
+
+@pytest.mark.parametrize("number", [np.int64, Fraction])
+def test_high_utility_compares_exact_number_types_exactly(number):
+    total = 10 ** 15
+    assert high_utility_itemsets([{"a": 1}], {"a": number(total)}, total) == [(("a",), total)]
+    assert high_utility_itemsets([{"a": 1}], {"a": number(total - 1)}, total) == []
+
+
+def test_high_utility_keeps_a_fraction_below_the_limit_out():
+    profit = {"a": Fraction(7, 10) - Fraction(1, 10 ** 10)}
+    assert high_utility_itemsets([{"a": 1}] * 3, profit, Fraction(21, 10)) == []
+
+
+def test_high_utility_reaches_a_negative_limit_that_rounding_misses():
+    loss = -(0.1 + 0.2)                                      # -0.30000000000000004
+    assert high_utility_itemsets([{"a": 1}], {"a": loss}, -0.3) == [(("a",), loss)]
+    assert high_utility_itemsets([{"a": 1}], {"a": loss}, -0.3 * (1 - 1e-6)) == []
 
 
 def _form(labels, edges):
