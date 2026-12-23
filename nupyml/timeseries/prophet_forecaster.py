@@ -17,6 +17,8 @@ class ProphetForecaster(BaseEstimator):
     spaced; NaN marks a gap. ``seasonality`` is the period.
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, n_changepoints=10, seasonality=0, fourier_order=3):
         self.n_changepoints = n_changepoints
         self.seasonality = seasonality

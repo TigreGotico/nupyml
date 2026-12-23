@@ -113,6 +113,8 @@ class MinHashLSH(BaseEstimator):
     Leskovec, Rajaraman & Ullman, MMDS.
     """
 
+    _estimator_tags = {"input": "tokens"}
+
     def __init__(self, n_bands=16, rows_per_band=8, random_state=None):
         self.n_bands = n_bands
         self.rows_per_band = rows_per_band

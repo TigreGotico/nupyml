@@ -15,6 +15,8 @@ class VAR(BaseEstimator):
     Fits ``Y: (T, k)`` and forecasts all ``k`` series jointly.
     """
 
+    _estimator_tags = {"input": "multiseries"}
+
     def __init__(self, p=1):
         self.p = p
 

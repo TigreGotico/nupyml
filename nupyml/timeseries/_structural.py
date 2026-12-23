@@ -21,6 +21,8 @@ class BayesianStructuralTimeSeries(BaseEstimator):
     their uncertainty. ``season_length=1`` disables the seasonal component.
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, season_length=1, level_var=None, slope_var=None,
                  seasonal_var=None, obs_var=None):
         self.season_length = season_length

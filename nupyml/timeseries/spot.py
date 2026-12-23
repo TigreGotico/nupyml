@@ -25,6 +25,8 @@ class SPOT(BaseEstimator):
     maximum likelihood of the paper.
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, q=1e-3, init_quantile=0.95):
         self.q = q
         self.init_quantile = init_quantile

@@ -86,7 +86,7 @@ from ..base import (BaseEstimator, ClassifierMixin, RegressorMixin, clone,
                     check_is_fitted)
 from ..preprocessing import LabelEncoder
 from ..tree import DecisionTreeClassifier, DecisionTreeRegressor
-from ..utils import check_X_y, check_array, check_random_state, softmax
+from ..utils import check_X_y, check_array, check_random_state, softmax, _proba_for
 from ._hist_gb import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 
 
@@ -671,7 +671,8 @@ class VotingClassifier(BaseEstimator, ClassifierMixin):
 
     def predict_proba(self, X):
         check_is_fitted(self, "estimators_")
-        proba = np.average([est.predict_proba(check_array(X))
+        X = check_array(X)
+        proba = np.average([_proba_for(est, X, self.classes_)
                             for _, est in self.estimators_], axis=0,
                            weights=self.weights)
         return proba
@@ -743,9 +744,8 @@ class StackingClassifier(_BaseStacking, ClassifierMixin):
         k = len(np.unique(y))
         return 1 if k == 2 else k
 
-    @staticmethod
-    def _transform_one(est, X):
-        proba = est.predict_proba(X)
+    def _transform_one(self, est, X):
+        proba = _proba_for(est, X, self.classes_)
         return proba[:, 1:] if proba.shape[1] == 2 else proba
 
     def predict(self, X):

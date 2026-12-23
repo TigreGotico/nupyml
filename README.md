@@ -15,7 +15,7 @@ nupyml is a machine learning and neural network library with the scikit-learn AP
 pip install --pre nupyml
 ```
 
-nupyml needs Python 3.10 or later. All releases are prereleases. Give the prerelease option, so that the installer still takes the newest alpha after a stable release exists.
+nupyml needs Python 3.11 or later. All releases are prereleases. Give the prerelease option, so that the installer still takes the newest alpha after a stable release exists.
 
 ## Quickstart
 
@@ -57,6 +57,7 @@ print(search.best_params_, search.score(Xte, yte))
 | [Export to torch and loom](docs/14-export-torch-loom.md) | A torch twin of a model, and the loom file of a linear tagger |
 | [Tutorials](docs/tutorials/index.md) | One page per family of algorithms |
 | [API reference](docs/api/index.md) | Every public class and function |
+| [Timeline](https://tigregotico.github.io/nupyml/) | The algorithms by year, each with its source |
 
 ## License
 

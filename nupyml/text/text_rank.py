@@ -29,6 +29,8 @@ class TextRank(_GraphSummarizer):
     here is normalised common-word count.
     """
 
+    _estimator_tags = {"input": "text"}
+
     def fit(self, sentences):
         toks = [set(tokenize(s)) for s in sentences]
         n = len(sentences)

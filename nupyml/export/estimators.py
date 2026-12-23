@@ -34,7 +34,7 @@ from ..linear_model import (
     Perceptron, PoissonRegressor, QuantileRegressor, Ridge, RidgeClassifier, RidgeCV,
     SGDClassifier, SGDRegressor, TheilSenRegressor, TweedieRegressor)
 from ..naive_bayes import GaussianNB
-from ..pipeline import Pipeline
+from ..pipeline import SKIPPED, Pipeline
 from ..preprocessing import MaxAbsScaler, MinMaxScaler, Normalizer, RobustScaler, StandardScaler
 from ..tree import DecisionTreeClassifier, DecisionTreeRegressor
 from .graph import GraphBuilder
@@ -123,7 +123,12 @@ def _centred_hard_labels(b, estimator, x):
 
 def _logistic(b, estimator, x):
     scores, ndim = _scores(b, estimator, x)
-    if ndim == 1:
+    n_classes = len(estimator.classes_)
+    if n_classes == 1:      # fitted on one class: one column of ones
+        ones = b.add("Add", b.add("Mul", scores, b.const(0.0, np.float64)),
+                     b.const(1.0, np.float64))
+        probabilities = b.add("Unsqueeze", ones, b.const([1]))
+    elif ndim == 1:
         p = b.add("Sigmoid", scores)
         columns = [b.add("Unsqueeze", b.add("Sub", b.const(1.0, np.float64), p), b.const([1])),
                    b.add("Unsqueeze", p, b.const([1]))]
@@ -131,7 +136,6 @@ def _logistic(b, estimator, x):
     else:
         probabilities = b.add("Softmax", scores, axis=1)
     labels = _labels(b, estimator, _arg_max(b, probabilities))
-    n_classes = 2 if ndim == 1 else len(estimator.coef_)
     return {"labels": (labels, INT64, ()),
             "probabilities": (probabilities, FLOAT, (n_classes,))}
 
@@ -309,7 +313,10 @@ def _boosted_classifier(b, estimator, x):
 
 def _pipeline(b, estimator, x):
     """The steps in a chain; a ``Normalizer`` keeps the width of the step before it."""
-    *front, (_, last) = estimator.steps
+    steps = [(name, step) for name, step in estimator.steps if step not in SKIPPED]
+    if not steps:
+        return _transformed(x, DYNAMIC_WIDTH)
+    *front, (_, last) = steps
     width = DYNAMIC_WIDTH
     for name, step in front:
         outputs = _export(b, step, x)
@@ -366,7 +373,7 @@ _WIDTH_FROM = {cls: attribute for classes, _, attribute in _FAMILIES for cls in 
 def _width(estimator):
     """The number of input columns; ``"n_features"`` for a ``Normalizer``, which takes any."""
     if isinstance(estimator, Pipeline):
-        widths = (_width(step) for _, step in estimator.steps)
+        widths = (_width(step) for _, step in estimator.steps if step not in SKIPPED)
         return next((w for w in widths if w != DYNAMIC_WIDTH), DYNAMIC_WIDTH)
     attribute = _WIDTH_FROM[type(estimator)]
     if attribute is None:

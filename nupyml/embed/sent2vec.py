@@ -18,6 +18,8 @@ class Sent2Vec(BaseEstimator):
     ``fit`` takes tokenised sentences; ``transform`` averages a sentence's vectors.
     """
 
+    _estimator_tags = {"input": "tokens"}
+
     def __init__(self, dim=64, epochs=5, lr=0.05, n_negative=5, min_count=1,
                  random_state=None):
         self.dim = dim

@@ -1,10 +1,12 @@
 """Fix typos with a noisy-channel edit model (Norvig, 2007)."""
 from collections import Counter, defaultdict
 from functools import cached_property
+
+from ..base import BaseEstimator
 from ._words import normalize, tokenize
 
 
-class SpellCorrector:
+class SpellCorrector(BaseEstimator):
     """Fix typos with a noisy-channel edit model (Norvig, 2007).
 
     A misspelling is a correct word corrupted by a few edits. To fix it, generate
@@ -20,10 +22,10 @@ class SpellCorrector:
     loses no correction, and keeps the search small for an alphabet of any size.
     """
 
-    def __init__(self):
-        self.freq_ = Counter()
+    _estimator_tags = {"input": "text"}
 
     def fit(self, corpus):
+        self.freq_ = Counter()
         for line in corpus:
             self.freq_.update(tokenize(line))
         self.__dict__.pop("_next_letters", None)              # computed again on demand
