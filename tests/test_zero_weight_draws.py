@@ -49,3 +49,29 @@ def test_classifier_predicts_the_class_of_the_weighted_rows(model):
 def test_weights_that_are_all_zero_raise(model, y):
     with pytest.raises(ValueError, match="sample_weight is 0 for each row"):
         model.fit(X, y, sample_weight=np.zeros(100))
+
+
+HIST = [ensemble.HistGradientBoostingRegressor, ensemble.HistGradientBoostingClassifier]
+
+
+@pytest.mark.parametrize("cls", HIST)
+def test_hist_gradient_boosting_refuses_weights_that_are_all_zero(cls):
+    with pytest.raises(ValueError, match="sample_weight is 0 for each row"):
+        cls(max_iter=3).fit(X, Y_CLF, sample_weight=np.zeros(100))
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_hist_regressor_stops_early_on_weighted_rows(seed):
+    """A validation part of 10 rows often holds no row of positive weight."""
+    model = ensemble.HistGradientBoostingRegressor(early_stopping=True, max_iter=20,
+                                                   random_state=seed)
+    model.fit(X, Y_REG, sample_weight=W)
+    np.testing.assert_allclose(model.predict(Z), np.full(30, 3.5), rtol=1e-12)
+
+
+def test_hist_classifier_weighs_the_prior_of_three_classes():
+    """Each row of positive weight is of class 1."""
+    y = np.where(W > 0, 1, np.arange(100) % 2 * 2)
+    model = ensemble.HistGradientBoostingClassifier().fit(X, y, sample_weight=W)
+    np.testing.assert_allclose(model.predict_proba(Z), np.tile([0.0, 1.0, 0.0], (30, 1)),
+                               atol=1e-9)
