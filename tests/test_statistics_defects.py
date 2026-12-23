@@ -91,7 +91,6 @@ def simplex_optimum(controls, treated):
     return best
 
 
-@dev
 @pytest.mark.parametrize("scale,level", [(1, 0), (50, 0), (1, 1000), (1e-3, 0)])
 def test_synthetic_control_reaches_the_optimum(scale, level):
     rng = np.random.RandomState(0)
