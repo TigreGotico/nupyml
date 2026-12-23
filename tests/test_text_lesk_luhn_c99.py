@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 
 from nupyml.text import c99, luhn_scores, luhn_summary, rslp_stem, simplified_lesk
+from nupyml.text.c99 import _rank_matrix
 
 STOP = "a the of and or that it in into at on he my they up sat will can".split()
 
@@ -27,6 +28,8 @@ def test_lesk_on_the_textbook_example():
     assert simplified_lesk("a canoe on the river", senses, STOP) == "slope"
     assert simplified_lesk("nothing shared", senses, STOP) == "slope"
     assert simplified_lesk("x", {}) is None
+    marked = {"a": "nothing", "b": "Canoes, rivers; (water)."}
+    assert simplified_lesk("Water!", marked) == "b"
 
 
 def test_lesk_in_portuguese():
@@ -89,6 +92,17 @@ def naive_c99(bags, m, window):
         cuts.append(min(k for k, g in gains.items()
                         if g >= max(gains.values()) - 1e-12))
     return sorted(cuts)
+
+
+@pytest.mark.parametrize("window", [3, 5])
+def test_c99_rank_is_the_share_of_lower_neighbours(window):
+    values = np.random.default_rng(3).integers(0, 4, (6, 6)).astype(float)
+    half = window // 2
+    for i, j in np.ndindex(6, 6):
+        near = [values[a, b] for a, b in np.ndindex(6, 6)
+                if abs(a - i) <= half and abs(b - j) <= half and (a, b) != (i, j)]
+        expected = np.mean([v < values[i, j] for v in near])
+        assert np.isclose(_rank_matrix(values, window)[i, j], expected)
 
 
 @pytest.mark.parametrize("window", [3, 11])

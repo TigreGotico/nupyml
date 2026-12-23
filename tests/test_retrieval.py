@@ -106,18 +106,19 @@ def test_rm3_matches_a_count_by_hand():
     model = QueryLikelihood(mu=10.0).fit(DOCS)
     weights = {"cat": 1.0}
     scores = np.array([brute_dirichlet(d, weights, 10.0) for d in DOCS])
-    best = np.argsort(-scores, kind="stable")[:2]
+    best = np.argsort(-scores, kind="stable")[:4]
     posterior = np.exp(scores[best]) / np.exp(scores[best]).sum()
     relevance = {}
     for p, i in zip(posterior, best):
         for w in DOCS[i]:
             relevance[w] = relevance.get(w, 0.0) + p / len(DOCS[i])
+    assert len(set(np.round(posterior, 6))) > 1
     top = sorted(relevance, key=relevance.get, reverse=True)[:3]
     mass = sum(relevance[w] for w in top)
     expected = {w: 0.4 * relevance[w] / mass for w in top}
     expected["cat"] = expected.get("cat", 0.0) + 0.6
 
-    got = rm3(model, ["cat"], n_docs=2, n_terms=3, original_weight=0.6)
+    got = rm3(model, ["cat"], n_docs=4, n_terms=3, original_weight=0.6)
     assert got.keys() == expected.keys()
     assert all(np.isclose(got[w], expected[w]) for w in got)
     assert np.isclose(sum(got.values()), 1.0)
@@ -159,6 +160,11 @@ def test_maximal_marginal_relevance():
                                            lambda_=1.0)) == [0, 1, 2]
     assert list(maximal_marginal_relevance(relevance, similarity, k=1)) == [0]
     assert len(maximal_marginal_relevance([], np.zeros((0, 0)))) == 0
+    # item 1 copies item 0; it must stay last also after item 2 is taken
+    similarity = np.eye(4)
+    similarity[0, 1] = similarity[1, 0] = 0.99
+    order = maximal_marginal_relevance([0.9, 0.85, 0.3, 0.2], similarity)
+    assert list(order) == [0, 2, 3, 1]
 
 
 @pytest.mark.parametrize("model, documents", [
