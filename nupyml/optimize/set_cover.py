@@ -2,6 +2,7 @@
 import heapq
 
 import numpy as np
+import scipy.sparse as sp
 
 
 def greedy_set_cover(sets, *, weights=None, universe=None, lazy=True):
@@ -33,10 +34,11 @@ def greedy_set_cover(sets, *, weights=None, universe=None, lazy=True):
     sets : iterable of iterables of hashable items
         One collection of items for each set. A repeated item counts once. An
         incidence matrix is not accepted; pass ``np.flatnonzero(row)`` for
-        each row. The function refuses boolean rows and a 2-D array of the
-        numbers 0 and 1 with two or more columns. It cannot tell other rows
-        of the numbers 0 and 1, such as nested lists of integers, from sets,
-        and reads them as sets of the items 0 and 1. A NaN is not an item.
+        each row. The function refuses boolean rows, a ``scipy.sparse``
+        array and a 2-D array of the numbers 0 and 1 with two or more
+        columns. It cannot tell other rows of the numbers 0 and 1, such as
+        nested lists of integers, from sets, and reads them as sets of the
+        items 0 and 1. A NaN is not an item.
     weights : array-like of shape (n_sets,), optional
         Finite cost of each set, zero or more. By default each set costs 1.
     universe : iterable of hashable items, optional
@@ -58,6 +60,8 @@ def greedy_set_cover(sets, *, weights=None, universe=None, lazy=True):
     """
     matrix = ValueError("sets must hold items, not an incidence matrix; "
                         "pass np.flatnonzero(row) for each row")
+    if sp.issparse(sets):
+        raise matrix
     if isinstance(sets, np.ndarray) and sets.dtype.kind in "biuf" and (
             sets.dtype == bool
             or sets.ndim == 2 and sets.shape[1] > 1 and sets.size
@@ -74,7 +78,8 @@ def greedy_set_cover(sets, *, weights=None, universe=None, lazy=True):
            for x in uncovered.union(*members)):
         raise ValueError("a NaN is not an item")
     # a row of booleans gives a set that holds only booleans
-    if any(isinstance(next(iter(s)), (bool, np.bool_)) for s in members if s):
+    if any(all(isinstance(x, (bool, np.bool_)) for x in s)
+           for s in members if s):
         raise matrix
     if weights is None:
         weights = np.ones(len(members))

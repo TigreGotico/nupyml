@@ -4,6 +4,7 @@ from itertools import combinations
 
 import numpy as np
 import pytest
+import scipy.sparse as sp
 
 from nupyml.optimize import greedy_set_cover
 
@@ -132,6 +133,12 @@ def test_an_array_of_items_is_not_taken_for_an_incidence_matrix():
     assert greedy_set_cover(np.array([["a", "b"], ["b", "c"]])).tolist() == [0, 1]
 
 
+def test_a_set_that_holds_a_boolean_and_other_items_is_a_set():
+    assert greedy_set_cover([[True, 2, 3]]).tolist() == [0]
+    assert greedy_set_cover([[2, True], [3]]).tolist() == [0, 1]
+    assert greedy_set_cover([["a", True], ["b", False]]).tolist() == [0, 1]
+
+
 @pytest.mark.parametrize("kwargs", [
     {"sets": [[float("nan")], [float("nan")]]},
     {"sets": [[1, np.float32("nan")]], "universe": [1]},
@@ -161,6 +168,8 @@ def test_inputs_are_not_changed_and_generators_work():
     ({"sets": np.eye(3)}, "incidence matrix"),
     ({"sets": list(np.eye(3, dtype=bool))}, "incidence matrix"),
     ({"sets": [[True, False], [False, True]]}, "incidence matrix"),
+    ({"sets": sp.csr_array(np.eye(3))}, "incidence matrix"),
+    ({"sets": sp.coo_array(np.array([[2, 0], [0, 3]]))}, "incidence matrix"),
     ({"sets": [[1]], "weights": [1j]}, "numbers"),
     ({"sets": [[1]], "weights": ["a"]}, "numbers"),
     ({"sets": [[1], [2]], "weights": [1.0]}, "shape"),
