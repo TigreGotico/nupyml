@@ -320,6 +320,12 @@ CASES = {
     "functional.dropout": function(F.dropout, X, rng=1),
 }
 
+# Models whose fixed input is a graph or a table of indices, which stay arrays.
+ARRAYS_ONLY = {
+    "gnn.GCN", "nn.GIN", "nn.GraphTransformer", "nn.VGAE", "nn.CRF", "nn.SequenceTagger",
+    "nn.CausalLanguageModel", "nn.ConditionalVAE", "nn.Embedding", "nn.NoisePredictor",
+}
+
 # Public names without a gradient: a container, or a function that gives plain arrays.
 NO_GRADIENT = {
     "nn.ModuleList", "export.OnnxModule",

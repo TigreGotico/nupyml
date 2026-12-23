@@ -61,6 +61,7 @@ Sohl-Dickstein et al. (2015); Ho, Jain & Abbeel (2020).
 import numpy as np
 
 from ..autograd import Tensor
+from ..autograd.tensor import _array
 from ..utils import check_random_state
 from .module import Module
 from .autoencoder import _mlp
@@ -179,7 +180,7 @@ class DDPM(Module):
 
     def q_sample(self, x_0, t, noise=None):
         """Jump straight to step t. The closed form -- no chain is simulated."""
-        x_0 = np.asarray(x_0)
+        x_0 = _array(x_0, None)
         if noise is None:
             noise = self._rng.normal(size=x_0.shape)
         a = self.sqrt_alpha_bars[t][:, None]
@@ -188,7 +189,7 @@ class DDPM(Module):
 
     def loss(self, x_0):
         """Sample a timestep, noise the data, ask the network which noise it was."""
-        x_0 = np.asarray(x_0)
+        x_0 = _array(x_0, None)
         t = self._rng.randint(0, self.T, size=len(x_0))
         x_t, noise = self.q_sample(x_0, t)
         return ((self.model(x_t, t) - Tensor(noise)) ** 2).mean()

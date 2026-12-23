@@ -1,6 +1,7 @@
 """Weight pairs by their similarity RELATIVE to the other pairs (Wang, 2019)."""
 import numpy as np
 from ..autograd import Tensor
+from ..autograd.tensor import _array
 from .module import Module
 
 
@@ -22,7 +23,7 @@ class MultiSimilarityLoss(Module):
 
     def forward(self, sims, is_positive):
         sims = Tensor._wrap(sims)
-        pos = np.asarray(is_positive, dtype=bool)
+        pos = _array(is_positive, bool)
         sp = sims[np.where(pos)[0]]
         sn = sims[np.where(~pos)[0]]
         pos_term = (1.0 / self.alpha) * (

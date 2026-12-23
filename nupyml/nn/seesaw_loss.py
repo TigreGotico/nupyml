@@ -1,6 +1,7 @@
 """Rebalance the punishment of negative classes for long-tailed data"""
 import numpy as np
 from ..autograd import Tensor
+from ..autograd.tensor import _array
 from ..autograd import functional as F
 from .module import Module
 
@@ -31,7 +32,7 @@ class SeesawLoss(Module):
 
     def forward(self, logits, target):
         logits = Tensor._wrap(logits)
-        target = np.asarray(target)
+        target = _array(target, np.int64)
         n, K = logits.shape
         true = np.arange(n), target
         # mitigation: a smaller logit for a class j that is LESS frequent than the true class

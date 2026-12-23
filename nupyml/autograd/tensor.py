@@ -771,6 +771,11 @@ class Tensor:
         return Tensor._make(np.where(chosen, a.data, b.data), (cond, a, b), backward, "where")
 
 
+def _array(x, dtype=np.float64):
+    """The values of ``x``, a Tensor or anything that numpy reads, for data without a gradient."""
+    return np.asarray(x.data if isinstance(x, Tensor) else x, dtype=dtype)
+
+
 def _graph(output):
     """Every tensor that ``output`` was computed from, itself included."""
     nodes, stack = {}, [output]

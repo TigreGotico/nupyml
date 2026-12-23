@@ -1,6 +1,7 @@
 """A differentiable surrogate for the IoU (Jaccard) loss (Berman et al., 2018)."""
 import numpy as np
 from ..autograd import Tensor
+from ..autograd.tensor import _array
 
 
 def _lovasz_grad(gt_sorted):
@@ -28,7 +29,7 @@ def lovasz_hinge(logits, labels):
     hinge form here (``labels`` in {0,1}, ``logits`` real).
     """
     logits = Tensor._wrap(logits).reshape(-1)
-    labels = np.asarray(labels, float).ravel()
+    labels = _array(labels).ravel()
     signs = 2.0 * labels - 1.0                            # {-1, +1}
     errors = 1.0 - logits * Tensor(signs)                 # hinge margins
     order = np.argsort(-errors.data)                      # descending

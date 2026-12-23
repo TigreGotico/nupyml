@@ -10,7 +10,7 @@ from nupyml import nn
 from nupyml.autograd import Tensor, functional
 from nupyml.registry import all_modules
 
-from gradient_cases import CASES, NO_GRADIENT, Fixed
+from gradient_cases import ARRAYS_ONLY, CASES, NO_GRADIENT, Fixed
 from test_seeding import build
 
 
@@ -115,6 +115,31 @@ def test_gradient_at_zero_input(name):
             if np.ptp(sides) < 1e-3 * (1 + abs(mean)) < abs(tape - mean) or np.isnan(tape):
                 wrong[leaf, int(i)] = (tape, mean)
     assert np.isfinite(value) and not wrong, f"value {value}, (tape, difference): {wrong}"
+
+
+@pytest.mark.parametrize("name", sorted(
+    n for n, c in CASES.items()
+    if n.split("/")[0] not in ARRAYS_ONLY
+    and any(isinstance(x, Fixed) and isinstance(x.value, np.ndarray) for x in c.inputs)))
+def test_data_can_be_a_tensor(name):
+    """Data without a gradient, such as a target, gives the same value as an array or a Tensor."""
+    run = Run(name)
+    value = run()[0].item()
+    run.inputs = [Fixed(Tensor(x.value)) if isinstance(x, Fixed) and isinstance(x.value, np.ndarray)
+                  else x for x in run.inputs]
+    assert run()[0].item() == value
+
+
+def test_data_of_other_calls_can_be_a_tensor():
+    x = np.random.RandomState(0).normal(size=(3, 4))
+    memory = nn.ModernHopfieldNetwork(Tensor(x))
+    np.testing.assert_array_equal(memory.retrieve(Tensor(x[0])),
+                                  nn.ModernHopfieldNetwork(x).retrieve(x[0]))
+    for augment in (nn.GaussianNoiseAugment, nn.MaskingAugment):
+        np.testing.assert_array_equal(augment(rng=0)(Tensor(x)), augment(rng=0)(x))
+    mask = x > 0
+    model = nn.MaskedAutoEncoder(4, rng=0)
+    np.testing.assert_array_equal(model.reconstruct(Tensor(x), mask), model.reconstruct(x, mask))
 
 
 def test_every_public_name_has_a_case():

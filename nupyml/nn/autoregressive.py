@@ -53,6 +53,7 @@ Germain, Gregor, Larochelle & Murray (2015).
 import numpy as np
 
 from ..autograd import Tensor
+from ..autograd.tensor import _array
 from ..autograd.functional import _softplus
 from ..utils import check_random_state
 from .module import Module, ModuleList, Parameter
@@ -158,7 +159,7 @@ class MADE(Module):
         Uses the numerically stable ``logsigmoid`` forms rather than taking the
         log of a sigmoid, which underflows to -inf for confident predictions.
         """
-        x = np.asarray(x, dtype=np.float64)
+        x = _array(x)
         logits = self(x)
         t = Tensor(x)
         # log p = x*log(sigmoid(z)) + (1-x)*log(1-sigmoid(z)), stably:
