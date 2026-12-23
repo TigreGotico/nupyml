@@ -220,21 +220,21 @@
   "task": "image_denoising",
   "metric": "psnr_db",
   "submission": "baseline_bilateral",
-  "score": 22.490044659929207,
+  "score": 22.436863982636005,
   "higher_is_better": true
  },
  {
   "task": "image_denoising",
   "metric": "psnr_db",
   "submission": "baseline_non_local_means",
-  "score": 24.859364103011718,
+  "score": 24.842656851299118,
   "higher_is_better": true
  },
  {
   "task": "image_denoising",
   "metric": "psnr_db",
   "submission": "baseline_total_variation",
-  "score": 23.50750142697194,
+  "score": 24.806752717076133,
   "higher_is_better": true
  },
  {
@@ -304,7 +304,7 @@
   "task": "keypoint_matching",
   "metric": "accuracy",
   "submission": "baseline_hog_lbp_rf",
-  "score": 0.8814814814814815,
+  "score": 0.8592592592592593,
   "higher_is_better": true
  },
  {

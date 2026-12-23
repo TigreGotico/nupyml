@@ -32,7 +32,7 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.ensemble](ensemble.md) | 42 | 4 |
 | [nupyml.evolutionary](evolutionary.md) | 34 | 6 |
 | [nupyml.explain](explain.md) | 6 | 8 |
-| [nupyml.export](export.md) | 3 | 9 |
+| [nupyml.export](export.md) | 3 | 10 |
 | [nupyml.fairness](fairness.md) | 4 | 6 |
 | [nupyml.feature_extraction](feature_extraction.md) | 6 | 0 |
 | [nupyml.feature_selection](feature_selection.md) | 10 | 7 |

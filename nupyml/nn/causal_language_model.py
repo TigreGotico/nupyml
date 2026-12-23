@@ -1,5 +1,6 @@
 """A decoder-only (GPT-style) language model over token ids."""
 import numpy as np
+from ..utils import check_random_state
 from .module import Module
 from .layers import Linear, LayerNorm, Embedding, Dropout, ReLU, GELU
 from .attention import MultiHeadAttention, causal_mask
@@ -19,6 +20,7 @@ class CausalLanguageModel(Module):
     def __init__(self, vocab_size, embed_dim=64, num_heads=4, num_layers=2,
                  max_len=128, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         self.tok = Embedding(vocab_size, embed_dim, rng=rng)
         self.pos = Embedding(max_len, embed_dim, rng=rng)
         self.layers = [TransformerDecoderLayer(embed_dim, num_heads, rng=rng)

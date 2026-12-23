@@ -122,18 +122,18 @@
    "submission": "baseline_isolation_forest"
   },
   {
-   "task": "keypoint_matching",
-   "metric": "accuracy",
-   "group": "Accuracy",
-   "best": 0.8815,
-   "submission": "baseline_hog_lbp_rf"
-  },
-  {
    "task": "text_classification",
    "metric": "accuracy",
    "group": "Accuracy",
    "best": 0.8667,
    "submission": "baseline_tfidf_logreg"
+  },
+  {
+   "task": "keypoint_matching",
+   "metric": "accuracy",
+   "group": "Accuracy",
+   "best": 0.8593,
+   "submission": "baseline_hog_lbp_rf"
   },
   {
    "task": "link_prediction",
@@ -262,7 +262,7 @@
    "task": "image_denoising",
    "metric": "psnr_db",
    "higher_is_better": true,
-   "best": 24.8594,
+   "best": 24.8427,
    "submission": "baseline_non_local_means",
    "submissions": 3
   },
@@ -294,7 +294,7 @@
    "task": "keypoint_matching",
    "metric": "accuracy",
    "higher_is_better": true,
-   "best": 0.8815,
+   "best": 0.8593,
    "submission": "baseline_hog_lbp_rf",
    "submissions": 2
   },
