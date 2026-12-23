@@ -59,6 +59,7 @@ class _BaseSearchCV(BaseEstimator):
     candidate has a score.
     """
 
+    _proba_first = True     # see utils._reads_decision
     refit = True    # for a search that was saved before its class had the parameter
 
     def __init__(self, estimator, cv=None, scoring=None, refit=True):

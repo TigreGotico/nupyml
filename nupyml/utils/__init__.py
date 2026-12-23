@@ -124,6 +124,16 @@ def check_two_classes(estimator, classes):
         )
 
 
+def _reads_decision(estimator):
+    """True if a wrapper scores with ``decision_function``, not ``predict_proba``.
+
+    A search is read through ``predict_proba`` when it has it: a saved wrapper
+    around a search was fitted on probabilities.
+    """
+    return hasattr(estimator, "decision_function") and not (
+        getattr(estimator, "_proba_first", False) and hasattr(estimator, "predict_proba"))
+
+
 def _positive_proba(estimator, X, positive=1):
     """The probability of the label ``positive`` for a classifier of two classes.
 

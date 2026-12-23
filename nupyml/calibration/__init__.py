@@ -42,7 +42,7 @@ import scipy.optimize
 from ..base import BaseEstimator, ClassifierMixin, clone, check_is_fitted
 from ..isotonic import IsotonicRegression
 from ..preprocessing import LabelEncoder
-from ..utils import check_X_y, check_array, sigmoid
+from ..utils import _reads_decision, check_X_y, check_array, sigmoid
 
 
 def _sigmoid_calibration(scores, targets, sample_weight=None):
@@ -94,7 +94,7 @@ class _IsotonicCalibrator:
 
 
 def _confidence_scores(est, X):
-    if hasattr(est, "decision_function"):
+    if _reads_decision(est):
         d = est.decision_function(X)
         return d if d.ndim == 1 else d
     p = est.predict_proba(X)

@@ -34,12 +34,12 @@ import numpy as np
 from ..base import (BaseEstimator, ClassifierMixin, RegressorMixin, clone,
                     check_is_fitted)
 from ..preprocessing import LabelEncoder
-from ..utils import _positive_proba, check_X_y, check_array, softmax
+from ..utils import _positive_proba, _reads_decision, check_X_y, check_array, softmax
 
 
 def _decision_or_proba(est, X):
     """Continuous confidence score for the positive class."""
-    if hasattr(est, "decision_function"):
+    if _reads_decision(est):
         d = est.decision_function(X)
         return d if d.ndim == 1 else d[:, 1]
     return est.predict_proba(X)[:, 1]
@@ -137,7 +137,7 @@ class OutputCodeClassifier(BaseEstimator, ClassifierMixin):
         n_bits = max(2, int(k * self.code_size))
         # a decision_function is signed, so its code book must be too, else the
         # decoding distance compares unbounded scores against 0/1 targets
-        self._signed = hasattr(self.estimator, "decision_function")
+        self._signed = _reads_decision(self.estimator)
         low = -1.0 if self._signed else 0.0
         # the error-correcting property comes from row separation: keep the
         # best-separated candidate, rejecting duplicate rows (two classes made
