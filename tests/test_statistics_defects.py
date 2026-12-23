@@ -17,9 +17,6 @@ from nupyml.stats import GLM
 from nupyml.survival import AalenAdditiveHazards, CoxPH, time_dependent_auc
 from nupyml.tree import DecisionTreeRegressor
 
-dev = pytest.mark.xfail(strict=True, reason="defect on dev")
-
-
 def tied_survival_data():
     rng = np.random.RandomState(1)
     X = rng.normal(size=(40, 2))
@@ -287,7 +284,6 @@ def test_effective_sample_size_is_at_most_the_chain_length():
     assert effective_sample_size(np.ones(10))[0] == 10
 
 
-@dev
 def test_time_dependent_auc_weights_for_censoring():
     rng = np.random.RandomState(0)
     n = 300
