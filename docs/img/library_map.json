@@ -124,7 +124,7 @@
    ],
    "summary": "Forecasting, series classification, sequence taggers, sequence distances and signal transforms",
    "classes": 44,
-   "functions": 30
+   "functions": 31
   },
   {
    "area": "Text and embeddings",
@@ -213,7 +213,7 @@
    ],
    "summary": "ONNX files for modules, taggers and estimators, and the int16 weight table of a tagger",
    "classes": 3,
-   "functions": 9
+   "functions": 10
   },
   {
    "area": "Vision",

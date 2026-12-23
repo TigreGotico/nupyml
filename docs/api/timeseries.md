@@ -38,7 +38,7 @@ see: index.md
 | `SSA` | class | `(window=None, n_components=2)` | Singular Spectrum Analysis: decompose a series by SVD of its trajectory |
 | `STL` | class | `(season_length=12, n_iter=2, trend_frac=0.5, seasonal_frac=0.75)` | Seasonal-Trend decomposition using LOESS. |
 | `SimpleExponentialSmoothing` | class | `(alpha=0.3)` | Level only: a geometrically-weighted average of the past. |
-| `TBATS` | class | `(periods=(12,), n_harmonics=3, box_cox_lambda=None)` | Complex and MULTIPLE seasonality via trig terms + Box-Cox (De Livera, 2011). |
+| `TBATS` | class | `(periods=(12,), n_harmonics=3, box_cox_lambda=None, trend='linear', arma_order=(0, 0), method='innovations')` | Complex and MULTIPLE seasonality in one state space model (De Livera, 2011). |
 | `Theta` | class | `(alpha=0.5)` | The Theta method -- the extrapolation that won the M3 competition |
 | `UnscentedKalmanFilter` | class | `(f, h, Q, R, x0, P0=None, alpha=0.001, beta=2.0, kappa=0.0)` | Kalman for nonlinear dynamics WITHOUT linearising. |
 | `VAR` | class | `(p=1)` | Vector autoregression: several series that predict EACH OTHER (Sims, 1980). |

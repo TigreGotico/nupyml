@@ -8,7 +8,7 @@ message pass -- the whole graph at once -- which is the clearest form; sampling
 import numpy as np
 
 from ..autograd import Tensor
-from ..autograd.functional import softmax
+from ..autograd.functional import leaky_relu, softmax
 from ..nn import Adam, Linear, Module, ModuleList, ReLU
 from ..utils import check_random_state
 
@@ -107,26 +107,27 @@ class GraphSAGELayer(Module):
 
     def __init__(self, in_features, out_features, n_sample=10, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         self.n_sample = n_sample
         # 2*in_features: the concatenation of self and aggregated-neighbours
         self.linear = Linear(2 * in_features, out_features, rng=rng)
-        self._rng = check_random_state(rng)
+        self._rng = rng
 
     def forward(self, X, A):
         X = Tensor._wrap(X)
         n = X.shape[0]
         A = np.asarray(A)
-        # mean of a SAMPLED subset of each node's neighbours
-        agg = np.zeros((n, X.shape[1]))
+        # row i of `average` takes the mean of a SAMPLED subset of the neighbours of i
+        average = np.zeros((n, n), dtype=X.dtype)
         for i in range(n):
             nbrs = np.where(A[i] > 0)[0]
             if len(nbrs) == 0:
                 continue
             if len(nbrs) > self.n_sample:
                 nbrs = self._rng.choice(nbrs, self.n_sample, replace=False)
-            agg[i] = X.data[nbrs].mean(axis=0)
+            average[i, nbrs] = 1.0 / len(nbrs)
         # concatenate self with the neighbourhood, then transform
-        combined = Tensor.concatenate([X, Tensor(agg)], axis=1)
+        combined = Tensor.concatenate([X, Tensor(average) @ X], axis=1)
         return self.linear(combined)
 
 
@@ -175,6 +176,7 @@ class GATLayer(Module):
 
     def __init__(self, in_features, out_features, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         self.W = Linear(in_features, out_features, bias=False, rng=rng)
         # the attention mechanism: a small vector scoring each (source, target) pair
         self.a_src = Linear(out_features, 1, bias=False, rng=rng)
@@ -185,18 +187,15 @@ class GATLayer(Module):
         h = self.W(X)                            # (n, out)
         n = h.shape[0]
         # additive attention score for every edge: a_src(h_i) + a_dst(h_j)
-        src = self.a_src(h).data.reshape(-1, 1)   # (n, 1)
-        dst = self.a_dst(h).data.reshape(1, -1)   # (1, n)
-        scores = src + dst                        # (n, n)
-        scores = np.where(scores > 0, scores, 0.2 * scores)   # LeakyReLU
+        src = self.a_src(h).reshape(n, 1)
+        dst = self.a_dst(h).reshape(1, n)
+        scores = leaky_relu(src + dst, 0.2)       # (n, n)
 
         A = np.asarray(A)
         mask = (A + np.eye(n)) > 0                # attend to neighbours and self
-        scores = np.where(mask, scores, -1e9)     # non-edges get no attention
+        scores = Tensor.where(mask, scores, -1e9)  # non-edges get no attention
         # softmax over each node's neighbours -> a distribution of attention
-        attn = np.exp(scores - scores.max(axis=1, keepdims=True))
-        attn = attn / attn.sum(axis=1, keepdims=True)
-        return Tensor(attn) @ h
+        return softmax(scores, axis=1) @ h
 
     __constants__ = ()
 

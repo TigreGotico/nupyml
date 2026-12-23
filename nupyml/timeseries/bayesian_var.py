@@ -38,6 +38,7 @@ class BayesianVAR(BaseEstimator):
     series that share one unit.
     """
 
+    _estimator_tags = {"input": "multiseries"}
     prior = "ridge"           # for a model that was saved before the parameters existed
     theta = 0.5
 

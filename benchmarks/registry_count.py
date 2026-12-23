@@ -34,9 +34,11 @@ def _is_public(dotted):
 
 
 def _modules():
+    """Yield each public module. A private one can need an optional package."""
     yield nupyml, True
     for info in pkgutil.walk_packages(nupyml.__path__, "nupyml."):
-        yield importlib.import_module(info.name), info.ispkg
+        if _is_public(info.name):
+            yield importlib.import_module(info.name), info.ispkg
 
 
 def _label(cls):
@@ -47,8 +49,6 @@ def independent_public_classes():
     """Return ``{label: cls}`` for every public class, found without ``__all__``."""
     found = {}
     for module, is_package in _modules():
-        if not _is_public(module.__name__):
-            continue
         for name, value in vars(module).items():
             if not inspect.isclass(value) or name.startswith("_"):
                 continue

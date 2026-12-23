@@ -14,6 +14,8 @@ class KalmanEM(BaseEstimator):
     level (random-walk-plus-noise) model; ``signal_to_noise_`` is the learned ratio.
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, max_iter=50, tol=1e-5):
         self.max_iter = max_iter
         self.tol = tol

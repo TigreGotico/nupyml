@@ -24,6 +24,8 @@ class metapath2vec(BaseEstimator):
     ``metapath`` is the type sequence to repeat.
     """
 
+    _estimator_tags = {"input": "graph"}
+
     def __init__(self, metapath, n_dim=16, n_walks=20, walk_length=40, window=5,
                  epochs=5, random_state=None):
         self.metapath = metapath

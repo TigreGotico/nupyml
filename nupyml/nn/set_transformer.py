@@ -1,6 +1,7 @@
 """Attention-based set model with pooling-by-attention (Lee et al., 2019)."""
 import numpy as np
 from ..autograd import Tensor
+from ..utils import check_random_state
 from .module import Module
 from .layers import Linear, LayerNorm, ReLU, GELU
 from .attention import MultiHeadAttention
@@ -20,6 +21,7 @@ class SetTransformer(Module):
 
     def __init__(self, in_dim, embed_dim=32, num_heads=4, out_dim=1, rng=None):
         super().__init__()
+        rng = check_random_state(rng)
         self.proj = Linear(in_dim, embed_dim, rng=rng)
         self.sab = MultiHeadAttention(embed_dim, num_heads, rng=rng)   # self-attn
         self.norm = LayerNorm(embed_dim)
