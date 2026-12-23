@@ -563,10 +563,6 @@
     "check": "check_fit_returns_self",
     "error": "AttributeError: 'ParticleFilter' object has no attribute 'fit'"
   },
-  "timeseries.TBATS": {
-    "check": "check_init_does_not_modify_params",
-    "error": "AssertionError: TBATS: __init__ changed parameter 'periods' from its default (12,) to [12]; validation belongs in fit"
-  },
   "timeseries.UnscentedKalmanFilter": {
     "check": "check_init_does_not_modify_params",
     "error": "AssertionError: UnscentedKalmanFilter: __init__ did not store the nested list of the required argument 'Q' unchanged"
