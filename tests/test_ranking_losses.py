@@ -160,3 +160,22 @@ def test_wsabie_estimator_contract():
     model = nn.WSABIEClassifier(random_state=0).fit(X, y)
     assert model.decision_function(X).shape == (240,) and model.score(X, y) > 0.95
     assert nn.WSABIEClassifier().fit(X, np.zeros(240)).predict(X[:2]).tolist() == [0, 0]
+
+
+def test_wsabie_step_is_the_gradient_of_the_hinge():
+    """One epoch on two labels against steps by the tape on the same hinge."""
+    X, y = np.array([[1.0, 2.0, -1.0], [-0.5, 1.0, 3.0]]), [0, 1]
+    d, rate, margin = 4, 0.1, 50.0
+    rng = np.random.RandomState(0)
+    V = Tensor(rng.normal(0, 1 / np.sqrt(d), (d, 3)), requires_grad=True)
+    W = Tensor(rng.normal(0, 1 / np.sqrt(d), (2, d)), requires_grad=True)
+    for i in rng.permutation(2):
+        V.zero_grad(), W.zero_grad()
+        scores = W @ (V @ X[i])
+        (margin - scores[int(i)] + scores[1 - int(i)]).backward()
+        V.data -= rate * V.grad
+        W.data -= rate * W.grad
+    model = nn.WSABIEClassifier(n_components=d, margin=margin, learning_rate=rate,
+                                max_norm=1e6, max_iter=1, random_state=0).fit(X, y)
+    np.testing.assert_allclose(model.projection_, V.data)
+    np.testing.assert_allclose(model.label_embeddings_, W.data)

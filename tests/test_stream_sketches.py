@@ -320,3 +320,16 @@ def test_state_is_writable_and_survives_pickle(sketch):
     _Writer().run(sketch)
     copy = pickle.loads(pickle.dumps(sketch))
     assert vars(copy).keys() == vars(sketch).keys()
+
+
+def test_frequent_directions_keeps_a_late_direction():
+    """Plain truncation of the SVD loses a weak direction that keeps arriving."""
+    ell, d = 10, 12
+    A = np.zeros((ell + 1000, d))
+    A[:ell, :ell] = 10 * np.eye(ell)
+    A[ell:, ell] = 1.0
+    sketch = FrequentDirections(ell, d)
+    for row in A:
+        sketch.update(row)
+    B = sketch.sketch()
+    assert np.linalg.eigvalsh(A.T @ A - B.T @ B).max() <= np.sum(A ** 2) / ell + 1e-8

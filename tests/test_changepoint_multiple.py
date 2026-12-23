@@ -142,3 +142,12 @@ def test_bic_speaker_change_finds_turns():
     assert bic_speaker_change(X[:5]) == []
     with pytest.raises(ValueError):
         bic_speaker_change(X, min_size=4)
+
+
+def test_wild_binary_segmentation_needs_the_random_intervals():
+    """Changes that cancel over the whole signal: no single split of it stands out."""
+    x = np.tile(np.repeat([0.0, 2.0], 20), 15)
+    x += np.random.RandomState(0).normal(scale=0.5, size=len(x))
+    found = wild_binary_segmentation(x, random_state=0)
+    assert len(found) == 29
+    np.testing.assert_allclose(found, 20 * np.arange(1, 30), atol=2)
