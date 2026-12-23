@@ -6,9 +6,9 @@
     "known_words": 0.9173,
     "unknown_words": 0.308
    },
-   "fit_cpu_seconds": 0.8,
-   "predict_tokens_per_second": 6996501,
-   "predict_tokens_per_second_one_sentence_a_call": 117428,
+   "fit_cpu_seconds": 0.9,
+   "predict_tokens_per_second": 5522796,
+   "predict_tokens_per_second_one_sentence_a_call": 101230,
    "rules": 0,
    "first_rules": []
   },
@@ -18,9 +18,9 @@
     "known_words": 0.9474,
     "unknown_words": 0.3277
    },
-   "fit_cpu_seconds": 6.5,
-   "predict_tokens_per_second": 862724,
-   "predict_tokens_per_second_one_sentence_a_call": 13501,
+   "fit_cpu_seconds": 7.1,
+   "predict_tokens_per_second": 1139683,
+   "predict_tokens_per_second_one_sentence_a_call": 20647,
    "rules": 300,
    "first_rules": [
     "  1. PART -> ADP if tag[+1]=DET  (gain 546)",
@@ -41,9 +41,9 @@
     "known_words": 0.9464,
     "unknown_words": 0.4289
    },
-   "fit_cpu_seconds": 7.3,
-   "predict_tokens_per_second": 1321722,
-   "predict_tokens_per_second_one_sentence_a_call": 17536,
+   "fit_cpu_seconds": 8.3,
+   "predict_tokens_per_second": 1136770,
+   "predict_tokens_per_second_one_sentence_a_call": 19601,
    "rules": 300,
    "first_rules": [
     "  1. PART -> ADP if tag[+1]=DET  (gain 546)",
@@ -64,9 +64,9 @@
     "known_words": 0.9529,
     "unknown_words": 0.5977
    },
-   "fit_cpu_seconds": 8.2,
-   "predict_tokens_per_second": 1161293,
-   "predict_tokens_per_second_one_sentence_a_call": 13996,
+   "fit_cpu_seconds": 10.0,
+   "predict_tokens_per_second": 841060,
+   "predict_tokens_per_second_one_sentence_a_call": 17336,
    "rules": 300,
    "first_rules": [
     "  1. PART -> ADP if slot1[0]=22623 and tag[+1]=DET  (gain 630)",
@@ -97,9 +97,9 @@
     "known_words": 0.9565,
     "unknown_words": 0.6697
    },
-   "fit_cpu_seconds": 8.4,
-   "predict_tokens_per_second": 148879,
-   "predict_tokens_per_second_one_sentence_a_call": 17651,
+   "fit_cpu_seconds": 10.2,
+   "predict_tokens_per_second": 148984,
+   "predict_tokens_per_second_one_sentence_a_call": 17022,
    "rules": 300,
    "first_rules": [
     "  1. AUX -> VERB if word[-2,-1]=there  (gain 156)",
@@ -123,6 +123,41 @@
    "fit_cpu_seconds": 373.8,
    "predict_tokens_per_second": 106729,
    "predict_tokens_per_second_one_sentence_a_call": 29404
+  },
+  "nltk_brill24": {
+   "test": {
+    "all": 0.8906,
+    "known_words": 0.9472,
+    "unknown_words": 0.3272
+   },
+   "nltk_version": "3.10.4",
+   "fit_cpu_seconds": 41.8,
+   "predict_tokens_per_second": 58303,
+   "rules": 300,
+   "first_rules": [
+    "PART->ADP if Pos:DET@[1]",
+    "ADP->SCONJ if Pos:VERB@[1]",
+    "PART->ADP if Pos:PROPN@[1]",
+    "PART->ADP if Pos:PRON@[1]",
+    "SCONJ->PRON if Pos:AUX@[1]",
+    "VERB->AUX if Word:been@[1,2]",
+    "AUX->VERB if Word:there@[-2,-1]",
+    "VERB->AUX if Pos:PRON@[-1] & Pos:VERB@[1]",
+    "DET->PRON if Pos:AUX@[1]",
+    "NOUN->VERB if Word:to@[-1]"
+   ],
+   "rule_scores": [
+    546,
+    302,
+    276,
+    276,
+    240,
+    195,
+    140,
+    148,
+    139,
+    107
+   ]
   }
  },
  "treebank": "en_ewt",

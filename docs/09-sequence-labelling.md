@@ -265,15 +265,30 @@ The table gives test accuracy on the UD English EWT treebank: 204,578 training t
 | :--- | ---: | ---: |
 | Most frequent label of each word | 86.2% | 30.8% |
 | `BrillTagger`, default templates | 89.1% | 32.8% |
+| NLTK `BrillTagger`, `brill24` | 89.1% | 32.7% |
 | `BrillTagger`, default templates, `cv=5` | 89.9% | 42.9% |
 | `BrillTagger` with suffix and shape templates, `cv=5` | 92.1% | 59.8% |
 | `HMMTagger` with suffix and shape slots | 91.7% | 64.5% |
 | `BrillTagger` on that `HMMTagger`, `cv=5` | 93.0% | 67.0% |
 | `LinearChainCRF` | 93.5% | 75.2% |
 
-The taggers do not read the same features. The default templates read only words and labels. `HMMTagger` reads a suffix and a shape slot for unknown words. `LinearChainCRF` also reads the words before and after each token.
+The taggers do not read the same features. The default templates read only words and labels. In the benchmark, `HMMTagger` also has two suffix slots and a shape slot for unknown words. `LinearChainCRF` also reads the words before and after each token.
 
-`benchmarks/brill_tagger.py` makes these figures, and `benchmarks/results/brill_tagger.json` holds them with the times.
+The two learners start from different labels for a word whose most frequent labels tie: nupyml takes the lowest label and NLTK the first that it counted, so some gains differ; from equal initial labels, the first 10 rules and their gains are equal.
+
+`benchmarks/brill_tagger.py` makes these figures, and `benchmarks/results/brill_tagger.json` holds them with the times. The NLTK row needs NLTK; the script fits and tags it with `nltk.BrillTaggerTrainer` and `tag_sents`.
+
+### Prediction speed
+
+NLTK is faster than nupyml when a call has one sentence. `benchmarks/brill_speed.py` applies one set of 300 rules with both libraries to the 2,077 test sentences of EWT, on one CPU thread. It alternates the runs and takes the median CPU time of five.
+
+| Call | Tokens a second |
+| :--- | ---: |
+| NLTK `tag`, one sentence | 51,000 |
+| nupyml `predict`, one sentence | 14,000 |
+| nupyml `predict`, all sentences in one call | 840,000 |
+
+The nupyml figures start from word ids. To encode the words takes less than 1% of the time of a call with one sentence. Give `predict` many sentences at once when you can.
 
 ### Initial tagger
 
@@ -307,7 +322,7 @@ A rule applies to all its sites at once: the conditions are read before the rule
 - A rule reads ids, so it cannot test a string. Put each property of a word that a rule must test in its own slot.
 - The learner keeps one count for each combination of values that the corpus has. More templates and wider windows need more memory.
 - `to_onnx` does not export a `BrillTagger`.
-- A tagger from `to_nltk` has no training statistics, so `print_template_statistics` of NLTK raises `KeyError`. The tags are correct.
+- A tagger from `to_nltk` keeps only the gains of the rules as training statistics, so `print_template_statistics` of NLTK raises `KeyError`. The tags are correct.
 
 ## Move a model from or to NLTK
 
