@@ -61,6 +61,7 @@ from .mstl import MSTL
 from ._structural import BayesianStructuralTimeSeries
 from .sarima import SARIMA
 from .tbats import TBATS
+from .select_tbats import select_tbats
 from .reconcile_forecasts import reconcile_forecasts
 from .n_beats import NBeats
 from .vecm import VECM
@@ -85,7 +86,7 @@ __all__ = [
     "fourier_features",
     "GARCH", "VAR", "AutoETS", "ProphetForecaster", "MSTL",
     "BayesianStructuralTimeSeries",
-    "SARIMA", "TBATS", "reconcile_forecasts", "NBeats",
+    "SARIMA", "TBATS", "select_tbats", "reconcile_forecasts", "NBeats",
     "VECM", "DynamicFactorModel", "CrostonSBA", "CrostonTSB", "KalmanEM", "DeepAR",
     "KShape", "convergent_cross_mapping", "SPOT", "BayesianVAR", "block_bootstrap",
 ]

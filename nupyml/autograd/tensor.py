@@ -137,6 +137,7 @@ class Tensor:
     ----------
     data : ndarray
         The value. A float32 input stays float32; other inputs become float64.
+        The argument ``dtype`` sets float32 or float64.
         Autodiff on integers is meaningless. ``gradcheck`` temporarily uses
         float64 data for its finite differences.
     grad : ndarray or None
@@ -169,10 +170,10 @@ class Tensor:
     # the same for pandas, above the priority of a DataFrame
     __pandas_priority__ = 5000
 
-    def __init__(self, data, requires_grad=False, _prev=(), _op=""):
+    def __init__(self, data, requires_grad=False, _prev=(), _op="", *, dtype=None):
         if isinstance(data, Tensor):
             data = data.data
-        array = np.asarray(data)
+        array = np.asarray(data, dtype)
         self.data = array if array.dtype == np.float32 else array.astype(np.float64, copy=False)
         self.grad = None
         self.requires_grad = requires_grad
@@ -342,11 +343,16 @@ class Tensor:
     # ------------------------------------------------------------------
     @staticmethod
     def _wrap(other, dtype=None):
+        """``other`` as a Tensor.
+
+        A number, also one of numpy, and an array of booleans take ``dtype``. Another
+        array keeps its own, so that float32 with float64 gives float64, as in numpy.
+        """
         if isinstance(other, Tensor):
             return other
-        if dtype is not None and isinstance(other, (int, float)) and not isinstance(other, np.generic):
-            other = np.asarray(other, dtype=dtype)
-        return Tensor(other)
+        follows = isinstance(other, (int, float, np.generic)) \
+            or isinstance(other, np.ndarray) and other.dtype == bool
+        return Tensor(other, dtype=dtype if follows else None)
 
     def __add__(self, other):
         other = self._wrap(other, self.data.dtype)
@@ -401,7 +407,9 @@ class Tensor:
         return self._wrap(other, self.data.dtype) / self
 
     def __pow__(self, exponent):
-        assert isinstance(exponent, (int, float)), "only scalar powers supported"
+        assert isinstance(exponent, (int, float, np.number)), "only scalar powers supported"
+        if isinstance(exponent, np.number):
+            exponent = exponent.item()          # so that float32 stays float32
         def backward(g):
             if self.requires_grad:
                 self._accumulate(g * exponent * self.data ** (exponent - 1))
@@ -424,7 +432,7 @@ class Tensor:
         Jacobian here is a four-dimensional object, while the gradient is two
         ordinary matmuls.
         """
-        other = self._wrap(other)
+        other = self._wrap(other, self.data.dtype)
         a, b = self.data, other.data
         def backward(g):
             # numpy reads a 1-D left operand as a row and a 1-D right one as a column.
@@ -447,7 +455,7 @@ class Tensor:
         return Tensor._make(a @ b, (self, other), backward, "matmul")
 
     def __rmatmul__(self, other):
-        return self._wrap(other) @ self
+        return self._wrap(other, self.data.dtype) @ self
 
     # ------------------------------------------------------------------
     # comparisons and masks
@@ -577,7 +585,7 @@ class Tensor:
         def backward(g):
             if self.requires_grad:
                 self._accumulate(g * mask)
-        return Tensor._make(self.data * mask, (self,), backward, "relu")
+        return Tensor._make(np.maximum(self.data, 0), (self,), backward, "relu")
 
     def abs(self):
         sign = np.sign(self.data)
@@ -587,6 +595,7 @@ class Tensor:
         return Tensor._make(np.abs(self.data), (self,), backward, "abs")
 
     def clip(self, lo, hi):
+        lo, hi = (x.item() if isinstance(x, np.number) else x for x in (lo, hi))
         mask = (self.data >= lo) & (self.data <= hi)
         def backward(g):
             if self.requires_grad:
@@ -754,7 +763,9 @@ class Tensor:
 
         A Python scalar takes the dtype of the other operand.
         """
-        if isinstance(a, (int, float)):
+        if not isinstance(a, Tensor) and isinstance(b, Tensor):
+            a = Tensor._wrap(a, b.dtype)
+        elif isinstance(a, (int, float, np.number)):
             b = Tensor._wrap(b)
             a = Tensor._wrap(a, b.dtype)
         else:
@@ -769,6 +780,39 @@ class Tensor:
             if b.requires_grad:
                 b._accumulate(np.where(chosen, 0.0, g))
         return Tensor._make(np.where(chosen, a.data, b.data), (cond, a, b), backward, "where")
+
+
+def _array(x, dtype=None):
+    """The values of ``x``, a Tensor or anything that numpy reads, for data without a gradient.
+
+    Without a ``dtype``, float32 stays float32 and everything else becomes float64.
+    """
+    return Tensor._wrap(x).data if dtype is None \
+        else np.asarray(x.data if isinstance(x, Tensor) else x, dtype=dtype)
+
+
+def _graph(output):
+    """Every tensor that ``output`` was computed from, itself included."""
+    nodes, stack = {}, [output]
+    while stack:
+        node = stack.pop()
+        if id(node) not in nodes:
+            nodes[id(node)] = node
+            stack.extend(node._prev)
+    return list(nodes.values())
+
+
+def _input_gradient(output, x):
+    """The gradient of the scalar ``output`` for ``x``, a leaf that only ``output`` uses.
+
+    Every other gradient stays as it is.
+    """
+    saved = [(node, node.grad) for node in _graph(output)]
+    output.backward()
+    gradient = x.grad
+    for node, grad in saved:
+        node.grad = grad
+    return gradient
 
 
 __all__ = ["Tensor", "no_grad", "is_grad_enabled"]

@@ -27,7 +27,8 @@ class LogitAdjustmentLoss(Module):
     def forward(self, logits, target):
         target = np.asarray(target if not isinstance(target, Tensor) else target.data,
                             dtype=np.int64)
-        adjusted = Tensor._wrap(logits) + Tensor(self.tau * self.log_prior)
+        logits = Tensor._wrap(logits)
+        adjusted = logits + Tensor(self.tau * self.log_prior, dtype=logits.dtype)
         logp = F.log_softmax(adjusted, axis=-1)
         n = logp.shape[0]
         return -logp[np.arange(n), target].mean()

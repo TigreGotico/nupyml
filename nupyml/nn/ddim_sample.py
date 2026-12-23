@@ -19,13 +19,14 @@ def ddim_sample(ddpm, n, n_steps=20, eta=0.0, rng=None):
     rng = check_random_state(rng)
     ab = ddpm.alpha_bars
     d = ddpm.model.net  # noise predictor MLP  (via ddpm.model)
-    x = rng.normal(size=(n, ddpm.n_features))
+    dtype = d.parameters()[0].dtype
+    x = rng.normal(size=(n, ddpm.n_features)).astype(dtype)
     ts = np.linspace(ddpm.T - 1, 0, n_steps).astype(int)
     for i, t in enumerate(ts):
         eps = ddpm.model(Tensor(x), np.full(n, t)).data
         x0 = (x - np.sqrt(1 - ab[t]) * eps) / np.sqrt(ab[t])   # predict clean sample
         if i == len(ts) - 1:
-            x = x0
+            x = x0.astype(dtype)
             break
         t_prev = ts[i + 1]
         sigma = eta * np.sqrt((1 - ab[t_prev]) / (1 - ab[t]) *
@@ -33,7 +34,7 @@ def ddim_sample(ddpm, n, n_steps=20, eta=0.0, rng=None):
         noise = rng.normal(size=x.shape) if eta > 0 else 0.0
         x = (np.sqrt(ab[t_prev]) * x0
              + np.sqrt(np.maximum(1 - ab[t_prev] - sigma ** 2, 0)) * eps
-             + sigma * noise)
+             + sigma * noise).astype(dtype)
     return x
 
 

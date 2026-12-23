@@ -1,5 +1,6 @@
 """Associative memory that IS attention (Ramsauer et al., 2020)."""
 import numpy as np
+from ..autograd.tensor import _array
 from .module import Module, Parameter
 
 
@@ -17,11 +18,11 @@ class ModernHopfieldNetwork(Module):
 
     def __init__(self, patterns, beta=8.0):
         super().__init__()
-        self.patterns = np.asarray(patterns, float)      # (n_patterns, dim)
+        self.patterns = _array(patterns)      # (n_patterns, dim)
         self.beta = beta
 
     def retrieve(self, query, n_steps=1):
-        q = np.asarray(query, float)
+        q = _array(query)
         single = q.ndim == 1
         q = np.atleast_2d(q)
         # scale by dimension so beta is comparable across problem sizes (as in the

@@ -84,7 +84,7 @@ Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the i
 | [nupyml.svm](svm.md) | 5 | 0 |
 | [nupyml.tensor](tensor.md) | 0 | 11 |
 | [nupyml.text](text.md) | 8 | 14 |
-| [nupyml.timeseries](timeseries.md) | 32 | 7 |
+| [nupyml.timeseries](timeseries.md) | 32 | 8 |
 | [nupyml.topic](topic.md) | 6 | 3 |
 | [nupyml.tree](tree.md) | 5 | 0 |
 | [nupyml.tsclass](tsclass.md) | 7 | 3 |

@@ -23,21 +23,20 @@ number is never formed.
 """
 import numpy as np
 
-from ..autograd import Tensor
+from ..autograd import Tensor, no_grad
 from ..autograd import functional as F
+from ..autograd.tensor import _array, _graph, _input_gradient
 from .module import Module
 
 
 class MSELoss(Module):
     def forward(self, pred, target):
-        target = Tensor._wrap(target)
-        return ((pred - target.detach()) ** 2).mean()
+        return ((pred - Tensor._wrap(target, pred.dtype)) ** 2).mean()
 
 
 class MAELoss(Module):
     def forward(self, pred, target):
-        target = Tensor._wrap(target)
-        return (pred - target.detach()).abs().mean()
+        return (pred - Tensor._wrap(target, pred.dtype)).abs().mean()
 
 
 class HuberLoss(Module):
@@ -58,8 +57,7 @@ class HuberLoss(Module):
         self.delta = delta
 
     def forward(self, pred, target):
-        target = Tensor._wrap(target).detach()
-        diff = pred - target
+        diff = pred - Tensor._wrap(target, pred.dtype)
         absdiff = diff.abs()
         quad = diff * diff * 0.5
         lin = absdiff * self.delta - 0.5 * self.delta ** 2
@@ -124,8 +122,9 @@ class BCELoss(Module):
         self.eps = eps
 
     def forward(self, pred, target):
-        target = Tensor._wrap(target).detach()
-        p = pred.clip(self.eps, 1 - self.eps)
+        target = Tensor._wrap(target, pred.dtype).detach()
+        # in float32, 1 - 1e-12 is 1, and log(1 - p) is infinite there
+        p = pred.clip(self.eps, 1 - max(self.eps, np.finfo(pred.dtype).eps))
         return -(target * p.log() + (1.0 - target) * (1.0 - p).log()).mean()
 
 
@@ -150,10 +149,8 @@ class BCEWithLogitsLoss(Module):
     """
 
     def forward(self, logits, target):
-        target = Tensor._wrap(target).detach()
-        relu_x = logits.relu()
-        softplus = ((-logits.abs()).exp() + 1.0).log()
-        return (relu_x - logits * target + softplus).mean()
+        target = Tensor._wrap(target, logits.dtype).detach()
+        return (F._softplus(logits) - logits * target).mean()
 
 
 
@@ -202,7 +199,7 @@ class FocalLoss(Module):
         n, k = logp.shape
         logp_true = logp[np.arange(n), target]
         p_true = logp_true.exp()
-        focal = (1.0 - p_true) ** self.gamma
+        focal = F._power(1.0 - p_true, self.gamma)
         loss = -(focal * logp_true)
         if self.alpha is not None:
             alpha = np.asarray(self.alpha, dtype=np.float64)
@@ -210,7 +207,7 @@ class FocalLoss(Module):
                 raise ValueError(
                     f"alpha must give one weight per class: expected {k}, "
                     f"got {alpha.shape}")
-            loss = loss * Tensor(alpha[target])
+            loss = loss * Tensor(alpha[target], dtype=logp.dtype)
         return loss.mean()
 
 
@@ -263,7 +260,7 @@ class KLDivLoss(Module):
     """
 
     def forward(self, log_pred, target_prob):
-        q = Tensor._wrap(target_prob).detach()
+        q = Tensor._wrap(target_prob, log_pred.dtype).detach()
         log_q = Tensor(np.log(np.clip(q.data, 1e-12, None)))
         return (q * (log_q - log_pred)).sum(axis=-1).mean()
 
@@ -317,7 +314,7 @@ class HingeEmbeddingLoss(Module):
         self.squared = squared
 
     def forward(self, scores, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target, scores.dtype).detach()
         margins = (1.0 * self.margin - t * scores).relu()
         return (margins * margins).mean() if self.squared else margins.mean()
 
@@ -335,7 +332,7 @@ class MarginRankingLoss(Module):
         self.margin = margin
 
     def forward(self, score1, score2, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target, score1.dtype).detach()
         return (-t * (score1 - score2) + self.margin).relu().mean()
 
 
@@ -366,7 +363,7 @@ class DiceLoss(Module):
         self.smooth = smooth
 
     def forward(self, probs, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target, probs.dtype).detach()
         intersection = (probs * t).sum()
         total = probs.sum() + t.sum()
         return 1.0 - (intersection * 2.0 + self.smooth) / (total + self.smooth)
@@ -397,7 +394,7 @@ class TverskyLoss(Module):
         self.smooth = smooth
 
     def forward(self, probs, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target, probs.dtype).detach()
         tp = (probs * t).sum()
         fp = (probs * (1.0 - t)).sum()
         fn = ((1.0 - probs) * t).sum()
@@ -420,7 +417,7 @@ class IoULoss(Module):
         self.smooth = smooth
 
     def forward(self, probs, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target, probs.dtype).detach()
         intersection = (probs * t).sum()
         union = probs.sum() + t.sum() - intersection
         return 1.0 - (intersection + self.smooth) / (union + self.smooth)
@@ -443,7 +440,7 @@ class LogCoshLoss(Module):
     """
 
     def forward(self, pred, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target, pred.dtype)
         d = pred - t
         a = d.abs()
         return (a + ((a * -2.0).exp() + 1.0).log() - np.log(2.0)).mean()
@@ -463,7 +460,7 @@ class SmoothL1Loss(Module):
         self.beta = beta
 
     def forward(self, pred, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target, pred.dtype)
         d = (pred - t).abs()
         quad = d * d * (0.5 / self.beta)
         lin = d - 0.5 * self.beta
@@ -486,7 +483,7 @@ class QuantileLoss(Module):
         self.quantile = quantile
 
     def forward(self, pred, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target, pred.dtype)
         d = t - pred
         q = self.quantile
         return Tensor.where((d.data >= 0), d * q, d * (q - 1.0)).mean()
@@ -509,11 +506,15 @@ class TweedieLoss(Module):
         self.power = power
 
     def forward(self, log_pred, target):
-        t = Tensor._wrap(target).detach()
+        t = Tensor._wrap(target, log_pred.dtype)
         p = self.power
-        mu = log_pred.exp()
-        a = t * (mu ** (1.0 - p)) * (1.0 / (1.0 - p))
-        b = (mu ** (2.0 - p)) * (1.0 / (2.0 - p))
+        # powers of the mean from its log: the mean itself overflows or is 0 much earlier
+        exponent = log_pred * (1.0 - p)
+        largest = np.log(np.finfo(exponent.dtype).max) - 1
+        # a target of 0 has no first term, even where the power is infinite
+        exponent = Tensor.where((t.data == 0) & (exponent.data > largest), 0.0, exponent)
+        a = t * exponent.exp() * (1.0 / (1.0 - p))
+        b = (log_pred * (2.0 - p)).exp() * (1.0 / (2.0 - p))
         return (-a + b).mean() * 2.0
 
 
@@ -559,24 +560,39 @@ def gradient_penalty(critic, real, fake, rng=None):
     deviation from it -- sampled on random interpolations between real and fake
     points, which is where the constraint actually binds.
 
-    Returns a float: it MEASURES the penalty and cannot train the critic, because
-    that needs the derivative of a gradient and the tape records first derivatives
-    only. The call also adds to the gradients of the critic's parameters, so call
-    ``zero_grad`` before the backward pass of the critic loss.
+    Returns a scalar Tensor: add it, times a factor, to the critic loss. The
+    training needs the derivative of a gradient, and the tape records first
+    derivatives only. So the backward pass takes that second derivative as a central
+    difference of the critic's first derivatives. For this ``critic`` is called four
+    times, and it must give the same output for the same input: no dropout. The step
+    of the difference is right for inputs of size 1 or more: scale tiny inputs up.
 
     Gulrajani et al. (2017).
     """
     from ..utils import check_random_state
     rng = check_random_state(rng)
-    real_d = real.data if isinstance(real, Tensor) else np.asarray(real)
-    fake_d = fake.data if isinstance(fake, Tensor) else np.asarray(fake)
+    real_d, fake_d = _array(real), _array(fake)
     eps = rng.uniform(size=(len(real_d),) + (1,) * (real_d.ndim - 1))
+    eps = eps.astype(np.result_type(real_d, fake_d))
     mixed = Tensor(eps * real_d + (1 - eps) * fake_d, requires_grad=True)
-    score = critic(mixed).sum()
-    score.backward()
-    grad = mixed.grad.reshape(len(real_d), -1)
-    norm = np.sqrt((grad ** 2).sum(axis=1) + 1e-12)
-    return float(np.mean((norm - 1.0) ** 2))
+    score = critic(mixed)
+    grad = _input_gradient(score.sum(), mixed)
+    norm = np.sqrt((grad ** 2).reshape(len(grad), -1).sum(axis=1) + 1e-12)
+    penalty = np.mean((norm - 1.0) ** 2)
+    with no_grad():
+        if not np.array_equal(critic(mixed).data, score.data, equal_nan=True):
+            raise ValueError("the critic gives different outputs for the same input; "
+                             "switch its dropout off")
+    # d penalty / d parameters is the derivative of `grad` along d penalty / d grad
+    direction = (2 * (norm - 1.0) / norm / len(norm)).reshape(eps.shape) * grad
+    # no number moves by more than `share` of its size, so that a column with large
+    # numbers does not set the step of the others
+    longest = (np.abs(direction) / np.maximum(1.0, np.abs(mixed.data))).max() or 1.0
+    share = max(np.finfo(node.dtype).eps for node in _graph(score)) ** (1 / 3)
+    shift = direction * (share / longest)
+    slope = (critic(Tensor(mixed.data + shift)).sum()
+             - critic(Tensor(mixed.data - shift)).sum()) * (longest / (2 * share))
+    return slope - slope.data + penalty
 
 
 __all__ = ["MSELoss", "MAELoss", "HuberLoss", "CrossEntropyLoss", "NLLLoss",
