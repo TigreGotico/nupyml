@@ -95,3 +95,8 @@ def test_plp_of_silence_is_finite_and_short_input_is_an_error():
         plp(np.zeros(100))
     with pytest.raises(ValueError):
         plp(np.zeros(600), order=40)
+
+
+def test_preemphasis_matches_librosa():
+    # librosa 1.0.1: librosa.effects.preemphasis(x, coef=0.97, zi=[0.0])
+    assert np.allclose(preemphasis([1.0, 2, 4, 3, -1]), [1, 1.03, 2.06, -0.88, -3.91])
