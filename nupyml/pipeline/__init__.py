@@ -31,6 +31,9 @@ import numpy as np
 from ..base import BaseEstimator, clone, check_is_fitted
 
 
+SKIPPED = (None, "passthrough")     # a step with one of these values does nothing
+
+
 class Pipeline(BaseEstimator):
     def __init__(self, steps):
         self.steps = steps
@@ -70,6 +73,8 @@ class Pipeline(BaseEstimator):
 
     def _transform_through(self, X, fit=False, y=None):
         for name, est in self.steps[:-1]:
+            if est in SKIPPED:
+                continue
             if fit:
                 X = est.fit_transform(X, y) if hasattr(est, "fit_transform") \
                     else est.fit(X, y).transform(X)
@@ -80,7 +85,8 @@ class Pipeline(BaseEstimator):
     def fit(self, X, y=None):
         self.steps = [(name, clone(est)) for name, est in self.steps]
         X = self._transform_through(X, fit=True, y=y)
-        self._final.fit(X, y)
+        if self._final not in SKIPPED:
+            self._final.fit(X, y)
         self.fitted_ = True
         return self
 
@@ -99,7 +105,7 @@ class Pipeline(BaseEstimator):
     def transform(self, X):
         check_is_fitted(self, "fitted_")
         X = self._transform_through(X)
-        return self._final.transform(X)
+        return X if self._final in SKIPPED else self._final.transform(X)
 
     def fit_transform(self, X, y=None):
         self.fit(X, y)

@@ -29,6 +29,8 @@ class Doc2Vec(BaseEstimator):
     learned per-document embeddings; ``similarity`` compares two by cosine.
     """
 
+    _estimator_tags = {"input": "tokens"}
+
     def __init__(self, n_dim=50, negative=5, learning_rate=0.025, n_epochs=20,
                  min_count=1, random_state=None):
         self.n_dim = n_dim

@@ -54,7 +54,8 @@ import scipy.sparse as sp
 
 from ..base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import check_X_y, check_array, check_random_state, softmax, sigmoid
+from ..utils import (check_X_y, check_array, check_random_state, check_two_classes,
+                     softmax, sigmoid)
 
 
 def _add_intercept_stats(X, y):
@@ -101,12 +102,13 @@ class LinearRegression(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y, sample_weight=None):
-        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense",
+                         multi_output=True)
         if self.fit_intercept:
             if sample_weight is not None:
                 w = np.asarray(sample_weight, dtype=np.float64)
                 X_mean = np.average(X, axis=0, weights=w)
-                y_mean = np.average(y, weights=w)
+                y_mean = np.average(y, axis=0, weights=w)
             else:
                 X_mean, y_mean = _add_intercept_stats(X, y)
             Xc, yc = X - X_mean, y - y_mean
@@ -114,15 +116,15 @@ class LinearRegression(BaseEstimator, RegressorMixin):
             Xc, yc = X, y
         if sample_weight is not None:
             sw = np.sqrt(np.asarray(sample_weight, dtype=np.float64))
-            Xc, yc = Xc * sw[:, None], yc * sw
+            Xc, yc = Xc * sw[:, None], (yc.T * sw).T
         coef, *_ = np.linalg.lstsq(Xc, yc, rcond=None)
-        self.coef_ = coef
+        self.coef_ = coef.T
         self.intercept_ = (y_mean - X_mean @ coef) if self.fit_intercept else 0.0
         return self
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_.T + self.intercept_
 
 
 class Ridge(BaseEstimator, RegressorMixin):
@@ -159,12 +161,13 @@ class Ridge(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y, sample_weight=None):
-        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense",
+                         multi_output=True)
         if self.fit_intercept:
             if sample_weight is not None:
                 w = np.asarray(sample_weight, dtype=np.float64)
                 X_mean = np.average(X, axis=0, weights=w)
-                y_mean = np.average(y, weights=w)
+                y_mean = np.average(y, axis=0, weights=w)
             else:
                 X_mean, y_mean = _add_intercept_stats(X, y)
             Xc, yc = X - X_mean, y - y_mean
@@ -172,16 +175,17 @@ class Ridge(BaseEstimator, RegressorMixin):
             Xc, yc = X, y
         if sample_weight is not None:
             sw = np.sqrt(np.asarray(sample_weight, dtype=np.float64))
-            Xc, yc = Xc * sw[:, None], yc * sw
+            Xc, yc = Xc * sw[:, None], (yc.T * sw).T
         n_features = X.shape[1]
         A = Xc.T @ Xc + self.alpha * np.eye(n_features)
-        self.coef_ = np.linalg.solve(A, Xc.T @ yc)
-        self.intercept_ = (y_mean - X_mean @ self.coef_) if self.fit_intercept else 0.0
+        coef = np.linalg.solve(A, Xc.T @ yc)
+        self.coef_ = coef.T
+        self.intercept_ = (y_mean - X_mean @ coef) if self.fit_intercept else 0.0
         return self
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_.T + self.intercept_
 
 
 class _CoordinateDescent(BaseEstimator, RegressorMixin):
@@ -234,7 +238,8 @@ class _CoordinateDescent(BaseEstimator, RegressorMixin):
         self.tol = tol
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense",
+                         multi_output=True)
         n, d = X.shape
         if self.fit_intercept:
             X_mean, y_mean = _add_intercept_stats(X, y)
@@ -243,8 +248,20 @@ class _CoordinateDescent(BaseEstimator, RegressorMixin):
             Xc, yc = X, y
         l1 = self.alpha * self.l1_ratio * n
         l2 = self.alpha * (1 - self.l1_ratio) * n
-        w = np.zeros(d)
         col_sq = (Xc ** 2).sum(axis=0)
+        # each target column is a separate problem
+        fits = [self._descend(Xc, column, col_sq, l1, l2) for column in np.atleast_2d(yc.T)]
+        if y.ndim == 1:
+            self.coef_, self.n_iter_ = fits[0]
+        else:
+            self.coef_ = np.array([w for w, _ in fits])
+            self.n_iter_ = [n_iter for _, n_iter in fits]
+        self.intercept_ = (y_mean - self.coef_ @ X_mean) if self.fit_intercept else 0.0
+        return self
+
+    def _descend(self, Xc, yc, col_sq, l1, l2):
+        d = Xc.shape[1]
+        w = np.zeros(d)
         resid = yc.copy()
         for it in range(self.max_iter):
             max_delta = 0.0
@@ -260,14 +277,11 @@ class _CoordinateDescent(BaseEstimator, RegressorMixin):
                     max_delta = max(max_delta, abs(new_w - w_j))
             if max_delta < self.tol:
                 break
-        self.coef_ = w
-        self.intercept_ = (y_mean - X_mean @ w) if self.fit_intercept else 0.0
-        self.n_iter_ = it + 1
-        return self
+        return w, it + 1
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_.T + self.intercept_
 
 
 class Lasso(_CoordinateDescent):
@@ -451,6 +465,8 @@ class LogisticRegression(BaseEstimator, ClassifierMixin):
 
     def predict_proba(self, X):
         scores = self.decision_function(X)
+        if len(self.classes_) == 1:
+            return np.ones((len(scores), 1))
         if scores.ndim == 1:
             p = sigmoid(scores)
             return np.column_stack([1 - p, p])
@@ -473,6 +489,7 @@ class Perceptron(BaseEstimator, ClassifierMixin):
         X, y = check_X_y(X, y, accept_sparse="dense")
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
+        check_two_classes(self, self.classes_)
         if len(self.classes_) != 2:
             raise ValueError("Perceptron supports binary classification only")
         t = 2.0 * self._le.transform(y) - 1.0
@@ -548,6 +565,7 @@ class SGDClassifier(BaseEstimator, ClassifierMixin):
         X, y = check_X_y(X, y, accept_sparse=True)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
+        check_two_classes(self, self.classes_)
         y_idx = self._le.transform(y)
         k = len(self.classes_)
         n, d = X.shape
@@ -593,6 +611,7 @@ class SGDClassifier(BaseEstimator, ClassifierMixin):
         if not hasattr(self, "coef_"):
             if classes is None:
                 raise ValueError("classes must be passed on the first call")
+            check_two_classes(self, classes)
             self.classes_ = np.asarray(classes)
             self._le = LabelEncoder()
             self._le.classes_ = self.classes_
@@ -627,7 +646,8 @@ class SGDClassifier(BaseEstimator, ClassifierMixin):
     def predict(self, X):
         scores = self.decision_function(X)
         if scores.ndim == 1:
-            return self.classes_[(scores > 0).astype(int)]
+            # a model saved with one class has no second label to index
+            return self.classes_[(scores > 0) * (len(self.classes_) - 1)]
         return self.classes_[np.argmax(scores, axis=1)]
 
 
