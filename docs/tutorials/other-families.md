@@ -38,13 +38,19 @@ print(x.round(3), round(float(fx), 6))
 | `ordinal`, `nonparametric` | `OrdinalLogistic`, `OrdinalRidge`, `GAM`, `LOESS`, `MARS`, `RuleFit`, `KernelRidge`, `NadarayaWatson`, `ConditionalKDE`, `SplineTransformer` |
 | `search`, `streaming`, `patterns` | `LSHForest`, `IVFIndex`, `ProductQuantizer`, `BloomFilter`, `CountMinSketch`, `HyperLogLog`, `TDigest`, `FTRLProximal`, `Hedge`, `HoeffdingTree`, `OnlineCovariance`, `OnlineQuantile`, `apriori`, `fpgrowth`, `eclat`, `prefixspan`, `gsp`, `high_utility_itemsets`, `frequent_subgraphs` |
 
-`TBATS` fits a state space model by maximum likelihood, so its level, slope and seasons adapt over time. `method="regression"` fits one line and fixed waves by least squares, which is faster. `aic_` compares numbers of waves and ARMA orders on one series.
+`ThresholdOptimizer` and `ExponentiatedGradientReduction` are defined for two classes: `fit` raises `ValueError` for more.
+
+`TBATS` fits a state space model by maximum likelihood, so its level, slope and seasons adapt over time. `method="regression"` fits one line and fixed waves by least squares, which is faster. `select_tbats` chooses the number of waves, the trend, the transform and the ARMA order by AIC, and returns the fitted model.
 
 ## Labels in the streaming learners
 
 `FTRLProximal`, `OnlineGradientDescent` and `HoeffdingTree` accept labels of any kind. `fit(X, y)` finds the classes in `y` and starts a new model. `partial_fit(x, y)` adds one example, and it cannot see the labels that come later. Give all the classes to the first call: `partial_fit(x, y, classes=["ham", "spam"])`. Without `classes`, the labels are 0 and 1, or 0 to `n_classes - 1` for `HoeffdingTree`. Another label raises an error. A fraction such as 0.2 is not a class, so these learners refuse probabilities as targets.
 
 `PUClassifier` in `semi_supervised` reads `pos_label` (1 by default) as the mark of a labelled positive, and one other value as the mark of an unlabeled row.
+
+## Labels in the fairness metrics
+
+Each group metric in `fairness` takes `pos_label`, the value of the positive label, and each other value is negative. Without `pos_label`, the labels must be 0 and 1 (or `False` and `True`), or -1 and 1, and 1 is positive. Other values raise `ValueError`. A `pos_label` that is not one of two or more labels raises `ValueError`. Data that holds one label only is accepted, because a model can select no row. A metric that takes only `y_pred` sees only the predictions. When the labels are 1 and 2 and each prediction is 1, it reads 1 as positive. Pass `pos_label` for such labels.
 
 ## The size limit of `frequent_subgraphs`
 

@@ -11,7 +11,7 @@ see: index.md
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
-| `LinearDiscriminantAnalysis` | class | `(n_components=None, reg=1e-06)` |  |
+| `LinearDiscriminantAnalysis` | class | `(n_components=None, reg=1e-06, shrinkage=None)` | One Gaussian for each class, with one covariance for all classes. |
 | `QuadraticDiscriminantAnalysis` | class | `(reg_param=1e-06)` |  |
 
 ---
