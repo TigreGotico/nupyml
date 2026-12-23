@@ -20,38 +20,94 @@ class KMedoids(BaseEstimator, ClusterMixin):
     K-means represents a cluster by its mean, which requires the data to live in a
     space where averaging makes sense -- and to be Euclidean. K-medoids drops
     both requirements: the centre is the member that minimises total distance to
-    the others, so it works with ANY distance matrix (edit distance between
-    strings, a precomputed similarity, a non-metric dissimilarity) and never
-    invents an impossible "average" point.
+    the others, so it works with ANY dissimilarity between two rows (``metric`` is a
+    scipy name or a function, and need not be a metric) and never invents an
+    impossible "average" point.
 
     The second payoff is ROBUSTNESS. A mean is dragged by outliers; a medoid,
     being a real central point, is not -- one wild value cannot move it. K-medoids
     is to k-means as the median is to the mean.
 
-    THE COST
-    --------
-    Finding the best medoid means checking distances among cluster members, which
-    is more expensive than averaging -- so k-medoids is slower and used when its
-    generality or robustness is worth it, not by default. This is the PAM
-    (Partitioning Around Medoids) update: reassign, then pick each cluster's
-    minimum-total-distance member.
+    THE SEARCH
+    ----------
+    The best set of medoids has the least total distance from each point to its
+    nearest medoid. ``method="pam"`` is Partitioning Around Medoids (Kaufman &
+    Rousseeuw, 1987), in two phases:
 
-    Kaufman & Rousseeuw (1987).
+    * BUILD adds one medoid at a time, each time the point that lowers the total
+      most. There is no random start.
+    * SWAP tries each exchange of a medoid with another point, makes the best one,
+      and stops when none lowers the total.
+
+    ``method="alternate"`` works like k-means from random medoids: assign the points,
+    then move each medoid to the most central member of its cluster. It is faster and
+    stops at worse solutions, because a medoid never leaves its cluster.
+
+    Both need all ``n * n`` distances, which is the cost of the generality. SWAP looks
+    at all exchanges in one pass over them (FastPAM1: Schubert & Rousseeuw, 2021).
+    ``max_iter`` limits the exchanges or the moves; only "alternate" uses
+    ``random_state``.
     """
 
+    method = "alternate"      # for a model that was saved before the parameter existed
+
     def __init__(self, n_clusters=8, metric="euclidean", max_iter=300,
-                 random_state=None):
+                 random_state=None, method="pam"):
         self.n_clusters = n_clusters
         self.metric = metric
         self.max_iter = max_iter
         self.random_state = random_state
+        self.method = method
 
     def fit(self, X, y=None):
         X = check_array(X)
-        rng = check_random_state(self.random_state)
+        if self.n_clusters > len(X):
+            raise ValueError(f"n_clusters={self.n_clusters} is more than the "
+                             f"{len(X)} samples")
+        if self.method not in ("pam", "alternate"):
+            raise ValueError(f"method must be 'pam' or 'alternate', not {self.method!r}")
         D = cdist(X, X, metric=self.metric)         # any metric, precomputed once
-        medoids = rng.choice(len(X), self.n_clusters, replace=False)
+        medoids = self._swap(D, self._build(D)) if self.method == "pam" \
+            else self._alternate(D)
+        self.medoid_indices_ = medoids
+        self.cluster_centers_ = X[medoids]
+        self.labels_ = np.argmin(D[:, medoids], axis=1)
+        self.inertia_ = float(D[np.arange(len(X)), medoids[self.labels_]].sum())
+        return self
 
+    def _build(self, D):
+        medoids = []
+        nearest = np.full(len(D), np.inf)           # distance to the nearest medoid
+        for _ in range(self.n_clusters):
+            total = np.minimum(D, nearest[:, None]).sum(axis=0)
+            total[medoids] = np.inf
+            medoids.append(np.argmin(total))
+            nearest = np.minimum(nearest, D[:, medoids[-1]])
+        return np.array(medoids)
+
+    def _swap(self, D, medoids):
+        points = np.arange(len(D))
+        for _ in range(self.max_iter):
+            d = D[:, medoids]
+            label = np.argmin(d, axis=1)
+            first = d[points, label]
+            d[points, label] = np.inf
+            second = d.min(axis=1)
+            # with point h as a new medoid, each point pays at most `first`, or at
+            # most `second` when the medoid that leaves is its own
+            stays = np.minimum(D, first[:, None])
+            extra = np.minimum(D, second[:, None]) - stays
+            total = stays.sum(axis=0) + np.array(
+                [extra[label == i].sum(axis=0) for i in range(len(medoids))])
+            i, h = np.unravel_index(np.argmin(total), total.shape)
+            if total[i, h] >= first.sum() * (1 - 1e-12):     # no gain beyond rounding
+                break
+            medoids[i] = h
+        return medoids
+
+    def _alternate(self, D):
+        rng = check_random_state(self.random_state)
+        medoids = rng.choice(len(D), self.n_clusters, replace=False)
         for _ in range(self.max_iter):
             labels = np.argmin(D[:, medoids], axis=1)
             new_medoids = medoids.copy()
@@ -66,12 +122,7 @@ class KMedoids(BaseEstimator, ClusterMixin):
             if np.array_equal(new_medoids, medoids):
                 break
             medoids = new_medoids
-
-        self.medoid_indices_ = medoids
-        self.cluster_centers_ = X[medoids]
-        self.labels_ = np.argmin(D[:, medoids], axis=1)
-        self.inertia_ = float(D[np.arange(len(X)), medoids[self.labels_]].sum())
-        return self
+        return medoids
 
     def predict(self, X):
         check_is_fitted(self, "cluster_centers_")
