@@ -333,7 +333,6 @@ def test_the_best_score_is_a_score_on_the_full_budget(cls):
         assert model.best_score_ == pytest.approx(theirs.mean())
 
 
-@pytest.mark.xfail(strict=True, raises=ValueError, reason="#81 R2-1: a round asks for 42 of 40 rows")
 @pytest.mark.parametrize("cls", [ms.HyperbandSearchCV, ms.BOHBSearchCV])
 def test_a_small_eta_stays_inside_the_budget(cls):
     model = cls(Ridge(), GRID, eta=1.4, min_resource=30, cv=3, random_state=0).fit(X[:40], Y[:40])

@@ -15,10 +15,10 @@ from ._search import _BaseSearchCV, ParameterSampler
 def _best_full_budget(results, max_r):
     """The best score and parameters among the rounds on ``max_r`` rows.
 
-    Li et al. (2018), Algorithm 1, returns the best loss of any round. There the
-    resource is often training time. Here it is rows, and a score on a few rows
-    is not comparable with a score on all of them, so the best comes from the
-    full-budget rounds, as scikit-learn's halving takes it from the last round.
+    Li et al. (2018), Algorithm 1, returns the best loss of any round. nupyml
+    departs from it: a score on a few rows is not comparable with a score on all
+    rows. The best comes from the full-budget rounds, as scikit-learn's halving
+    takes it from the last round.
     """
     full = np.flatnonzero(np.asarray(results["n_resources"]) == max_r)
     scores = np.asarray(results["mean_test_score"])[full]
@@ -77,7 +77,7 @@ class HyperbandSearchCV(_BaseSearchCV):
             configs = list(ParameterSampler(self.param_distributions, n_configs,
                                             random_state=rng.randint(2 ** 31 - 1)))
             for i in range(s + 1):              # the halving rounds of this bracket
-                r_i = max_r if i == s else int(r0 * self.eta ** i)
+                r_i = max_r if i == s else min(max_r, int(r0 * self.eta ** i))
                 sample = self._sample_rows(X, y, cv, r_i, rng, rng)
                 res, _, _ = self._evaluate(configs, *sample)
                 scores = np.asarray(res["mean_test_score"])
@@ -276,7 +276,7 @@ class BOHBSearchCV(_BaseSearchCV):
             configs = [self._sample(rng, history, scores) for _ in range(n_configs)]
             r0 = max(floor, int(max_r * self.eta ** (-s)))
             for i in range(s + 1):
-                r_i = max_r if i == s else int(r0 * self.eta ** i)
+                r_i = max_r if i == s else min(max_r, int(r0 * self.eta ** i))
                 sample = self._sample_rows(X, y, cv, r_i, rng, rng)
                 res, _, _ = self._evaluate(configs, *sample)
                 sc = np.asarray(res["mean_test_score"])
