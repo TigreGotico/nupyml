@@ -7,11 +7,30 @@ WHERE the interesting points and edges are, tracking them, and grouping pixels.
 """
 import numpy as np
 from scipy.ndimage import gaussian_filter, sobel
+from scipy.sparse import coo_array
+from scipy.sparse.csgraph import connected_components
 
 
 def _gray(image):
     image = np.asarray(image, float)
     return image.mean(axis=2) if image.ndim == 3 else image
+
+
+def _window_pairs(shape, radius):
+    """For each offset of a square window, the pixels that have that neighbour.
+
+    Yields ``(dy, dx, here, there)``: ``image[there]`` holds the neighbours at
+    ``(dy, dx)`` of ``image[here]``. Pixels without that neighbour are left out.
+    """
+    ry, rx = (min(radius, n - 1) for n in shape)
+    H, W = shape
+    for dy in range(-ry, ry + 1):
+        for dx in range(-rx, rx + 1):
+            here = (slice(max(0, -dy), H - max(0, dy)),
+                    slice(max(0, -dx), W - max(0, dx)))
+            there = (slice(max(0, dy), H - max(0, -dy)),
+                     slice(max(0, dx), W - max(0, -dx)))
+            yield dy, dx, here, there
 
 
 def harris_corners(image, k=0.04, sigma=1.0, threshold=0.01):
@@ -54,10 +73,10 @@ def canny(image, sigma=1.0, low=0.1, high=0.2):
 
     A gradient magnitude alone gives thick, noisy edges. Canny adds the two ideas
     that made it the standard: NON-MAXIMUM SUPPRESSION thins each ridge to a
-    one-pixel line by keeping only pixels that are a local maximum ACROSS the
+    one-pixel line by keeping only pixels that are a local maximum ALONG the
     gradient direction; and HYSTERESIS thresholding keeps strong edges (above
     ``high``) plus weak edges (above ``low``) only if they CONNECT to a strong one
-    -- so real faint edges survive while isolated noise does not. Returns a binary
+    through the 8 neighbours -- so real faint edges survive while isolated noise does not. Returns a binary
     edge map.
     """
     from scipy.ndimage import label as cc_label
@@ -66,7 +85,7 @@ def canny(image, sigma=1.0, low=0.1, high=0.2):
     mag = np.hypot(Ix, Iy)
     mag /= (mag.max() + 1e-12)
     ang = (np.rad2deg(np.arctan2(Iy, Ix)) % 180)
-    # non-maximum suppression across the gradient direction (4 quantised angles)
+    # non-maximum suppression along the gradient (4 quantised angles, y points down)
     thin = np.zeros_like(mag)
     H, W = mag.shape
     for i in range(1, H - 1):
@@ -75,17 +94,17 @@ def canny(image, sigma=1.0, low=0.1, high=0.2):
             if a < 22.5 or a >= 157.5:
                 n1, n2 = mag[i, j - 1], mag[i, j + 1]
             elif a < 67.5:
-                n1, n2 = mag[i - 1, j + 1], mag[i + 1, j - 1]
+                n1, n2 = mag[i - 1, j - 1], mag[i + 1, j + 1]
             elif a < 112.5:
                 n1, n2 = mag[i - 1, j], mag[i + 1, j]
             else:
-                n1, n2 = mag[i - 1, j - 1], mag[i + 1, j + 1]
-            if mag[i, j] >= n1 and mag[i, j] >= n2:
+                n1, n2 = mag[i - 1, j + 1], mag[i + 1, j - 1]
+            # one strict side: a tie of two neighbours keeps one pixel, not two
+            if mag[i, j] >= n1 and mag[i, j] > n2:
                 thin[i, j] = mag[i, j]
     strong = thin >= high
-    weak = (thin >= low) & ~strong
     # hysteresis: keep weak edges in a component that touches a strong edge
-    lbl, n = cc_label(thin >= low)
+    lbl, n = cc_label(thin >= low, structure=np.ones((3, 3)))
     keep = set(lbl[strong].tolist())
     return np.isin(lbl, list(keep)) & (lbl > 0)
 
@@ -211,26 +230,35 @@ def slic(image, n_segments=50, compactness=10.0, n_iter=10):
     million pixels to a few hundred primitives for downstream vision. SLIC is
     k-means in a joint COLOUR+POSITION space, but each pixel is only compared to
     cluster centres in its LOCAL neighbourhood (not the whole image), which is what
-    makes it fast and the superpixels spatially compact. ``compactness`` trades
-    colour similarity against spatial regularity. Returns a label per pixel.
+    makes it fast and the superpixels spatially compact. The clusters can fall into
+    loose pieces, so a last pass gives each small piece to a region next to it and
+    each large one its own label: every label is one connected region.
+
+    ``image`` is grey (H, W) or colour (H, W, channels). The colour distance is
+    Euclidean over the channels as given; the paper uses CIELAB. ``compactness``
+    trades colour similarity against spatial regularity, in the units of the image:
+    10 fits CIELAB, and an image in [0, 1] needs about 0.1. ``n_segments`` is a
+    target, not a promise. Returns a label per pixel.
     """
-    img = _gray(image).astype(float)
-    H, W = img.shape
-    S = int(np.sqrt(H * W / n_segments))               # grid step
-    # initialise centres on a regular grid: (y, x, intensity)
+    img = np.asarray(image, float)
+    if img.ndim == 2:
+        img = img[:, :, None]
+    H, W, _ = img.shape
+    S = max(1, round(np.sqrt(H * W / n_segments)))     # grid step
+    # initialise centres on a regular grid: (y, x, channels)
     centers = []
     for y in range(S // 2, H, S):
         for x in range(S // 2, W, S):
-            centers.append([y, x, img[y, x]])
+            centers.append([y, x, *img[y, x]])
     centers = np.array(centers, float)
     labels = -np.ones((H, W), int)
     for _ in range(n_iter):
         dist = np.full((H, W), np.inf)
-        for c, (cy, cx, ci) in enumerate(centers):
+        for c, (cy, cx, *color) in enumerate(centers):
             y0, y1 = int(max(0, cy - S)), int(min(H, cy + S))
             x0, x1 = int(max(0, cx - S)), int(min(W, cx + S))
             ys, xs = np.mgrid[y0:y1, x0:x1]
-            dc = (img[y0:y1, x0:x1] - ci) ** 2
+            dc = ((img[y0:y1, x0:x1] - color) ** 2).sum(axis=2)
             ds = (ys - cy) ** 2 + (xs - cx) ** 2       # spatial distance
             D = dc + (compactness / S) ** 2 * ds
             closer = D < dist[y0:y1, x0:x1]
@@ -240,8 +268,35 @@ def slic(image, n_segments=50, compactness=10.0, n_iter=10):
             mask = labels == c
             if mask.any():
                 ys, xs = np.where(mask)
-                centers[c] = [ys.mean(), xs.mean(), img[mask].mean()]
-    return labels
+                centers[c] = [ys.mean(), xs.mean(), *img[mask].mean(axis=0)]
+    return _connect_segments(labels, min_size=S * S / 4)
+
+
+def _connect_segments(labels, min_size):
+    """Relabel so that each label is one 4-connected region.
+
+    A piece below ``min_size`` pixels joins the region left of its first pixel, or
+    the one above it (the connectivity step of Achanta et al.).
+    """
+    H, W = labels.shape
+    index = np.arange(H * W).reshape(H, W)
+    right, down = labels[:, 1:] == labels[:, :-1], labels[1:] == labels[:-1]
+    a = np.concatenate([index[:, :-1][right], index[:-1][down]])
+    b = np.concatenate([index[:, 1:][right], index[1:][down]])
+    _, piece = connected_components(coo_array((np.ones(len(a)), (a, b)),
+                                               shape=(H * W, H * W)), directed=False)
+    _, first, piece, sizes = np.unique(piece, return_index=True, return_inverse=True,
+                                       return_counts=True)
+    region = np.zeros(len(first), int)
+    count = 0
+    for p in np.argsort(first):                        # raster order of first pixels
+        if sizes[p] >= min_size:
+            region[p] = count
+            count += 1
+        elif first[p] > 0:
+            before = first[p] - 1 if first[p] % W else first[p] - W
+            region[p] = region[piece[before]]
+    return region[piece].reshape(H, W)
 
 
 __all__ = ["harris_corners", "corner_peaks", "canny", "match_template",

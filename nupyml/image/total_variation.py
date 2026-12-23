@@ -7,23 +7,27 @@ from .vision import _gray
 def total_variation_denoise(image, weight=0.1, n_iter=100, step=0.2):
     """Denoise by making the gradient SPARSE (Rudin-Osher-Fatemi, 1992).
 
-    Total-variation denoising minimises ``||u - f||^2 + weight * TV(u)`` where TV is the
-    integral of the gradient magnitude. Penalising the L1 of the gradient (not the L2)
+    Total-variation denoising minimises ``0.5 * ||u - f||^2 + weight * TV(u)``, where TV is
+    the sum of the gradient magnitudes. Penalising the L1 of the gradient (not the L2)
     is the key: it removes noise -- whose gradient is everywhere -- while ALLOWING the
     few large jumps of true edges, because an L1 penalty tolerates sparse large values.
     The result is piecewise-smooth with crisp edges, the "cartoon" of the image.
-    Gradient-descent on the ROF energy here.
+
+    TV has no gradient where the image is flat, so descent on ``u`` never settles.
+    Chambolle's dual (2004) has no such points: the solution is ``f + div(p)`` for a
+    vector field ``p`` no longer than ``weight`` at each pixel, found by projected
+    gradient steps. They converge for ``step`` below 0.25.
     """
     img = _gray(image) if np.asarray(image).ndim == 3 else np.asarray(image, float)
-    u = img.copy()
+    u = img
+    px = np.zeros_like(img); py = np.zeros_like(img)
     for _ in range(n_iter):
-        gx = np.diff(u, axis=1, append=u[:, -1:])
-        gy = np.diff(u, axis=0, append=u[-1:, :])
-        gmag = np.sqrt(gx ** 2 + gy ** 2) + 1e-8
-        # divergence of the normalised gradient (curvature) drives the TV term
-        div = (np.diff(gx / gmag, axis=1, prepend=(gx / gmag)[:, :1])
-               + np.diff(gy / gmag, axis=0, prepend=(gy / gmag)[:1, :]))
-        u = u - step * ((u - img) - weight * div)
+        px += step * np.diff(u, axis=1, append=u[:, -1:])
+        py += step * np.diff(u, axis=0, append=u[-1:, :])
+        # project each vector back to length <= weight
+        shrink = np.minimum(1.0, weight / np.maximum(np.hypot(px, py), 1e-300))
+        px *= shrink; py *= shrink
+        u = img + np.diff(px, axis=1, prepend=0) + np.diff(py, axis=0, prepend=0)
     return u
 
 
