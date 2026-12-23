@@ -9,7 +9,8 @@ class MarkovSwitchingModel(BaseEstimator):
 
     Some series are not one process but several, switching between them -- calm vs
     crisis markets, expansion vs recession. The Markov-switching model fits a
-    separate mean/variance (and optional AR) for each REGIME and a Markov transition
+    separate mean and variance for each REGIME (there is no
+    autoregressive term) and a Markov transition
     matrix between them, then runs the Hamilton FILTER: a forward recursion that
     combines the transition probabilities with each regime's likelihood to give, at
     every time, the probability the series is in each regime. Parameters are fit by
