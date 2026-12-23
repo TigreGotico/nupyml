@@ -97,7 +97,7 @@ class SparseRandomProjection(_BaseRandomProjection):
         M = np.zeros((d, k))
         M[draw < density / 2] = -scale
         M[draw > 1 - density / 2] = scale
-        return M if self.dense_output else sp.csr_matrix(M)
+        return M if self.dense_output else sp.csr_array(M)
 
 
 __all__ = ["GaussianRandomProjection", "SparseRandomProjection",

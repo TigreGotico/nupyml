@@ -84,7 +84,7 @@ Use a hash that gives the same id in each process, such as `zlib.crc32`. The bui
 | Form | Shape | Notes |
 | :--- | :--- | :--- |
 | Integer ids | `(n_tokens, n_slots)` | `-1` is an empty slot. An id at or above `n_features` adds nothing; in a slot of `HMMTagger` it counts as an id that training did not see. An id that occurs twice in a row counts twice |
-| `scipy.sparse` matrix | `(n_tokens, n_features)` | Each value multiplies its table row |
+| `scipy.sparse` array or matrix | `(n_tokens, n_features)` | Each value multiplies its table row |
 | Float array | `(n_tokens, n_features)` | The same as the sparse form |
 
 An integer array is always read as ids. Give one-hot rows or count rows as floats. `HMMTagger` takes the id form only. The parameter `word_slot` (default 0) is the column that holds the word id. The other columns are the slots of the model of unknown words.
@@ -99,7 +99,7 @@ for rows, ids in zip(dense, X):
     for token, row in enumerate(ids):
         np.add.at(rows[token], row, 1.0)
 same = LinearChainCRF(l2=0.1, n_features=N_FEATURES, n_labels=len(LABELS)).fit(
-    [sparse.csr_matrix(rows) for rows in dense], y)
+    [sparse.csr_array(rows) for rows in dense], y)
 print(bool(np.abs(same.weights_ - crf.weights_).max() < 1e-8))
 # True
 ```

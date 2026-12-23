@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
 see: 02-estimators.md
 -->
 
-This page installs nupyml and fits a first model. The package needs Python 3.10 or later, numpy 2.0 or later and scipy 1.13 or later.
+This page installs nupyml and fits a first model. The package needs Python 3.10 or later, numpy 2.0 or later and scipy 1.15 or later.
 
 ## Example
 
@@ -74,7 +74,7 @@ pandas is not required. When it is installed, transformers record `feature_names
 | Item | Value |
 | :--- | :--- |
 | Python | 3.10 or later |
-| Run-time dependencies | `numpy>=2.0`, `scipy>=1.13` |
+| Run-time dependencies | `numpy>=2.0`, `scipy>=1.15` |
 | Test extra | `pytest`, `scikit-learn>=1.7`, `pandas`, `matplotlib>=3.10`, `onnx>=1.17`, `onnxruntime>=1.20` |
 | ONNX extra (`nupyml[onnx]`) | `onnx>=1.17` |
 | License | Apache-2.0 |
