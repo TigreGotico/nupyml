@@ -48,6 +48,8 @@ MODULES = {
     "nn.Embedding": {"num_embeddings": 4, "embedding_dim": 4},
     "nn.EnergyBasedModel": {"dim": 4, "hidden": 4},
     "nn.GAN": {**_NET, "latent_dim": 4},
+    "nn.FastGRNN": {"input_size": 4, "hidden_size": 4},
+    "nn.FastGRNNCell": {"input_size": 4, "hidden_size": 4},
     "nn.GATv2": {"in_dim": 4, "out_dim": 4},
     "nn.GIN": {"in_dim": 4, "hidden": 4, "n_layers": 3},
     "nn.GRU": {"input_size": 4, "hidden_size": 4},
