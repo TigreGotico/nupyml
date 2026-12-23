@@ -4,7 +4,7 @@ from ..autograd.tensor import _array
 
 
 def _mi_term(pjoint, pa, pb):
-    return pjoint * (pjoint / (pa * pb + 1e-9) + 1e-9).log()
+    return pjoint * ((pjoint + 1e-9).log() - (pa * pb + 1e-9).log())
 
 
 def region_mutual_information(pred, target):
