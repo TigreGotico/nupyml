@@ -14,6 +14,8 @@ class AutoETS(BaseEstimator, RegressorMixin):
     disables seasonality.
     """
 
+    _estimator_tags = {"input": "series"}
+
     def __init__(self, season_length=1):
         self.season_length = season_length
 

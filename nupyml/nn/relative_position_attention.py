@@ -1,4 +1,4 @@
-"""Attention scored by the DISTANCE between tokens (Shaw 2018, Dai 2019)."""
+"""Attention with a learned bias for each relative position (after Shaw et al., 2018)."""
 import numpy as np
 from ..autograd import Tensor
 from ..autograd import functional as F
@@ -8,14 +8,21 @@ from .layers import Linear
 
 
 class RelativePositionAttention(Module):
-    """Attention scored by the DISTANCE between tokens (Shaw 2018, Dai 2019).
+    """Attention with a learned bias for each relative position (after Shaw et al., 2018).
 
     Absolute positional encodings tie a token's meaning to WHERE it sits, so a
     pattern learned at position 5 does not transfer to position 50. Relative
     attention instead adds a learned bias that depends only on the OFFSET ``i - j``
     between query and key, so the same relative pattern is recognised anywhere in
-    the sequence (and it extrapolates to longer sequences). This is the mechanism
-    behind Transformer-XL. Single-head here for clarity; input ``(batch, seq, dim)``.
+    the sequence.
+
+    An offset beyond ``max_len - 1`` is clipped to it, as Shaw et al. do. So the
+    layer accepts a sequence of any length, and all tokens that are farther apart
+    share one bias.
+
+    The bias is one number for each offset, added to the score. Shaw et al. learn
+    a vector for each offset instead, and add it to the keys and to the values.
+    Single-head here for clarity; input ``(batch, seq, dim)``.
     """
 
     def __init__(self, dim, max_len=64, rng=None):
@@ -31,8 +38,8 @@ class RelativePositionAttention(Module):
 
     def _bias_matrix(self, n):
         idx = np.arange(n)
-        offset = idx[:, None] - idx[None, :] + (self.max_len - 1)   # map to [0, 2L-2]
-        return offset
+        limit = self.max_len - 1
+        return np.clip(idx[:, None] - idx[None, :], -limit, limit) + limit   # in [0, 2L-2]
 
     def forward(self, x):
         x = Tensor._wrap(x)

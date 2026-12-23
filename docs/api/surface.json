@@ -429,7 +429,7 @@
  },
  "export": {
   "classes": 3,
-  "functions": 9,
+  "functions": 10,
   "class_names": [
    "Graph",
    "GraphBuilder",
@@ -443,6 +443,7 @@
    "read_linear_table",
    "to_linear_table",
    "to_onnx",
+   "to_torch",
    "trace",
    "write_linear_table"
   ]
@@ -1529,7 +1530,7 @@
  },
  "signal": {
   "classes": 0,
-  "functions": 11,
+  "functions": 12,
   "class_names": [],
   "function_names": [
    "dwt",
@@ -1537,6 +1538,7 @@
    "envelope",
    "find_peaks",
    "idwt",
+   "istft",
    "mel_spectrogram",
    "mfcc",
    "spectrogram",

@@ -1,6 +1,9 @@
 """Bayesian linear models, GLMs, and built-in regularization-path CV."""
+import warnings
+
 import numpy as np
 import scipy.optimize
+import scipy.sparse as sp
 import scipy.linalg
 
 from ..base import BaseEstimator, RegressorMixin, ClassifierMixin, clone, \
@@ -189,7 +192,7 @@ class _GLM(BaseEstimator, RegressorMixin):
         return loss, np.concatenate(grad)
 
     def fit(self, X, y, sample_weight=None):
-        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
         p = self._power
         # the Tweedie family's support depends on the power: normal (p=0)
         # spans the reals, Poisson/compound-Poisson need y >= 0, and gamma
@@ -203,19 +206,71 @@ class _GLM(BaseEstimator, RegressorMixin):
         n, d = X.shape
         w = np.ones(n) if sample_weight is None \
             else np.asarray(sample_weight, dtype=np.float64)
-        n_params = d + (1 if self.fit_intercept else 0)
-        theta0 = np.zeros(n_params)
-        if self.fit_intercept:
-            theta0[d] = (y.mean() if self._resolve_link() == "identity"
-                         else np.log(max(y.mean(), 1e-6)))
-        res = scipy.optimize.minimize(
-            self._deviance_grad, theta0, args=(X, y, w, d), jac=True,
-            method="L-BFGS-B", options={"maxiter": self.max_iter,
-                                        "gtol": self.tol})
-        self.coef_ = res.x[:d]
-        self.intercept_ = float(res.x[d]) if self.fit_intercept else 0.0
+        res, self.coef_, self.intercept_ = self._minimise(X, y, w)
         self.n_iter_ = res.nit
+        # with the scales of _minimise a gradient of 1e-4 is small for any data
+        if res.status == 1 or not np.abs(res.jac).max() <= 1e-4:
+            warnings.warn(
+                f"{type(self).__name__} did not converge in {res.nit} iterations. "
+                "Raise max_iter or alpha.", UserWarning, stacklevel=2)
         return self
+
+    def _minimise(self, X, y, w):
+        """L-BFGS on variables that are scaled to the data.
+
+        On unscaled features the first L-BFGS step overflows ``exp`` and the
+        solver stops at its start. So the columns are centred, each variable is
+        divided by the root of its curvature at the start, and the objective by
+        its value there. The minimum does not move.
+        """
+        d = X.shape[1]
+        W = w.sum()
+        y_mean = w @ y / W
+        identity = self._resolve_link() == "identity"
+        start = y_mean if identity else np.log(y_mean if y_mean > 0 else 1e-6)
+        curvature = y_mean ** (-self._power if identity else 2 - self._power) \
+            if y_mean > 0 else 1.0
+        mean = X.T @ w / W if self.fit_intercept else np.zeros(d)
+        # einsum needs no second copy of a dense X
+        squares = X.multiply(X).T @ w if sp.issparse(X) \
+            else np.einsum("ij,ij,i->j", X, X, w)
+        spread = np.maximum(squares / W - mean ** 2, 0)
+        null = self._deviance_of(y, np.full(len(y), y_mean if identity else
+                                            np.exp(start)), w) / (2 * W)
+        # the deviance of a constant target is only rounding, so it has a floor
+        size = y_mean ** (2 - self._power) if y_mean > 0 else w @ y ** 2 / W
+        null = max(null, 1e-6 * size) or 1.0
+        scale = np.sqrt((curvature * spread + self.alpha) / null)
+        scale[scale == 0] = 1.0
+        b_scale = np.sqrt(curvature / null)
+
+        def original(z):
+            coef = z[:d] / scale
+            if not self.fit_intercept:
+                return coef, 0.0
+            return coef, z[d] / b_scale - mean @ coef
+
+        def objective(z):
+            coef, b = original(z)
+            theta = np.r_[coef, b] if self.fit_intercept else coef
+            loss, grad = self._deviance_grad(theta, X, y, w, d)
+            out = grad[:d].copy()
+            if self.fit_intercept:
+                out -= mean * grad[d]
+                out = np.r_[out / scale, grad[d] / b_scale]
+            else:
+                out /= scale
+            return loss / null, out / null
+
+        z0 = np.zeros(d + 1 if self.fit_intercept else d)
+        if self.fit_intercept:
+            z0[d] = start * b_scale
+        res = scipy.optimize.minimize(
+            objective, z0, jac=True, method="L-BFGS-B",
+            options={"maxiter": self.max_iter, "gtol": self.tol, "maxls": 50,
+                     "ftol": 64 * np.finfo(float).eps})
+        coef, b = original(res.x)
+        return res, coef, float(b)
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
@@ -285,18 +340,21 @@ class TweedieRegressor(_GLM):
 # ---------------------------------------------------------------------------
 
 class _PathCV(BaseEstimator, RegressorMixin):
+    _multi_output = False      # True where a target of several columns is valid
+
     def _alphas(self, X, y):
         if self.alphas is not None:
             return np.asarray(self.alphas, dtype=np.float64)
         # geometric grid down from the smallest alpha that zeroes every coef
-        alpha_max = np.abs(X.T @ (y - y.mean())).max() / len(X)
+        alpha_max = np.abs(X.T @ (y - y.mean(axis=0))).max() / len(X)
         alpha_max = max(alpha_max, 1e-3)
         return np.logspace(np.log10(alpha_max), np.log10(alpha_max * 1e-3),
                            self.n_alphas)
 
     def fit(self, X, y):
         from ..model_selection import _check_cv
-        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense",
+                         multi_output=self._multi_output)
         alphas = self._alphas(X, y)
         cv = _check_cv(self.cv, y, classifier=False)
         scores = np.zeros((len(alphas), cv.get_n_splits(X, y)))
@@ -319,6 +377,8 @@ class _PathCV(BaseEstimator, RegressorMixin):
 
 
 class RidgeCV(_PathCV):
+    _multi_output = True
+
     def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True, cv=5):
         self.alphas = alphas
         self.fit_intercept = fit_intercept
@@ -416,10 +476,11 @@ class OrthogonalMatchingPursuit(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense",
+                         multi_output=True)
         n, d = X.shape
         if self.fit_intercept:
-            X_mean, y_mean = X.mean(axis=0), y.mean()
+            X_mean, y_mean = X.mean(axis=0), y.mean(axis=0)
             Xc, yc = X - X_mean, y - y_mean
         else:
             Xc, yc = X, y
@@ -427,6 +488,18 @@ class OrthogonalMatchingPursuit(BaseEstimator, RegressorMixin):
         norms = np.linalg.norm(Xc, axis=0)
         norms[norms == 0] = 1.0
         Xn = Xc / norms
+        # each target column has its own support
+        fits = [self._pursue(Xc, Xn, column, k) for column in np.atleast_2d(yc.T)]
+        if y.ndim == 1:
+            self.coef_, self.n_nonzero_coefs_ = fits[0]
+        else:
+            self.coef_ = np.array([coef for coef, _ in fits])
+            self.n_nonzero_coefs_ = [count for _, count in fits]
+        self.intercept_ = y_mean - self.coef_ @ X_mean if self.fit_intercept else 0.0
+        return self
+
+    def _pursue(self, Xc, Xn, yc, k):
+        d = Xc.shape[1]
         residual = yc.copy()
         selected = []
         coef = np.zeros(d)
@@ -440,15 +513,11 @@ class OrthogonalMatchingPursuit(BaseEstimator, RegressorMixin):
             if self.tol is not None and np.sum(residual ** 2) < self.tol:
                 break
         coef[selected] = sub
-        self.coef_ = coef
-        self.n_nonzero_coefs_ = len(selected)
-        self.intercept_ = float(y_mean - X_mean @ coef) if self.fit_intercept \
-            else 0.0
-        return self
+        return coef, len(selected)
 
     def predict(self, X):
         check_is_fitted(self, "coef_")
-        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
+        return check_array(X, accept_sparse=True) @ self.coef_.T + self.intercept_
 
 
 __all__ = ["BayesianRidge", "ARDRegression", "PoissonRegressor",

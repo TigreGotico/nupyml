@@ -62,7 +62,9 @@ print(gradcheck(lambda a: (a @ a.T).sum(), [w]))
 
 ## Functions
 
-`nupyml.autograd.functional` holds convolution as a matrix product (im2col) and the numerically stable softmax and log-softmax. The `no_grad` context stops recording, and `is_grad_enabled` reports the state.
+`nupyml.autograd.functional` holds convolution as a matrix product (im2col) and the numerically stable softmax and log-softmax. `normalize` gives each vector the length 1, and `pairwise_cosine` compares the rows of two matrices. Both have a finite gradient at a vector of zeros. The `no_grad` context stops recording, and `is_grad_enabled` reports the state.
+
+The convolution copies each patch of the image only during a matrix product. The tape keeps a view of the padded image. `benchmarks/conv_windows.py` compares convolution, max pooling and embedding with the same functions made of index arrays and `np.add.at`, and writes `benchmarks/results/conv_windows.json`. Over three runs with numpy 2.6.0rc1 on one BLAS thread, a forward and backward pass of `conv2d` was 12 to 22 times faster in float32 and 6 to 10 times in float64. For 2048 tokens, `embedding` was 3 to 11 times faster in float32 and 2 to 8 times in float64. A lookup of a few tokens takes about 12 microseconds longer. `max_pool2d` was 1.0 to 1.2 times faster in both. The machine was shared with other jobs, so the numbers are ratios of CPU times.
 
 ---
 [← Evaluation, metrics and tuning](evaluation-and-tuning.md) · [Home](../index.md) · [Layers and architectures →](layers-and-architectures.md)

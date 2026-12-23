@@ -42,6 +42,7 @@ class TBATS(BaseEstimator):
     the log there, the trend is always linear, and there are no ARMA errors.
     """
 
+    _estimator_tags = {"input": "series"}
     method = "regression"     # for a model that was saved before the parameters existed
     trend = "linear"
     arma_order = (0, 0)

@@ -54,7 +54,7 @@ def round_trip(name, cls):
         warnings.simplefilter("ignore")
         _fit(estimator, X, y)
         with tempfile.TemporaryDirectory() as folder:
-            path = os.path.join(folder, "model.npz")
+            path, again = os.path.join(folder, "model.npz"), os.path.join(folder, "again.npz")
             try:
                 nupyml.save(estimator, path)
             except Exception as exc:
@@ -63,6 +63,15 @@ def round_trip(name, cls):
                 loaded = nupyml.load(path)
             except Exception as exc:
                 return failure("load", exc)
+            # with no predict, compare the whole fitted state: save the loaded copy again
+            if not hasattr(estimator, "predict"):
+                nupyml.save(loaded, again)
+                with np.load(path) as first, np.load(again) as second:
+                    if not same(dict(first), dict(second)):
+                        return {"step": "compare", "error": "state differs"}
+        if hasattr(estimator, "forecast") and not same(estimator.forecast(5), loaded.forecast(5),
+                                                       rel=ROUND_TRIP_REL):
+            return {"step": "compare", "error": "forecast differs"}
         for method in METHODS:
             if not hasattr(estimator, method):
                 continue

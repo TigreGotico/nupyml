@@ -1,7 +1,9 @@
 import numpy as np
 import pytest
+from scipy import sparse
 
-from nupyml.utils.estimator_checks import check_estimator, check_init_does_not_modify_params
+from nupyml.utils.estimator_checks import (_make_data, check_estimator,
+                                           check_init_does_not_modify_params)
 from nupyml.base import BaseEstimator, clone
 
 from nupyml.linear_model import LogisticRegression, Ridge
@@ -9,6 +11,8 @@ from nupyml.decomposition import PCA
 from nupyml.preprocessing import StandardScaler, PolynomialFeatures, KBinsDiscretizer
 from nupyml.feature_selection import SelectKBest, f_classif
 from nupyml.datasets import load_iris
+from nupyml.text import SpellCorrector
+from nupyml.timeseries import SPOT, Croston, CrostonSBA, CrostonTSB
 
 
 def test_check_estimator_catches_a_broken_estimator():
@@ -38,6 +42,43 @@ def test_check_estimator_generate_only():
     pairs = check_estimator(Ridge(), generate_only=True)
     assert len(pairs) > 5
     assert all(callable(check) for _, check in pairs)
+
+
+# ---------------------------------------------------------------------------
+# gaps of nupyml#45
+# ---------------------------------------------------------------------------
+
+def test_check_estimator_gives_y_to_a_fit_with_a_y_default():
+    """A search class has ``fit(X, y=None)`` and needs ``y``."""
+    from nupyml.model_selection import GridSearchCV
+    check_estimator(GridSearchCV(LogisticRegression(), {"C": [0.1, 1.0]}))
+
+
+def test_init_check_reports_an_init_that_raises_for_a_value_set_params_accepts():
+    class Validating(BaseEstimator):
+        def __init__(self, alpha=1.0):
+            if alpha > 1.0:
+                raise ValueError("alpha must be at most 1")
+            self.alpha = alpha
+
+        def fit(self, X, y=None):
+            return self
+
+    assert Validating().set_params(alpha=1.5).alpha == 1.5
+    with pytest.raises(AssertionError, match="raised ValueError for alpha=1.5"):
+        check_init_does_not_modify_params("Validating", Validating())
+
+
+def test_init_check_catches_an_init_that_converts_a_nested_list():
+    class Converting(BaseEstimator):
+        def __init__(self, L):
+            self.L = np.asarray(L)
+
+        def fit(self, X, y=None):
+            return self
+
+    with pytest.raises(AssertionError, match="nested list"):
+        check_init_does_not_modify_params("Converting", Converting(np.eye(2)))
 
 
 # ---------------------------------------------------------------------------
@@ -219,3 +260,113 @@ def test_init_check_catches_a_changed_required_argument(store):
 def test_init_check_accepts_a_stored_required_argument():
     cls = _required_argument_class(_keep)
     check_init_does_not_modify_params("Estimator", cls([1, 2]))
+
+
+def _broken(*args, **kwargs):
+    raise ZeroDivisionError
+
+
+@pytest.mark.parametrize("cls,method", [(CrostonSBA, "forecast"), (CrostonTSB, "forecast"),
+                                        (Croston, "forecast"), (SPOT, "predict")])
+def test_a_series_estimator_with_a_broken_method_fails_the_check(monkeypatch, cls, method):
+    monkeypatch.setattr(cls, method, _broken)
+    with pytest.raises(ZeroDivisionError):
+        check_estimator(cls())
+
+
+@pytest.mark.parametrize("cls", [CrostonSBA, CrostonTSB])
+def test_forecast_is_predict(cls):
+    assert cls.forecast is cls.predict
+
+
+def test_a_series_estimator_with_no_forecast_must_give_one_row_for_each_value():
+    class Short(BaseEstimator):
+        _estimator_tags = {"input": "series"}
+
+        def fit(self, y):
+            self.n_ = len(y)
+            return self
+
+        def predict(self, y):
+            return np.zeros(min(self.n_, 3))
+
+    with pytest.raises(AssertionError, match="predict returned 3 rows"):
+        check_estimator(Short())
+
+
+def test_fit_gets_a_keyword_only_y():
+    class KeywordY(BaseEstimator):
+        def fit(self, X, *, y=None):
+            assert y is not None
+            self.n_ = len(X)
+            return self
+
+    assert check_estimator(KeywordY())
+
+
+def test_fit_gets_y_by_name_behind_another_parameter():
+    seen = set()
+
+    class Weighted(BaseEstimator):
+        def fit(self, X, sample_weight=None, y=None):
+            seen.add((sample_weight is None, y is None))
+            self.n_ = len(X)
+            return self
+
+    check_estimator(Weighted())
+    assert seen == {(True, False)}
+
+
+# each test below holds one rule of the harness; a harness without the rule passes it
+
+
+def test_init_check_reports_an_init_that_raises_for_a_nested_list():
+    class Shaped(BaseEstimator):
+        def __init__(self, table):
+            table.shape
+            self.table = table
+
+        def fit(self, X, y=None):
+            return self
+
+    with pytest.raises(AssertionError, match="nested list"):
+        check_init_does_not_modify_params("Shaped", Shaped(np.eye(2)))
+
+
+def test_a_forecaster_must_raise_before_fit():
+    class Eager(BaseEstimator):
+        _estimator_tags = {"input": "series"}
+
+        def fit(self, y):
+            self.n_ = len(y)
+            return self
+
+        def forecast(self, steps):
+            return np.zeros(steps)
+
+    with pytest.raises(AssertionError, match="predict before fit must raise"):
+        check_estimator(Eager())
+
+
+def test_the_rows_of_a_sparse_transform_are_compared():
+    class Short(BaseEstimator):
+        def fit(self, X, y=None):
+            self.n_ = len(X)
+            return self
+
+        def transform(self, X):
+            return sparse.csr_array((len(X) - 1, 2))
+
+    with pytest.raises(AssertionError, match="transform changed the number of rows"):
+        check_estimator(Short())
+
+
+def test_spell_corrector_fit_forgets_the_counts_of_an_earlier_fit():
+    corrector = SpellCorrector().fit(["aa aa"]).fit(["bb"])
+    assert corrector.freq_ == {"bb": 1}
+
+
+@pytest.mark.parametrize("cls", [Croston, CrostonSBA, CrostonTSB])
+def test_the_croston_classes_get_a_demand_series_with_zeros(cls):
+    y, _ = _make_data(cls())
+    assert np.mean(y == 0) > 0.5 and np.all(y >= 0)

@@ -1,11 +1,16 @@
 """Test data for the registry tests: how to make an instance of each estimator."""
+import warnings
+
 import numpy as np
 
+from nupyml.base import BaseEstimator
 from nupyml.decomposition import PCA
 from nupyml.feature_selection import f_classif
 from nupyml.linear_model import LogisticRegression, Ridge
+from nupyml.nn import Linear, ReLU, Sequential
 from nupyml.preprocessing import MinMaxScaler, StandardScaler
 from nupyml.tree import DecisionTreeClassifier, DecisionTreeRegressor
+from nupyml.utils.estimator_checks import _make_data, check_estimator
 
 
 def _classifiers():
@@ -44,8 +49,12 @@ def prior_sampler(rng):
     return rng.normal(size=1)
 
 
-def simulator(theta, rng):
-    return theta + rng.normal(size=1)
+def shifted_check_table(theta, rng):
+    """The table that the check gives to an estimator with no tags, moved by
+    ``theta``. The distance to the observed table is ``|theta| * sqrt(360)``,
+    so ABC accepts each ``|theta| < 10 / sqrt(360)``."""
+    X, _ = _make_data(BaseEstimator())
+    return X + theta
 
 
 def conditional(x, rng):
@@ -158,7 +167,6 @@ ARGUMENTS = {
                                                    ("minmax", MinMaxScaler())]},
     "pipeline.Pipeline": {"steps": [("scale", StandardScaler()), ("pca", PCA(n_components=2)),
                                     ("lr", LogisticRegression())]},
-    "recommend.GRU4Rec": {"n_items": 10},
     "rl.ActorCritic": {"n_features": 4, "n_actions": 2},
     "rl.EXP3": {"n_arms": 3},
     "rl.EpsilonGreedy": {"n_arms": 3},
@@ -174,7 +182,19 @@ ARGUMENTS = {
     "timeseries.MSTL": {"periods": [7]},
     "text.PLSA": {"n_topics": 2, "max_iter": 5, "random_state": 0},
     "decomposition.SparseCoder": {"dictionary": np.eye(4)},
-    "embed.metapath2vec": {"metapath": ["a", "b", "a"]},
+    "embed.metapath2vec": {"metapath": ["a", "b", "a"], "n_walks": 2, "walk_length": 10},
+    "nn.KnowledgeDistillation": {"student": Sequential(Linear(4, 8), ReLU(), Linear(8, 3)),
+                                 "teacher": Linear(4, 3), "epochs": 3},
+    "nn.MAF": {"n_features": 4, "n_transforms": 2, "hidden": (8,), "n_epochs": 5},
+    "embed.struc2vec": {"n_walks": 2, "walk_length": 10, "epochs": 1},
+    "embed.FastText": {"epochs": 2},
+    "recommend.GRU4Rec": {"n_items": 10, "epochs": 2},
+    "topic.LatentDirichletAllocation": {"n_topics": 2, "n_iter": 20, "random_state": 0},
+    "tsclass.Rocket": {"n_kernels": 50},
+    "embed.LorentzEmbedding": {"epochs": 10},
+    "embed.PoincareEmbedding": {"epochs": 10},
+    "tsclass.ShapeletTransform": {"n_shapelets": 10},
+    "tsclass.ShapeletTransformClassifier": {"n_shapelets": 10, "n_estimators": 10},
     "evolutionary.AgeFitnessParetoOptimization": {"fitness": sphere, **_BOX},
     "evolutionary.CooperativeCoevolution": {"fitness": sphere, **_BOX},
     "evolutionary.GrammaticalEvolution": {"grammar": {"<e>": [["x"], ["<e>", "+", "<e>"]]},
@@ -187,8 +207,8 @@ ARGUMENTS = {
     "evolutionary.SPEA2": {"objectives": [sphere, sphere], **_BOX},
     "evolutionary.SurrogateAssistedEA": {"fitness": sphere, **_BOX},
     "evolutionary.WhaleOptimization": {"fitness": sphere, **_BOX},
-    "inference.ABC": {"prior_sampler": prior_sampler, "simulator": simulator, "epsilon": 0.5,
-                      "n_accept": 20, "max_trials": 2000},
+    "inference.ABC": {"prior_sampler": prior_sampler, "simulator": shifted_check_table,
+                      "epsilon": 10.0, "n_accept": 20, "max_trials": 2000},
     "inference.BayesianOptimization": {"func": sphere, "bounds": np.array([[-1.0, 1.0]])},
     "inference.DeterminantalPointProcess": {"L": np.eye(4)},
     "inference.EnsembleKalmanFilter": {"transition": identity, "observation": identity,
@@ -218,14 +238,22 @@ ARGUMENTS = {
                                          "R": np.eye(1), "x0": np.zeros(1)},
 }
 
-# Public classes with a fit method that do not subclass BaseEstimator.
-NO_BASE = [
-    "embed.BPETokenizer",
-    "embed.WordPieceTokenizer",
-    "nn.KnowledgeDistillation",
-    "nn.MAF",
-    "text.SpellCorrector",
-    "text.UnigramTokenizer",
-    "topic.NGramLanguageModel",
-    "topic.SIFEmbedding",
-]
+
+def first_failure(name, cls):
+    """Run ``check_estimator`` on the test instance of ``cls``.
+
+    Return None when every check passes, else ``{"check": ..., "error": ...}``
+    for the first check that fails. The error is the exception type and the
+    first line of its text.
+    """
+    estimator = cls(**ARGUMENTS.get(name, {}))
+    for _, check in check_estimator(estimator, generate_only=True):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            try:
+                check(cls.__name__, estimator)
+            except Exception as exc:
+                text = str(exc).strip() or type(exc).__name__
+                line = f"{type(exc).__name__}: {text.splitlines()[0]}"
+                return {"check": check.__name__, "error": line[:160]}
+    return None
