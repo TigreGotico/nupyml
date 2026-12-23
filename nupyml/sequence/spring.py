@@ -69,10 +69,10 @@ class SPRING(BaseEstimator):
         if X.shape[1] != self.template_.shape[1]:
             raise ValueError(f"X has {X.shape[1]} features, "
                              f"not {self.template_.shape[1]}")
-        diff = np.abs(X[:, None, :] - self.template_)
-        costs = (diff ** 2 if self.metric == "sqeuclidean" else diff).sum(axis=2)
         found = []
-        for cost in costs:
+        for frame in X:
+            diff = np.abs(frame - self.template_)
+            cost = (diff ** 2 if self.metric == "sqeuclidean" else diff).sum(axis=1)
             self._step(cost, found)
         return found
 

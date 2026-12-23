@@ -1,4 +1,6 @@
 """SPRING: the worked example of the paper and brute force over every start."""
+import tracemalloc
+
 import numpy as np
 import pytest
 
@@ -98,3 +100,13 @@ def test_edges():
 
 def test_conformance():
     check_estimator(SPRING())
+
+
+def test_long_update_needs_little_memory():
+    x = np.random.RandomState(0).randn(39000 * 2).reshape(-1, 13)
+    spring = SPRING(1.0).fit(x[:50])
+    tracemalloc.start()
+    spring.find(x)
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert peak < 5e6
