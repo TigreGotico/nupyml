@@ -113,7 +113,6 @@ def test_spot_update_needs_the_peaks():
     assert spot.predict([100.0]) == [1]
 
 
-@pytest.mark.xfail(strict=True, reason="ProphetForecaster does not accept gaps")
 def test_prophet_ignores_gaps():
     rng = np.random.RandomState(0)
     t = np.arange(100.0)
