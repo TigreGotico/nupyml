@@ -25,6 +25,7 @@ from .pmi_collocations import pmi_collocations
 from .spell_corrector import SpellCorrector
 from .chrf import chrf
 from .meteor import meteor
+from .translation_edit_rate import translation_edit_rate
 from .plsa import PLSA
 from .aho_corasick import AhoCorasick
 from .phonetic import soundex, metaphone
@@ -36,6 +37,6 @@ __all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "UnigramTokenizer", "beam_search", "word_movers_distance",
            "bleu", "rouge_n", "rouge_l",
            "text_tiling", "pmi_collocations", "SpellCorrector", "chrf",
-           "meteor",
+           "meteor", "translation_edit_rate",
            "PLSA", "AhoCorasick", "soundex", "metaphone", "yake_keywords",
            "LanguageDetector", "good_turing_smoothing"]
