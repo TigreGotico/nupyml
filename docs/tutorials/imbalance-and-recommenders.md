@@ -43,7 +43,7 @@ Balanced ensembles fold the balancing into the model. The majority class is neve
 
 `FactorizationMachine` stays finite on features that are not scaled. It divides each gradient step by a term that grows with the gradient (an implicit SGD step). The steps are then short, so the fit can still be poor. Scale the features and center `y` for a good fit. With `task="classification"` the labels can be any two values, and `predict_proba` follows the order of `classes_`. With `task="regression"` there is no `predict_proba`.
 
-`FactorizationMachine`, `MatrixFactorization` and `SVDpp` raise `ValueError` when a fit ends with parameters that are not finite. `MatrixFactorization` and `SVDpp` use a fixed step: ratings from 0 to 1000 are too large for the default `learning_rate`, so scale them.
+`FactorizationMachine`, `MatrixFactorization` and `SVDpp` raise `ValueError` when a fit ends with parameters that are not finite. `MatrixFactorization` and `SVDpp` use the same kind of step, so ratings from 0 to 1000 need no scaling.
 
 ## Ranking
 

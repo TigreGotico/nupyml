@@ -79,11 +79,13 @@ class MatrixFactorization(BaseEstimator):
                 err = r - pred
                 sse += err ** 2
                 # gradient step on this one rating, biases and factors together
-                self.user_bias_[u] += lr * (err - reg * self.user_bias_[u])
-                self.item_bias_[i] += lr * (err - reg * self.item_bias_[i])
-                pu = self.P_[u].copy()
-                self.P_[u] += lr * (err * self.Q_[i] - reg * self.P_[u])
-                self.Q_[i] += lr * (err * pu - reg * self.Q_[i])
+                pu, qi = self.P_[u].copy(), self.Q_[i].copy()
+                # the implicit step; refer to FactorizationMachine
+                step = lr / (1.0 + lr * (reg + 2.0 + pu @ pu + qi @ qi))
+                self.user_bias_[u] += step * (err - reg * self.user_bias_[u])
+                self.item_bias_[i] += step * (err - reg * self.item_bias_[i])
+                self.P_[u] += step * (err * qi - reg * pu)
+                self.Q_[i] += step * (err * pu - reg * qi)
             self.history_.append(np.sqrt(sse / len(triples)))
         _check_finite(self, self.user_bias_, self.item_bias_, self.P_, self.Q_)
         return self
@@ -452,13 +454,15 @@ class SVDpp(BaseEstimator):
                         + self.item_bias_[i] + p_eff @ self.Q_[i])
                 err = r - pred
                 sse += err ** 2
-                self.user_bias_[u] += lr * (err - reg * self.user_bias_[u])
-                self.item_bias_[i] += lr * (err - reg * self.item_bias_[i])
                 qi = self.Q_[i].copy()
-                self.P_[u] += lr * (err * qi - reg * self.P_[u])
-                self.Q_[i] += lr * (err * p_eff - reg * qi)
+                # the implicit step; |gradient for Y|^2 is |qi|^2, as for P
+                step = lr / (1.0 + lr * (reg + 2.0 + p_eff @ p_eff + 2.0 * qi @ qi))
+                self.user_bias_[u] += step * (err - reg * self.user_bias_[u])
+                self.item_bias_[i] += step * (err - reg * self.item_bias_[i])
+                self.P_[u] += step * (err * qi - reg * self.P_[u])
+                self.Q_[i] += step * (err * p_eff - reg * qi)
                 # push the error back onto the implicit item vectors
-                self.Y_[Nu] += lr * (err * sqrt_n * qi - reg * self.Y_[Nu])
+                self.Y_[Nu] += step * (err * sqrt_n * qi - reg * self.Y_[Nu])
             self.history_.append(np.sqrt(sse / len(triples)))
         _check_finite(self, self.user_bias_, self.item_bias_, self.P_, self.Q_, self.Y_)
         return self

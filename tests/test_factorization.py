@@ -2,7 +2,8 @@
 import numpy as np
 import pytest
 
-from nupyml.recommend import SVDpp, FactorizationMachine, MatrixFactorization
+from nupyml.recommend import (SVDpp, FactorizationMachine, MatrixFactorization,
+                              factorization)
 from nupyml.recommend.factorization import _check_finite
 
 
@@ -73,11 +74,20 @@ def test_a_fit_that_diverges_raises():
 
 
 @pytest.mark.parametrize("cls", [MatrixFactorization, SVDpp])
-def test_ratings_too_large_for_the_step_raise(cls):
+def test_large_ratings_do_not_diverge(cls):
     rng = np.random.RandomState(1)
-    triples = [(u, i, rng.uniform(0, 1000)) for u in range(20) for i in range(15)]
+    user, item = rng.normal(size=20), rng.normal(size=15)
+    triples = [(u, i, 500 + 100 * (user[u] + item[i])) for u in range(20) for i in range(15)]
+    model = cls(random_state=0).fit(triples)
+    ratings = np.array([r for _, _, r in triples])
+    pred = np.array([model.predict(u, i) for u, i, _ in triples])
+    assert np.mean((pred - ratings) ** 2) < 0.1 * np.var(ratings)
+
+
+@pytest.mark.parametrize("cls", [MatrixFactorization, SVDpp])
+def test_ratings_that_overflow_raise(cls):
     with pytest.raises(ValueError, match="diverged"):
-        cls(random_state=0).fit(triples)
+        cls(random_state=0).fit([(u, i, (u - i) * 1e300) for u in range(5) for i in range(5)])
 
 
 @pytest.mark.parametrize("value", [np.nan, np.inf, -np.inf])
@@ -161,3 +171,17 @@ def test_a_nan_label_is_refused():
     X, y = two_classes([0.0, np.nan])
     with pytest.raises(ValueError):
         FactorizationMachine(task="classification", n_epochs=1).fit(X, y)
+
+
+@pytest.mark.parametrize("model,names", [
+    (MatrixFactorization(n_epochs=1), "user_bias_ item_bias_ P_ Q_"),
+    (SVDpp(n_epochs=1), "user_bias_ item_bias_ P_ Q_ Y_"),
+    (FactorizationMachine(n_epochs=1), "w0_ w_ V_")])
+def test_each_fitted_parameter_is_checked(monkeypatch, model, names):
+    seen = []
+    monkeypatch.setattr(factorization, "_check_finite", lambda _, *p: seen.extend(p))
+    if isinstance(model, FactorizationMachine):
+        model.fit(*data())
+    else:
+        model.fit([(u, i, 1.0 + u % 3) for u in range(4) for i in range(3)])
+    assert [id(p) for p in seen] == [id(getattr(model, n)) for n in names.split()]
