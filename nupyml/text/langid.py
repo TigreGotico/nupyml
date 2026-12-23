@@ -28,6 +28,7 @@ class LanguageDetector(BaseEstimator):
     The first way uses the counts, so it has an advantage on short strings.
     """
 
+    _estimator_tags = {"input": "text"}
     method = "bayes"          # for a model that was saved before the parameter existed
 
     def __init__(self, n=3, method="bayes"):

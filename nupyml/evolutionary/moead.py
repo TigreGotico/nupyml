@@ -1,4 +1,7 @@
 """Multi-objective by DECOMPOSITION into scalar subproblems (Zhang & Li, 2007)."""
+from itertools import combinations
+from math import comb
+
 import numpy as np
 from ..base import BaseEstimator
 from ..utils import check_random_state
@@ -14,6 +17,14 @@ class MOEAD(BaseEstimator):
     weight space. Because neighbouring weights have similar optima, information
     shares cheaply, and the population sweeps out the Pareto front. ``objectives``
     returns a vector to be minimised.
+
+    TWO GOALS OR MORE
+    -----------------
+    Two goals get ``pop_size`` evenly spaced weights. For ``m >= 3`` goals the weights
+    are the points of a regular grid on the simplex: all vectors of ``m`` multiples of
+    ``1/H`` with sum 1. There are ``C(H + m - 1, m - 1)`` of them, so the population is
+    the largest such grid with at most ``pop_size`` points: 45 of 50 for three goals.
+    ``pop_size`` must be at least ``m``.
     """
 
     def __init__(self, objectives, n_var, bounds, pop_size=50, generations=100,
@@ -30,15 +41,21 @@ class MOEAD(BaseEstimator):
     def fit(self):
         rng = check_random_state(self.random_state)
         lo, hi = self.bounds
-        # evenly spaced weight vectors on the 2-objective simplex
-        w = np.linspace(0, 1, self.pop_size)
-        W = np.column_stack([w, 1 - w]) + 1e-6
-        B = np.argsort(np.abs(w[:, None] - w[None, :]), axis=1)[:, :self.n_neighbors]
         pop = rng.uniform(lo, hi, (self.pop_size, self.n_var))
         F = np.array([self.objectives(x) for x in pop])
+        if F.ndim == 2 and F.shape[1] > 2:
+            W = _simplex_grid(F.shape[1], self.pop_size)
+            pop, F = pop[:len(W)], F[:len(W)]
+            distance = np.linalg.norm(W[:, None] - W[None], axis=2)
+        else:
+            w = np.linspace(0, 1, self.pop_size)
+            W = np.column_stack([w, 1 - w])
+            distance = np.abs(w[:, None] - w[None, :])
+        W = W + 1e-6
+        B = np.argsort(distance, axis=1)[:, :self.n_neighbors]
         z = F.min(axis=0)                                # ideal point
         for _ in range(self.generations):
-            for i in range(self.pop_size):
+            for i in range(len(pop)):
                 a, b, c = pop[rng.choice(B[i], 3, replace=True)]
                 trial = a + self.F * (b - c)                 # DE-style offspring
                 mut = rng.rand(self.n_var) < 1.0 / self.n_var
@@ -54,6 +71,19 @@ class MOEAD(BaseEstimator):
         self.solutions_ = pop
         self.objectives_ = F
         return self
+
+
+def _simplex_grid(m, limit):
+    """The largest grid of weight vectors for ``m`` goals with at most ``limit`` points."""
+    if limit < m:
+        raise ValueError(f"pop_size={limit} is too small for {m} goals: use at least {m}")
+    H = 1
+    while comb(H + m, m - 1) <= limit:
+        H += 1
+    # m - 1 bars among H + m - 1 places cut H units into m parts
+    bars = np.array(list(combinations(range(H + m - 1), m - 1)))
+    edges = np.column_stack([np.full(len(bars), -1), bars, np.full(len(bars), H + m - 1)])
+    return (np.diff(edges, axis=1) - 1) / H
 
 
 __all__ = ["MOEAD"]

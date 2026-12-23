@@ -139,7 +139,7 @@ def test_the_ways_are_all_strings_one_error_away():
     assert not list(ways(word, "dddd", 1)) and not list(ways(word, word, 1))
 
 
-def test_learned_errors_change_the_choice():
+def test_learned_errors_change_the_choice(tmp_path):
     corpus = ["cat"] * 10 + ["cut"] * 8 + ["bit but"]
     assert SpellCorrector().fit(corpus).correct("cit") == "cat"
     learned = SpellCorrector().fit(corpus, [("bit", "but")] * 5)
@@ -147,6 +147,8 @@ def test_learned_errors_change_the_choice():
     assert learned.correct("cit") == "cut"
     assert learned.correct("bit") == "bit"                    # a known word stays
     assert pickle.loads(pickle.dumps(learned)).correct("cit") == "cut"
+    nupyml.save(learned, tmp_path / "corrector.npz")
+    assert nupyml.load(tmp_path / "corrector.npz").correct("cit") == "cut"
 
 
 def test_the_learned_choice_uses_the_frequency():

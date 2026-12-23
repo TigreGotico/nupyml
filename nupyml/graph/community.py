@@ -16,6 +16,10 @@ def modularity(A, labels):
     edges than chance. It is the objective community detection maximises, and the
     yardstick for comparing partitions. Values above ~0.3 usually indicate genuine
     community structure.
+
+    ``A`` is a symmetric matrix of edge weights. The degree of a node is its row
+    sum, so a self loop of weight ``w`` is ``2 w`` on the diagonal: both of its ends
+    are at the node.
     """
     A = np.asarray(A, float)
     labels = np.asarray(labels)
@@ -34,10 +38,13 @@ def louvain(A, max_iter=100, random_state=None):
 
     THE ALGORITHM
     -------------
-    Two phases repeated. LOCAL MOVING: with every node its own community, visit
+    Two phases repeated, until the first one moves nothing. LOCAL MOVING: with every node its own community, visit
     nodes in turn and move each into the neighbouring community that most raises
     modularity, until no move helps. AGGREGATION: collapse each community into a
-    single super-node (edges become weighted) and recurse on the smaller graph.
+    single super-node and start again on the smaller graph. The weights between two
+    communities add up to one edge, and the weights inside one become a self loop,
+    so each partition of the small graph has the modularity of the partition of
+    the full graph that it stands for.
     Each pass builds coarser communities, and the number of communities is
     DISCOVERED, not specified -- unlike k-means, you do not say how many.
 
@@ -47,59 +54,65 @@ def louvain(A, max_iter=100, random_state=None):
     optimum, not necessarily the global one, and can occasionally produce slightly
     disconnected communities -- which is what the Leiden refinement later fixed.
 
-    Blondel, Guillaume, Lambiotte & Lefebvre (2008).
+    ``A`` holds finite edge weights of at least 0. The graph is undirected: a matrix that is
+    not symmetric is read as ``(A + A.T) / 2``. A diagonal entry is a self loop, with
+    the convention of ``modularity``. A node with no edge to another node keeps a
+    community of its own. ``max_iter`` limits the passes over the nodes on each level.
+    Returns one label for each node, numbered from 0.
+
+    Blondel, Guillaume, Lambiotte & Lefebvre (2008), arXiv:0803.0476.
     """
     A = np.asarray(A, float)
+    if not np.all((A >= 0) & np.isfinite(A)):
+        raise ValueError("louvain needs finite edge weights of at least 0")
+    A = (A + A.T) / 2
     rng = check_random_state(random_state)
-    n = len(A)
-    labels = np.arange(n)               # every node starts alone
-    m = A.sum() / 2
-    if m == 0:
+    labels = np.arange(len(A))
+    if A.sum() == 0:
         return labels
 
-    improved = True
-    it = 0
-    while improved and it < max_iter:
-        improved = False
-        it += 1
-        for i in rng.permutation(n):
-            # try moving node i into each neighbour's community; keep the best gain
-            neighbours = np.where(A[i] > 0)[0]
-            if len(neighbours) == 0:
-                continue
-            current = labels[i]
-            best_gain, best_label = 0.0, current
-            candidate_labels = set(labels[neighbours].tolist())
-            for lab in candidate_labels:
-                if lab == current:
-                    continue
-                # modularity gain from moving i into community `lab`
-                labels[i] = lab
-                gain = _local_gain(A, labels, i, m)
-                labels[i] = current
-                if gain > best_gain:
-                    best_gain, best_label = gain, lab
-            if best_label != current:
-                labels[i] = best_label
-                improved = True
-
-    # relabel to a compact 0..k-1
-    _, labels = np.unique(labels, return_inverse=True)
-    return labels
+    while True:
+        groups = _local_moving(A, max_iter, rng)
+        labels = groups[labels]
+        k = groups.max() + 1
+        if k == len(A):                 # nothing merged
+            return labels
+        member = np.eye(k)[groups]
+        A = member.T @ A @ member       # one super-node for each group
 
 
-def _local_gain(A, labels, i, m):
-    """Change in modularity from i's current community assignment.
+def _local_moving(A, max_iter, rng):
+    """Move single nodes between groups while modularity rises.
 
-    A compact proxy: the within-community edge weight of i minus its expected
-    weight -- the term of Q that i contributes.
+    For a node ``i`` taken out of its group, the gain of a group C is, up to the
+    factor ``1/m``, the weight from ``i`` to C minus ``k_i * degree(C) / 2m``. The
+    group that ``i`` came from competes on the same terms.
     """
-    lab = labels[i]
-    members = labels == lab
-    k_i = A[i].sum()
-    ki_in = A[i][members].sum()
-    k_tot = A[members].sum()
-    return ki_in / m - k_i * k_tot / (2 * m ** 2)
+    n = len(A)
+    two_m = A.sum()
+    degree = A.sum(axis=1)
+    labels = np.arange(n)
+    total = degree.copy()               # summed degree of each group
+    for _ in range(max_iter):
+        moved = False
+        for i in rng.permutation(n):
+            row = A[i].copy()
+            row[i] = 0                  # a self loop moves along with the node
+            old = labels[i]
+            total[old] -= degree[i]
+            weight = np.bincount(labels, weights=row, minlength=n)
+            gain = weight - degree[i] * total / two_m
+            gain[weight == 0] = -np.inf     # only groups of neighbours
+            best = np.argmax(gain)
+            stay = weight[old] - degree[i] * total[old] / two_m
+            # the margin keeps rounding errors from moving a node back and forth
+            if gain[best] > stay + 1e-12 * two_m:
+                labels[i] = best
+                moved = True
+            total[labels[i]] += degree[i]
+        if not moved:
+            break
+    return np.unique(labels, return_inverse=True)[1]
 
 
 def label_propagation(A, max_iter=100, random_state=None):

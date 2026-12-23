@@ -17,6 +17,8 @@ class HOPE(BaseEstimator):
     paths.
     """
 
+    _estimator_tags = {"input": "graph"}
+
     def __init__(self, dim=16, beta=0.01):
         self.dim = dim
         self.beta = beta

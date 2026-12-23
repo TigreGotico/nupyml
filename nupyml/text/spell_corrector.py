@@ -2,12 +2,14 @@
 import math
 from collections import Counter, defaultdict
 from functools import cached_property
+
+from ..base import BaseEstimator
 from ._words import normalize, tokenize
 
 _START = "^"                                 # the letter before the first one
 
 
-class SpellCorrector:
+class SpellCorrector(BaseEstimator):
     """Fix typos with a noisy-channel edit model (Kernighan, Church & Gale, 1990).
 
     A misspelling is a correct word corrupted by a few edits. To fix it, generate
@@ -33,10 +35,8 @@ class SpellCorrector:
     loses no correction, and keeps the search small for an alphabet of any size.
     """
 
+    _estimator_tags = {"input": "text"}
     errors_ = None                           # all errors are equally likely
-
-    def __init__(self):
-        self.freq_ = Counter()
 
     def fit(self, corpus, pairs=None):
         """Count the words of ``corpus``, and the errors of the ``(typo, word)`` ``pairs``.

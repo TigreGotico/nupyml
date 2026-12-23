@@ -42,6 +42,8 @@ class BM25(BaseEstimator):
     ``rank`` take a tokenised query.
     """
 
+    _estimator_tags = {"input": "tokens"}
+
     def __init__(self, k1=1.5, b=0.75):
         self.k1 = k1
         self.b = b
