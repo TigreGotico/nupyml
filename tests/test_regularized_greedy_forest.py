@@ -29,6 +29,8 @@ def problem():
     (15, .2, 2, [9.359204, 2.863132, 7.954139, 3.687834, 6.204688]),
     (12, .02, 3, [9.275406, 2.427217, 8.043152, 5.524903, 5.36584]),
     (30, .05, 5, [9.74211, 1.661651, 7.65771, 3.811204, 4.462866]),
+    (30, .05, 4, [9.092081, 1.260938, 7.450558, 4.341984, 4.362813]),
+    (40, .05, 10, [9.81603, 1.579031, 7.180572, 3.500871, 5.189218]),
     (20, .05, 100, [9.355009, 2.173249, 8.287381, 4.289248, 4.224565]),
 ])
 def test_predictions_equal_the_authors_program(max_leaves, l2, opt_interval, expected):
@@ -87,7 +89,7 @@ def slow_forest(X, y, l2, max_leaves):
 @pytest.mark.parametrize("seed", range(4))
 def test_each_change_is_the_best_of_all(seed):
     r = np.random.RandomState(seed)
-    X, y = r.randn(12, 2), r.randn(12)
+    X, y = np.round(r.randn(12, 2), 1), r.randn(12)         # some values are equal
     y -= y.mean()
     model = RegularizedGreedyForest(max_leaves=7, l2=0.05, opt_interval=1,
                                     max_tree_depth=None).fit(X, y)
@@ -108,11 +110,41 @@ def test_all_leaf_weights_are_optimal_at_the_end():
             assert gradient == pytest.approx(0, abs=1e-8)
 
 
+def test_the_weights_are_fitted_after_an_early_stop():
+    """One possible split: the steps shrink to nothing before the forest is full."""
+    X, y = np.repeat([[0.], [1.]], 5, axis=0), np.repeat([-3., 3.], 5)
+    model = RegularizedGreedyForest(max_leaves=10000, max_tree_depth=1, opt_interval=10000,
+                                    l2=0.5).fit(X, y)
+    k = len(model.trees_)
+    assert 1 < k < 5000
+    # the k equal leaves share one ridge weight w: 5 (3 - k w) = 0.5 * 10 * w
+    assert [t.value[2] for t in model.trees_] == pytest.approx([15 / (5 * k + 5)] * k)
+
+
+def test_a_split_between_two_neighbouring_numbers():
+    low = np.nextafter(1, 2)
+    X = [[low], [np.nextafter(low, 2)]]
+    model = RegularizedGreedyForest(max_leaves=2, l2=0).fit(X, [0, 1])
+    assert model.predict(X) == pytest.approx([0, 1])
+
+
+@pytest.mark.parametrize("change, params, message", [
+    (lambda y: y[:-1], {}, "inconsistent"),
+    (lambda y: np.where(y == y[0], np.nan, y), {}, "NaN"),
+    (lambda y: y, dict(opt_interval=0), "opt_interval")])
+def test_bad_input_raises(change, params, message):
+    X, y, _ = problem()
+    with pytest.raises(ValueError, match=message):
+        RegularizedGreedyForest(**params).fit(X, change(y))
+
+
 def test_limits():
     X, y, _ = problem()
     model = RegularizedGreedyForest(max_leaves=30, max_tree_depth=2).fit(X, y)
     assert sum(t.feature.count(-1) for t in model.trees_) == 30
     assert max(max(t.depth) for t in model.trees_) == 2
+    constant = RegularizedGreedyForest(max_tree_depth=0).fit(X, y)
+    assert constant.predict(X) == pytest.approx(y.mean())
     assert RegularizedGreedyForest(max_leaves=1).fit(X, y).predict(X) == pytest.approx(y.mean())
     assert RegularizedGreedyForest().fit(X, np.full(80, 3.0)).predict(X) == pytest.approx(3.0)
     without_penalty = RegularizedGreedyForest(max_leaves=400, l2=0, max_tree_depth=None)
