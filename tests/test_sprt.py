@@ -45,6 +45,12 @@ def test_sprt_takes_the_first_crossing_of_a_batch(llr, decision):
     assert (test.decision_, test.n_, test.llr_) == (decision, 1, llr[0])
 
 
+@pytest.mark.filterwarnings("error")
+def test_sprt_huge_ratios_after_the_stop_do_not_warn():
+    test = SPRT().update([-1e308, -1e308])
+    assert (test.decision_, test.n_, test.llr_) == (0, 1, -1e308)
+
+
 def test_sprt_decision_is_final_until_reset():
     test = SPRT().update(10.0)
     test.update(-100.0)
@@ -126,7 +132,7 @@ def test_interval_narrows_and_stays_on_constant_input():
 
 
 @pytest.mark.parametrize("make", [SPRT, BettingConfidenceSequence])
-@pytest.mark.parametrize("bad", [np.nan, np.inf, [], [[0.1, 0.2], [0.3, 0.4]]])
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf, [], [[0.1, 0.2], [0.3, 0.4]]])
 def test_bad_values(make, bad):
     with pytest.raises(ValueError):
         make().update(bad)
@@ -146,6 +152,21 @@ def test_interval_needs_values_in_unit_range(bad):
 def test_bad_parameters(test):
     with pytest.raises(ValueError):
         test.update(0.5)
+
+
+def test_interval_needs_an_integer_grid():
+    with pytest.raises(ValueError, match="grid must be an integer"):
+        BettingConfidenceSequence(grid=10.0).update(0.5)
+
+
+@pytest.mark.parametrize("grid", [5, 20])
+def test_interval_grid_change_needs_reset(grid):
+    cs = BettingConfidenceSequence(grid=10).update(0.5)
+    cs.grid = grid
+    with pytest.raises(ValueError, match="reset"):
+        cs.update(0.5)
+    assert cs.n_ == 1
+    assert cs.reset().update(0.5).n_ == 1
 
 
 @pytest.mark.parametrize("make", [SPRT, BettingConfidenceSequence])

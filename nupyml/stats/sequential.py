@@ -1,4 +1,6 @@
 """Tests and confidence intervals that stay valid when the data arrives one value at a time."""
+import numbers
+
 import numpy as np
 
 from ..base import BaseEstimator
@@ -41,7 +43,9 @@ class SPRT(_Stream):
     approximations: the real rates are at most ``alpha / (1 - beta)`` and
     ``beta / (1 - alpha)``, and their sum is at most ``alpha + beta``. These
     bounds need the ratios to be true likelihood ratios; scores of a model
-    that is not calibrated give no such bound.
+    that is not calibrated give no such bound. A ratio must be finite: minus
+    infinity (an observation that H1 gives the probability 0) and plus
+    infinity raise ``ValueError``.
 
     After ``update``: ``llr_`` is the sum, ``n_`` the number of observations
     used, ``decision_`` is 1 (H1), 0 (H0) or None (continue). A decision is
@@ -69,7 +73,9 @@ class SPRT(_Stream):
             self.llr_, self.n_, self.decision_ = 0.0, 0, None
         if self.decision_ is not None:
             return self
-        total = np.cumsum(np.concatenate(([self.llr_], llr)))[1:]
+        # The sum can overflow only after the first crossing, where it is not used.
+        with np.errstate(over="ignore"):
+            total = np.cumsum(np.concatenate(([self.llr_], llr)))[1:]
         accept_h1 = total >= np.log((1 - self.beta) / self.alpha)
         stop = np.flatnonzero(accept_h1 | (total <= np.log(self.beta / (1 - self.alpha))))
         last = stop[0] if stop.size else len(llr) - 1
@@ -126,8 +132,8 @@ class BettingConfidenceSequence(_Stream):
             raise ValueError("alpha must be in (0, 1)")
         if not 0 < self.c < 1:
             raise ValueError("c must be in (0, 1)")
-        if self.grid < 1:
-            raise ValueError("grid must be at least 1")
+        if not isinstance(self.grid, numbers.Integral) or self.grid < 1:
+            raise ValueError("grid must be an integer of at least 1")
         x = _stream(x)
         if x.min() < 0 or x.max() > 1:
             raise ValueError("values must be in [0, 1]")
@@ -136,6 +142,8 @@ class BettingConfidenceSequence(_Stream):
             self.lower_, self.upper_ = 0.0, 1.0
             self.log_up_ = np.zeros(self.grid + 1)
             self.log_down_ = np.zeros(self.grid + 1)
+        if len(self.log_up_) != self.grid + 1:
+            raise ValueError("grid changed after the first update; call reset first")
 
         # The bet on observation t uses only the values before t.
         t = self.n_ + np.arange(1, len(x) + 1)
