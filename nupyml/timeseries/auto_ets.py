@@ -15,10 +15,10 @@ class AutoETS(BaseEstimator, RegressorMixin):
     ``season_length=1`` disables seasonality.
     """
 
-    phi_ = 1.0                       # models saved without it are not damped
-
     def __init__(self, season_length=1):
         self.season_length = season_length
+
+    phi_ = 1.0                       # models saved without it are not damped
 
     def _fit_ets(self, y, trend, season):
         m = self.season_length
