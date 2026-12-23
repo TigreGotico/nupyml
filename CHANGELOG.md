@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.1.0a1](https://github.com/TigreGotico/nupyml/tree/4.1.0a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.0.5a1...4.1.0a1)
+
+**Merged pull requests:**
+
+- ci: cancel the test runs of outdated commits [\#97](https://github.com/TigreGotico/nupyml/pull/97) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: torch twin of nupyml models and loom export of a linear tagger [\#79](https://github.com/TigreGotico/nupyml/pull/79) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.5a1](https://github.com/TigreGotico/nupyml/tree/4.0.5a1) (2026-12-23)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.0.4a1...4.0.5a1)
