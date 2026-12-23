@@ -4,8 +4,9 @@ Two problems that both refuse to treat a sequence as a bag of independent items:
 
 * **Labelling.** Tag every element of a sequence, where the tags depend on each
   other -- ``crf.py``, the structured perceptron, the MEMM and the HMM tagger,
-  with ``HashedLinearTagger`` as the baseline without a chain, and
-  ``TriangularChainCRF`` (``joint.py``), which adds an intent of the sentence. A word's part of
+  with ``HashedLinearTagger`` as the baseline without a chain, ``BrillTagger``
+  as the tagger of ordered correction rules and ``TriangularChainCRF``
+  (``joint.py``), which adds an intent of the sentence. A word's part of
   speech depends on its neighbours' tags, so the labels must be decided jointly,
   not one at a time. Every tagger takes sentences of hashed feature ids, sparse
   rows or dense rows (see ``_base.py``), and the dynamic programs are in
@@ -20,6 +21,7 @@ sequences, collapsed to a polynomial table because the optimal solution
 decomposes into optimal sub-solutions. It is the same engine as the HMM's
 forward-backward and Viterbi, and recognising it recur is most of the point.
 """
+from .brill import BrillTagger, default_templates
 from .crf import LinearChainCRF
 from .hmm_tagger import HMMTagger
 from .joint import TriangularChainCRF
@@ -32,7 +34,7 @@ from .distance import (dtw_distance, dtw_path, levenshtein, damerau_levenshtein,
 
 __all__ = [
     "LinearChainCRF", "StructuredPerceptron", "MEMM", "HashedLinearTagger",
-    "HMMTagger", "TriangularChainCRF",
+    "HMMTagger", "BrillTagger", "default_templates", "TriangularChainCRF",
     "dtw_distance", "dtw_path", "levenshtein", "damerau_levenshtein",
     "hamming", "jaro", "jaro_winkler", "longest_common_subsequence",
     "needleman_wunsch",

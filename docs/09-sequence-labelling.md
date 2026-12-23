@@ -1,13 +1,13 @@
 # Sequence labelling
 <!-- agent-hint
-covers: the five taggers of nupyml.sequence, the joint intent and slot model TriangularChainCRF, their input forms, sample weights, fitted attributes and limits, and the neural tagger nn.SequenceTagger with nn.CRF
-source: nupyml/sequence/, nupyml/nn/sequence_tagger.py, nupyml/nn/crf.py
+covers: the five taggers of nupyml.sequence, the joint intent and slot model TriangularChainCRF, their input forms, sample weights, fitted attributes and limits, the neural tagger nn.SequenceTagger with nn.CRF, BrillTagger and the NLTK converter of nupyml.export
+source: nupyml/sequence/, nupyml/nn/sequence_tagger.py, nupyml/nn/crf.py, nupyml/export/nltk.py
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
 see: 11-export-taggers.md
 -->
 
-A tagger gives one label to each token of a sentence. `nupyml.sequence` has five taggers with one API. Each tagger reads a sentence as rows of feature ids, so a model is a table with one row for each feature and one column for each label.
+A tagger gives one label to each token of a sentence. `nupyml.sequence` has five taggers with one API, and [`BrillTagger`](#brilltagger-ordered-correction-rules), a tagger of correction rules. Each of the five reads a sentence as rows of feature ids, so a model is a table with one row for each feature and one column for each label.
 
 ## Example
 
@@ -260,6 +260,139 @@ print([[LABELS[i] for i in path] for path in found])
 - `l2` of `LinearChainCRF` is a penalty on the sum of the loss over the sentences, not on its mean. The same `l2` is a weaker penalty on a larger corpus.
 - `HashedLinearTagger(loss="passive_aggressive")` needs `l2` above zero, because the largest step is `1 / l2`.
 - `MEMM` normalises at each token, so its scores have the label bias of that model family. `LinearChainCRF` does not.
+
+## BrillTagger: ordered correction rules
+
+`BrillTagger` learns a list of rules that correct the labels of an initial tagger (Brill, 1995). A rule says "change label a to label b when the conditions hold". The learner takes the rule that removes the most errors, applies it and repeats.
+
+```python
+import numpy as np
+from nupyml.sequence import BrillTagger
+
+corpus = [("the can rusts", "DET NOUN VERB"), ("the can leaks", "DET NOUN VERB"),
+          ("we can swim", "PRON AUX VERB"), ("you can go", "PRON AUX VERB"),
+          ("they can sing", "PRON AUX VERB"), ("a dog can run", "DET NOUN AUX VERB")]
+words = sorted({w for text, _ in corpus for w in text.split()})
+names = sorted({t for _, tags in corpus for t in tags.split()})
+ids = {w: i for i, w in enumerate(words)}
+X = [np.array([[ids[w]] for w in text.split()]) for text, _ in corpus]
+y = [np.array([names.index(t) for t in tags.split()]) for _, tags in corpus]
+
+brill = BrillTagger(templates=((("tag", -1),), ((0, -1),)), min_gain=1).fit(X, y)
+print(brill.format_rules(names, {0: words}))
+sentence = np.array([[ids.get(w, -1)] for w in "the can swim".split()])
+print([names[i] for i in brill.predict([sentence])[0]])
+#   1. AUX -> NOUN if tag[-1]=DET  (gain 2)
+# ['DET', 'NOUN', 'VERB']
+```
+
+The word "can" is most often an AUX, so the initial tagger labels it AUX. The one rule corrects it after a determiner.
+
+### When to choose it
+
+| Choose `BrillTagger` when | Choose a different tagger when |
+| :--- | :--- |
+| A person must read, check or edit the model | You need the best accuracy: use `LinearChainCRF` with good features |
+| You want to correct the errors of a tagger that you have | You need probabilities: `BrillTagger` has no `predict_scores` or `emissions` |
+| You move a model to or from NLTK | You have hashed feature ids: a rule on a hashed id is not readable |
+
+The table gives test accuracy on the UD English EWT treebank: 204,578 training tokens, 17 labels, 300 rules.
+
+| Tagger | All words | Unknown words |
+| :--- | ---: | ---: |
+| Most frequent label of each word | 86.2% | 30.8% |
+| `BrillTagger`, default templates | 89.1% | 32.8% |
+| NLTK `BrillTagger`, `brill24` | 89.1% | 32.7% |
+| `BrillTagger`, default templates, `cv=5` | 89.9% | 42.9% |
+| `BrillTagger` with suffix and shape templates, `cv=5` | 92.1% | 59.8% |
+| `HMMTagger` with suffix and shape slots | 91.7% | 64.5% |
+| `BrillTagger` on that `HMMTagger`, `cv=5` | 93.0% | 67.0% |
+| `LinearChainCRF` | 93.5% | 75.2% |
+
+The taggers do not read the same features. The default templates read only words and labels. In the benchmark, `HMMTagger` also has two suffix slots and a shape slot for unknown words. `LinearChainCRF` also reads the words before and after each token.
+
+The two learners start from different labels for a word whose most frequent labels tie: nupyml takes the lowest label and NLTK the first that it counted, so some gains differ; from equal initial labels, the first 10 rules and their gains are equal.
+
+`benchmarks/brill_tagger.py` makes these figures, and `benchmarks/results/brill_tagger.json` holds them with the times. The NLTK row needs NLTK; the script fits and tags it with `nltk.BrillTaggerTrainer` and `tag_sents`.
+
+### Prediction speed
+
+NLTK is faster than nupyml when a call has one sentence. `benchmarks/brill_speed.py` applies one set of 300 rules with both libraries to the 2,077 test sentences of EWT, on one CPU thread. It alternates the runs and takes the median CPU time of five.
+
+| Call | Tokens a second |
+| :--- | ---: |
+| NLTK `tag`, one sentence | 51,000 |
+| nupyml `predict`, one sentence | 14,000 |
+| nupyml `predict`, all sentences in one call | 840,000 |
+
+The nupyml figures start from word ids. To encode the words takes less than 1% of the time of a call with one sentence. Give `predict` many sentences at once when you can.
+
+### Initial tagger
+
+`base=None` gives each word id its most frequent label, and an unknown word the most frequent label of all. `base` can be any sequence tagger. `fit` trains a clone of it, so the object that you pass stays unfitted.
+
+The rules learn from the errors of the initial tagger on the training tokens. A base that is fitted on the same tokens makes few errors there, so the rules see little of the errors that it makes on new text. Set `cv` to 2 or more: the rules then learn from out-of-fold labels, and the final base is fitted on all sentences. Sentence `i` is in fold `i % cv`.
+
+### Templates
+
+A template is the shape of a rule: a tuple of conditions `(feature, offsets)`. The feature is `"tag"` or a slot number. The offsets are one offset or a tuple of offsets.
+
+| Template | Rules that it allows |
+| :--- | :--- |
+| `(("tag", -1),)` | The label before is A |
+| `(("tag", -1), ("tag", 1))` | The label before is A and the label after is B |
+| `((0, -1),)` | The word before (slot 0) is W |
+| `((0, (-2, -1)),)` | One of the two words before is W |
+| `((1, 0), ("tag", -1))` | Slot 1 of the token is S and the label before is A |
+
+`templates=None` gives `default_templates(word_slot)`: 24 templates over words and labels, the set that NLTK calls `brill24`. To correct unknown words, add templates on the slots that hold suffix or shape ids.
+
+### Rules
+
+A rule applies to all its sites at once: the conditions are read before the rule changes a label. A position outside the sentence and an id of -1 never match. `rules_` is a list of `(from, to, conditions, gain)`, in the order of use. A condition is `(feature, offsets, value)`. The gain is the weight of the errors that the rule fixes on the training set, minus the weight of the errors that it makes. A tie takes the first template, then the lowest old label, the lowest condition values and the lowest new label.
+
+`max_rules`, `min_gain` and `min_accuracy` stop the learner. `min_accuracy` is the smallest `fixed / (fixed + broken)` of a rule.
+
+### Limits
+
+- The word alone cannot correct the `base=None` labels: each word id already has its most frequent label.
+- A rule reads ids, so it cannot test a string. Put each property of a word that a rule must test in its own slot.
+- The learner keeps one count for each combination of values that the corpus has. More templates and wider windows need more memory.
+- `to_onnx` does not export a `BrillTagger`.
+- A tagger from `to_nltk` keeps only the gains of the rules as training statistics, so `print_template_statistics` of NLTK raises `KeyError`. The tags are correct.
+
+## Move a model from or to NLTK
+
+`nupyml.export.from_nltk` reads an NLTK `BrillTagger`, and `nupyml.export.to_nltk` writes one. Neither imports NLTK. The exchange form is the JSON of `nltk.jsontags`.
+
+```python
+from nupyml.export import from_nltk, to_nltk
+
+text = to_nltk(brill, ids, names)
+tagger, vocabulary, labels = from_nltk(text)
+out = tagger.predict(vocabulary.encode([["the", "can", "swim"]]))[0]
+print([labels[i] for i in out])
+# ['DET', 'NOUN', 'VERB']
+```
+
+| Direction | Call |
+| :--- | :--- |
+| Live NLTK object to nupyml | `from_nltk(nltk_tagger)` |
+| NLTK JSON (text, parsed dict or file path) to nupyml | `from_nltk(Path("model.json"))` |
+| nupyml to NLTK | `json.loads(to_nltk(tagger, vocabulary, labels), cls=nltk.jsontags.JSONTaggedDecoder)` |
+
+A pickled NLTK model runs code when it loads, so nupyml never reads a pickle. For a pickle that you trust, run `python tools/brill_pickle_to_json.py model.pkl model.json` with NLTK installed, then read the JSON file.
+
+`vocabulary` is an `NltkVocabulary`: the ids of the words, and the ids of the suffixes for a tagger with an `AffixTagger`. `vocabulary.encode(sentences)` makes `X` from lists of words. Save it with `nupyml.save`, in a file next to the tagger.
+
+These parts convert: `DefaultTagger`, `UnigramTagger`, `BigramTagger`, `TrigramTagger`, `NgramTagger` with `n` up to 3, one `AffixTagger`, and rules on `Word` and `Pos`. The converted tagger holds them in `chain_` and `default_label_`.
+
+These parts do not convert, and raise `ValueError`:
+
+- From NLTK: `RegexpTagger`, classifier taggers, other features, a second `AffixTagger`, and a chain with no `DefaultTagger` at its end.
+- To NLTK: a tagger with a `base`, a rule on a slot other than the word, and a word or a label with no name.
+
+`fit` on a converted tagger starts again with the `base=None` initial tagger. It does not train the NLTK chain.
 
 ## Reference
 
