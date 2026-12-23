@@ -28,7 +28,7 @@ Lou, Caruana & Gehrke (2012, 2013); Nori et al. (2019).
 import numpy as np
 
 from ..base import BaseEstimator, RegressorMixin, ClassifierMixin, check_is_fitted
-from ..utils import check_X_y, check_array
+from ..utils import check_X_y, check_array, check_two_classes
 
 
 class _BaseEBM(BaseEstimator):
@@ -113,6 +113,7 @@ class ExplainableBoostingClassifier(_BaseEBM, ClassifierMixin):
     def fit(self, X, y):
         X, y = check_X_y(X, y)
         self.classes_ = np.unique(y)
+        check_two_classes(self, self.classes_)
         yb = (y == self.classes_[-1]).astype(float)
         base = yb.mean()
         self.intercept_ = float(np.log((base + 1e-6) / (1 - base + 1e-6)))

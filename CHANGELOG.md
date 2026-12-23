@@ -1,8 +1,25 @@
 # Changelog
 
+## [4.1.1a1](https://github.com/TigreGotico/nupyml/tree/4.1.1a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.1.0a3...4.1.1a1)
+
+## [4.1.0a3](https://github.com/TigreGotico/nupyml/tree/4.1.0a3) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.1.0a2...4.1.0a3)
+
+**Merged pull requests:**
+
+- perf: faster convolution, pooling and embedding without fancy indices [\#99](https://github.com/TigreGotico/nupyml/pull/99) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: TBATS as a state space model with ARMA errors [\#96](https://github.com/TigreGotico/nupyml/pull/96) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.1.0a2](https://github.com/TigreGotico/nupyml/tree/4.1.0a2) (2026-12-23)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.0.5a1...4.1.0a2)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.1.0a1...4.1.0a2)
+
+## [4.1.0a1](https://github.com/TigreGotico/nupyml/tree/4.1.0a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.0.5a1...4.1.0a1)
 
 **Merged pull requests:**
 

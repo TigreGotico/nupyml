@@ -40,6 +40,37 @@ def test_quantize_weights_stays_close_and_discrete():
     assert len(np.unique(first)) <= 256
 
 
+@pytest.mark.parametrize("weights, expected", [
+    ([-1.0, 0.0, 0.4, 2.0], [-1.0, 0.0, 0.0, 2.0]),
+    ([-0.6, 0.0, 2.4], [-1.0, 0.0, 2.0]),       # the levels -0.6, 0.4, 1.4, 2.4 move to hold 0
+    ([1.0, 1.2, 3.0], [1.0, 1.0, 3.0]),         # the range of a positive tensor starts at 0
+    ([-3.0, -1.2], [-3.0, -1.0]),
+    ([-1.5, 0.0, 1.5], [-2.0, 0.0, 1.0]),       # the middle is no level: 0 takes the third of four
+    ([0.0, 0.0], [0.0, 0.0]),
+])
+def test_quantize_weights_puts_a_level_on_zero(weights, expected):
+    # 2 bits: four levels with step 1, worked by hand
+    model = Sequential(Linear(len(weights), 1, bias=False))
+    model[0].weight.data[:, 0] = weights
+    error = quantize_weights(model, bits=2)
+    np.testing.assert_allclose(model[0].weight.data[:, 0], expected, atol=1e-12)
+    assert error == pytest.approx(np.abs(np.subtract(weights, expected)).mean())
+
+
+@pytest.mark.parametrize("bits", [2, 4, 8])
+def test_quantize_weights_keeps_the_pruned_weights_at_zero(bits):
+    net = Sequential(Linear(20, 32, rng=0), ReLU(), Linear(32, 10, rng=1))
+    magnitude_prune(net, sparsity=0.6)
+    pruned = [layer.weight.data == 0 for layer in (net[0], net[2])]
+    before = [layer.weight.data.copy() for layer in (net[0], net[2])]
+    quantize_weights(net, bits=bits)
+    for layer, zero, old in zip((net[0], net[2]), pruned, before):
+        assert (layer.weight.data[zero] == 0).all()
+        assert len(np.unique(layer.weight.data)) <= 2 ** bits
+        step = np.ptp(old) / (2 ** bits - 1)
+        assert np.abs(layer.weight.data - old).max() <= step * (1 + 1e-9)
+
+
 def test_low_rank_approximation_reconstructs_low_rank_matrix():
     rng = np.random.RandomState(0)
     # a genuinely rank-5 matrix

@@ -7,7 +7,6 @@ missing cells are the very thing to predict.
 import numpy as np
 
 from ..base import BaseEstimator
-from ..preprocessing import LabelEncoder
 from ..utils import check_random_state
 
 
@@ -302,8 +301,9 @@ class FactorizationMachine(BaseEstimator):
     sigmoid, and the step is never longer than the implicit one. A fit that ends
     with parameters that are not finite raises ``ValueError``.
 
-    With ``task="classification"`` the labels can be any two values; they are
-    in ``classes_``, and ``predict_proba`` follows their order.
+    With ``task="classification"`` the target takes two labels of any kind, or
+    numbers from 0 to 1: the probability of class 1. The columns of
+    ``predict_proba`` follow ``classes_``.
 
     Rendle (2010). Toulis and Airoldi (2017), "Asymptotic and finite-sample
     properties of estimators based on stochastic gradients", Annals of
@@ -328,18 +328,21 @@ class FactorizationMachine(BaseEstimator):
         return linear + interaction
 
     def fit(self, X, y):
-        from ..utils import check_X_y
+        from ..utils import check_X_y, _binary_classes
         X, y = check_X_y(X, y, y_numeric=(self.task == "regression"))
         self.__dict__.pop("classes_", None)
         curvature = 1.0
         if self.task == "classification":
-            encoder = LabelEncoder().fit(y)
-            self.classes_ = encoder.classes_
-            y = encoder.transform(y)            # refuses NaN
-            if len(self.classes_) != 2:
-                raise ValueError("classification needs two classes, y has "
-                                 f"{len(self.classes_)}")
             curvature = 0.25
+            found = np.unique(y)
+            if found.dtype.kind == "f" and np.isnan(found).any():
+                raise ValueError("y holds NaN")
+            # numbers from 0 to 1 are the probability of class 1
+            if found.dtype.kind in "biuf" and 0 <= found[0] and found[-1] <= 1:
+                self.classes_ = found if np.array_equal(found, [0, 1]) else np.array([0, 1])
+            else:
+                self.classes_ = _binary_classes(found)
+                y = y == self.classes_[1]
         rng = check_random_state(self.random_state)
         n, d = X.shape
         self.w0_ = 0.0
@@ -372,9 +375,9 @@ class FactorizationMachine(BaseEstimator):
         X = check_array(X)
         raw = np.array([self._predict_raw(x) for x in X])
         if self.task == "classification":
-            # a model saved by an earlier version has no classes_
-            classes = self.__dict__.get("classes_", np.arange(2))
-            return classes[(raw > 0).astype(int)]
+            # a model saved without ``classes_`` has the labels 0 and 1
+            labels = vars(self).get("classes_", np.array([0, 1]))
+            return labels[(raw > 0).astype(int)]
         return raw
 
     @property

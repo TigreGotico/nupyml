@@ -11,6 +11,10 @@ silently broadcasting into a wrong answer.
 values, which they route rather than reject. Infinities are still refused: a NaN
 can be handled, an infinity poisons every arithmetic operation downstream.
 
+A meta-estimator does not know what its inner estimator accepts: a table, a CSR
+matrix or a list of documents. It takes ``X`` through ``_as_rows``, selects rows
+from it and leaves the check of the values to the inner estimator.
+
 RANDOM STATE
 ------------
 ``check_random_state`` accepts ``None``, an int, or an existing
@@ -26,10 +30,13 @@ sign of its input: ``1/(1+exp(-x))`` overflows for very negative x, while the
 algebraically identical ``exp(x)/(1+exp(x))`` does not -- and vice versa for
 large positive x. Picking the safe form per element is the whole trick.
 """
+import inspect
 import numbers
 
 import numpy as np
 import scipy.sparse as sp
+
+from ._index32 import narrow_indices as _narrow_indices
 
 
 def check_random_state(seed):
@@ -50,9 +57,12 @@ def check_array(X, dtype=np.float64, accept_sparse=False, ensure_2d=True,
     ``accept_sparse`` sets what happens to a ``scipy.sparse`` matrix: False
     refuses it, True gives it back as CSR, and ``"dense"`` gives a dense array
     for a solver that needs dense columns. A CSR result gets the same dtype
-    and finite-value checks as a dense array.
+    and finite-value checks as a dense array. With ``ensure_2d`` a 1-D sparse
+    array is refused: it is what ``X[i]`` gives for one row.
     """
     if sp.issparse(X):
+        if ensure_2d:
+            _refuse_sparse_row(X)
         if not accept_sparse:
             raise TypeError(
                 "Sparse input is not supported by this estimator; "
@@ -84,10 +94,17 @@ def check_array(X, dtype=np.float64, accept_sparse=False, ensure_2d=True,
 
 
 def check_X_y(X, y, dtype=np.float64, accept_sparse=False, y_numeric=False,
-              force_all_finite=True):
+              force_all_finite=True, multi_output=False):
+    """Validate ``X`` and ``y``.
+
+    ``y`` is 1-D, and a single column becomes 1-D. With ``multi_output`` a
+    ``y`` of two or more columns stays 2-D.
+    """
     X = check_array(X, dtype=dtype, accept_sparse=accept_sparse,
                     force_all_finite=force_all_finite)
-    y = column_or_1d(y)
+    y = np.asarray(y)
+    if not (multi_output and y.ndim == 2 and y.shape[1] > 1):
+        y = column_or_1d(y)
     n = X.shape[0]
     if y.shape[0] != n:
         raise ValueError(
@@ -99,6 +116,70 @@ def check_X_y(X, y, dtype=np.float64, accept_sparse=False, y_numeric=False,
     return X, y
 
 
+def _as_rows_y(X, y, y_numeric=False):
+    """``_as_rows(X)`` and a 1-D ``y`` with one value for each row."""
+    X, y = _as_rows(X), column_or_1d(y)
+    if y.shape[0] != X.shape[0]:
+        raise ValueError(
+            f"Found input variables with inconsistent numbers of samples: "
+            f"[{X.shape[0]}, {y.shape[0]}]"
+        )
+    return X, y.astype(np.float64) if y_numeric else y
+
+
+def _refuse_sparse_row(X):
+    if X.ndim == 1:
+        raise ValueError("Expected 2D array, got a 1D sparse array. For one "
+                         "row use X[[i]], not X[i]; for one column X[:, [j]].")
+
+
+def _as_rows(X):
+    """``X`` in a form that takes a row index, with its values unchecked.
+
+    A sparse matrix comes back as CSR and other input as an array. A list of
+    strings gives an object array, because a string array has the width of the
+    longest text in each row.
+    """
+    if sp.issparse(X):
+        _refuse_sparse_row(X)
+        return X.tocsr()
+    is_text = isinstance(X, (list, tuple)) and len(X) > 0 and isinstance(X[0], str)
+    X = np.asarray(X, dtype=object if is_text else None)
+    if X.ndim == 0:
+        raise ValueError(f"Expected one row for each sample, got {X.item()!r}")
+    return X
+
+
+def _as_weights(sample_weight, n):
+    """``sample_weight`` as a float array with one value for each of the ``n`` rows."""
+    w = column_or_1d(sample_weight).astype(np.float64)
+    if len(w) != n:
+        raise ValueError(f"sample_weight has {len(w)} values for {n} samples")
+    return w
+
+
+def _fit_weighted(est, X, y, sample_weight):
+    """Fit ``est``, with the weights when there are any. An estimator that cannot use them raises."""
+    if sample_weight is None:
+        return est.fit(X, y)
+    if "sample_weight" not in inspect.signature(est.fit).parameters:
+        raise ValueError(f"{type(est).__name__}.fit takes no sample_weight, so the weights would have no effect")
+    return est.fit(X, y, sample_weight=sample_weight)
+
+
+def _index(X, rows):
+    """The given rows of ``X``: a table, a sparse matrix or a list of documents."""
+    return _as_rows(X)[rows]
+
+
+def _hstack(blocks):
+    """The blocks side by side, as a ``csr_array`` when one of them is sparse."""
+    if any(sp.issparse(b) for b in blocks):
+        blocks = [sp.csr_array(b) if sp.issparse(b) else b for b in blocks]
+        return _narrow_indices(sp.hstack(blocks, format="csr"))
+    return np.hstack(blocks)
+
+
 def column_or_1d(y):
     y = np.asarray(y)
     if y.ndim == 2 and y.shape[1] == 1:
@@ -106,6 +187,61 @@ def column_or_1d(y):
     if y.ndim != 1:
         raise ValueError(f"y should be a 1d array, got shape {y.shape}")
     return y
+
+
+def check_two_classes(estimator, classes):
+    """Refuse a target that gives a classifier no boundary to find."""
+    if len(classes) < 2:
+        raise ValueError(
+            f"{type(estimator).__name__} needs at least two classes in y, "
+            f"got {len(classes)}"
+        )
+
+
+def _reads_decision(estimator, decision_first):
+    """True if a wrapper scores with ``decision_function``, not ``predict_proba``.
+
+    A saved wrapper without ``_decision_first`` was fitted on the probabilities
+    of a search, if the search has them.
+    """
+    return hasattr(estimator, "decision_function") and (decision_first or not (
+        getattr(estimator, "_proba_first", False) and hasattr(estimator, "predict_proba")))
+
+
+def _decision(estimator, X):
+    """``decision_function``, as one score for each row when there are two classes."""
+    d = estimator.decision_function(X)
+    return d[:, 1] - d[:, 0] if d.ndim == 2 and d.shape[1] == 2 else d
+
+
+def _positive_proba(estimator, X, positive=1):
+    """The probability of the label ``positive`` for a classifier of two classes.
+
+    A classifier that saw one class gives one column, not two.
+    """
+    proba = estimator.predict_proba(X)
+    if proba.shape[1] == 1:
+        return (estimator.predict(X) == positive).astype(float)
+    return proba[:, 1]
+
+
+def _proba_for(estimator, X, classes):
+    """``predict_proba`` with one column for each label in ``classes``.
+
+    ``classes`` is sorted. A model that saw some of them only gives a zero
+    column for each other label. A model that saw one gives one column, or two
+    for some kinds, and its prediction says which column is 1. Of a model
+    without ``classes_``, only the number of columns is known.
+    """
+    proba = estimator.predict_proba(X)
+    seen = getattr(estimator, "classes_", classes)
+    if len(seen) == 1 or (proba.shape[1] != len(classes) and 1 in (proba.shape[1], len(classes))):
+        return (estimator.predict(X)[:, None] == classes).astype(float)
+    if len(seen) < len(classes):
+        full = np.zeros((len(proba), len(classes)))
+        full[:, np.searchsorted(classes, seen)] = proba
+        return full
+    return proba
 
 
 def num_samples(X):
@@ -120,6 +256,16 @@ def check_consistent_length(*arrays):
             f"Found input variables with inconsistent numbers of samples: "
             f"{sorted(lengths)}"
         )
+
+
+def _binary_classes(y):
+    """The two labels of ``y``, sorted. 0 and 1 when ``y`` holds no other value."""
+    found = np.unique(y)
+    if len(found) == 2:
+        return found
+    if np.isin(found, [0, 1]).all():
+        return np.array([0, 1])
+    raise ValueError(f"y must hold two classes, or only 0 and 1; got {len(found)} values")
 
 
 def unique_labels(*ys):

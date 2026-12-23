@@ -45,7 +45,7 @@ see: index.md
 | `BoxRegressionLoss` | class | `(mode='ciou')` | IoU-family losses for bounding boxes: the metric IS the objective |
 | `BoxRegressionLoss2` | class | `(mode='eiou')` | ``BoxRegressionLoss`` with EIoU as the default mode (Zhang 2021). |
 | `CRF` | class | `(num_labels, reduction='mean')` | Scores whole label paths on top of the emissions of a network. |
-| `CTCLoss` | class | `(blank=0, reduction='mean')` | CTC loss over log-probabilities, summing across every valid alignment. |
+| `CTCLoss` | class | `(blank=0, reduction='mean', zero_infinity=False)` | CTC loss over log-probabilities, summing across every valid alignment. |
 | `CapsuleLayer` | class | `(n_in, d_in, n_out, d_out, routing_iters=3, rng=None)` | Vector neurons routed by AGREEMENT, not by pooling (Sabour et al., 2017). |
 | `CausalConv1d` | class | `(in_ch, out_ch, kernel_size, dilation=1, rng=None)` | A dilated CAUSAL 1-D convolution: output t depends only on inputs <= t. |
 | `CausalLanguageModel` | class | `(vocab_size, embed_dim=64, num_heads=4, num_layers=2, max_len=128, rng=None)` | A decoder-only (GPT-style) language model over token ids. |
@@ -147,7 +147,7 @@ see: index.md
 | `Nadam` | class | `(params, lr=0.002, betas=(0.9, 0.999), eps=1e-08)` | Adam with Nesterov momentum: look ahead before you step. |
 | `NaturalGradient` | class | `(params, lr=0.1, damping=0.001, decay=0.95)` | Precondition the gradient by the (diagonal) FISHER information. |
 | `NeuralODE` | class | `(dim, hidden=32, n_steps=10, rng=None)` | Continuous-depth network: the hidden state evolves by an ODE (Chen, 2018). |
-| `NeuralSplineFlow` | class | `(dim, n_flows=4, n_bins=8, hidden=32, rng=None)` | A normalizing flow with expressive SPLINE couplings (Durkan et al., 2019). |
+| `NeuralSplineFlow` | class | `(dim, n_flows=4, n_bins=8, hidden=32, rng=None, min_bin=0.001)` | A normalizing flow with expressive SPLINE couplings (Durkan et al., 2019). |
 | `NeuralTuringMachine` | class | `(n_slots=16, slot_dim=8, input_dim=8, controller_dim=32, rng=None)` | A controller with an addressable external MEMORY (Graves et al., 2014). |
 | `NoisePredictor` | class | `(n_features, hidden=(128, 128), time_dim=32, rng=None)` | eps_theta(x_t, t): given a noisy sample and its noise level, name the noise. |
 | `NonSaturatingGANLoss` | class | `()` | The fix everyone actually uses: flip the generator's objective. |
@@ -170,7 +170,7 @@ see: index.md
 | `RankNetLoss` | class | `()` | Learn an ORDER from pairwise preferences (Burges et al., 2005). |
 | `ReLU` | class | `()` |  |
 | `RealNVP` | class | `(dim, n_layers=6, hidden=(64,), rng=None)` | A stack of coupling layers, with the masks alternating. |
-| `RelativePositionAttention` | class | `(dim, max_len=64, rng=None)` | Attention scored by the DISTANCE between tokens (Shaw 2018, Dai 2019). |
+| `RelativePositionAttention` | class | `(dim, max_len=64, rng=None)` | Attention with a learned bias for each relative position (after Shaw et al., 2018). |
 | `ResidualBlock` | class | `(dim, hidden=None, rng=None)` | A pre-norm residual MLP block: ``x + FF(norm(x))``. |
 | `RotaryPositionalEmbedding` | class | `(dim, base=10000.0)` | RoPE: rotate q and k so their dot product depends on relative position. |
 | `SAM` | class | `(base_optimizer, rho=0.05)` | Sharpness-Aware Minimisation -- seek FLAT minima (Foret et al., 2021). |
@@ -179,7 +179,7 @@ see: index.md
 | `SMAPELoss` | class | `()` | Symmetric mean absolute percentage error -- a bounded relative loss. |
 | `SSIMLoss` | class | `(c1=0.0001, c2=0.0009)` | Optimise for perceived STRUCTURE, not per-pixel error (Wang et al., 2004). |
 | `SWA` | class | `(params)` | Stochastic Weight Averaging -- average the weights along the SGD trajectory. |
-| `SeesawLoss` | class | `(class_counts, p=0.8)` | Rebalance the punishment of negative classes for long-tailed data |
+| `SeesawLoss` | class | `(class_counts, p=0.8, q=2.0)` | Rebalance the punishment of negative classes for long-tailed data |
 | `SequenceTagger` | class | `(num_words, num_labels, embed_dim=64, hidden_size=64, num_layers=1, cell='lstm', num_chars=None, char_dim=16, char_filters=32, char_kernel=3, dropout=0.0, crf=True, rng=None)` | One label for each token: embedding, BiLSTM or BiGRU stack, linear, CRF. |
 | `Sequential` | class | `(*layers)` |  |
 | `SetTransformer` | class | `(in_dim, embed_dim=32, num_heads=4, out_dim=1, rng=None)` | Attention-based set model with pooling-by-attention (Lee et al., 2019). |
@@ -241,7 +241,7 @@ see: index.md
 | `magnitude_prune` | function | `(model, sparsity=0.5)` | Zero the smallest-magnitude weights GLOBALLY (Han et al., 2015). |
 | `mixup` | function | `(X, y, alpha=0.2, n_classes=None, rng=None)` | Train on BLENDS of pairs of examples, with blended labels. |
 | `pcgrad` | function | `(task_grads)` | PCGrad: project away CONFLICTING task gradients (Yu et al., 2020). |
-| `quantize_weights` | function | `(model, bits=8)` | Round each weight tensor to ``2**bits`` uniform levels (post-training). |
+| `quantize_weights` | function | `(model, bits=8)` | Round each parameter to ``2**bits`` uniform levels (post-training). |
 | `region_mutual_information` | function | `(pred, target)` | Tie a segmentation to its target through MUTUAL INFORMATION (Zhao et al., 2019). |
 | `scaled_dot_product_attention` | function | `(q, k, v, mask=None)` | ``softmax(Q K' / sqrt(d)) V``. |
 | `soft_dtw` | function | `(x, y, gamma=1.0)` | A DIFFERENTIABLE dynamic time warping distance (Cuturi & Blondel, 2017). |

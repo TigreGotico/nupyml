@@ -68,6 +68,7 @@
  "nupyml.utils.check_array",
  "nupyml.utils.check_consistent_length",
  "nupyml.utils.check_random_state",
+ "nupyml.utils.check_two_classes",
  "nupyml.utils.column_or_1d",
  "nupyml.utils.num_samples",
  "nupyml.utils.sigmoid",

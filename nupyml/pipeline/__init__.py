@@ -27,8 +27,22 @@ depends on the classifier that consumes them.
   mixed numeric/categorical data needs.
 """
 import numpy as np
+import scipy.sparse as sp
 
-from ..base import BaseEstimator, clone, check_is_fitted
+from ..base import BaseEstimator, _available_if, clone, check_is_fitted
+from ..utils import _hstack
+
+
+SKIPPED = (None, "passthrough")     # a step with one of these values does nothing
+
+
+def _final_has(name):
+    return _available_if(lambda self: self.steps and hasattr(self._final, name))
+
+
+def _can_transform(self):
+    return self.steps and all(est in SKIPPED or hasattr(est, "transform")
+                              for _, est in self.steps)
 
 
 class Pipeline(BaseEstimator):
@@ -41,11 +55,23 @@ class Pipeline(BaseEstimator):
 
     @property
     def _final(self):
+        if not self.steps:
+            raise AttributeError("an empty pipeline has no last step")
         return self.steps[-1][1]
+
+    @property
+    def _proba_first(self):
+        """Of the last step, see utils._reads_decision."""
+        return getattr(self._final, "_proba_first", False)
 
     @property
     def _estimator_type(self):
         return getattr(self._final, "_estimator_type", None)
+
+    @property
+    def classes_(self):
+        """The classes of the last step. An ensemble reads them from its members."""
+        return self._final.classes_
 
     def get_params(self, deep=True):
         params = {"steps": self.steps}
@@ -70,6 +96,8 @@ class Pipeline(BaseEstimator):
 
     def _transform_through(self, X, fit=False, y=None):
         for name, est in self.steps[:-1]:
+            if est in SKIPPED:
+                continue
             if fit:
                 X = est.fit_transform(X, y) if hasattr(est, "fit_transform") \
                     else est.fit(X, y).transform(X)
@@ -80,31 +108,51 @@ class Pipeline(BaseEstimator):
     def fit(self, X, y=None):
         self.steps = [(name, clone(est)) for name, est in self.steps]
         X = self._transform_through(X, fit=True, y=y)
-        self._final.fit(X, y)
+        if self._final not in SKIPPED:
+            self._final.fit(X, y)
         self.fitted_ = True
         return self
 
+    @_final_has("predict")
     def predict(self, X):
         check_is_fitted(self, "fitted_")
         return self._final.predict(self._transform_through(X))
 
+    @_final_has("predict_proba")
     def predict_proba(self, X):
         check_is_fitted(self, "fitted_")
         return self._final.predict_proba(self._transform_through(X))
 
-    def decision_function(self, X):
+    @property
+    def decision_function(self):
+        """A meta-estimator asks ``hasattr``, so only a final step with scores has it."""
+        self._final.decision_function
+        return self._decision_function
+
+    def _decision_function(self, X):
         check_is_fitted(self, "fitted_")
         return self._final.decision_function(self._transform_through(X))
 
-    def transform(self, X):
+    @property
+    def transform(self):
+        """Like ``decision_function``: only steps that all transform have it."""
+        self._final     # an empty pipeline raises AttributeError here
+        for _, est in self.steps:
+            if est not in SKIPPED:
+                est.transform
+        return self._transform
+
+    def _transform(self, X):
         check_is_fitted(self, "fitted_")
         X = self._transform_through(X)
-        return self._final.transform(X)
+        return X if self._final in SKIPPED else self._final.transform(X)
 
+    @_available_if(_can_transform)
     def fit_transform(self, X, y=None):
         self.fit(X, y)
         return self.transform(X)
 
+    @_final_has("score")
     def score(self, X, y):
         check_is_fitted(self, "fitted_")
         return self._final.score(self._transform_through(X), y)
@@ -118,6 +166,11 @@ def make_pipeline(*steps):
 
 
 class FeatureUnion(BaseEstimator):
+    """Join the outputs of several transformers of the same ``X`` side by side.
+
+    The result is a ``csr_array`` when one of the outputs is sparse, else a dense array.
+    """
+
     def __init__(self, transformer_list):
         self.transformer_list = transformer_list
 
@@ -127,8 +180,8 @@ class FeatureUnion(BaseEstimator):
         return self
 
     def transform(self, X):
-        return np.hstack([np.asarray(t.transform(X))
-                          for _, t in self.transformer_list])
+        blocks = [t.transform(X) for _, t in self.transformer_list]
+        return _hstack([b if sp.issparse(b) else np.asarray(b) for b in blocks])
 
     def fit_transform(self, X, y=None):
         return self.fit(X, y).transform(X)

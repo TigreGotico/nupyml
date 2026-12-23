@@ -138,8 +138,13 @@ def _backward_log(log_probs, ext, blank):
 
 
 def _ctc_single(log_probs, labels, blank):
-    """Loss and gradient for one sequence. Returns (nll, dL/dlog_probs)."""
+    """Loss for one sequence, and its gradient for the logits under ``log_probs``.
+
+    With no valid alignment the loss is infinite and the gradient is NaN.
+    """
     T, K = log_probs.shape
+    if T == 0:                      # the empty path spells the empty target only
+        return (0.0 if len(labels) == 0 else np.inf), np.zeros_like(log_probs)
     ext = _extend_target(labels, blank)
     S = len(ext)
     alpha = _forward_log(log_probs, ext, blank)
@@ -150,9 +155,11 @@ def _ctc_single(log_probs, labels, blank):
     if S > 1:
         tail.append(alpha[T - 1, S - 2])
     log_likelihood = logsumexp(tail)
+    if np.isnan(log_likelihood):    # NaN in the input is an error, not an impossible target
+        return np.nan, np.full_like(log_probs, np.nan)
     if not np.isfinite(log_likelihood):
         # no alignment exists (target longer than the input can express)
-        return 0.0, np.zeros_like(log_probs)
+        return np.inf, np.full_like(log_probs, np.nan)
 
     # posterior[t, k]: probability that label k is responsible for frame t.
     # alpha covers the past, beta the future; their product over the total is
@@ -178,12 +185,23 @@ class CTCLoss(Module):
         Index of the blank symbol. Conventionally 0, which is why real
         vocabularies start at 1.
     reduction : {"mean", "sum", "none"}
-        ``mean`` averages over sequences.
+        ``mean`` averages over sequences. ``none`` returns one loss for each
+        sequence.
+    zero_infinity : bool
+        A target that the input is too short to spell has probability 0, so its
+        loss is infinite and its gradient is NaN. ``True`` gives such a sequence
+        loss 0 and gradient 0, so the others in the batch can still train.
 
     Notes
     -----
     Input is ``(T, N, K)`` log-probabilities -- time-major, as every CTC
     implementation is, because the recursion walks time.
+
+    ``targets`` holds one label sequence for each input. ``input_lengths`` and
+    ``target_lengths`` give the real lengths when the inputs or the targets are
+    padded; without them each sequence is used in full.
+
+    The gradient is the one for log-probabilities that come from ``log_softmax``.
 
     CTC assumes each frame's output is conditionally independent given the input.
     That is false (letters depend on their neighbours) and is precisely why CTC
@@ -192,10 +210,13 @@ class CTCLoss(Module):
     threw away.
     """
 
-    def __init__(self, blank=0, reduction="mean"):
+    zero_infinity = False         # for objects saved without the parameter
+
+    def __init__(self, blank=0, reduction="mean", zero_infinity=False):
         super().__init__()
         self.blank = blank
         self.reduction = reduction
+        self.zero_infinity = zero_infinity
 
     def forward(self, log_probs, targets, input_lengths=None,
                 target_lengths=None):
@@ -205,12 +226,16 @@ class CTCLoss(Module):
         if input_lengths is None:
             input_lengths = [T] * N
         targets = [np.asarray(t, dtype=np.int64) for t in targets]
+        if target_lengths is not None:
+            targets = [t[:int(length)] for t, length in zip(targets, target_lengths)]
 
         losses = np.empty(N)
         grads = np.zeros_like(data)
         for i in range(N):
             Ti = int(input_lengths[i])
             loss, g = _ctc_single(data[:Ti, i, :], targets[i], self.blank)
+            if self.zero_infinity and np.isinf(loss):
+                loss, g = 0.0, 0.0
             losses[i] = loss
             grads[:Ti, i, :] = g
 
@@ -224,9 +249,10 @@ class CTCLoss(Module):
 
         def backward(g):
             if lp.requires_grad:
-                lp._accumulate(grads * g)
+                # g is a scalar, or one value for each sequence
+                lp._accumulate(grads * np.reshape(g, (-1, 1)))
 
-        return Tensor._make(np.array(total), (lp,), backward, "ctc")
+        return Tensor._make(np.array(total, lp.dtype), (lp,), backward, "ctc")
 
 
 def ctc_greedy_decode(log_probs, blank=0):

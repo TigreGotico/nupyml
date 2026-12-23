@@ -6,6 +6,13 @@ from .module import Module, Parameter
 from .layers import Linear
 
 
+def _log_abs_det(W):
+    """``log|det W|`` on the tape; the gradient is the transposed inverse."""
+    def backward(g):
+        W._accumulate(g * np.linalg.inv(W.data).T)
+    return Tensor._make(np.linalg.slogdet(W.data)[1], (W,), backward, "log_abs_det")
+
+
 class Glow(Module):
     """A normalizing flow with invertible LINEAR mixing (Kingma & Dhariwal, 2018).
 
@@ -36,7 +43,7 @@ class Glow(Module):
     def forward(self, x):
         """Map data -> latent, accumulating the log-determinant of the Jacobian."""
         x = Tensor._wrap(x)
-        logdet = Tensor(np.zeros(len(x.data)))
+        logdet = Tensor(np.zeros(len(x.data)), dtype=x.dtype)
         d = self.dim // 2
         for f in self.flows:
             # actnorm
@@ -44,8 +51,7 @@ class Glow(Module):
             logdet = logdet + f["log_s"].sum()
             # invertible linear (1x1 conv)
             x = x @ f["W"]
-            sign, ld = np.linalg.slogdet(f["W"].data)
-            logdet = logdet + ld
+            logdet = logdet + _log_abs_det(f["W"])
             # affine coupling
             xa, xb = x[:, :d], x[:, d:]
             scale = self.__nn(f["nn"][0], f["nn"][1], xa).tanh()
@@ -61,7 +67,7 @@ class Glow(Module):
 
     def inverse(self, z):
         """Map latent -> data (exact inverse of ``forward``), for sampling."""
-        z = np.asarray(Tensor._wrap(z).data, float)
+        z = Tensor._wrap(z).data
         d = self.dim // 2
         for f in reversed(self.flows):
             za, zb = z[:, :d], z[:, d:]
@@ -75,7 +81,7 @@ class Glow(Module):
 
     def sample(self, n, rng=None):
         rng = check_random_state(rng)
-        return self.inverse(rng.normal(size=(n, self.dim)))
+        return self.inverse(rng.normal(size=(n, self.dim)).astype(self.parameters()[0].dtype))
 
     def log_prob(self, x):
         z, logdet = self.forward(x)

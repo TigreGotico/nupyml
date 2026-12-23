@@ -32,6 +32,8 @@ print(logits.grad.round(4))
 - `HuberLoss` is quadratic near zero and linear far away.
 - `CrossEntropyLoss` and `BCEWithLogitsLoss` take logits and apply the squashing inside. Softmax followed by a log underflows to `log(0) = -inf` for a confident wrong prediction, and the gradient becomes `nan`. The fused loss lets the log undo the exp algebraically.
 
+The target of a regression loss can be an array or a `Tensor`. A `Tensor` with `requires_grad=True`, or one that a model computed, gets a gradient like the prediction. Pass `target.detach()` to keep it constant, for example when the target comes from a second copy of the model.
+
 ## Loss families
 
 The `nn` package holds 66 classes whose names end in `Loss`, and several loss functions.
@@ -50,6 +52,8 @@ The `nn` package holds 66 classes whose names end in `Loss`, and several loss fu
 `BoxRegressionLoss` covers the IoU, GIoU, DIoU, CIoU, EIoU and SIoU losses. `BoxRegressionLoss2` is the same class with EIoU as the default.
 
 `SSIMLoss` compares images through an 11 by 11 Gaussian window. The two images have one shape, and its last two axes are the image.
+
+`CTCLoss` is infinite, with a NaN gradient, when the input is too short to spell a target. Set `zero_infinity=True` to give such a sequence loss 0 and gradient 0. `gradient_penalty` returns a scalar tensor. Add it, times a factor, to the loss of the critic. The critic must give the same output for the same input, so it can have no active dropout.
 
 ## Optimizers
 
@@ -74,6 +78,8 @@ More optimizers: `Adagrad`, `Adadelta`, `Nadam`, `RAdam`, `Adamax`, `AMSGrad`, `
 | Schedulers | `StepLR`, `CosineAnnealingLR`, `WarmupLR`, `ExponentialLR`, `PolynomialLR`, `CyclicalLR`, `OneCycleLR` |
 | Utilities | `clip_grad_norm`, `DataLoader`, `Parameter`, `mixup`, `cutmix`, `drop_path`, `GaussianNoiseAugment`, `MaskingAugment` |
 | Compression | `magnitude_prune`, `quantize_weights`, `low_rank_approximation`, `KnowledgeDistillation` |
+
+`quantize_weights` keeps a weight of exactly 0 at 0, so it can follow `magnitude_prune`. It rounds the values and keeps them in floating point, so the memory use does not change.
 
 ---
 [← Layers and architectures](layers-and-architectures.md) · [Home](../index.md) · [Probabilistic graphical models and hidden Markov models →](graphical-models.md)

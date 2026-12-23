@@ -243,14 +243,83 @@ def test_gradient_penalty_is_zero_for_a_unit_gradient_critic():
     critic = lambda x: x.sum(axis=1)
     real = np.ones((8, 1))
     fake = np.zeros((8, 1))
-    assert nn.gradient_penalty(critic, real, fake, rng=0) == pytest.approx(0.0, abs=1e-6)
+    assert nn.gradient_penalty(critic, real, fake, rng=0).item() == pytest.approx(0.0, abs=1e-6)
 
 
 def test_gradient_penalty_punishes_a_steep_critic():
     steep = lambda x: (x * 10.0).sum(axis=1)
     real = np.ones((8, 1))
     fake = np.zeros((8, 1))
-    assert nn.gradient_penalty(steep, real, fake, rng=0) == pytest.approx(81.0, rel=1e-4)
+    assert nn.gradient_penalty(steep, real, fake, rng=0).item() == pytest.approx(81.0, rel=1e-4)
+
+
+def test_gradient_penalty_trains_a_linear_critic():
+    critic = nn.Linear(3, 1, rng=0)
+    w = critic.weight.data[:, 0]
+    size = np.linalg.norm(w)
+    penalty = nn.gradient_penalty(critic, np.ones((5, 3)), np.zeros((5, 3)), rng=0)
+    assert critic.weight.grad is None and critic.bias.grad is None
+    (10 * penalty).backward()
+    assert penalty.item() == pytest.approx((size - 1) ** 2, rel=1e-9)
+    np.testing.assert_allclose(critic.weight.grad[:, 0], 20 * (size - 1) * w / size, rtol=1e-6)
+    np.testing.assert_allclose(critic.bias.grad, 0, atol=1e-9)
+
+
+@pytest.mark.parametrize("shape", [(6, 4), (6, 2, 2)])
+def test_gradient_penalty_against_differences_of_its_value(shape):
+    layers = nn.Sequential(nn.Linear(4, 5, rng=0), nn.Tanh(), nn.Linear(5, 1, rng=1))
+    critic = lambda x: layers(x.reshape(6, 4))
+    r = np.random.RandomState(0)
+    real, fake = r.normal(size=shape), r.normal(size=shape) + 1
+    nn.gradient_penalty(critic, real, fake, rng=0).backward()
+    for p in layers.parameters():
+        for i in np.ndindex(p.shape):
+            value, old = [], p.data[i]
+            for h in (1e-5, -1e-5):
+                p.data[i] = old + h
+                value.append(nn.gradient_penalty(critic, real, fake, rng=0).item())
+            p.data[i] = old
+            assert p.grad[i] == pytest.approx((value[0] - value[1]) / 2e-5, abs=1e-7)
+
+
+@pytest.mark.parametrize("scale, dtype, tolerance", [
+    ([1, 1, 1], np.float64, 1e-8), ([1, 1, 1e6], np.float64, 1e-6), ([1e6] * 3, np.float64, 1e-6),
+    ([1, 1, 1], np.float32, 1e-3)])
+def test_gradient_penalty_against_its_second_derivative_by_hand(scale, dtype, tolerance):
+    r = np.random.RandomState(0)
+    first, last = nn.Linear(3, 4, rng=0), nn.Linear(4, 1, rng=1)
+    first.weight.data /= np.array(scale)[:, None]
+    x = r.normal(size=(6, 3)) * scale
+    w, b, v = (a.data.copy() for a in (first.weight, first.bias, last.weight))
+    critic = nn.Sequential(first, nn.Tanh(), last).astype(dtype)
+    nn.gradient_penalty(critic, x, x, rng=0).backward()
+    t = np.tanh(x @ w + b)                             # critic v tanh(x w + b)
+    s = 1 - t ** 2
+    g = (s * v[:, 0]) @ w.T                            # its gradient for x
+    norm = np.sqrt((g ** 2).sum(axis=1, keepdims=True) + 1e-12)
+    d = 2 * (norm - 1) / norm / len(x) * g             # of the penalty for g
+    along = d @ w
+    expected = (x.T @ (-2 * t * s * v[:, 0] * along) + d.T @ (s * v[:, 0]),
+                (-2 * t * s * v[:, 0] * along).sum(axis=0), (s * along).sum(axis=0)[:, None])
+    for p, e in zip((first.weight, first.bias, last.weight), expected):
+        assert np.abs(p.grad - e).max() <= tolerance * np.abs(e).max()
+
+
+def test_gradient_penalty_of_a_constant_critic():
+    critic = nn.Linear(3, 1, rng=0)
+    critic.weight.data[...] = 0
+    penalty = nn.gradient_penalty(critic, np.ones((5, 3)), np.zeros((5, 3)), rng=0)
+    penalty.backward()
+    assert penalty.item() == pytest.approx(1, abs=1e-5)
+    assert not critic.weight.grad.any() and not critic.bias.grad.any()
+
+
+def test_gradient_penalty_refuses_a_critic_with_dropout():
+    critic = nn.Sequential(nn.Linear(3, 8, rng=0), nn.Dropout(0.5, rng=0), nn.Linear(8, 1, rng=0))
+    data = np.ones((5, 3)), np.zeros((5, 3))
+    with pytest.raises(ValueError, match="dropout"):
+        nn.gradient_penalty(critic, *data, rng=0)
+    assert np.isfinite(nn.gradient_penalty(critic.eval(), *data, rng=0).item())
 
 
 # ---------------------------------------------------------------------------
@@ -335,11 +404,11 @@ def test_ctc_learns_an_alignment():
 
 
 def test_ctc_impossible_target_does_not_crash():
-    """A target longer than the input can express has no valid alignment."""
+    """A target longer than the input can express has probability 0."""
     log_probs = np.log(np.full((2, 3), 1 / 3))
     loss, grad = _ctc_single(log_probs, np.array([1, 2, 1, 2]), blank=0)
-    assert np.isfinite(loss)
-    assert np.isfinite(grad).all()
+    assert loss == np.inf
+    assert np.isnan(grad).all()
 
 
 def test_ctc_greedy_decode_collapses_correctly():
@@ -420,6 +489,22 @@ def test_batch_hard_picks_the_hardest_pair():
     # for anchor 0: hardest positive is idx1 (d=3), hardest negative is idx2 (d=0.5)
     loss = nn.BatchHardTripletLoss(margin=0.0)(emb, labels)
     assert loss.item() > 0            # 3 > 0.5: the constraint is violated
+
+
+@pytest.mark.parametrize("labels", [[0, 0, 1, 1], [0, 0, 1, 2], [0, 0, 0, 0], [0, 1, 2, 3]])
+def test_batch_hard_leaves_out_samples_without_a_triple(labels):
+    x = np.random.RandomState(0).normal(size=(4, 3))
+    losses = []
+    for i in range(4):
+        far = [np.linalg.norm(x[i] - x[j]) for j in range(4) if labels[j] == labels[i] and j != i]
+        near = [np.linalg.norm(x[i] - x[j]) for j in range(4) if labels[j] != labels[i]]
+        if far and near:
+            losses.append(max(max(far) - min(near) + 1.0, 0.0))
+    emb = Tensor(x, requires_grad=True)
+    loss = nn.BatchHardTripletLoss()(emb, np.array(labels))
+    loss.backward()
+    assert loss.item() == pytest.approx(np.mean(losses) if losses else 0.0, rel=1e-9)
+    assert np.isfinite(emb.grad).all() and emb.grad.any() == bool(losses)
 
 
 def test_infonce_temperature_sharpens():

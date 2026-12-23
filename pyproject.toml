@@ -9,10 +9,10 @@ description = "A scikit-learn-like machine learning and neural network library w
 readme = "README.md"
 license = { text = "Apache-2.0" }
 authors = [{ name = "JarbasAi", email = "jarbasai@mailfence.com" }]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "numpy>=2.0",
-    "scipy>=1.13",
+    "scipy>=1.15",
 ]
 
 [project.optional-dependencies]

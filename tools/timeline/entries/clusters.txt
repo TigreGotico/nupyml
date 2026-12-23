@@ -1,0 +1,31 @@
+cluster.KMeans | k-means | 1967 | MacQueen | Some methods for classification and analysis of multivariate observations | K-means clustering |  | Splits the points into k groups and moves each centre to the mean of its group until nothing changes. |
++ 1956 | Steinhaus | Sur la division des corps matériels en parties | 
++ 1982 | Lloyd | Least squares quantization in PCM | 
++ 2007 | Arthur; Vassilvitskii | k-means++: The Advantages of Careful Seeding | 
+cluster.MiniBatchKMeans | Mini-batch k-means | 2010 | Sculley | Web-scale k-means clustering | K-means clustering |  | Updates the centres from small random samples, which is much faster on large data. |
+cluster.DBSCAN | DBSCAN | 1996 | Ester; Kriegel; Sander; Xu | A density-based algorithm for discovering clusters in large spatial databases with noise | DBSCAN |  | Joins points in dense regions into clusters of any shape and marks the rest as noise. |
+cluster.AgglomerativeClustering FeatureAgglomeration | Agglomerative clustering | 1963 | Ward | Hierarchical Grouping to Optimize an Objective Function | Hierarchical clustering |  | Starts with single points and merges the two closest groups until the wanted number stays. |
+cluster.MeanShift | Mean shift | 1975 | Fukunaga; Hostetler | The estimation of the gradient of a density function, with applications in pattern recognition | Mean shift |  | Moves each point uphill to the nearest peak of the density. Each peak is a cluster. |
+cluster.SpectralClustering | Spectral clustering | 1997 | Shi; Malik | Normalized cuts and image segmentation | Spectral clustering | doi:10.1109/CVPR.1997.609407 | Clusters the eigenvectors of a similarity graph, which finds groups by connection and not by distance. | Donath and Hoffman used eigenvectors to split graphs in 1973.
++ 1973 | Donath; Hoffman | Lower Bounds for the Partitioning of Graphs | doi:10.1147/rd.175.0420
++ 2001 | Ng; Jordan; Weiss | On Spectral Clustering: Analysis and an algorithm | 
+cluster.SpectralCoclustering | Spectral co-clustering | 2001 | Dhillon | Co-clustering documents and words using bipartite spectral graph partitioning | Biclustering |  | Groups the rows and the columns of a table at the same time. |
+cluster.DensityPeakClustering | Density peak clustering | 2014 | Rodriguez; Laio | Clustering by fast search and find of density peaks | Cluster analysis |  | Picks as centres the dense points that are far from any denser point. |
+cluster.ConsensusClustering | Consensus clustering | 2003 | Monti; Tamayo; Mesirov; Golub | Consensus Clustering: A Resampling-Based Method for Class Discovery and Visualization of Gene Expression Microarray Data | Consensus clustering |  | Runs a clustering many times on samples of the data and keeps the groups that come back. |
+cluster.BisectingKMeans | Bisecting k-means | 2000 | Steinbach; Karypis; Kumar | A Comparison of Document Clustering Techniques | K-means clustering |  | Splits the worst cluster in two until there are enough clusters. |
+cluster.KMedoids | k-medoids | 1987 | Kaufman; Rousseeuw | Clustering by means of medoids | K-medoids |  | Works like k-means, but each centre is a real data point, so any distance can be used. |
+cluster.KModes | k-modes | 1997 | Huang | A Fast Clustering Algorithm to Cluster Very Large Categorical Data Sets in Data Mining | K-means clustering |  | Clusters categories: it counts mismatches and uses the most common value as the centre. |
++ 1998 | Huang | Extensions to the k-Means Algorithm for Clustering Large Data Sets with Categorical Values | 
+cluster.FuzzyCMeans | Fuzzy c-means | 1973 | Dunn | A Fuzzy Relative of the ISODATA Process and Its Use in Detecting Compact Well-Separated Clusters | Fuzzy clustering |  | Gives each point a degree of membership in every cluster. |
++ 1981 | Bezdek | Pattern Recognition with Fuzzy Objective Function Algorithms | 
+cluster.AffinityPropagation | Affinity propagation | 2007 | Frey; Dueck | Clustering by Passing Messages Between Data Points | Affinity propagation |  | Points send messages to each other until some of them become the examples of their group. |
+cluster.Birch | BIRCH | 1996 | Zhang; Ramakrishnan; Livny | BIRCH: an efficient data clustering method for very large databases | BIRCH |  | Builds a small tree of summaries in one pass over the data and clusters the summaries. |
+cluster.DPMeans | DP-means | 2012 | Kulis; Jordan | Revisiting k-means: New Algorithms via Bayesian Nonparametrics | K-means clustering | arxiv:1111.0352 | Works like k-means and opens a new cluster when a point is too far from all centres. |
+cluster.HDBSCAN | HDBSCAN | 2013 | Campello; Moulavi; Sander | Density-Based Clustering Based on Hierarchical Density Estimates | HDBSCAN#- |  | Builds a tree of density clusters and keeps the ones that last longest. |
+cluster.OPTICS | OPTICS | 1999 | Ankerst; Breunig; Kriegel; Sander | OPTICS: ordering points to identify the clustering structure | OPTICS algorithm |  | Orders the points so that clusters of different density show as valleys. |
+cluster.PossibilisticCMeans | Possibilistic c-means | 1993 | Krishnapuram; Keller | A possibilistic approach to clustering | Fuzzy clustering |  | Scores how typical a point is for each cluster, so that noise can belong to none. |
+cluster.SparseSubspaceClustering | Sparse subspace clustering | 2009 | Elhamifar; Vidal | Sparse subspace clustering | Clustering high-dimensional data | doi:10.1109/CVPR.2009.5206547 | Writes each point as a mix of few other points and groups the points that use each other. |
+mixture.GaussianMixture | Gaussian mixture with EM | 1977 | Dempster; Laird; Rubin | Maximum Likelihood from Incomplete Data Via the EM Algorithm | Expectation–maximization algorithm |  | Describes the data as a sum of bell curves and improves them step by step. |
++ 1894 | Pearson | Contributions to the Mathematical Theory of Evolution | 
+mixture.BayesianGaussianMixture | Variational Bayesian mixture | 1999 | Attias | A Variational Bayesian Framework for Graphical Models | Variational Bayesian methods |  | Fits a Gaussian mixture with priors, so that components that are not needed fade away. |
++ 2006 | Blei; Jordan | Variational inference for Dirichlet process mixtures | 

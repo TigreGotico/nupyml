@@ -8,16 +8,19 @@ from .layers import Linear, LayerNorm, ReLU, GELU
 
 class StateSpaceModel(Module):
     """A trainable linear state-space (diagonal SSM) for long sequences
-    (the S4/Mamba idea).
 
     An RNN mixes memory and nonlinearity and is slow and forgetful over long
     ranges. A linear STATE-SPACE model keeps a linear recurrence
     ``x_t = A x_{t-1} + B u_t``, ``y_t = C x_t`` with a DIAGONAL ``A`` -- so each
     hidden dimension is an independent leaky integrator with its own decay rate.
-    Diagonal ``A`` makes it cheap and, crucially, lets you set very slow decays
-    that carry information across thousands of steps -- the long-range memory RNNs
-    lack. ``A`` is parameterised as ``-softplus`` (via sigmoid gate here) to stay
-    stable (decays in (0, 1)). Input ``(batch, T, in_dim)`` -> ``(batch, T, out_dim)``.
+    A decay close to 1 carries information across many steps. ``A`` is the sigmoid
+    of a learned vector, so each decay stays in (0, 1) and the recurrence is stable.
+    Input ``(batch, T, in_dim)`` -> ``(batch, T, out_dim)``.
+
+    The decays are real numbers, so a state fades but cannot oscillate. S4 and
+    Mamba use the same recurrence and are more than this layer: it has no HiPPO
+    initial state matrix, no complex states, no step size, and no decays or inputs
+    that depend on the data. The recurrence runs one step at a time.
     """
 
     def __init__(self, in_dim, state_dim=16, out_dim=1, rng=None):
@@ -40,9 +43,9 @@ class StateSpaceModel(Module):
         u = Tensor._wrap(u)
         b, T, _ = u.shape
         Bu = self.encode(u)                            # (b, T, state) = B u_t
-        decay = self.a(Tensor(np.ones((1, 1)))).sigmoid()   # (1, state), in (0,1)
+        decay = self.a(Tensor(np.ones((1, 1)), dtype=Bu.dtype)).sigmoid()   # (1, state), in (0,1)
         outs = []
-        x = Tensor(np.zeros((b, self.state_dim)))
+        x = Tensor(np.zeros((b, self.state_dim)), dtype=Bu.dtype)
         for t in range(T):
             x = x * decay + Bu[:, t]                    # x_t = A x_{t-1} + B u_t
             outs.append(self.decode(x))

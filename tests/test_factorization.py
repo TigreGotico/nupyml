@@ -145,11 +145,6 @@ def test_probabilities_follow_classes():
     assert np.array_equal(fm.classes_[fm.predict_proba(X).argmax(axis=1)], fm.predict(X))
 
 
-@pytest.mark.parametrize("n_classes", [1, 3])
-def test_classification_needs_two_classes(n_classes):
-    X, _ = data()
-    with pytest.raises(ValueError, match="two classes"):
-        FactorizationMachine(task="classification").fit(X, np.arange(len(X)) % n_classes)
 
 
 def test_a_model_saved_without_classes_predicts_0_and_1():

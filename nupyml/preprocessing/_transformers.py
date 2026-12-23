@@ -21,17 +21,29 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
     that best symmetrises each feature.
 
     * Yeo-Johnson (the default) handles NEGATIVE values; Box-Cox needs strictly
-      positive input. That is the only practical difference, and why Yeo-Johnson
-      is the safer default.
+      positive input and raises ``ValueError`` for other values. That is why
+      Yeo-Johnson is the safer default.
+
+    With ``standardize=False`` the output is the textbook formula in the unit of
+    ``X``. For a large unit and a negative lambda, ``x**lambda`` is then lost
+    next to the 1 and distinct inputs give equal outputs, with no error. Divide
+    ``X`` by a typical value first, or keep ``standardize=True``, which does so
+    for Box-Cox.
 
     The exponent ``lambda`` is chosen per feature by MAXIMUM LIKELIHOOD -- the
-    value that makes the transformed data most Gaussian. So it is not a fixed
+    value from -2 to 3 that makes the transformed data most Gaussian. So it is not a fixed
     "take the log"; it is a log, a square root, a reciprocal, or anything between,
     picked to fit the actual skew. This is a principled generalisation of the
     ad-hoc "just log-transform it" that people reach for.
 
     Yeo & Johnson (2000); Box & Cox (1964).
     """
+
+    # the transform that fit used; a model saved without it used Yeo-Johnson
+    _method = "yeo-johnson"
+    # Box-Cox with standardize divides by this first: the result is the same, and
+    # a large value to a negative lambda does not vanish next to the 1
+    _unit = 1.0
 
     def __init__(self, method="yeo-johnson", standardize=True):
         self.method = method
@@ -52,22 +64,68 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
             out[~pos] = -(((-x[~pos] + 1) ** (2 - lam) - 1) / (2 - lam))
         return out
 
+    def _box_cox(self, x, lam):
+        if np.any(x <= 0):
+            raise ValueError("Box-Cox needs positive values")
+        return np.log(x) if abs(lam) < 1e-6 else np.expm1(lam * np.log(x)) / lam
+
+    def _power(self, x, lam):
+        if self._method == "box-cox":
+            return self._box_cox(x, lam)
+        return self._yeo_johnson(x, lam)
+
+    def _inverse_box_cox(self, y, lam):
+        return np.exp(y) if abs(lam) < 1e-6 else np.exp(np.log1p(lam * y) / lam)
+
+    def _inverse_yeo_johnson(self, y, lam):
+        out = np.empty_like(y, dtype=float)
+        pos = y >= 0                  # the transform keeps the sign
+        if abs(lam) < 1e-6:
+            out[pos] = np.expm1(y[pos])
+        else:
+            out[pos] = np.expm1(np.log1p(lam * y[pos]) / lam)
+        if abs(lam - 2) < 1e-6:
+            out[~pos] = -np.expm1(-y[~pos])
+        else:
+            out[~pos] = -np.expm1(np.log1p((lam - 2) * y[~pos]) / (2 - lam))
+        return out
+
     def _neg_loglik(self, lam, x):
-        t = self._yeo_johnson(x, lam)
-        var = np.var(t) + 1e-12
+        t = self._power(x, lam)
+        # only against log(0): the variance is very small for a large scale and
+        # a negative lambda
+        var = np.var(t) + np.finfo(float).tiny
         # the profile log-likelihood of a Gaussian after the transform, plus the
         # Jacobian term that rewards spreading the data out
-        jac = np.sum(np.sign(x) * np.log1p(np.abs(x)))
+        if self._method == "box-cox":
+            jac = np.sum(np.log(x))
+        else:
+            jac = np.sum(np.sign(x) * np.log1p(np.abs(x)))
         return 0.5 * len(x) * np.log(var) - (lam - 1) * jac
 
     def fit(self, X, y=None):
         from scipy.optimize import minimize_scalar
         X = check_array(X)
+        if self.method not in ("yeo-johnson", "box-cox"):
+            raise ValueError(f"unknown method {self.method!r}")
+        self._method = self.method
+        self._unit = 1.0
+        if self._method == "box-cox":
+            if np.any(X <= 0):
+                raise ValueError("Box-Cox needs positive values")
+            # the best lambda does not depend on the unit of X, and a geometric
+            # mean of 1 keeps the precision
+            unit = np.exp(np.log(X).mean(axis=0))
+            if self.standardize:
+                self._unit = unit
         self.lambdas_ = np.empty(X.shape[1])
         for j in range(X.shape[1]):
             # find the lambda that maximises Gaussian likelihood for this feature
+            x = X[:, j]
+            if self._method == "box-cox":
+                x = x / unit[j]
             res = minimize_scalar(self._neg_loglik, bounds=(-2, 3),
-                                  args=(X[:, j],), method="bounded")
+                                  args=(x,), method="bounded")
             self.lambdas_[j] = res.x
         Xt = self._transform_raw(X)
         self._mean = Xt.mean(axis=0)
@@ -76,7 +134,8 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
         return self
 
     def _transform_raw(self, X):
-        return np.column_stack([self._yeo_johnson(X[:, j], self.lambdas_[j])
+        X = X / self._unit
+        return np.column_stack([self._power(X[:, j], self.lambdas_[j])
                                 for j in range(X.shape[1])])
 
     def transform(self, X):
@@ -85,6 +144,22 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
         if self.standardize:
             Xt = (Xt - self._mean) / self._std      # zero-mean unit-variance after
         return Xt
+
+    def inverse_transform(self, X):
+        """The data that ``transform`` maps to ``X``.
+
+        A value outside the range of the transform becomes NaN. A value at the
+        limit of the range becomes 0 or infinite, and so does a large input that
+        ``transform`` rounded to the limit. numpy warns in these cases.
+        """
+        check_is_fitted(self, "lambdas_")
+        X = check_array(X)
+        if self.standardize:
+            X = X * self._std + self._mean
+        inverse = (self._inverse_box_cox if self._method == "box-cox"
+                   else self._inverse_yeo_johnson)
+        return np.column_stack([inverse(X[:, j], self.lambdas_[j])
+                                for j in range(X.shape[1])]) * self._unit
 
 
 class QuantileTransformer(BaseEstimator, TransformerMixin):

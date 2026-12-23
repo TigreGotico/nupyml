@@ -1,6 +1,8 @@
 """String-named scorers usable in cross_val_score / *SearchCV."""
 import numpy as np
 
+from ..utils import _decision, _positive_proba
+
 
 def _proba_scorer(metric, needs="proba", greater_is_better=True, **kw):
     sign = 1.0 if greater_is_better else -1.0
@@ -10,9 +12,11 @@ def _proba_scorer(metric, needs="proba", greater_is_better=True, **kw):
             y_in = est.predict_proba(X)
             if y_in.shape[1] == 2:
                 y_in = y_in[:, 1]
+            elif y_in.shape[1] == 1:
+                y_in = _positive_proba(est, X, positive=np.unique(y)[-1])
         elif needs == "decision":
-            y_in = (est.decision_function(X) if hasattr(est, "decision_function")
-                    else est.predict_proba(X)[:, 1])
+            y_in = (_decision(est, X) if hasattr(est, "decision_function")
+                    else est.predict_proba(X)[:, -1])
         else:
             y_in = est.predict(X)
         return sign * metric(y, y_in, **kw)
@@ -34,7 +38,11 @@ def _make_scorers():
     S["roc_auc"] = _proba_scorer(m.roc_auc_score, needs="decision")
     S["average_precision"] = _proba_scorer(m.average_precision_score, needs="decision")
     def neg_log_loss(est, X, y):
-        return -m.log_loss(y, est.predict_proba(X), labels=est.classes_)
+        proba, labels = est.predict_proba(X), est.classes_
+        if len(labels) == 1:      # a column for each label that y can hold
+            labels = np.union1d(labels, y)
+            proba = np.tile(labels == est.classes_[0], (len(proba), 1))
+        return -m.log_loss(y, proba, labels=labels)
     S["neg_log_loss"] = neg_log_loss
     S["neg_brier_score"] = _proba_scorer(m.brier_score_loss, needs="proba",
                                          greater_is_better=False)
