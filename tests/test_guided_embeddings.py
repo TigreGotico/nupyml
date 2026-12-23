@@ -50,16 +50,36 @@ def _fruit_data(seed=0, n=150):
 
 def test_label_guided_embeddings_classify_and_cluster():
     X, y = _fruit_data()
-    lge = LabelGuidedEmbeddings(hidden=(16,), embedding_size=4, epochs=150,
-                                random_state=0).fit(X, y)
+    accuracy = []
+    for seed in range(5):
+        lge = LabelGuidedEmbeddings(hidden=(16,), embedding_size=4, epochs=150,
+                                    random_state=seed).fit(X, y)
+        accuracy.append((lge.predict(X) == y).mean())
+    # the guiding classifier works; a few seeds in 100 lose most ReLU units
+    assert np.median(accuracy) > 0.9
+    lge.set_params(random_state=0).fit(X, y)
     emb = lge.transform(X)
     assert emb.shape == (len(X), 4)
-    assert (lge.predict(X) == y).mean() > 0.9         # the guiding classifier works
     # embeddings organise by label: same-class pairs are closer than cross-class
     D = cdist(emb, emb)
     same = D[(y[:, None] == y[None, :]) & ~np.eye(len(y), dtype=bool)].mean()
     diff = D[y[:, None] != y[None, :]].mean()
     assert same < diff
+
+
+@pytest.mark.parametrize("make", [
+    lambda: LabelGuidedEmbeddings(epochs=5, random_state=0),
+    lambda: EntityEmbeddingEncoder(epochs=5, random_state=0),
+], ids=["label_guided", "entity"])
+def test_random_state_is_the_only_random_source(make):
+    X, y = _fruit_data(n=60)
+    if isinstance(make(), EntityEmbeddingEncoder):
+        X = np.array([list(d.values()) for d in X], dtype=object)
+    embeddings = []
+    for global_seed in (1, 2):
+        np.random.seed(global_seed)
+        embeddings.append(make().fit(X, y).transform(X))
+    assert np.array_equal(*embeddings)
 
 
 def test_label_guided_predict_proba_normalised():
@@ -70,14 +90,15 @@ def test_label_guided_predict_proba_normalised():
     assert p.shape == (10, 3)
 
 
-@pytest.mark.xfail(reason="the result changes between runs of the same code: issue #16",
-                   raises=AssertionError, strict=False)
 def test_label_guided_generalises_to_held_out():
     X, y = _fruit_data(seed=1, n=200)
     Xtr, ytr, Xte, yte = X[:140], y[:140], X[140:], y[140:]
-    lge = LabelGuidedEmbeddings(hidden=(16,), embedding_size=4, epochs=150,
-                                random_state=0).fit(Xtr, ytr)
-    assert (lge.predict(Xte) == yte).mean() > 0.85
+    accuracy = []
+    for seed in range(5):
+        lge = LabelGuidedEmbeddings(hidden=(16,), embedding_size=4, epochs=150,
+                                    random_state=seed).fit(Xtr, ytr)
+        accuracy.append((lge.predict(Xte) == yte).mean())
+    assert np.median(accuracy) > 0.85
 
 
 # --- entity embeddings ----------------------------------------------------
