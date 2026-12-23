@@ -47,7 +47,8 @@ class DDPG:
     ``Q(s, a)``; the actor is trained by pushing its action in the direction that
     RAISES the critic (the deterministic policy gradient ``grad_a Q``). It is DQN's
     machinery -- replay + target networks -- carried over to a continuous actor.
-    Exploration is added as noise on the action.
+    Exploration is added as noise on the action. ``act(state, noise)`` takes its
+    standard deviation as a share of ``act_limit``.
     """
 
     def __init__(self, state_dim, action_dim, hidden=64, gamma=0.99, tau=0.01,
@@ -76,7 +77,7 @@ class DDPG:
 
     def act(self, state, noise=0.1):
         a = self.actor(np.asarray(state, float)[None]).data[0] * self.act_limit
-        a = a + noise * self._rng.randn(self.action_dim)
+        a = a + noise * self.act_limit * self._rng.randn(self.action_dim)
         return np.clip(a, -self.act_limit, self.act_limit)
 
     def remember(self, s, a, r, s2, done):
@@ -118,15 +119,22 @@ class TD3(DDPG):
     (let the critic settle first), and TARGET-POLICY SMOOTHING (noise on the target
     action, so the critic cannot exploit sharp peaks). Together they make
     continuous control far more stable than DDPG.
+
+    ``target_noise`` is the standard deviation of the smoothing noise and
+    ``noise_clip`` its largest size, both as a share of ``act_limit``. The clip keeps
+    the target action near the action of the actor (arXiv:1802.09477, algorithm 1).
     """
+
+    noise_clip = 0.5            # objects saved without the parameter use this value
 
     def __init__(self, state_dim, action_dim, hidden=64, gamma=0.99, tau=0.01,
                  lr=1e-3, act_limit=1.0, policy_delay=2, target_noise=0.2,
-                 random_state=None):
+                 random_state=None, noise_clip=0.5):
         super().__init__(state_dim, action_dim, hidden, gamma, tau, lr, act_limit,
                          random_state)
         self.policy_delay = policy_delay
         self.target_noise = target_noise
+        self.noise_clip = noise_clip
         self.critic2 = _mlp([state_dim + action_dim, hidden, 1], self._rng)
         self.t_critic2 = _mlp([state_dim + action_dim, hidden, 1], self._rng)
         for tp, sp in zip(self.t_critic2.parameters(), self.critic2.parameters()):
@@ -141,8 +149,10 @@ class TD3(DDPG):
         s, a, r, s2, done = self.replay.sample(batch_size)
         r = r.reshape(-1, 1); done = done.reshape(-1, 1)
         a2 = self.t_actor(Tensor(s2)).data * self.act_limit
-        a2 = np.clip(a2 + self.target_noise * self._rng.randn(*a2.shape),
-                     -self.act_limit, self.act_limit)      # target smoothing
+        noise = np.clip(self.target_noise * self._rng.randn(*a2.shape),
+                        -self.noise_clip, self.noise_clip)
+        a2 = np.clip(a2 + noise * self.act_limit,           # target smoothing
+                     -self.act_limit, self.act_limit)
         sa2 = np.hstack([s2, a2])
         q2 = np.minimum(self.t_critic(Tensor(sa2)).data,    # twin minimum
                         self.t_critic2(Tensor(sa2)).data)

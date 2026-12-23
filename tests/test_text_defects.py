@@ -301,7 +301,8 @@ def test_quotation_marks_are_not_part_of_a_word(text, words):
     assert tokenize(text) == words
     # the same rule in the two functions with their own pattern
     assert bleu(text, " ".join(words)) == pytest.approx(1.0)
-    found = {p for p, _ in yake_keywords(text, top_k=50, ngram=1)}
+    found = {p for p, _ in yake_keywords(text, top_k=50, ngram=1, stopwords=(),
+                                         min_length=2, dedup=1)}
     assert {w.lower() for w in found} == {w for w in words if len(w) > 1}
     phrases = " ".join(p for p, _ in rake_keywords(text, top_k=50, stopwords=[]))
     assert set(phrases.split()) == set(words)
