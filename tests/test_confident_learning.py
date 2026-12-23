@@ -74,6 +74,54 @@ def test_a_model_without_information_is_consistent(value):
             assert not find_label_issues(y, p, method).any()
 
 
+def test_a_probability_equal_to_the_class_mean_reaches_it():
+    # t_0 = 2 / 25 and t_1 = (4 + 4 + 4 + 3 + 4 + 5) / 30 = .8. In this row
+    # order the float mean of class 1 is .8000000000000002. Rows 1, 3, 5 and 7
+    # reach both thresholds, so they go to their largest class, 1.
+    y = np.array([0, 1, 0, 1, 0, 1, 1, 1, 0, 0, 1])
+    p = np.array([[1, 4], [1, 4], [0, 5], [1, 4], [0, 5], [1, 4],
+                  [2, 3], [1, 4], [0, 5], [1, 4], [0, 5]]) / 5
+    assert confident_joint(y, p).tolist() == [[0, 5], [1, 5]]
+    assert np.flatnonzero(find_label_issues(y, p)).tolist() == [0, 2, 4, 6, 8, 9]
+    for seed in range(20):
+        order = np.random.RandomState(seed).permutation(len(y))
+        assert confident_joint(y[order], p[order]).tolist() == [[0, 5], [1, 5]]
+
+
+# Class 0 has `to_1` rows that reach only t_1, `to_0` rows that reach only t_0
+# and `to_none` rows that reach no threshold, in this row order. Its estimated
+# number of errors is to_1 * (to_1 + to_0 + to_none) / (to_1 + to_0).
+@pytest.mark.parametrize("to_1, to_0, to_none, rows", [
+    # 17 * 42 / 28 = 25.5, to the even 26; 17 / 28 * 42 is 25.499999999999996.
+    # The 9 rows after the 17 come from 14 rows with equal scores, in row order.
+    (17, 11, 14, list(range(17)) + list(range(28, 37))),
+    # 2 * 5 / 4 = 2.5, to the even 2.
+    (2, 2, 1, [0, 1]),
+    # 1 * 7 / 4 = 1.75, to 2.
+    (1, 3, 3, [0, 4]),
+])
+def test_pruning_counts_round_half_to_even_and_ties_keep_row_order(to_1, to_0, to_none, rows):
+    y = np.array([0] * (to_1 + to_0 + to_none) + [1] * 4)
+    p = np.array([[.05, .95]] * to_1 + [[.9, .1]] * to_0 + [[.3, .7]] * to_none
+                 + [[.1, .9]] * 4)
+    assert confident_joint(y, p).tolist() == [[to_0, to_1], [0, 4]]
+    for method in ("prune_by_class", "prune_by_noise_rate", "both"):
+        assert np.flatnonzero(find_label_issues(y, p, method)).tolist() == rows
+
+
+def test_class_count_of_one_half_from_three_parts_is_exact():
+    # Class 0 has 29 rows and 14 are counted: 1, 2 and 4 go to classes 1, 2
+    # and 3. Its errors are 7 * 29 / 14 = 14.5, to the even 14. The float sum
+    # of the three parts is 14.500000000000002. t_0 = 10.26 / 29 = .354.
+    away = [[.02, .94, .02, .02]] + [[.02, .02, .94, .02]] * 2 + [[.02, .02, .02, .94]] * 4
+    p = np.array(away + [[.91, .03, .03, .03]] * 7 + [[.25] * 4] * 15
+                 + [away[0]] * 3 + [away[1]] * 3 + [away[3]] * 3)
+    y = np.array([0] * 29 + [1] * 3 + [2] * 3 + [3] * 3)
+    assert confident_joint(y, p)[0].tolist() == [7, 1, 2, 4]
+    found = np.flatnonzero(find_label_issues(y, p, "prune_by_class")).tolist()
+    assert found == list(range(7)) + list(range(14, 21))
+
+
 def test_certain_probabilities_find_exactly_the_flips():
     true = np.arange(60) % 3
     y = true.copy()

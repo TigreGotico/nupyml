@@ -24,6 +24,9 @@ Choices where the paper is silent or gives two forms:
   cannot separate the classes flags nothing.
 * A pruning count that is not a whole number is rounded half to even. Rows
   with equal scores are taken in row order.
+* A probability less than 1e-6 below a threshold reaches it. The float mean
+  has a rounding error that changes with the order of the rows, and a
+  probability equal to the exact mean must always reach it.
 """
 import numpy as np
 
@@ -31,6 +34,7 @@ from ..utils import check_array, column_or_1d
 
 _METHODS = ("confident_joint", "argmax", "prune_by_class",
             "prune_by_noise_rate", "both")
+_TOLERANCE = 1e-6
 
 
 def _check(y, proba):
@@ -65,12 +69,8 @@ def _argmax_prefer_given(labels, proba):
 def _count(labels, proba):
     """The confident joint (Algorithm 1) and each row's confident class, or -1."""
     n_classes = proba.shape[1]
-    # A rounded mean can exceed every value it averages, hence the minimum.
-    thresholds = np.array([
-        min(own.mean(), own.max())
-        for own in (proba[labels == k, k] for k in range(n_classes))
-    ])
-    confident = proba >= thresholds
+    thresholds = np.array([proba[labels == k, k].mean() for k in range(n_classes)])
+    confident = proba >= thresholds - _TOLERANCE
     n_confident = confident.sum(axis=1)
     guess = np.where(n_confident > 1, _argmax_prefer_given(labels, proba),
                      confident.argmax(axis=1))
@@ -85,7 +85,8 @@ def _calibrate(joint, labels):
     """Scale each row of the confident joint to the number of rows of its class."""
     # No row of the joint is empty: the row of class k that gives k the most
     # always reaches the threshold of k, so it is counted.
-    return joint / joint.sum(axis=1, keepdims=True) * np.bincount(labels)[:, None]
+    # The whole-number product comes first, so a result that ends in .5 is exact.
+    return joint * np.bincount(labels)[:, None] / joint.sum(axis=1, keepdims=True)
 
 
 def confident_joint(y, proba):
@@ -148,12 +149,14 @@ def find_label_issues(y, proba, method="confident_joint"):
 
     errors = _calibrate(joint, labels)          # n times the estimated joint
     np.fill_diagonal(errors, 0.0)
+    counted = joint.sum(axis=1)
+    class_errors = (counted - joint.diagonal()) * np.bincount(labels) / counted
     by_class = np.zeros(len(labels), dtype=bool)
     by_noise_rate = np.zeros(len(labels), dtype=bool)
     for i in range(len(errors)):
         rows = np.flatnonzero(labels == i)
         lowest = np.argsort(proba[rows, i], kind="stable")
-        by_class[rows[lowest[:int(np.rint(errors[i].sum()))]]] = True
+        by_class[rows[lowest[:int(np.rint(class_errors[i]))]]] = True
         for j in np.flatnonzero(errors[i]):
             margin = proba[rows, j] - proba[rows, i]
             largest = np.argsort(-margin, kind="stable")
