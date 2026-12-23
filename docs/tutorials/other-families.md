@@ -25,7 +25,7 @@ print(x.round(3), round(float(fx), 6))
 | Package | Contents |
 | :--- | :--- |
 | `timeseries` | `KalmanFilter`, `ExtendedKalmanFilter`, `UnscentedKalmanFilter`, `ParticleFilter`, `ARIMA`, `SARIMA`, `VECM`, `DynamicFactorModel`, `HoltWinters`, `STL`, `Croston`, `CrostonSBA`, `CrostonTSB`, `Theta`, `SSA`, `sax`, `GARCH`, `VAR`, `AutoETS`, `ProphetForecaster`, `MSTL`, `TBATS`, `BayesianStructuralTimeSeries`, `KalmanEM`, `reconcile_forecasts` (MinT), `NBeats`, `DeepAR`, `KShape`, `SPOT`, `BayesianVAR` |
-| `tsclass` | `Rocket`, `BOSS`, `ShapeletTransform`, `KNeighborsTimeSeriesClassifier`, `matrix_profile` with `motif` and `discord` |
+| `tsclass` | `Rocket`, `MiniRocket`, `BOSS`, `ShapeletTransform`, `KNeighborsTimeSeriesClassifier`, `matrix_profile` with `motif` and `discord` |
 | `sequence` | `dtw_distance`, `dtw_path`, edit distances, and the taggers of [Sequence labelling](../09-sequence-labelling.md) |
 | `causal` | `InversePropensityWeighting`, `DoublyRobust`, `InstrumentalVariables`, `DoubleML`, `TLearner`, `XLearner`, `RLearner`, `CausalForest`, `RegressionDiscontinuity`, `SyntheticControl`, `difference_in_differences`, `notears_linear` |
 | `explain` | `KernelSHAP`, `TreeSHAP`, `LIME`, `partial_dependence`, `ice`, `integrated_gradients`, `accumulated_local_effects`, `h_statistic`, `Anchors`, `counterfactual`, `surrogate_tree`, `ExplainableBoostingClassifier` |
@@ -39,6 +39,22 @@ print(x.round(3), round(float(fx), 6))
 | `search`, `streaming`, `patterns` | `LSHForest`, `IVFIndex`, `ProductQuantizer`, `BloomFilter`, `CountMinSketch`, `HyperLogLog`, `TDigest`, `FTRLProximal`, `Hedge`, `HoeffdingTree`, `OnlineCovariance`, `OnlineQuantile`, `apriori`, `fpgrowth`, `eclat`, `prefixspan`, `gsp` |
 
 `TBATS` fits a state space model by maximum likelihood, so its level, slope and seasons adapt over time. `method="regression"` fits one line and fixed waves by least squares, which is faster. `aic_` compares numbers of waves and ARMA orders on one series.
+
+`MiniRocket` turns each series into the proportion of positive values of 84 fixed filters, at several dilations. `MiniRocketClassifier` adds a ridge classifier. Use it as a fast first model for short series of one length, with at least 9 points. `alpha` is the ridge penalty and it is not chosen by cross-validation.
+
+```python
+import numpy as np
+from nupyml.tsclass import MiniRocketClassifier
+
+rng = np.random.RandomState(0)
+t = np.linspace(0, 1, 64)
+y = np.arange(60) % 2
+X = np.sin(2 * np.pi * np.where(y, 9, 3)[:, None] * t) + 0.3 * rng.randn(60, 64)
+
+model = MiniRocketClassifier(n_features=840, random_state=0).fit(X[:40], y[:40])
+print((model.predict(X[40:]) == y[40:]).mean())
+# 1.0
+```
 
 ## How the solvers and planners end
 
