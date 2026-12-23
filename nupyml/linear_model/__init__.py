@@ -662,29 +662,30 @@ class SGDRegressor(BaseEstimator, RegressorMixin):
             if abs(prev_loss - epoch_loss) < self.tol * max(1.0, abs(prev_loss)):
                 break
             prev_loss = epoch_loss
-        self.coef_ = w
-        self.intercept_ = b
+        self._set_weights(w, b)
         self.n_iter_ = epoch + 1
-        self._check_finite()
         return self
 
-    def _check_finite(self):
-        if not (np.isfinite(self.coef_).all() and np.isfinite(self.intercept_)):
-            raise ValueError("SGDRegressor diverged: a weight is not finite. "
-                             "Scale the features or lower learning_rate.")
+    def _set_weights(self, coef, intercept):
+        """Store the weights, or raise and keep the ones from before."""
+        if not (np.isfinite(coef).all() and np.isfinite(intercept)):
+            raise ValueError(
+                "SGDRegressor diverged: a weight is not finite. Scale the features "
+                "or lower learning_rate. If the kept weights are very large, call "
+                "fit again.")
+        self.coef_ = coef
+        self.intercept_ = intercept
 
     def partial_fit(self, X, y, sample_weight=None):
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
-        if not hasattr(self, "coef_"):
-            self.coef_ = np.zeros(X.shape[1])
-            self.intercept_ = 0.0
+        coef, intercept = (self.coef_, self.intercept_) if hasattr(self, "coef_") \
+            else (np.zeros(X.shape[1]), 0.0)
         sw = np.ones(X.shape[0]) if sample_weight is None \
             else np.asarray(sample_weight, dtype=np.float64)
-        err = (X @ self.coef_ + self.intercept_ - y) * sw
-        self.coef_ -= self.learning_rate * (X.T @ err / X.shape[0]
-                                            + self.alpha * self.coef_)
-        self.intercept_ -= self.learning_rate * err.mean()
-        self._check_finite()
+        err = (X @ coef + intercept - y) * sw
+        self._set_weights(
+            coef - self.learning_rate * (X.T @ err / X.shape[0] + self.alpha * coef),
+            intercept - self.learning_rate * err.mean())
         return self
 
     def predict(self, X):

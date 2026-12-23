@@ -520,7 +520,6 @@ def test_fit_refuses_a_1d_sparse_array(cls):
         make(cls).fit(sp.coo_array(X[:, 0]), y)
 
 
-@pytest.mark.xfail(strict=True, reason="review of PR 82: the weights are lost")
 def test_sgd_regressor_keeps_its_weights_when_partial_fit_raises():
     rng = np.random.RandomState(0)
     X = rng.randn(100, 3) * 20
@@ -538,7 +537,6 @@ def test_sgd_regressor_keeps_its_weights_when_partial_fit_raises():
     np.testing.assert_allclose(model.partial_fit(X, y).coef_, [1, 2, 3], rtol=1e-6)
 
 
-@pytest.mark.xfail(strict=True, reason="review of PR 82: the weights are lost")
 @pytest.mark.parametrize("method", ["fit", "partial_fit"])
 def test_sgd_regressor_is_not_fitted_when_its_first_fit_raises(method):
     model = lm.SGDRegressor(max_iter=5, random_state=0)
