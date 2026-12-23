@@ -1,0 +1,240 @@
+"""The names of the labels change nothing in a classifier but the names.
+
+Each classifier is fitted on the same data with the labels 0 to k-1 and with other
+labels in the same order. The run with 0 to k-1 is the reference.
+"""
+import inspect
+import json
+import warnings
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from nupyml.base import clone, get_tags
+from nupyml.datasets import make_blobs
+from nupyml.registry import all_estimators
+
+from registry_cases import ARGUMENTS
+
+LABELS = {2: [(3, 7), (-1, 1), ("a", "b")], 3: [(10, 20, 30), ("x", "y", "z")]}
+# As in scikit-learn, -1 marks an unlabeled row for these, so it is not a class name.
+UNLABELED_IS_MINUS_ONE = {"semi_supervised.CoTraining", "semi_supervised.LabelPropagation",
+                          "semi_supervised.LabelSpreading",
+                          "semi_supervised.SelfTrainingClassifier",
+                          "semi_supervised.TriTraining"}
+# COVERED BY #106 (tests/test_stream_labels.py). Delete this list when #106 is on dev.
+COVERED_BY_106 = {"semi_supervised.PUClassifier", "streaming.FTRLProximal",
+                  "streaming.HoeffdingTree", "streaming.OnlineGradientDescent"}
+# The contract check cannot fit these: their fit takes other data.
+NO_FIT = {name for name, row in
+          json.loads((Path(__file__).parent / "conformance_xfail.json").read_text()).items()
+          if row["check"] == "check_fit_returns_self"}
+CLASSIFIERS = [(name, cls) for name, cls in all_estimators()
+               if getattr(cls, "_estimator_type", None) == "classifier"
+               and name not in NO_FIT | COVERED_BY_106]
+
+
+def make(name, cls):
+    model = cls(**ARGUMENTS.get(name, {}))
+    for param, value in (("random_state", 0), ("probability", True)):
+        if param in cls._get_param_names():
+            model.set_params(**{param: value})
+    return model
+
+
+def data(model, k):
+    X, y = make_blobs(n_samples=90, n_features=4, centers=k, cluster_std=4.0, random_state=0)
+    return (np.abs(X) if get_tags(model)["requires_positive_X"] else X), y
+
+
+def outputs(model, X, y, how):
+    model = clone(model)
+    if "pos_label" in model._get_param_names():
+        model.set_params(pos_label=np.unique(y)[1].item())
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        if how == "fit":
+            model.fit(X, y)
+        elif "x" in inspect.signature(model.partial_fit).parameters:   # one example
+            for x, label in zip(X, y):
+                model.partial_fit(x, label, classes=np.unique(y))
+        else:
+            for part in np.array_split(np.arange(len(y)), 3):
+                model.partial_fit(X[part], y[part], classes=np.unique(y))
+        proba = model.predict_proba(X) if hasattr(model, "predict_proba") else None
+        return model, model.predict(X), proba
+
+
+def cases(classifiers):
+    """One case for each classifier and each set of other labels."""
+    return [pytest.param(name, cls, labels, id=f"{name}-{','.join(map(str, labels))}")
+            for name, cls in classifiers for labels in LABELS[2]
+            if not (name in UNLABELED_IS_MINUS_ONE and -1 in labels)]
+
+
+def check(name, cls, labels, how):
+    labels, k = np.array(labels), len(labels)
+    model = make(name, cls)
+    X, y = data(model, k)
+    reference, predicted, proba = outputs(model, X, y, how)
+    if hasattr(reference, "classes_"):
+        np.testing.assert_array_equal(reference.classes_, np.arange(k))
+    assert np.isin(predicted, np.arange(k)).all(), np.unique(predicted)
+    fitted, got, got_proba = outputs(model, X, labels[y], how)
+    if hasattr(fitted, "classes_"):
+        np.testing.assert_array_equal(fitted.classes_, labels)
+    assert got.dtype.kind == labels.dtype.kind, (got.dtype, labels.dtype)
+    np.testing.assert_array_equal(got, labels[np.asarray(predicted, int)])
+    if proba is not None:
+        np.testing.assert_allclose(got_proba, proba, atol=1e-8)
+
+
+@pytest.mark.parametrize("name,cls,labels", cases(CLASSIFIERS))
+def test_two_classes(name, cls, labels):
+    check(name, cls, labels, "fit")
+
+
+MULTICLASS = [(n, c) for n, c in CLASSIFIERS if not get_tags(make(n, c))["binary_only"]]
+
+
+@pytest.mark.parametrize("name,cls,labels", [
+    pytest.param(name, cls, labels, id=f"{name}-{','.join(map(str, labels))}")
+    for name, cls in MULTICLASS for labels in LABELS[3]])
+def test_three_classes(name, cls, labels):
+    check(name, cls, labels, "fit")
+
+
+def takes_classes(cls):
+    method = getattr(cls, "partial_fit", None)
+    return method is not None and "classes" in inspect.signature(method).parameters
+
+
+@pytest.mark.parametrize("name,cls,labels",
+                         cases([(n, c) for n, c in CLASSIFIERS if takes_classes(c)]))
+def test_partial_fit_two_classes(name, cls, labels):
+    check(name, cls, labels, "partial_fit")
+
+
+# -- classifiers whose fit takes other data ----------------------------------
+
+def table(k, n_features=4):
+    return make_blobs(n_samples=90, n_features=n_features, centers=k, cluster_std=4.0,
+                      random_state=0)
+
+
+def counts(k):
+    X, y = table(k)
+    return np.digitize(X, [-4.0, 0.0, 4.0]), y
+
+
+def records(k):
+    X, y = table(k)
+    return [{f"f{j}": str(v) for j, v in enumerate(row)} for row in np.round(X / 4)], y
+
+
+SENSITIVE = np.arange(90) % 2
+OTHER_DATA = [  # name, data, arguments of fit and predict, takes three classes
+    ("naive_bayes.CategoricalNB", counts, (), (), True),
+    ("nonparametric.GAMClassifier", table, (), (), False),
+    ("tsclass.BOSS", lambda k: table(k, 30), (), (), True),
+    ("tsclass.ShapeletTransformClassifier", lambda k: table(k, 30), (), (), True),
+    ("embed.LabelGuidedEmbeddings", records, (), (), True),
+    ("fairness.ExponentiatedGradientReduction", table, (SENSITIVE,), (), False),
+    ("fairness.ThresholdOptimizer", table, (SENSITIVE,), (SENSITIVE,), False),
+]
+SMALL = {"tsclass.ShapeletTransformClassifier": {"n_shapelets": 20, "n_estimators": 10},
+         "embed.LabelGuidedEmbeddings": {"epochs": 20}}
+
+
+@pytest.mark.parametrize("name,make_data,fit_args,predict_args,labels", [
+    pytest.param(name, make_data, fit_args, predict_args, labels,
+                 id=f"{name}-{','.join(map(str, labels))}")
+    for name, make_data, fit_args, predict_args, three in OTHER_DATA
+    for k in ([2, 3] if three else [2]) for labels in LABELS[k]])
+def test_other_data(name, make_data, fit_args, predict_args, labels):
+    cls = dict(all_estimators())[name]
+    model = make(name, cls).set_params(**SMALL.get(name, {}))
+    labels = np.array(labels)
+    X, y = make_data(len(labels))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        predicted = clone(model).fit(X, y, *fit_args).predict(X, *predict_args)
+        fitted = clone(model).fit(X, labels[y], *fit_args)
+        got = fitted.predict(X, *predict_args)
+    np.testing.assert_array_equal(fitted.classes_, labels)
+    assert got.dtype.kind == labels.dtype.kind, (got.dtype, labels.dtype)
+    np.testing.assert_array_equal(got, labels[predicted])
+
+
+@pytest.mark.parametrize("labels", LABELS[2] + LABELS[3], ids=str)
+def test_multi_output_classifier(labels):
+    labels = np.array(labels)
+    X, y = table(len(labels))
+    Y = np.column_stack([y, y[::-1]])
+    model = make("multiclass.MultiOutputClassifier",
+                 dict(all_estimators())["multiclass.MultiOutputClassifier"])
+    reference = clone(model).fit(X, Y)
+    fitted = clone(model).fit(X, labels[Y])
+    for classes in fitted.classes_:
+        np.testing.assert_array_equal(classes, labels)
+    np.testing.assert_array_equal(fitted.predict(X), labels[reference.predict(X)])
+    np.testing.assert_allclose(fitted.predict_proba(X), reference.predict_proba(X))
+
+
+@pytest.mark.parametrize("labels", LABELS[2], ids=str)
+def test_factorization_machine_classification(labels):
+    """``task`` makes it a classifier, so the registry does not mark it as one."""
+    from nupyml.recommend import FactorizationMachine
+    labels = np.array(labels)
+    X, y = table(2)
+    model = FactorizationMachine(task="classification", n_epochs=5, random_state=0)
+    reference = clone(model).fit(X, y)
+    fitted = clone(model).fit(X, labels[y])
+    np.testing.assert_array_equal(fitted.classes_, labels)
+    got = fitted.predict(X)
+    assert got.dtype.kind == labels.dtype.kind, (got.dtype, labels.dtype)
+    np.testing.assert_array_equal(got, labels[reference.predict(X)])
+    np.testing.assert_allclose(fitted.predict_proba(X), reference.predict_proba(X))
+
+
+@pytest.mark.parametrize("labels", LABELS[2], ids=str)
+def test_equal_opportunity_takes_the_second_class_as_positive(labels):
+    from nupyml.fairness import ThresholdOptimizer
+    from nupyml.linear_model import LogisticRegression
+    labels = np.array(labels)
+    X, y = table(2)
+    model = ThresholdOptimizer(LogisticRegression(), constraint="equal_opportunity")
+    reference = clone(model).fit(X, y, SENSITIVE)
+    fitted = clone(model).fit(X, labels[y], SENSITIVE)
+    assert fitted.thresholds_ == reference.thresholds_
+    np.testing.assert_array_equal(fitted.predict(X, SENSITIVE),
+                                  labels[reference.predict(X, SENSITIVE)])
+
+
+@pytest.mark.parametrize("labels", [(0, 1), (0.0, 1.0)])
+def test_factorization_machine_saved_without_classes_predicts(labels):
+    """``dev`` saved no ``classes_``: such a model gives 0 and 1."""
+    from nupyml.recommend import FactorizationMachine
+    X, y = table(2)
+    model = FactorizationMachine(task="classification", n_epochs=5, random_state=0)
+    model.fit(X, np.array(labels)[y])
+    expected = model.predict(X)
+    del vars(model)["classes_"]
+    np.testing.assert_array_equal(model.predict(X), expected.astype(int))
+
+
+@pytest.mark.parametrize("y", [[0, 1, 2, 1], [3, 3, 3, 3], ["a", "b", "c", "a"]])
+def test_factorization_machine_classification_refuses_other_targets(y):
+    from nupyml.recommend import FactorizationMachine
+    with pytest.raises(ValueError, match="two classes"):
+        FactorizationMachine(task="classification").fit(np.eye(4), y)
+
+
+@pytest.mark.parametrize("label", [0, 1])
+def test_factorization_machine_keeps_one_class_of_0_and_1(label):
+    from nupyml.recommend import FactorizationMachine
+    X = np.abs(table(2)[0])
+    model = FactorizationMachine(task="classification", random_state=0)
+    model.fit(X, np.full(90, label))
+    np.testing.assert_array_equal(model.predict(X), np.full(90, label))
