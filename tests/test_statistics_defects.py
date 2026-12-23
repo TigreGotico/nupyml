@@ -246,7 +246,6 @@ def test_causal_forest_is_honest():
     assert np.mean(total) == pytest.approx(8, rel=0.2)
 
 
-@dev
 def test_bart_predicts_new_rows_with_its_trees():
     rng = np.random.RandomState(0)
     X = np.column_stack([rng.uniform(0, 1, 300), rng.uniform(0, 1000, 300)])
