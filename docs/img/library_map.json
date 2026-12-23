@@ -1,6 +1,6 @@
 {
  "subpackages": 78,
- "classes": 818,
+ "classes": 820,
  "areas": [
   {
    "area": "Neural networks",
@@ -43,7 +43,7 @@
     "copula"
    ],
    "summary": "Regression with inference, MCMC, conformal prediction, graphical models, causal and survival methods",
-   "classes": 73,
+   "classes": 75,
    "functions": 26
   },
   {

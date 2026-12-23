@@ -7,15 +7,17 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-6 classes and 9 functions. Read the docstring of each name for its parameters.
+8 classes and 9 functions. Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
+| `BettingConfidenceSequence` | class | `(alpha=0.05, c=0.5, grid=1000)` | Confidence interval for the mean of values in [0, 1], valid at every time. |
 | `GLM` | class | `(family='gaussian', fit_intercept=True, max_iter=100, tol=1e-08)` | Generalized linear model by iteratively reweighted least squares (IRLS). |
 | `Logit` | class | `(fit_intercept=True, max_iter=100, tol=1e-08)` | Logistic regression as a GLM -- with the inference OLS-style tools lack. |
 | `OLS` | class | `(fit_intercept=True, cov_type='nonrobust')` | Ordinary least squares with full inference. |
 | `Poisson` | class | `(fit_intercept=True, max_iter=100, tol=1e-08)` | Poisson regression for COUNT data. |
 | `Probit` | class | `(fit_intercept=True, max_iter=100, tol=1e-08)` | Probit regression: binary choice through the NORMAL CDF instead of logistic. |
+| `SPRT` | class | `(alpha=0.05, beta=0.05)` | Wald's sequential probability ratio test between two simple hypotheses. |
 | `WLS` | class | `(fit_intercept=True, cov_type='nonrobust')` | Weighted least squares: give each observation its own reliability. |
 | `adf_test` | function | `(x, max_lag=None)` | Augmented Dickey-Fuller test for a UNIT ROOT. Null: the series is NON-stationary. |
 | `anova_lm` | function | `(*models)` | Compare nested OLS models by an F-test on their residual sums of squares. |

@@ -137,6 +137,7 @@ The check makes its data from the tag `input` of the class, in `_estimator_tags`
 | `"edges"` | int array of node pairs | none |
 | `"sequence"` | list of int64 `(n_tokens, n_slots)` matrices | list of label arrays |
 | `"series"` | 1-D float array | none |
+| `"unit_series"` | 1-D float array with values in [0, 1] | none |
 | `"demand"` | 1-D float array with zeros between the demands | none |
 | `"multiseries"` | `(n_times, n_series)` float array | none |
 | `"panel"` | one series in each row | class of each series |

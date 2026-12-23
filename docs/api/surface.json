@@ -1548,14 +1548,16 @@
   ]
  },
  "stats": {
-  "classes": 6,
+  "classes": 8,
   "functions": 9,
   "class_names": [
+   "BettingConfidenceSequence",
    "GLM",
    "Logit",
    "OLS",
    "Poisson",
    "Probit",
+   "SPRT",
    "WLS"
   ],
   "function_names": [
