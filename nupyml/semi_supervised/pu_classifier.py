@@ -81,8 +81,7 @@ class PUClassifier(BaseEstimator, ClassifierMixin):
 
     def predict(self, X):
         k = self._positive()
-        rest = len(self.classes_) - 1 - k
-        return self.classes_[np.where(self.predict_proba(X)[:, k] >= 0.5, k, rest)]
+        return self.classes_[np.where(self.predict_proba(X)[:, k] >= 0.5, k, 1 - k)]
 
 
 __all__ = ["PUClassifier"]

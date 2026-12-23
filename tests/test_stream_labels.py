@@ -162,7 +162,7 @@ def test_pu_learning_with_one_label(pos, other, classes):
     X = np.random.RandomState(0).normal(size=(12, 2))
     model = PUClassifier(pos_label=pos).fit(X, np.full(12, pos))
     assert model.predict(X).tolist() == [pos] * 12
-    known = classes if set(classes) == {0, 1} else [pos]        # the other name is not known
+    known = [0, 1] if pos in (0, 1) else [pos]                  # the other name is not known
     assert model.classes_.tolist() == known
     np.testing.assert_array_equal(model.predict_proba(X), [[c == pos for c in known]] * 12)
 
