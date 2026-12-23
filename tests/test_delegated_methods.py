@@ -1,0 +1,70 @@
+"""A pipeline and a search have a method only when their estimator has it, as
+in scikit-learn."""
+import numpy as np
+import pytest
+from sklearn import linear_model as sk_linear
+from sklearn import model_selection as sk_ms
+from sklearn import pipeline as sk_pipeline
+from sklearn import preprocessing as sk_preprocessing
+from sklearn import svm as sk_svm
+from sklearn import tree as sk_tree
+
+import nupyml.linear_model as lm
+import nupyml.model_selection as ms
+from nupyml import naive_bayes, svm, tree
+from nupyml.explain.attribution import permutation_importance
+from nupyml.multiclass import OutputCodeClassifier
+from nupyml.pipeline import Pipeline, make_pipeline
+from nupyml.preprocessing import StandardScaler
+
+X = np.random.default_rng(1).standard_normal((60, 3))
+Y = np.arange(60) % 3
+X[:, 0] += 4 * Y
+
+METHODS = ("predict", "predict_proba", "decision_function", "transform", "fit_transform")
+
+PAIRS = {
+    "logistic": (lm.LogisticRegression, sk_linear.LogisticRegression),
+    "ridge": (lm.Ridge, sk_linear.Ridge),
+    "tree": (tree.DecisionTreeClassifier, sk_tree.DecisionTreeClassifier),
+    "svc": (svm.SVC, sk_svm.SVC),
+    "scaler": (StandardScaler, sk_preprocessing.StandardScaler),
+    "passthrough": (lambda: "passthrough",) * 2,
+}
+
+
+@pytest.mark.parametrize("name", PAIRS)
+def test_a_pipeline_has_the_methods_of_scikit_learn(name):
+    mine, theirs = PAIRS[name]
+    ours = make_pipeline(StandardScaler(), mine())
+    ref = sk_pipeline.make_pipeline(sk_preprocessing.StandardScaler(), theirs())
+    assert [hasattr(ours, m) for m in METHODS] == [hasattr(ref, m) for m in METHODS]
+
+
+@pytest.mark.parametrize("name", ["logistic", "ridge", "tree", "svc"])
+def test_a_search_has_the_methods_of_scikit_learn(name):
+    mine, theirs = PAIRS[name]
+    ours = ms.GridSearchCV(mine(), {}, cv=3)
+    ref = sk_ms.GridSearchCV(theirs(), {}, cv=3)
+    for _ in range(2):      # before and after fit
+        for m in ("predict", "predict_proba"):
+            assert hasattr(ours, m) == hasattr(ref, m), m
+        ours.fit(X, Y), ref.fit(X, Y)
+
+
+def test_an_empty_pipeline_has_no_methods():
+    assert not any(hasattr(Pipeline([]), m) for m in METHODS)
+
+
+@pytest.mark.parametrize("make", [tree.DecisionTreeClassifier, naive_bayes.GaussianNB])
+def test_output_codes_take_a_pipeline_without_a_decision_function(make):
+    model = OutputCodeClassifier(make_pipeline(StandardScaler(), make()), random_state=0)
+    plain = OutputCodeClassifier(make(), random_state=0)
+    np.testing.assert_array_equal(model.fit(X, Y).predict(X), plain.fit(X, Y).predict(X))
+
+
+def test_permutation_importance_scores_a_regression_pipeline_with_r2():
+    y = 3 * X[:, 0] + X[:, 1]
+    model = make_pipeline(StandardScaler(), lm.LinearRegression()).fit(X, y)
+    found = permutation_importance(model, X, y, random_state=0)
+    assert found["importances_mean"][0] > 1   # accuracy of real values gives 0
