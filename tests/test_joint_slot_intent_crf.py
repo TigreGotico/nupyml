@@ -172,6 +172,14 @@ def test_the_intent_decides_the_slot_of_an_ambiguous_word():
     assert model.score(CORPUS_X, wrong) == 7 / 8
 
 
+def test_score_needs_every_label_and_one_frame_for_each_sentence():
+    model = TriangularChainCRF(l2=0.1).fit(CORPUS_X, CORPUS_Y)
+    wrong = [("flight", np.array([0, 2]))] + CORPUS_Y[1:]
+    assert model.score(CORPUS_X, wrong) == 7 / 8
+    with pytest.raises(ValueError):
+        model.score(CORPUS_X, CORPUS_Y[:-1])
+
+
 def test_restrict_labels_keeps_the_labels_of_the_training_sentences():
     model = TriangularChainCRF().fit(CORPUS_X, CORPUS_Y)
     np.testing.assert_array_equal(model.allowed_labels_,
@@ -239,6 +247,13 @@ def test_bad_labels_weights_and_prediction_input():
         model.predict([np.zeros((0, 2))])
     with pytest.raises(Exception, match="(?i)fit"):
         TriangularChainCRF().predict(ONE)
+
+
+@pytest.mark.parametrize("weights", [
+    [np.ones(2)], [np.ones(2), np.ones(1)], [np.ones(3), np.ones(1)], np.ones(2)])
+def test_sample_weight_of_the_wrong_shape(weights):
+    with pytest.raises(ValueError, match="one weight for each token"):
+        TriangularChainCRF().fit(ONE * 2, [(0, [0, 1])] * 2, weights)
 
 
 def test_one_sentence_of_one_token():

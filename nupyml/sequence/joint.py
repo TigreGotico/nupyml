@@ -17,7 +17,9 @@ and ``p(z, y | x)`` is its exponential over the sum of all intents and paths.
 The sum and the best pair take one linear-chain pass for each intent.
 
 This is the form of equation 5 of Xu and Sarikaya (2013), with linear features
-in place of their convolutional network. Differences from Jeong and Lee: the
+in place of their convolutional network. The biases and the start and end
+scores are not in that equation: they are those of ``LinearChainCRF``.
+Differences from Jeong and Lee: the
 emission weights of the labels and the transitions are shared by all intents
 (the paper also has weights for each intent), the intent reads the same token
 features as the slots, summed over the sentence, and training is L-BFGS from
@@ -131,6 +133,11 @@ class TriangularChainCRF(BaseEstimator):
         n_labels = self.n_labels or int(labels.max()) + 1
         if labels.max() >= n_labels:
             raise ValueError(f"a slot label is not below n_labels={n_labels}")
+        if sample_weight is not None and (
+                len(sample_weight) != len(lengths)
+                or any(np.shape(w) != (n,) for w, n in zip(sample_weight, lengths))):
+            raise ValueError("sample_weight must hold one array for each "
+                             "sentence, with one weight for each token")
         token_weight = token_weights(sample_weight, len(labels))
         offsets = np.cumsum(lengths) - lengths
         weight = np.add.reduceat(token_weight, offsets) / lengths
@@ -298,7 +305,7 @@ class TriangularChainCRF(BaseEstimator):
         return float(np.mean([
             intent == true_intent and np.array_equal(labels, true_labels)
             for (intent, labels), (true_intent, true_labels)
-            in zip(self.predict(X), y)]))
+            in zip(self.predict(X), y, strict=True)]))
 
 
 __all__ = ["TriangularChainCRF"]
