@@ -201,7 +201,7 @@ class RANSACRegressor(BaseEstimator, RegressorMixin):
 
     def fit(self, X, y):
         from .import LinearRegression
-        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense", multi_output=True)
         rng = check_random_state(self.random_state)
         n, d = X.shape
         base = self.estimator if self.estimator is not None else LinearRegression()
@@ -220,6 +220,8 @@ class RANSACRegressor(BaseEstimator, RegressorMixin):
                 continue
             model = clone(base).fit(X[idx], y[idx])
             resid = np.abs(y - model.predict(X))
+            if y.ndim == 2:      # one distance for each row, over all targets
+                resid = resid.sum(axis=1)
             inliers = resid <= threshold
             n_in = int(inliers.sum())
             if n_in < d + 1:
