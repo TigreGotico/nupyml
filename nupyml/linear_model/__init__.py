@@ -690,6 +690,7 @@ from ._bayes_glm import (  # noqa: E402
 
 from ._lars import (Lars, LassoLars, LinearSVR, RidgeClassifier,
                     MultiTaskLasso, MultiTaskElasticNet)
+from ._nb_svm import NBSVMClassifier
 
 __all__ = [
     "LinearRegression", "Ridge", "Lasso", "ElasticNet", "LogisticRegression",
@@ -697,7 +698,7 @@ __all__ = [
     "HuberRegressor", "QuantileRegressor", "TheilSenRegressor",
     "RANSACRegressor", "BayesianRidge", "ARDRegression", "PoissonRegressor",
     "GammaRegressor", "TweedieRegressor", "RidgeCV", "LassoCV", "ElasticNetCV",
-    "LogisticRegressionCV", "OrthogonalMatchingPursuit",
+    "LogisticRegressionCV", "OrthogonalMatchingPursuit", "NBSVMClassifier",
     "Lars", "LassoLars", "LinearSVR", "RidgeClassifier", "MultiTaskLasso",
     "MultiTaskElasticNet",
 ]
