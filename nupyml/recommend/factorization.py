@@ -43,6 +43,18 @@ class MatrixFactorization(BaseEstimator):
     Regularisation (``reg``) shrinks the factors toward zero, without which a model
     with enough factors simply memorises the observed ratings and predicts noise
     for everything else.
+
+    THE STEP
+    --------
+    Each rating moves its two biases and its two vectors by
+    ``step * (err * J - reg * theta)``. ``J`` is the gradient of the prediction:
+    1 for each bias, ``q[i]`` for ``p[u]`` and ``p[u]`` for ``q[i]``. The step is
+    ``learning_rate / (1 + learning_rate * (reg + |J|^2))`` and not the constant
+    ``learning_rate`` of Koren, Bell and Volinsky (2009); refer to
+    ``FactorizationMachine``. Ratings from 0 to 1000 fit without scaling. With
+    much larger ratings the fit can be worse than the mean rating, so scale
+    them. A rating that is NaN or infinite, and a fit that ends with parameters
+    that are not finite, raise ``ValueError``.
     """
 
     def __init__(self, n_factors=10, learning_rate=0.01, reg=0.1, n_epochs=50,
@@ -59,7 +71,10 @@ class MatrixFactorization(BaseEstimator):
         n_users = max(u for u, _, _ in triples) + 1
         n_items = max(i for _, i, _ in triples) + 1
 
-        self.global_mean_ = np.mean([r for _, _, r in triples])
+        ratings = np.array([r for _, _, r in triples])
+        if not np.isfinite(ratings).all():
+            raise ValueError("a rating is NaN or infinite")
+        self.global_mean_ = np.mean(ratings)
         # small random factors; zero would make every gradient identical and the
         # factors could never differentiate from each other
         self.P_ = rng.normal(0, 0.1, size=(n_users, self.n_factors))
@@ -73,18 +88,18 @@ class MatrixFactorization(BaseEstimator):
             rng.shuffle(triples)
             sse = 0.0
             for u, i, r in triples:         # ONLY observed cells
-                pred = (self.global_mean_ + self.user_bias_[u]
-                        + self.item_bias_[i] + self.P_[u] @ self.Q_[i])
-                err = r - pred
+                pu, qi = self.P_[u], self.Q_[i]         # views: the updates write to P_ and Q_
+                bu, bi = self.user_bias_[u], self.item_bias_[i]
+                err = r - (self.global_mean_ + bu + bi + pu @ qi)
                 sse += err ** 2
                 # gradient step on this one rating, biases and factors together
-                pu, qi = self.P_[u].copy(), self.Q_[i].copy()
                 # the implicit step; refer to FactorizationMachine
                 step = lr / (1.0 + lr * (reg + 2.0 + pu @ pu + qi @ qi))
-                self.user_bias_[u] += step * (err - reg * self.user_bias_[u])
-                self.item_bias_[i] += step * (err - reg * self.item_bias_[i])
-                self.P_[u] += step * (err * qi - reg * pu)
-                self.Q_[i] += step * (err * pu - reg * qi)
+                self.user_bias_[u] = bu + step * (err - reg * bu)
+                self.item_bias_[i] = bi + step * (err - reg * bi)
+                move = step * (err * qi - reg * pu)
+                qi += step * (err * pu - reg * qi)
+                pu += move
             self.history_.append(np.sqrt(sse / len(triples)))
         _check_finite(self, self.user_bias_, self.item_bias_, self.P_, self.Q_)
         return self
@@ -350,6 +365,8 @@ class FactorizationMachine(BaseEstimator):
         self.V_ = rng.normal(0, 0.1, size=(d, self.n_factors))
         lr, reg = self.learning_rate, self.reg
         y = np.asarray(y, float)
+        if not np.isfinite(y).all():
+            raise ValueError("y holds NaN or infinity")
 
         for _ in range(self.n_epochs):
             order = rng.permutation(n)
@@ -413,6 +430,11 @@ class SVDpp(BaseEstimator):
     same scale. Feeding the rated-item SET back into the user representation is
     what won SVD++ its edge on the Netflix Prize over plain SVD.
 
+    The step is that of ``MatrixFactorization``, and not the constant step of
+    the paper. ``J`` is 1 for each bias, ``q[i]`` for ``p[u]``, ``p_eff(u)`` for
+    ``q[i]`` and ``|N(u)|^{-1/2} * q[i]`` for each ``y_j``. The same limits and
+    errors apply.
+
     Koren (2008).
     """
 
@@ -436,7 +458,10 @@ class SVDpp(BaseEstimator):
             self.N_[u].append(i)
         self.N_ = [np.array(sorted(set(items))) for items in self.N_]
 
-        self.global_mean_ = np.mean([r for _, _, r in triples])
+        ratings = np.array([r for _, _, r in triples])
+        if not np.isfinite(ratings).all():
+            raise ValueError("a rating is NaN or infinite")
+        self.global_mean_ = np.mean(ratings)
         self.P_ = rng.normal(0, 0.1, size=(n_users, self.n_factors))
         self.Q_ = rng.normal(0, 0.1, size=(n_items, self.n_factors))
         self.Y_ = rng.normal(0, 0.1, size=(n_items, self.n_factors))
@@ -451,21 +476,19 @@ class SVDpp(BaseEstimator):
             for u, i, r in triples:
                 Nu = self.N_[u]
                 sqrt_n = 1.0 / np.sqrt(len(Nu)) if len(Nu) else 0.0
-                implicit = sqrt_n * self.Y_[Nu].sum(axis=0)
-                p_eff = self.P_[u] + implicit
-                pred = (self.global_mean_ + self.user_bias_[u]
-                        + self.item_bias_[i] + p_eff @ self.Q_[i])
-                err = r - pred
+                pu, qi, y = self.P_[u], self.Q_[i], self.Y_[Nu]     # pu and qi are views
+                bu, bi = self.user_bias_[u], self.item_bias_[i]
+                p_eff = pu + sqrt_n * y.sum(axis=0)
+                err = r - (self.global_mean_ + bu + bi + p_eff @ qi)
                 sse += err ** 2
-                qi = self.Q_[i].copy()
                 # the implicit step; |gradient for Y|^2 is |qi|^2, as for P
                 step = lr / (1.0 + lr * (reg + 2.0 + p_eff @ p_eff + 2.0 * qi @ qi))
-                self.user_bias_[u] += step * (err - reg * self.user_bias_[u])
-                self.item_bias_[i] += step * (err - reg * self.item_bias_[i])
-                self.P_[u] += step * (err * qi - reg * self.P_[u])
-                self.Q_[i] += step * (err * p_eff - reg * qi)
-                # push the error back onto the implicit item vectors
-                self.Y_[Nu] += step * (err * sqrt_n * qi - reg * self.Y_[Nu])
+                self.user_bias_[u] = bu + step * (err - reg * bu)
+                self.item_bias_[i] = bi + step * (err - reg * bi)
+                # push the error back onto the implicit item vectors; qi moves last
+                self.Y_[Nu] = y + step * (err * sqrt_n * qi - reg * y)
+                pu += step * (err * qi - reg * pu)
+                qi += step * (err * p_eff - reg * qi)
             self.history_.append(np.sqrt(sse / len(triples)))
         _check_finite(self, self.user_bias_, self.item_bias_, self.P_, self.Q_, self.Y_)
         return self
