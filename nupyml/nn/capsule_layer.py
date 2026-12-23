@@ -55,7 +55,7 @@ class CapsuleLayer(Module):
             for j in range(self.n_out):
                 s = None
                 for i in range(self.n_in):
-                    cij = Tensor(c[:, j, i][:, None])
+                    cij = Tensor(c[:, j, i][:, None], dtype=x.dtype)
                     term = u_hat[j][i] * cij
                     s = term if s is None else s + term
                 outs.append(_squash(s).reshape(B, 1, self.d_out))

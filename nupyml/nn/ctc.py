@@ -252,7 +252,7 @@ class CTCLoss(Module):
                 # g is a scalar, or one value for each sequence
                 lp._accumulate(grads * np.reshape(g, (-1, 1)))
 
-        return Tensor._make(np.array(total), (lp,), backward, "ctc")
+        return Tensor._make(np.array(total, lp.dtype), (lp,), backward, "ctc")
 
 
 def ctc_greedy_decode(log_probs, blank=0):
