@@ -707,10 +707,6 @@
     "check": "check_fit_returns_self",
     "error": "ValueError: operands could not be broadcast together with shapes (30,) (120,1830)"
   },
-  "timeseries.TBATS": {
-    "check": "check_init_does_not_modify_params",
-    "error": "AssertionError: TBATS: __init__ changed parameter 'periods' from its default (12,) to [12]; validation belongs in fit"
-  },
   "timeseries.Theta": {
     "check": "check_predict_shape_and_dtype",
     "error": "ValueError: The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()"
