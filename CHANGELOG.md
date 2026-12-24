@@ -1,12 +1,8 @@
 # Changelog
 
-## [4.2.2a5](https://github.com/TigreGotico/nupyml/tree/4.2.2a5) (2026-12-24)
+## [4.2.3a1](https://github.com/TigreGotico/nupyml/tree/4.2.3a1) (2026-12-24)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.1a1...4.2.2a5)
-
-**Breaking changes:**
-
-- fix!: coverage of APS, RAPS and EnbPI, and the rounding of a support [\#142](https://github.com/TigreGotico/nupyml/pull/142) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.1a2...4.2.3a1)
 
 **Merged pull requests:**
 
@@ -18,10 +14,21 @@
 - fix: give a pipeline, a search and an SVC only the attributes that work [\#152](https://github.com/TigreGotico/nupyml/pull/152) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - chore: one command rebuilds the generated files [\#146](https://github.com/TigreGotico/nupyml/pull/146) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: class labels other than 0 and 1, one class in LinearSVC, and weights of 0 [\#143](https://github.com/TigreGotico/nupyml/pull/143) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: wrong results and gradients in nn, a gradient test for every module, and float32 that stays float32 [\#116](https://github.com/TigreGotico/nupyml/pull/116) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: select\_tbats chooses the parts of a TBATS model by AIC [\#113](https://github.com/TigreGotico/nupyml/pull/113) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - feat: sparse text matrices in the neighbour, centroid, SVM, NMF and topic models [\#107](https://github.com/TigreGotico/nupyml/pull/107) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - feat: linear classifiers for wide sparse text [\#105](https://github.com/TigreGotico/nupyml/pull/105) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.2.1a2](https://github.com/TigreGotico/nupyml/tree/4.2.1a2) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.1a1...4.2.1a2)
+
+**Breaking changes:**
+
+- fix!: coverage of APS, RAPS and EnbPI, and the rounding of a support [\#142](https://github.com/TigreGotico/nupyml/pull/142) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+**Merged pull requests:**
+
+- fix: wrong results and gradients in nn, a gradient test for every module, and float32 that stays float32 [\#116](https://github.com/TigreGotico/nupyml/pull/116) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: select\_tbats chooses the parts of a TBATS model by AIC [\#113](https://github.com/TigreGotico/nupyml/pull/113) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [4.2.1a1](https://github.com/TigreGotico/nupyml/tree/4.2.1a1) (2026-12-23)
 
