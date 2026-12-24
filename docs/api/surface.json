@@ -569,6 +569,7 @@
    "GaussianMixtureBackground",
    "HOGDetector",
    "LBPFaceRecognizer",
+   "MOSSETracker",
    "MeanShiftSegmentation",
    "MotionHistory",
    "SingleGaussianBackground",
