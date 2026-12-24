@@ -75,7 +75,8 @@ class _BaseSearchCV(BaseEstimator):
         of ``X``, so each train and test part keeps the same share of its own rows,
         drawn as in scikit-learn's successive halving.
         """
-        from . import PredefinedSplit, _Pairs
+        from . import PredefinedSplit, _Pairs, _read_labels
+        y = _read_labels(y)
         n = num_samples(X)
         if not isinstance(cv, (_Pairs, PredefinedSplit)):
             idx = rng.choice(n, size=n_rows, replace=False)
@@ -111,6 +112,8 @@ class _BaseSearchCV(BaseEstimator):
         return results, best_score, best_params
 
     def _finalize(self, results, best_score, best_params, X, y, error=None):
+        from . import _read_labels
+        y = _read_labels(y)     # as the folds read it
         scored = np.flatnonzero(~np.isnan(results["mean_test_score"]))
         # successive halving gives a nan best score if its last round has none
         if np.isnan(best_score) or not len(scored):
@@ -268,10 +271,11 @@ def learning_curve(estimator, X, y, train_sizes=np.linspace(0.1, 1.0, 5),
 
     With ``shuffle``, ``random_state`` orders the rows of each training fold first.
     """
-    from . import _check_cv
+    from . import _check_cv, _folds_of_mixed, _read_labels
     scorer = _scorer_or_default(scoring)
     is_clf = getattr(estimator, "_estimator_type", None) == "classifier"
-    cv = _check_cv(cv, y, classifier=is_clf)
+    y = _read_labels(y)
+    cv = _folds_of_mixed(_check_cv(cv, y, classifier=is_clf), X, y)
     y_arr = np.asarray(y)
     rng = check_random_state(random_state)
     folds = list(cv.split(X, y))
@@ -293,10 +297,11 @@ def learning_curve(estimator, X, y, train_sizes=np.linspace(0.1, 1.0, 5),
 
 def validation_curve(estimator, X, y, param_name, param_range, cv=None,
                      scoring=None):
-    from . import _check_cv
+    from . import _check_cv, _folds_of_mixed, _read_labels
     scorer = _scorer_or_default(scoring)
     is_clf = getattr(estimator, "_estimator_type", None) == "classifier"
-    cv = _check_cv(cv, y, classifier=is_clf)
+    y = _read_labels(y)
+    cv = _folds_of_mixed(_check_cv(cv, y, classifier=is_clf), X, y)
     y_arr = np.asarray(y)
     train_scores = np.empty((len(param_range), cv.get_n_splits(X, y)))
     test_scores = np.empty_like(train_scores)

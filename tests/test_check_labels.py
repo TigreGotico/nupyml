@@ -251,3 +251,52 @@ def test_a_regressor_refuses_a_nan_target():
     from nupyml.ensemble import QuantileForest
     with pytest.raises(ValueError, match="y holds a missing value: NaN"):
         QuantileForest().fit(np.eye(3), [0.0, np.nan, 1.0])
+
+
+def _semi_target():
+    X = np.random.RandomState(0).normal(size=(ROWS, 4))
+    return X, [-1 if i % 4 == 0 else "ab"[int(row[0] > 0)] for i, row in enumerate(X)]
+
+
+@pytest.mark.parametrize("name", ["GridSearchCV", "RandomizedSearchCV", "HalvingGridSearchCV",
+                                  "HyperbandSearchCV", "TPESearchCV", "BOHBSearchCV"])
+def test_the_folds_of_a_search_and_its_refit_get_the_same_labels(name):
+    from nupyml import model_selection
+    from nupyml.semi_supervised import SelfTrainingClassifier
+    from nupyml.tree import DecisionTreeClassifier
+
+    seen = []
+
+    class Recording(SelfTrainingClassifier):
+        def fit(self, X, y):
+            seen.append(np.asarray(y))
+            return super().fit(X, y)
+
+    X, y = _semi_target()
+    search = getattr(model_selection, name)
+    model = search(Recording(DecisionTreeClassifier()), {"max_iter": [1, 3]})
+    model.fit(X, y)
+    assert len(seen) > 1
+    for labels in seen:
+        assert labels.dtype == object and -1 in labels.tolist() and "-1" not in labels.tolist()
+    assert list(model.classes_) == ["a", "b"]
+
+
+def test_cross_validation_and_the_curves_read_a_list_of_labels_as_a_fit_does():
+    from nupyml.model_selection import (cross_val_predict, cross_val_score, learning_curve,
+                                        validation_curve)
+    from nupyml.semi_supervised import SelfTrainingClassifier
+    from nupyml.tree import DecisionTreeClassifier
+
+    X, y = _semi_target()
+    model = SelfTrainingClassifier(DecisionTreeClassifier(random_state=0))
+    assert set(cross_val_predict(model, X, y)) == {"a", "b"}
+    assert len(cross_val_score(model, X, y)) == 5
+    learning_curve(model, X, y, train_sizes=[1.0])
+    validation_curve(model, X, y, "max_iter", [1])
+    for call in (lambda t: cross_val_score(DecisionTreeClassifier(), X, t),
+                 lambda t: cross_val_predict(DecisionTreeClassifier(), X, t),
+                 lambda t: learning_curve(DecisionTreeClassifier(), X, t),
+                 lambda t: validation_curve(DecisionTreeClassifier(), X, t, "max_depth", [1])):
+        with pytest.raises(ValueError, match="^y mixes number and text values"):
+            call(BAD["number in a list of text"])
