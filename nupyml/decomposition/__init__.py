@@ -60,7 +60,7 @@ import scipy.sparse.linalg
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 from ..utils._sparse import canonical_csr, squared_norms, used_columns
 
 
@@ -338,14 +338,13 @@ class NMF(BaseEstimator, TransformerMixin):
         self.init = init
 
     def fit_transform(self, X, y=None):
+        _check_count(self.max_iter, "max_iter")
         X = check_array(X, accept_sparse=True)
         sparse = sp.issparse(X)
         if sparse:
             X = canonical_csr(X)
         if ((X.data if sparse else X) < 0).any():
             raise ValueError("NMF input must be non-negative")
-        if self.max_iter < 1:
-            raise ValueError(f"max_iter must be at least 1, got {self.max_iter}")
         rng = check_random_state(self.random_state)
         n, d = X.shape
         k = self.n_components

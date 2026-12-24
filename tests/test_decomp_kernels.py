@@ -372,5 +372,5 @@ def test_pca_without_whitening_allows_zero_variance():
 
 
 def test_nmf_refuses_zero_iterations():
-    with pytest.raises(ValueError, match="max_iter must be at least 1, got 0"):
+    with pytest.raises(ValueError, match="max_iter must be a whole number of at least 1, got 0"):
         NMF(max_iter=0).fit(np.ones((4, 3)))
