@@ -104,6 +104,36 @@ def test_slsqp_agrees_with_scipy_on_two_curved_constraints():
         assert f(x) <= reference.fun + 1e-5
 
 
+@pytest.mark.parametrize("weights", [(1, 1), (1e-3, 1e3), (1e3, 1e-3)])
+def test_slsqp_finds_the_lowest_point_of_a_large_circle(weights):
+    """A sphere of radius 1000 cut by a plane through 0. The minimum of the sum of ``x``
+    is at ``-1000 p / |p|``, with ``p`` the ones projected on the plane."""
+    w, a = np.array(weights), np.array([1.0, -2.0, 0.5])
+    p = 1 - a * a.sum() / (a @ a)
+    for seed in range(20):
+        x = slsqp(np.sum, np.ones_like, np.random.RandomState(seed).randn(3),
+                  lambda x: w * np.array([x @ x - 1e6, a @ x]),
+                  lambda x: w[:, None] * np.array([2 * x, a]))
+        assert np.allclose(x, -1000 * p / np.linalg.norm(p), rtol=1e-8)
+
+
+@pytest.mark.parametrize("weights", [(1e-3, 1e3), (1e3, 1e-3), (1e3, 1e3)])
+def test_slsqp_gives_the_same_answer_for_scaled_constraints(weights):
+    w, rng = np.array(weights), np.random.RandomState(1)
+    con = lambda x: np.array([x @ x - 4.0, x[0] * x[1] - 1.0])
+    jac = lambda x: np.array([2 * x, [x[1], x[0], 0.0, 0.0]])
+    start = np.array([1.2, 1.0, 0.5, -0.5])
+    for _ in range(20):
+        target = rng.randn(4)
+        f, g = lambda x: np.sum((x - target) ** 4), lambda x: 4 * (x - target) ** 3
+        reference = minimize(f, start, jac=g, method="SLSQP", options={"ftol": 1e-13},
+                             constraints={"type": "eq", "fun": con, "jac": jac})
+        x = slsqp(f, g, start, lambda x: w * con(x), lambda x: w[:, None] * jac(x))
+        np.testing.assert_allclose(x, slsqp(f, g, start, con, jac), atol=1e-6)
+        assert np.abs(con(x)).max() < 1e-6
+        assert f(x) <= reference.fun + 1e-5
+
+
 def _linear_on(con, jac, start, **options):
     """Minimise the sum of ``x`` on the constraint."""
     return slsqp(np.sum, np.ones_like, np.array(start), con, jac, **options)
