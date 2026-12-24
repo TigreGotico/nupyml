@@ -59,7 +59,8 @@ class StandardScaler(BaseEstimator, TransformerMixin):
         self.mean_ = X.mean(axis=0) if self.with_mean else np.zeros(X.shape[1])
         if self.with_std:
             scale = X.std(axis=0)
-            scale[scale == 0.0] = 1.0
+            # the rounding of the mean gives a constant column a scale near 1e-17
+            scale[(scale == 0.0) | (X == X[:1]).all(axis=0)] = 1.0
             self.scale_ = scale
         else:
             self.scale_ = np.ones(X.shape[1])

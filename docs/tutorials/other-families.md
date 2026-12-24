@@ -40,7 +40,7 @@ print(x.round(3), round(float(fx), 6))
 
 `TBATS` fits a state space model by maximum likelihood, so its level, slope and seasons adapt over time. `method="regression"` fits one line and fixed waves by least squares, which is faster. `aic_` compares numbers of waves and ARMA orders on one series.
 
-`MiniRocket` turns each series into the proportion of positive values of 84 fixed filters, at several dilations. `MiniRocketClassifier` adds a ridge classifier. Use it as a fast first model for short series of one length, with at least 9 points. `alpha` is the ridge penalty and it is not chosen by cross-validation.
+`MiniRocket` turns each series into the proportion of positive values of 84 fixed filters, at several dilations. `MiniRocketClassifier` adds a ridge classifier. Use it as a fast first model for short series of one length, with at least 9 points. `alpha` is the ridge penalty. By default the classifier chooses it by leave-one-out error.
 
 ```python
 import numpy as np

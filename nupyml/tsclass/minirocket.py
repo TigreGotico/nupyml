@@ -13,11 +13,10 @@ kernels instead and also keeps the maximum.
 
 Dempster, Schmidt and Webb (2021), "MiniRocket: A Very Fast (Almost)
 Deterministic Transform for Time Series Classification", KDD,
-arXiv:2012.08791. Dilations, padding and biases follow the paper and the
-authors' code. Differences: the arithmetic is float64, not float32; the
-convolutions use numpy slices and not the paper's compiled loops, so the
-transform is slower than the reference; only one channel is read; the
-classifier uses a fixed ridge penalty instead of a cross-validated one.
+arXiv:2012.08791. Dilations, padding, biases and the grid of ridge penalties
+follow the paper and the authors' code. Differences: the arithmetic is float64,
+not float32; the convolutions use numpy slices and not the paper's compiled
+loops, so the transform is slower than the reference; only one channel is read.
 """
 from itertools import combinations
 
@@ -128,16 +127,37 @@ class MiniRocket(BaseEstimator, TransformerMixin):
         return features
 
 
+def _leave_one_out_alpha(F, y):
+    """The ridge penalty with the smallest squared leave-one-out error.
+
+    The columns of ``F`` have mean 0. The grid is that of the authors, who scale
+    each column to norm 1: a column with standard deviation 1 needs n times more.
+    """
+    n = len(F)
+    alphas = n * np.logspace(-3, 3, 10)
+    targets = np.where(y[:, None] == np.unique(y), 1.0, -1.0)
+    targets -= targets.mean(axis=0)
+    U, s, _ = np.linalg.svd(F, full_matrices=False)
+    errors = []
+    for alpha in alphas:
+        shrink = s ** 2 / (s ** 2 + alpha)
+        residual = targets - U @ (shrink[:, None] * (U.T @ targets))
+        leverage = 1 / n + U ** 2 @ shrink
+        errors.append(np.mean((residual / (1 - leverage)[:, None]) ** 2))
+    return float(alphas[np.argmin(errors)])
+
+
 class MiniRocketClassifier(BaseEstimator, ClassifierMixin):
     """:class:`MiniRocket` features, standardised, and a ridge classifier.
 
-    ``alpha`` is the ridge penalty. The other parameters are those of
-    :class:`MiniRocket`.
+    ``alpha`` is the ridge penalty. None takes the one of 10 values with the
+    smallest leave-one-out error, and ``alpha_`` holds the value in use. The
+    other parameters are those of :class:`MiniRocket`.
     """
 
     _estimator_tags = {"input": "panel"}
 
-    def __init__(self, n_features=10000, max_dilations_per_kernel=32, alpha=1.0,
+    def __init__(self, n_features=10000, max_dilations_per_kernel=32, alpha=None,
                  random_state=None):
         self.n_features = n_features
         self.max_dilations_per_kernel = max_dilations_per_kernel
@@ -156,7 +176,14 @@ class MiniRocketClassifier(BaseEstimator, ClassifierMixin):
         # The ridge weights lie in the row space of F. A basis of that space
         # gives the same model from a solve of size min(n_series, n_features).
         self.basis_ = np.linalg.qr(F.T)[0]
-        self.clf_ = RidgeClassifier(alpha=self.alpha).fit(F @ self.basis_, y)
+        F = F @ self.basis_
+        if self.alpha is not None:
+            self.alpha_ = self.alpha
+        elif len(np.unique(y)) == 1:       # each penalty gives the same model
+            self.alpha_ = 1.0
+        else:
+            self.alpha_ = _leave_one_out_alpha(F, y)
+        self.clf_ = RidgeClassifier(alpha=self.alpha_).fit(F, y)
         self.classes_ = self.clf_.classes_
         return self
 

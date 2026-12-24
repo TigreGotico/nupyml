@@ -2,7 +2,8 @@
 dilations, values stored from aeon and scikit-learn's ridge classifier."""
 import numpy as np
 import pytest
-from sklearn.linear_model import RidgeClassifier as SkRidge
+from sklearn.linear_model import RidgeClassifier as SkRidge, RidgeClassifierCV
+from sklearn.preprocessing import StandardScaler as SkScaler
 
 import nupyml
 from nupyml.tsclass import MiniRocket, MiniRocketClassifier
@@ -60,6 +61,7 @@ def _brute_force(train, X, dilations, counts):
     (84 * 2, 32, [1, 4], [1, 1]),         # exponents 0, 2
     (84 * 5, 2, [1, 4], [3, 2]),          # 2.5 each, rounded down, one left over
     (84 * 3 + 80, 1, [1], [3]),           # rounded down to a multiple of 84
+    (84 * 7, 4, [1, 2, 4], [4, 2, 1]),    # 1.75 each: 3, 1, 1, then one more for the first two
 ])
 def test_dilations_and_bias_counts(n_features, max_dilations, dilations, counts):
     model = MiniRocket(n_features, max_dilations).fit(_integers(3, 33))
@@ -169,6 +171,68 @@ def test_classifier_is_ridge_on_standardised_features(n_classes, n_series):
     np.testing.assert_allclose(clf.decision_function(X),
                                reference.decision_function(F), atol=1e-8)
     np.testing.assert_array_equal(clf.predict(X), reference.predict(F))
+
+
+@pytest.mark.parametrize("n_classes,n_series,noise", [
+    (2, 30, 1.0), (3, 45, 3.0), (2, 200, 3.0)])
+def test_default_penalty_is_the_leave_one_out_choice(n_classes, n_series, noise):
+    """scikit-learn's RidgeClassifierCV on the grid of the authors, who scale
+    each feature to norm 1 where this class scales it to variance 1."""
+    rng = np.random.RandomState(0)
+    y = np.arange(n_series + 20) % n_classes
+    t = np.linspace(0, 1, 24)
+    X = np.sin(2 * np.pi * (y[:, None] + 2) * t) + noise * rng.randn(len(y), 24)
+    clf = MiniRocketClassifier(n_features=84, random_state=0).fit(X[:n_series], y[:n_series])
+    F = clf.transformer_.transform(X)
+    F = SkScaler().fit(F[:n_series]).transform(F)
+    reference = RidgeClassifierCV(alphas=n_series * np.logspace(-3, 3, 10))
+    reference.fit(F[:n_series], y[:n_series])
+    assert clf.alpha_ == pytest.approx(reference.alpha_)
+    np.testing.assert_allclose(clf.decision_function(X),
+                               reference.decision_function(F), atol=1e-8)
+
+
+def test_wrong_labels_do_not_break_the_default_model():
+    """A fifth of the training labels is wrong. A penalty of 1 follows them."""
+    rng = np.random.RandomState(0)
+    y = np.arange(600) % 2
+    t = np.linspace(0, 1, 64)
+    X = np.sin(2 * np.pi * (np.where(y, 6, 5)[:, None] * t + rng.rand(600, 1)))
+    X += rng.randn(600, 64)
+    noisy = np.where(rng.rand(300) < 0.2, 1 - y[:300], y[:300])
+
+    def accuracy(alpha):
+        clf = MiniRocketClassifier(n_features=1680, alpha=alpha, random_state=0)
+        return (clf.fit(X[:300], noisy).predict(X[300:]) == y[300:]).mean()
+    assert accuracy(None) > 0.95
+    assert accuracy(1.0) < 0.9
+
+
+def test_classifier_gives_its_parameters_to_the_transform():
+    X = _integers(6, 33)
+    clf = MiniRocketClassifier(n_features=84 * 4, max_dilations_per_kernel=1,
+                               random_state=5).fit(X, [0, 1] * 3)
+    alone = MiniRocket(84 * 4, 1, random_state=5).fit(X)
+    np.testing.assert_array_equal(clf.transformer_.biases_, alone.biases_)
+    assert clf.transformer_.dilations_.tolist() == [1]      # 32 would give 1, 2 and 4
+    assert clf.transformer_.n_features_out_ == 84 * 4
+
+
+def test_a_feature_that_is_constant_in_training():
+    """Clean series give features that are equal in every training row, and
+    their mean has a rounding error. The model must still be scikit-learn's."""
+    rng = np.random.RandomState(0)
+    y = np.arange(220) % 2
+    t = np.linspace(0, 1, 20)
+    X = np.sin(2 * np.pi * np.where(y, 9, 3)[:, None] * t) + 0.02 * rng.randn(220, 20)
+    clf = MiniRocketClassifier(alpha=1.0, random_state=0).fit(X[:20], y[:20])
+    F = clf.transformer_.transform(X)
+    assert ((np.ptp(F[:20], axis=0) == 0) & (F[:20].std(axis=0) > 0)).any()
+    scaler = SkScaler().fit(F[:20])
+    reference = SkRidge().fit(scaler.transform(F[:20]), y[:20])
+    np.testing.assert_allclose(clf.decision_function(X),
+                               reference.decision_function(scaler.transform(F)), atol=1e-8)
+    np.testing.assert_array_equal(clf.predict(X[20:]), y[20:])
 
 
 def test_classifier_finds_a_bump_at_a_random_place():
