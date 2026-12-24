@@ -14,7 +14,8 @@ class _GraphSummarizer(BaseEstimator):
         return pagerank(A.T)                        # stationary sentence importance
 
     def summary(self, sentences, k=3):
-        _check_count(k, "k", minimum=0)
+        if k is not None:
+            _check_count(k, "k", minimum=0)
         self.fit(sentences)
         order = np.argsort(self.scores_)[::-1][:k]
         return [sentences[i] for i in sorted(order)]

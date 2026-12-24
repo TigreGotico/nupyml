@@ -120,7 +120,8 @@ class Word2Vec(BaseEstimator):
 
     def most_similar(self, word, topn=5):
         """Nearest words by cosine similarity -- the qualitative test of meaning."""
-        _check_count(topn, "topn", minimum=0)
+        if topn is not None:
+            _check_count(topn, "topn", minimum=0)
         v = self.get_vector(word)
         norms = np.linalg.norm(self.W_in, axis=1) * np.linalg.norm(v) + 1e-12
         sims = (self.W_in @ v) / norms
@@ -136,7 +137,8 @@ class Word2Vec(BaseEstimator):
         the famous ``king - man + woman ~ queen``: the offset ``b - a`` captures a
         RELATION (here, gender), and adding it to ``c`` applies that relation.
         """
-        _check_count(topn, "topn", minimum=0)
+        if topn is not None:
+            _check_count(topn, "topn", minimum=0)
         target = (self.get_vector(b) - self.get_vector(a) + self.get_vector(c))
         norms = np.linalg.norm(self.W_in, axis=1) * np.linalg.norm(target) + 1e-12
         sims = (self.W_in @ target) / norms
@@ -238,7 +240,8 @@ class GloVe(BaseEstimator):
         return self.embeddings_[self.vocab_[word]]
 
     def most_similar(self, word, topn=5):
-        _check_count(topn, "topn", minimum=0)
+        if topn is not None:
+            _check_count(topn, "topn", minimum=0)
         v = self.get_vector(word)
         norms = np.linalg.norm(self.embeddings_, axis=1) * np.linalg.norm(v) + 1e-12
         sims = (self.embeddings_ @ v) / norms

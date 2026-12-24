@@ -74,7 +74,8 @@ class HNSW(BaseEstimator):
 
     def query(self, q, k=5):
         _check_count(self.ef, "ef")
-        _check_count(k, "k")
+        if k is not None:
+            _check_count(k, "k")
         q = np.asarray(q, float).ravel()
         entry = self.entry_
         for layer in range(len(self.graph_) - 1, 0, -1):     # descend express lanes

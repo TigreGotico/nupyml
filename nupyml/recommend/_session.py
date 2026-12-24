@@ -82,7 +82,8 @@ class GRU4Rec(BaseEstimator):
         return self
 
     def recommend(self, session, k=5, exclude_seen=True):
-        _check_count(k, "k", minimum=0)
+        if k is not None:
+            _check_count(k, "k", minimum=0)
         session = list(session)
         check_ids(session)
         logits = self._logits(session).data[-1]  # scores after the last item

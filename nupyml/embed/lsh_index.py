@@ -45,7 +45,8 @@ class LSHIndex(BaseEstimator):
         return np.fromiter(cand, int) if cand else np.arange(len(self.X_))
 
     def query(self, q, k=5):
-        _check_count(k, "k")
+        if k is not None:
+            _check_count(k, "k")
         q = np.asarray(q, float).ravel()
         cand = self._candidates(q)
         sub = self.X_[cand]

@@ -43,7 +43,8 @@ class IVFPQIndex(BaseEstimator):
         return self
 
     def query(self, q, k=5):
-        _check_count(k, "k")
+        if k is not None:
+            _check_count(k, "k")
         q = np.asarray(q, float).ravel()
         cell_d = np.linalg.norm(self.centroids_ - q, axis=1)
         probe = np.argsort(cell_d)[:self.n_probe]         # nearest cells only

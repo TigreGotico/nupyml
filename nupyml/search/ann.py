@@ -82,7 +82,8 @@ class RandomProjectionLSH(BaseEstimator):
         considered, never in how they are ranked -- the returned order is exact
         among the candidates.
         """
-        _check_count(k, "k")
+        if k is not None:
+            _check_count(k, "k")
         x = np.asarray(x, float).ravel()
         candidates = set()
         for planes, table in zip(self.planes_, self.tables_):
@@ -193,7 +194,8 @@ class IVFIndex(BaseEstimator):
         return self
 
     def query(self, x, k=5):
-        _check_count(k, "k")
+        if k is not None:
+            _check_count(k, "k")
         x = np.asarray(x, float).ravel()
         # find the n_probe nearest cells, then scan only their contents
         cdists = np.linalg.norm(self.centroids_ - x, axis=1)
@@ -271,7 +273,8 @@ class ProductQuantizer(BaseEstimator):
 
     def query(self, x, k=5):
         """Approximate nearest neighbours via the asymmetric distance table."""
-        _check_count(k, "k")
+        if k is not None:
+            _check_count(k, "k")
         x = np.asarray(x, float).ravel()
         # precompute the query's distance to every sub-codebook entry, ONCE
         tables = []

@@ -67,7 +67,8 @@ class Item2Vec(BaseEstimator):
         self.W_[t] -= lr * grad_t
 
     def most_similar(self, item, k=5):
-        _check_count(k, "k", minimum=0)
+        if k is not None:
+            _check_count(k, "k", minimum=0)
         v = self.W_[self.idx_[item]]
         sims = self.W_ @ v / (np.linalg.norm(self.W_, axis=1) * np.linalg.norm(v) + 1e-9)
         order = np.argsort(-sims)

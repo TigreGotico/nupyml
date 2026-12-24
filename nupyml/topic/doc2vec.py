@@ -87,7 +87,8 @@ class Doc2Vec(BaseEstimator):
 
     def most_similar(self, i, topn=5):
         """The documents most similar to document ``i``."""
-        _check_count(topn, "topn", minimum=0)
+        if topn is not None:
+            _check_count(topn, "topn", minimum=0)
         v = self.document_vectors_
         norms = np.linalg.norm(v, axis=1) * np.linalg.norm(v[i]) + 1e-12
         sims = (v @ v[i]) / norms
