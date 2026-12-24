@@ -26,6 +26,8 @@ FEATURE_NAMES = [
 def _features(s):
     s = np.asarray(s, dtype=float)
     n = len(s)
+    if n == 0:
+        raise ValueError("X has no columns: a series needs at least one time point")
     # a constant series: the mean and std can carry a rounding residue
     mean, std = (s.mean(), s.std()) if np.ptp(s) else (s[0], 0.0)
     diffs = np.diff(s)

@@ -540,6 +540,33 @@ def cheap(name, cls):
     return {**arguments, **SEEDED_ARGUMENTS.get(name, {})}
 
 
+# Methods that draw from a model, and the names of a size as their first argument.
+DRAWS = ("sample", "generate", "simulate", "draw", "rvs")
+SIZES = ("n", "n_samples", "length", "size", "max_len")
+
+
+def draw_methods(model):
+    """The methods of ``model`` that need a size and no data to draw from it."""
+    for name in DRAWS:
+        method = getattr(model, name, None)
+        if not callable(method):
+            continue
+        first = next(iter(inspect.signature(method).parameters), None)
+        if first in SIZES:      # a sampler of a target takes a start point
+            yield name, method
+
+
+def _draws(estimator):
+    """Three draws of each method. A class with no seed gets one here."""
+    seeded = "random_state" in inspect.signature(type(estimator)).parameters
+    drawn = []
+    for name, method in draw_methods(estimator):
+        seed = {} if seeded or "random_state" not in inspect.signature(method).parameters \
+            else {"random_state": 0}
+        drawn.append((name, method(3, **seed)))
+    return drawn
+
+
 def run(name, cls):
     """Fit one estimator, with seed 0 if it takes a seed; return its state and its outputs."""
     arguments = cheap(name, cls)
@@ -548,12 +575,12 @@ def run(name, cls):
             arguments[seed] = 0
     estimator = cls(**arguments)
     if name in RUN:
-        return snapshot((RUN[name](estimator), estimator))
+        return snapshot((RUN[name](estimator), _draws(estimator), estimator))
     X, y = _make_data(estimator)
     if get_tags(estimator)["input"] not in ("graph", "edges"):    # rows of a graph are not samples
         X, y = X[::3], None if y is None else y[::3]
     _fit(estimator, X, y)
-    return snapshot((_outputs(estimator, X), estimator))
+    return snapshot((_outputs(estimator, X), _draws(estimator), estimator))
 
 
 def snapshot(value, active=()):
