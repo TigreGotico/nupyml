@@ -213,6 +213,12 @@ def _cast(x, to):
     return Tensor.where(x, 1.0, 0.0)
 
 
+def _range(start, limit, delta):
+    if start.dtype.kind == "f":     # onnxruntime counts the steps in double precision
+        start, limit, delta = float(start), float(limit), float(delta)
+    return np.arange(start, limit, delta)
+
+
 # Operators that ``to_onnx`` writes. Each takes the input values (tensors for
 # data, arrays for shapes and indices) and the node attributes as keywords.
 _RUN = {
@@ -238,7 +244,7 @@ _RUN = {
     "Shape": lambda x: np.array(x.shape, dtype=np.int64),
     "Expand": lambda x, shape: x + np.zeros(tuple(int(i) for i in shape)),
     "Conv": _conv, "MaxPool": _pool(F.max_pool2d), "AveragePool": _pool(F.avg_pool2d),
-    "Range": lambda start, limit, delta: np.arange(start, limit, delta),
+    "Range": _range,
     "Squeeze": lambda x, axes=None: x.reshape(
         [n for i, n in enumerate(x.shape)
          if (n != 1 if axes is None else i not in {int(a) % x.ndim for a in axes})]),
@@ -349,8 +355,9 @@ class OnnxModule(Module):
 def load_onnx(path_or_model):
     """Load an ONNX file or ``ModelProto`` of a ``Module`` export as a trainable ``Module``.
 
-    A tagger file uses operators (``Or``, ``Scan``, ...) outside this set. An
-    unsupported operator raises ``NotImplementedError`` that names it.
+    The file of a linear tagger uses operators (``Or``, for one) outside this set.
+    An unsupported operator, or an unsupported form of a recurrent operator or of
+    ``Scan``, raises ``NotImplementedError`` that names it.
     """
     import onnx
 

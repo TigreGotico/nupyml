@@ -408,3 +408,30 @@ def test_load_onnx_reads_squeeze_with_no_axes():
 def test_pointnet_refuses_one_cloud_without_a_batch_axis():
     with pytest.raises(ValueError, match="batch, n_points, point_dim"):
         nn.PointNet(3, 2, hidden=8, rng=0)(np.ones((8, 3)))
+
+
+def test_load_onnx_counts_the_steps_of_a_float_range_in_double_precision():
+    from onnx import TensorProto, helper
+    limits = [np.asarray(v, np.float32) for v in (0.0, 0.3, 0.1)]
+    graph = helper.make_graph(
+        [helper.make_node("Range", ["start", "limit", "delta"], ["y"])], "g",
+        [helper.make_tensor_value_info(n, TensorProto.FLOAT, []) for n in ("start", "limit", "delta")],
+        [helper.make_tensor_value_info("y", TensorProto.FLOAT, None)])
+    proto = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)], ir_version=9)
+    expected = M.run(proto, limits)[0]
+    assert len(expected) == 4        # 0.3 / 0.1 in float32 is above 3 before it is rounded
+    np.testing.assert_allclose(load_onnx(proto)(*limits).data, expected)
+
+
+@pytest.mark.parametrize("op, name", [("RNN", "sequence_lens"), ("GRU", "sequence_lens"),
+                                      ("LSTM", "sequence_lens"), ("LSTM", "P")])
+def test_load_onnx_refuses_a_recurrent_input_by_name(op, name):
+    from onnx import numpy_helper
+    proto = recurrent_model(op)
+    given = {"sequence_lens": np.int32([2, 1]), "P": np.ones((1, 12), np.float32)}[name]
+    proto.graph.initializer.append(numpy_helper.from_array(given, name))
+    proto.graph.node[0].input.extend(["", name] if name == "sequence_lens" else [""] * 4 + [name])
+    x = np.ones((2, 2, 3), np.float32)
+    assert np.isfinite(M.run(proto, (x,))[0]).all()      # a valid file
+    with pytest.raises(NotImplementedError, match=name):
+        load_onnx(proto)(x)
