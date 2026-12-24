@@ -112,6 +112,30 @@ def test_no_rows_is_a_ValueError():
         Birch().fit(np.zeros((0, 2)))
 
 
+def test_partial_fit_without_rows_groups_again():
+    X = np.random.default_rng(7).normal(size=(200, 2))
+    model = Birch(n_clusters=None).fit(X)
+    labels, n = model.labels_, len(model.subcluster_centers_)
+    theirs = skc.Birch(n_clusters=None).fit(X)
+    model.set_params(n_clusters=2).partial_fit()
+    theirs.set_params(n_clusters=skc.AgglomerativeClustering(2)).partial_fit()
+    assert len(np.unique(model.subcluster_labels_)) == len(np.unique(theirs.subcluster_labels_)) == 2
+    assert len(model.subcluster_centers_) == n
+    np.testing.assert_array_equal(model.labels_, labels)
+
+
+@pytest.mark.parametrize("branching_factor", [10 ** 12, np.inf])
+def test_a_node_takes_only_the_room_that_it_uses(branching_factor):
+    model = Birch(threshold=0.1, branching_factor=branching_factor).fit(np.eye(50))
+    assert model.root_["size"] == 50 and len(model.root_["mean"]) < 100
+
+
+def test_one_hot_rows_need_little_memory():
+    model = Birch(n_clusters=None).fit(np.eye(600))
+    room = sum(node["mean"].nbytes for node, _ in rows_of(model.root_))
+    assert room < 100e6
+
+
 def test_a_model_without_its_tree_predicts_and_asks_for_fit():
     X = np.random.default_rng(4).normal(size=(50, 2))
     model = Birch().fit(X)

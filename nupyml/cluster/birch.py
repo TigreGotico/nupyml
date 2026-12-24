@@ -5,22 +5,23 @@ from scipy.spatial.distance import cdist
 from ..base import BaseEstimator, ClusterMixin, TransformerMixin, check_is_fitted
 from ..utils import check_array
 
-# A node is a dict, so that ``nupyml.save`` can write the tree. Its arrays have room
-# for ``branching_factor + 1`` entries, of which the first ``size`` are used. An entry
-# is ``(n, mean, ss)``: the rows, their mean, and the sum of their squared distances
-# to that mean. ``child`` is None in a leaf, else one node for each entry.
+# A node is a dict, so that ``nupyml.save`` can write the tree. The first ``size``
+# rows of its arrays are its entries, at most ``limit`` of them. An entry is
+# ``(n, mean, ss)``: the rows, their mean, and the sum of their squared distances to
+# that mean. ``child`` is None in a leaf, else one node for each entry.
 
 
-def _node(n_features, branching_factor, leaf):
-    room = branching_factor + 1
-    return {"size": 0, "n": np.zeros(room), "mean": np.zeros((room, n_features)),
-            "ss": np.zeros(room), "child": None if leaf else []}
+def _node(n_features, limit, leaf):
+    return {"size": 0, "limit": limit, "n": np.zeros(1), "mean": np.zeros((1, n_features)),
+            "ss": np.zeros(1), "child": None if leaf else []}
 
 
 def _put(node, i, n, mean, ss):
     """A new entry at position ``i``; the later entries move up."""
     size = node["size"]
     for name, value in (("n", n), ("mean", mean), ("ss", ss)):
+        if size == len(node[name]):     # twice the room, so a node holds what it uses
+            node[name] = np.concatenate([node[name], np.empty_like(node[name])])
         node[name][i + 1:size + 1] = node[name][i:size]
         node[name][i] = value
     node["size"] = size + 1
@@ -47,10 +48,10 @@ def _split(node):
     closer[first] = True
     halves = []
     for take in (closer, ~closer):
-        half = _node(mean.shape[1], len(node["n"]) - 1, node["child"] is None)
+        half = _node(mean.shape[1], node["limit"], node["child"] is None)
         half["size"] = int(take.sum())
         for name in ("n", "mean", "ss"):
-            half[name][:half["size"]] = node[name][:size][take]
+            half[name] = node[name][:size][take]
         if node["child"] is not None:
             half["child"] = [child for child, t in zip(node["child"], take) if t]
         halves.append(half)
@@ -84,7 +85,7 @@ def _insert(node, x, threshold):
         _put(node, i + 1, *_summary(halves[1]))
     else:
         _put(node, size, 1, x, 0.0)
-    return _split(node) if node["size"] == len(node["n"]) else None
+    return _split(node) if node["size"] > node["limit"] else None
 
 
 def _leaf_entries(node):
@@ -146,12 +147,16 @@ class Birch(BaseEstimator, ClusterMixin, TransformerMixin):
     def fit(self, X, y=None):
         return self._grow(check_array(X), None)
 
-    def partial_fit(self, X, y=None):
+    def partial_fit(self, X=None, y=None):
         """Add the rows of ``X`` to the tree, then group the sub-clusters again.
 
-        A tree keeps the ``branching_factor`` that it started with. ``X`` is needed,
-        unlike in scikit-learn.
+        With no ``X``, only group them again, for a new ``n_clusters``; ``labels_``
+        stays. A tree keeps the ``branching_factor`` that it started with.
         """
+        if X is None:
+            check_is_fitted(self, "subcluster_centers_")
+            self._group()
+            return self
         X = check_array(X)
         root = getattr(self, "root_", None)
         if root is None and hasattr(self, "subcluster_centers_"):
@@ -170,11 +175,11 @@ class Birch(BaseEstimator, ClusterMixin, TransformerMixin):
         if root is None:
             if len(X) == 0:
                 raise ValueError("X has no rows")
-            root = _node(X.shape[1], int(self.branching_factor), leaf=True)
+            root = _node(X.shape[1], self.branching_factor, leaf=True)
         for x in X:
             halves = _insert(root, x, self.threshold)
             if halves is not None:
-                root = _node(X.shape[1], len(root["n"]) - 1, leaf=False)
+                root = _node(X.shape[1], root["limit"], leaf=False)
                 root["child"] = list(halves)
                 for i, half in enumerate(halves):
                     _put(root, i, *_summary(half))
@@ -182,6 +187,12 @@ class Birch(BaseEstimator, ClusterMixin, TransformerMixin):
         counts, means = zip(*_leaf_entries(root))
         self.subcluster_counts_ = np.concatenate(counts).astype(int)
         self.subcluster_centers_ = np.concatenate(means)
+        self._group()
+        self.n_features_in_ = X.shape[1]
+        self.labels_ = self.predict(X)
+        return self
+
+    def _group(self):
         n_subclusters = len(self.subcluster_centers_)
         if self.n_clusters is not None and n_subclusters > self.n_clusters:
             Z = sch.linkage(self.subcluster_centers_, method="ward")
@@ -189,9 +200,6 @@ class Birch(BaseEstimator, ClusterMixin, TransformerMixin):
                 Z, t=self.n_clusters, criterion="maxclust") - 1
         else:
             self.subcluster_labels_ = np.arange(n_subclusters)
-        self.n_features_in_ = X.shape[1]
-        self.labels_ = self.predict(X)
-        return self
 
     def predict(self, X):
         check_is_fitted(self, "subcluster_centers_")
