@@ -318,14 +318,14 @@
   "task": "learning_to_rank",
   "metric": "ndcg@10",
   "submission": "baseline_lambdamart",
-  "score": 0.8999950652156927,
+  "score": 0.900146284305329,
   "higher_is_better": true
  },
  {
   "task": "learning_to_rank",
   "metric": "ndcg@10",
   "submission": "baseline_pointwise_ridge",
-  "score": 0.9884098490638425,
+  "score": 0.9884098490638428,
   "higher_is_better": true
  },
  {

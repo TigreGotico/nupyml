@@ -67,7 +67,9 @@ A model that an older version saved keeps its old values for these ids until you
 
 ## Ranking
 
-`LambdaMART` and `RankNet` learn to rank. The functions `ndcg_at_k`, `ndcg_from_scores`, `dcg_at_k`, `average_precision`, `mean_average_precision`, `mean_reciprocal_rank` and `hit_rate_at_k` judge an order.
+`LambdaMART` and `RankNet` learn to rank. The functions `ndcg_at_k`, `ndcg_from_scores`, `dcg_at_k`, `average_precision`, `mean_average_precision`, `mean_reciprocal_rank` and `hit_rate_at_k` judge an order. They take the relevance of the items in the order of the ranking.
+
+`ndcg_from_scores` and `nupyml.metrics.ndcg_score` take the scores. Items with equal scores have no order, so these functions give the mean over all orders of such items. A model that gives each item the same score gets the value of a random order, not 1. `ndcg_score` takes one row for each query and gives each query the same weight.
 
 ## Ratings from comparisons
 
