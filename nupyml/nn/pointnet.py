@@ -40,8 +40,7 @@ class PointNet(Module):
 
     def forward(self, clouds):
         x = Tensor._wrap(clouds)
-        B, N, D = x.shape
-        feats = _run(self.point_mlp, x.reshape(B * N, D)).reshape(B, N, -1)
+        feats = _run(self.point_mlp, x)                    # the same MLP for each point
         pooled = feats.max(axis=1)                         # symmetric pool -> invariant
         return _run(self.head, pooled)
 

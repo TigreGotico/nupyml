@@ -10,6 +10,7 @@ from ..sequence._base import SequenceTagger
 from ..version import VERSION_STR
 from .estimators import estimator_graph
 from .graph import Graph
+from .recurrent import RUNNERS
 from .sequence import sequence_graph
 from .trace import TO_BOOL, trace
 
@@ -130,7 +131,7 @@ def to_onnx(obj, example_inputs=None, path=None, *, input_names=None, output_nam
     if isinstance(obj, Module):
         if options:
             raise TypeError(f"unknown keyword arguments for a module: {', '.join(options)}")
-        graph = trace(obj, example_inputs, input_names, output_names, dynamic_axes)
+        graph = trace(obj, example_inputs, input_names, output_names, dynamic_axes, dtype)
         return graph_to_onnx(graph, path, dtype=dtype, opset=opset)
     arguments = {"example_inputs": example_inputs, "input_names": input_names,
                  "output_names": output_names, "dynamic_axes": dynamic_axes}
@@ -237,13 +238,50 @@ _RUN = {
     "Shape": lambda x: np.array(x.shape, dtype=np.int64),
     "Expand": lambda x, shape: x + np.zeros(tuple(int(i) for i in shape)),
     "Conv": _conv, "MaxPool": _pool(F.max_pool2d), "AveragePool": _pool(F.avg_pool2d),
+    "Range": lambda start, limit, delta: np.arange(int(start), int(limit), int(delta)),
+    "Squeeze": lambda x, axes: x.reshape([n for i, n in enumerate(x.shape)
+                                          if i not in {int(a) for a in axes}]),
+    **RUNNERS,
 }
 _ARRAY_INPUTS = {"Reshape": (1,), "Slice": (1, 2, 3, 4), "Gather": (1,), "Pad": (1, 2),
-                 "Unsqueeze": (1,), "ReduceSum": (1,), "Pow": (1,), "Clip": (1, 2), "Expand": (1,)}
+                 "Unsqueeze": (1,), "ReduceSum": (1,), "Pow": (1,), "Clip": (1, 2), "Expand": (1,),
+                 "Range": (0, 1, 2), "Squeeze": (1,)}
 
 
 def _array(value):
     return value.data if isinstance(value, Tensor) else np.asarray(value)
+
+
+def _scan(values, inputs, body, num_scan_inputs, scan_input_directions,
+          scan_output_directions):
+    """The ``Scan`` that a recurrent layer writes: scan axis 0, forward or reverse."""
+    names, produced, nodes = body
+    n_states = len(names) - num_scan_inputs
+    states = [Tensor._wrap(values[name]) for name in inputs[:n_states]]
+    sequences = [Tensor._wrap(values[name]) for name in inputs[n_states:]]
+    steps = range(len(sequences[0].data))
+    rows = {t: None for t in steps}
+    for t in reversed(steps) if scan_input_directions[0] else steps:
+        inner = dict(values)
+        inner.update(zip(names, states + [sequence[t] for sequence in sequences]))
+        _execute(nodes, inner)
+        states = [inner[name] for name in produced[:n_states]]
+        rows[t] = [inner[name] for name in produced[n_states:]]
+    return (*states, *(Tensor.stack(column, axis=0) for column in zip(*rows.values())))
+
+
+def _execute(nodes, values):
+    """Run parsed nodes in order and write their outputs into ``values``."""
+    for op_type, ins, outs, attrs in nodes:
+        if op_type == "Scan":
+            result = _scan(values, ins, **attrs)
+        else:
+            raw = _ARRAY_INPUTS.get(op_type, ())
+            result = _RUN[op_type](*[
+                None if not name else
+                _array(values[name]) if i in raw else Tensor._wrap(values[name])
+                for i, name in enumerate(ins)], **attrs)
+        values.update(zip(outs, result if isinstance(result, tuple) else (result,)))
 
 
 class OnnxModule(Module):
@@ -267,12 +305,20 @@ class OnnxModule(Module):
         self._constants = {n: a for n, a in arrays.items() if n not in self.weights}
         self._inputs = [i.name for i in graph_proto.input]
         self._outputs = [o.name for o in graph_proto.output]
-        self._nodes = [(n.op_type, list(n.input), list(n.output),
-                        {a.name: helper.get_attribute_value(a) for a in n.attribute})
-                       for n in graph_proto.node]
-        for op_type, *_ in self._nodes:
-            if op_type not in _RUN:
-                raise NotImplementedError(f"ONNX operator {op_type!r} is not supported")
+        def parse(graph):
+            nodes = []
+            for n in graph.node:
+                attrs = {a.name: helper.get_attribute_value(a) for a in n.attribute}
+                if n.op_type == "Scan":
+                    body = attrs["body"]
+                    attrs["body"] = ([i.name for i in body.input],
+                                     [o.name for o in body.output], parse(body))
+                elif n.op_type not in _RUN:
+                    raise NotImplementedError(f"ONNX operator {n.op_type!r} is not supported")
+                nodes.append((n.op_type, list(n.input), list(n.output), attrs))
+            return nodes
+
+        self._nodes = parse(graph_proto)
 
     def _members(self):
         yield from self.weights.items()
@@ -282,12 +328,7 @@ class OnnxModule(Module):
         values.update(self.weights)
         for name, value in zip(self._inputs, inputs):
             values[name] = value if np.asarray(value).dtype.kind in "iub" else Tensor._wrap(value)
-        for op_type, ins, outs, attrs in self._nodes:
-            raw = _ARRAY_INPUTS.get(op_type, ())
-            args = [None if not name else
-                    _array(values[name]) if i in raw else Tensor._wrap(values[name])
-                    for i, name in enumerate(ins)]
-            values[outs[0]] = _RUN[op_type](*args, **attrs)
+        _execute(self._nodes, values)
         outputs = [values[name] for name in self._outputs]
         return outputs[0] if len(outputs) == 1 else tuple(outputs)
 
