@@ -47,7 +47,8 @@ sequence.StructuredPerceptron | Structured perceptron | 2002 | Collins | Discrim
 sequence.HashedLinearTagger | Passive-aggressive tagger | 2003 | Shalev-Shwartz; Crammer; Dekel; Singer | Online Passive-Aggressive Algorithms | Online machine learning |  | Labels each word alone, with fast weights in a hash table. |
 + 2006 | Crammer; Dekel; Keshet; Shalev-Shwartz; Singer | Online Passive-Aggressive Algorithms | url:https://www.jmlr.org/papers/v7/crammer06a.html
 sequence.levenshtein | Levenshtein distance | 1966 | Levenshtein | Binary codes capable of correcting deletions, insertions, and reversals | Levenshtein distance |  | Counts the letters to insert, delete or change to turn one word into another. |
-text.LevenshteinAutomaton LevenshteinDictionary | Levenshtein automaton | 2002 | Schulz; Mihov | Fast string correction with Levenshtein automata | Levenshtein automaton | doi:10.1007/s10032-002-0082-8 | Lists the words of a dictionary that are within a few edits of a word. |
+text.LevenshteinAutomaton LevenshteinDictionary | Levenshtein automaton | 2001 | Schulz; Mihov | Fast String Correction with Levenshtein-Automata | Levenshtein automaton | url:https://www.cis.lmu.de/download/cis-berichte/01-127.pdf | Lists the words of a dictionary that are within a few edits of a word. |
++ 2002 | Schulz; Mihov | Fast string correction with Levenshtein automata | doi:10.1007/s10032-002-0082-8
 + 1996 | Oflazer | Error-tolerant Finite-state Recognition with Applications to Morphological Analysis and Spelling Correction | acl:J96-1003
 sequence.damerau_levenshtein | Damerau-Levenshtein distance | 1964 | Damerau | A technique for computer detection and correction of spelling errors | Damerau–Levenshtein distance |  | Also counts two swapped letters as one error. |
 sequence.hamming | Hamming distance | 1950 | Hamming | Error Detecting and Error Correcting Codes | Hamming distance |  | Counts the positions where two words of equal length differ. |

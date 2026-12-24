@@ -8207,6 +8207,20 @@
    "year": 1995
   }
  ],
+ "fast string correction with levenshtein automata|schulz|2001": [
+  {
+   "authors": [
+    "Klaus U. Schulz",
+    "Stoyan Mihov"
+   ],
+   "title": "Fast String Correction with Levenshtein-Automata",
+   "type": "report",
+   "url": "https://www.cis.lmu.de/download/cis-berichte/01-127.pdf",
+   "venue": "CIS-Bericht-01-127, University of Munich",
+   "via": "read",
+   "year": 2001
+  }
+ ],
  "fast string correction with levenshtein automata|schulz|2002": [
   {
    "authors": [

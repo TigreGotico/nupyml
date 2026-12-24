@@ -132,6 +132,16 @@ def test_empty_cases_duplicates_and_ties():
     assert LevenshteinDictionary(iter(["one"])).search("on") == [("one", 1)]
 
 
+def test_search_leaves_a_branch_when_the_automaton_is_dead(monkeypatch):
+    read = []
+    step = LevenshteinAutomaton.step
+    monkeypatch.setattr(LevenshteinAutomaton, "step",
+                        lambda self, state, char: read.append(char) or step(self, state, char))
+    dictionary = LevenshteinDictionary(["abc"] + ["z" + "y" * n for n in range(1, 200)])
+    assert dictionary.search("abc", 1) == [("abc", 0)]
+    assert sorted(read) == ["a", "b", "c", "y", "z"]    # not the 199 nodes under "zy"
+
+
 def test_characters_outside_ascii_and_a_long_word():
     dictionary = LevenshteinDictionary(["são joão", "évora", "x" * 5000])
     assert dictionary.search("sao joao", 2) == [("são joão", 2)]
