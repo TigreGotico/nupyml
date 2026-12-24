@@ -1,6 +1,6 @@
 {
  "subpackages": 78,
- "classes": 822,
+ "classes": 820,
  "areas": [
   {
    "area": "Neural networks",
@@ -10,7 +10,7 @@
     "gnn"
    ],
    "summary": "The autograd engine, layers, losses, optimizers, architectures and graph networks",
-   "classes": 221,
+   "classes": 219,
    "functions": 26
   },
   {

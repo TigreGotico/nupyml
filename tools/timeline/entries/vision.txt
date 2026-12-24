@@ -44,3 +44,58 @@ image.slic | SLIC superpixels | 2010 | Achanta; Shaji; Smith; Lucchi; Fua; Süss
 + 2012 | Achanta; Shaji; Smith; Lucchi; Fua; Süsstrunk | SLIC Superpixels Compared to State-of-the-Art Superpixel Methods | 
 image.watershed | Watershed | 1994 | Meyer | Topographic distance and watershed lines | Watershed (image processing) |  | Floods the image like a landscape until the waters meet at the borders. |
 + 1979 | Beucher, Serge; Lantuéjoul, Christian | Use of Watersheds in Contour Detection | 
+image.otsu_threshold multi_otsu_thresholds | Otsu's method | 1979 | Otsu | A threshold selection method from gray-level histograms | Otsu's method | doi:10.1109/tsmc.1979.4310076 | Splits dark from bright at the level that separates the two groups best. |
+image.triangle_threshold | Triangle threshold | 1977 | Zack; Rogers; Latt | Automatic measurement of sister chromatid exchange frequency | Thresholding (image processing) | doi:10.1177/25.7.70454 | Finds a small bright or dark part beside one large mode. |
+image.intermeans_threshold | Iterative intermeans threshold | 1978 | Ridler; Calvard | Picture thresholding using an iterative selection method | Thresholding (image processing) | doi:10.1109/tsmc.1978.4310039 | Moves the limit until it lies midway between the two group means. |
+image.max_entropy_threshold | Maximum entropy threshold | 1985 | Kapur; Sahoo; Wong | A new method for gray-level picture thresholding using the entropy of the histogram | Thresholding (image processing) | doi:10.1016/0734-189x(85)90125-2 | Picks the limit that keeps the most information in both groups. |
+image.minimum_error_threshold | Minimum error threshold | 1986 | Kittler; Illingworth | Minimum error thresholding |  | doi:10.1016/0031-3203(86)90030-0 | Fits a bell curve to each group and picks the limit with the fewest errors. |
+image.yen_threshold | Yen threshold | 1995 | Yen; Chang; Chang | A new criterion for automatic multilevel thresholding |  | doi:10.1109/83.366472 | Picks the limit with the largest entropic correlation. |
+image.niblack_threshold | Niblack threshold | 1986 | Niblack | An Introduction to Digital Image Processing | Thresholding (image processing) |  | Sets the limit from the mean and the spread around each pixel. |
+image.sauvola_threshold | Sauvola threshold | 1997 | Sauvola; Seppänen; Haapakoski; Pietikäinen | Adaptive document binarization | Thresholding (image processing) | doi:10.1109/icdar.1997.619831 | Reads text on stained or unevenly lit pages. |
++ 2000 | Sauvola; Pietikäinen | Adaptive document image binarization | doi:10.1016/s0031-3203(99)00055-2
+image.wolf_jolion_threshold | Wolf-Jolion threshold | 2002 | Wolf; Jolion; Chassaing | Text localization, enhancement and binarization in multimedia documents |  | doi:10.1109/icpr.2002.1048482 | Reads text of low contrast, as in video. |
++ 2004 | Wolf; Jolion | Extraction and recognition of artificial text in multimedia documents | doi:10.1007/s10044-003-0197-7
+image.bernsen_threshold | Bernsen threshold | 1986 | Bernsen | Dynamic thresholding of grey-level images | Thresholding (image processing) |  | Uses the midpoint of the darkest and brightest pixel near each point. |
+image.bradley_threshold | Integral-image adaptive threshold | 2007 | Bradley; Roth | Adaptive Thresholding using the Integral Image |  | doi:10.1080/2151237x.2007.10129236 | Compares each pixel with the mean around it, fast enough for video. |
+image.grey_erosion grey_dilation | Grey-scale morphology | 1978? | Nakagawa; Rosenfeld | A note on the use of local min and max operations in digital picture processing | Mathematical morphology |  | Shrinks or grows the bright parts of an image. |
++ 1986 | Sternberg | Grayscale morphology | doi:10.1016/0734-189x(86)90004-6
+image.grey_opening grey_closing | Morphological opening and closing | 1975? | Matheron | Random Sets and Integral Geometry | Mathematical morphology |  | Removes small bright or dark details and keeps the rest. |
++ 1982 | Serra | Image Analysis and Mathematical Morphology
+image.hit_or_miss | Hit-or-miss transform | 1982 | Serra | Image Analysis and Mathematical Morphology | Hit-or-miss transform |  | Finds an exact small pattern of pixels. |
+image.white_tophat black_tophat | Top-hat transform | 1979? | Meyer | Iterative image transformations for an automatic screening of cervical smears | Top-hat transform | doi:10.1177/27.1.438499 | Keeps small details and removes the uneven background. |
+image.running_minimum | van Herk and Gil-Werman filter | 1992 | van Herk | A fast algorithm for local minimum and maximum filters on rectangular and octagonal kernels |  | doi:10.1016/0167-8655(92)90069-c | Finds the minimum of every window at a cost that does not grow with the window. |
++ 1993 | Gil; Werman | Computing 2-D min, median, and max filters | doi:10.1109/34.211471
+image.reconstruction | Morphological reconstruction | 1992 | Vincent | Morphological grayscale reconstruction: definition, efficient algorithm and applications in image analysis |  | doi:10.1109/cvpr.1992.223122 | Keeps the parts of an image that a marker can reach. |
++ 1993 | Vincent | Morphological grayscale reconstruction in image analysis: applications and efficient algorithms | doi:10.1109/83.217222
+image.area_opening | Area opening | 1993 | Vincent | Grayscale area openings and closings, their efficient implementation and applications |  |  | Removes bright specks below a size and keeps all other shapes. |
++ 2002 | Meijster; Wilkinson | A comparison of algorithms for connected set openings and closings | doi:10.1109/34.993556
+image.rgb_to_hsv hsv_to_rgb | HSV colour space | 1978 | Smith | Color gamut transform pairs | HSL and HSV | doi:10.1145/965139.807361 | Describes a colour by hue, saturation and value. |
+image.rgb_to_ycbcr ycbcr_to_rgb | YCbCr colour space | 1982 | CCIR | Encoding parameters of digital television for studios (Recommendation 601) | YCbCr |  | Separates brightness from colour, as video and JPEG do. |
++ 1992 | Hamilton | JPEG File Interchange Format, version 1.02
+image.rgb_to_lab lab_to_rgb | CIELAB colour space | 1977 | Robertson | The CIE 1976 color-difference formulae | CIELAB color space | doi:10.1002/j.1520-6378.1977.tb00104.x | A colour space where distance follows what people see. |
+image.rgb_to_gray gray_to_rgb | Luma of BT.601 | 1982 | CCIR | Encoding parameters of digital television for studios (Recommendation 601) | Grayscale |  | Turns a colour image into gray as bright as it looks. |
+image.average_hash | Average hash | 2011 | Krawetz | Looks Like It | Perceptual hashing | url:https://www.hackerfactor.com/blog/index.php?/archives/432-Looks-Like-It.html | Sums an image up in a few bits: brighter or darker than the mean. |
+image.difference_hash | Difference hash | 2013 | Krawetz | Kind of Like That | Perceptual hashing | url:https://www.hackerfactor.com/blog/index.php?/archives/529-Kind-of-Like-That.html | Knows if a screen or a cover is one it saw before. | David Oftedal suggested the difference hash.
+image.perceptual_hash | Perceptual hash | 2004? | Coskun; Sankur | Robust video hash extraction | Perceptual hashing |  | A hash from the coarse waves of an image, robust to blur and noise. |
++ 2010 | Zauner | Implementation and Benchmarking of Perceptual Image Hash Functions
+image.block_mean_hash | Block mean hash | 2006 | Yang; Gu; Niu | Block Mean Value Based Image Perceptual Hashing | Perceptual hashing |  | A hash from the mean of each block of an image. |
+image.SingleGaussianBackground | Single-Gaussian background model | 1996 | Wren; Azarbayejani; Darrell; Pentland | Pfinder: real-time tracking of the human body | Foreground detection | doi:10.1117/12.229194 | Learns the empty scene and marks what differs. |
++ 1997 | Wren; Azarbayejani; Darrell; Pentland | Pfinder: real-time tracking of the human body
+image.GaussianMixtureBackground | Adaptive background mixture | 1999 | Stauffer; Grimson | Adaptive background mixture models for real-time tracking | Foreground detection |  | Learns a scene that flickers and marks what differs. |
++ 2004 | Zivkovic | Improved adaptive Gaussian mixture model for background subtraction | doi:10.1109/icpr.2004.1333992
+image.MotionHistory | Motion history image | 1996 | Bobick; Davis | Real-time recognition of activity using temporal templates |  |  | Keeps recent motion in one image, for gestures. |
++ 2001 | Bobick; Davis | The recognition of human movement using temporal templates
+image.block_matching | Block matching | 1981 | Jain; Jain | Displacement measurement and its application in interframe image coding | Block-matching algorithm | doi:10.1109/tcom.1981.1094950 | Finds where each small square of a frame moved. |
+image.equalize_histogram | Histogram equalization | 1974 | Hall | Almost uniform distributions for computer image enhancement | Histogram equalization | doi:10.1109/t-c.1974.223892 | Spreads the levels of a dim image over the whole range. |
++ 1977 | Hummel | Image enhancement by histogram transformation
+image.clahe | CLAHE | 1987 | Pizer; Amburn; Austin; Cromartie; Geselowitz; Greer; ter Haar Romeny; Zimmerman; Zuiderveld | Adaptive histogram equalization and its variations | Adaptive histogram equalization | doi:10.1016/s0734-189x(87)80186-x | Raises local contrast up to a limit. |
++ 1994 | Zuiderveld | Contrast Limited Adaptive Histogram Equalization
+image.gamma_correction | Gamma correction | 1950? | Oliver | Tone rendition in television | Gamma correction |  | Brightens or darkens the middle tones. |
++ 1998 | Poynton | Rehabilitation of gamma | doi:10.1117/12.320126
+image.variance_of_laplacian | Variance of the Laplacian | 2000 | Pech-Pacheco; Cristobal; Chamorro-Martinez; Fernandez-Valdivia | Diatom autofocusing in brightfield microscopy: a comparative study |  | doi:10.1109/icpr.2000.903548 | Tells how sharp a picture is. |
+image.tenengrad | Tenengrad focus measure | 1970 | Tenenbaum | Accommodation in computer vision |  |  | Tells how sharp a picture is from the strength of its edges. |
++ 1988 | Krotkov | Focusing | doi:10.1007/bf00127822
+image.structural_similarity | SSIM | 2004 | Wang; Bovik; Sheikh; Simoncelli | Image quality assessment: from error visibility to structural similarity | Structural similarity index measure | doi:10.1109/tip.2003.819861 | Scores how alike two images look. |
+image.multiscale_structural_similarity | MS-SSIM | 2003 | Wang; Simoncelli; Bovik | Multiscale structural similarity for image quality assessment | Structural similarity index measure | doi:10.1109/acssc.2003.1292216 | SSIM over several sizes of the image. |
+image.universal_quality_index | Universal quality index | 2002 | Wang; Bovik | A universal image quality index | Structural similarity index measure | doi:10.1109/97.995823 | The forerunner of SSIM. |
+image.gradient_magnitude_similarity | Gradient magnitude similarity deviation | 2014 | Xue; Zhang; Mou; Bovik | Gradient Magnitude Similarity Deviation: A Highly Efficient Perceptual Image Quality Index |  | arxiv:1308.3052 | Scores how alike the edges of two images are. |

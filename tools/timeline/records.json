@@ -1,4 +1,19 @@
 {
+ "a baseline for detecting misclassified and out of distribution examples in neural networks|hendrycks|2017": [
+  {
+   "arxiv": "1610.02136",
+   "authors": [
+    "Dan Hendrycks",
+    "Kevin Gimpel"
+   ],
+   "journal_ref": "International Conference on Learning Representations 2017",
+   "title": "A Baseline for Detecting Misclassified and Out-of-Distribution Examples in Neural Networks",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2016
+  }
+ ],
  "a bayesian committee machine|tresp|2000": [
   {
    "authors": [
@@ -137,6 +152,24 @@
    "via": "crossref",
    "volume": "29",
    "year": 1996
+  }
+ ],
+ "a comparison of algorithms for connected set openings and closings|meijster|2002": [
+  {
+   "authors": [
+    "A. Meijster",
+    "M.H.F. Wilkinson"
+   ],
+   "doi": "10.1109/34.993556",
+   "issue": "4",
+   "pages": "484-494",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "A comparison of algorithms for connected set openings and closings",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Pattern Analysis and Machine Intelligence",
+   "via": "crossref",
+   "volume": "24",
+   "year": 2002
   }
  ],
  "a comparison of document clustering techniques|steinbach|2000": [
@@ -297,6 +330,24 @@
    "via": "crossref",
    "volume": "",
    "year": 1994
+  }
+ ],
+ "a critique and improvement of an evaluation metric for text segmentation|pevzner|2002": [
+  {
+   "authors": [
+    "Lev Pevzner",
+    "Marti A. Hearst"
+   ],
+   "doi": "10.1162/089120102317341756",
+   "issue": "1",
+   "pages": "19-36",
+   "publisher": "MIT Press",
+   "title": "A Critique and Improvement of an Evaluation Metric for Text Segmentation",
+   "type": "journal-article",
+   "venue": "Computational Linguistics",
+   "via": "crossref",
+   "volume": "28",
+   "year": 2002
   }
  ],
  "a decision theoretic generalization of on line learning and an application to boosting|freund|1995": [
@@ -483,6 +534,23 @@
    "via": "crossref",
    "volume": "",
    "year": 2008
+  }
+ ],
+ "a fast algorithm for local minimum and maximum filters on rectangular and octagonal kernel|van herk|1992": [
+  {
+   "authors": [
+    "Marcel van Herk"
+   ],
+   "doi": "10.1016/0167-8655(92)90069-c",
+   "issue": "7",
+   "pages": "517-521",
+   "publisher": "Elsevier BV",
+   "title": "A fast algorithm for local minimum and maximum filters on rectangular and octagonal kernels",
+   "type": "journal-article",
+   "venue": "Pattern Recognition Letters",
+   "via": "crossref",
+   "volume": "13",
+   "year": 1992
   }
  ],
  "a fast algorithm for nonlinearly constrained optimization calculations|powell|1978": [
@@ -931,6 +999,24 @@
    "year": 2012
   }
  ],
+ "a learning method for system identification|nagumo|1967": [
+  {
+   "authors": [
+    "J. Nagumo",
+    "A. Noda"
+   ],
+   "doi": "10.1109/tac.1967.1098599",
+   "issue": "3",
+   "pages": "282-287",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "A learning method for system identification",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Automatic Control",
+   "via": "crossref",
+   "volume": "12",
+   "year": 1967
+  }
+ ],
  "a linear regression model for the analysis of life times|aalen|1989": [
   {
    "authors": [
@@ -1165,6 +1251,22 @@
    "year": 1994
   }
  ],
+ "a new algorithm for the alignment of phonetic sequences|kondrak|2000": [
+  {
+   "acl": "A00-2038",
+   "authors": [
+    "Grzegorz Kondrak"
+   ],
+   "doi": "",
+   "pages": "",
+   "publisher": "",
+   "title": "A New Algorithm for the Alignment of Phonetic Sequences",
+   "type": "proceedings-article",
+   "venue": "1st Meeting of the North American Chapter of the Association for Computational Linguistics",
+   "via": "acl",
+   "year": 2000
+  }
+ ],
  "a new approach for filtering nonlinear systems|julier|1995": [
   {
    "authors": [
@@ -1218,6 +1320,25 @@
    "year": 1989
   }
  ],
+ "a new criterion for automatic multilevel thresholding|yen|1995": [
+  {
+   "authors": [
+    "Jui-Cheng Yen",
+    "Fu-Juay Chang",
+    "Shyang Chang"
+   ],
+   "doi": "10.1109/83.366472",
+   "issue": "3",
+   "pages": "370-378",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "A new criterion for automatic multilevel thresholding",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Image Processing",
+   "via": "crossref",
+   "volume": "4",
+   "year": 1995
+  }
+ ],
  "a new family of power transformations to improve normality or symmetry|yeo|2000": [
   {
    "authors": [
@@ -1269,6 +1390,25 @@
    "via": "crossref",
    "volume": "76",
    "year": 2001
+  }
+ ],
+ "a new method for gray level picture thresholding using the entropy of the histogram|kapur|1985": [
+  {
+   "authors": [
+    "J.N. Kapur",
+    "P.K. Sahoo",
+    "A.K.C. Wong"
+   ],
+   "doi": "10.1016/0734-189x(85)90125-2",
+   "issue": "3",
+   "pages": "273-285",
+   "publisher": "Elsevier BV",
+   "title": "A new method for gray-level picture thresholding using the entropy of the histogram",
+   "type": "journal-article",
+   "venue": "Computer Vision, Graphics, and Image Processing",
+   "via": "crossref",
+   "volume": "29",
+   "year": 1985
   }
  ],
  "a new polynomial time algorithm for linear programming|karmarkar|1984": [
@@ -1356,6 +1496,24 @@
    "year": 2005
   }
  ],
+ "a nonparametric approach for multiple change point analysis of multivariate data|matteson|2014": [
+  {
+   "authors": [
+    "David S. Matteson",
+    "Nicholas A. James"
+   ],
+   "doi": "10.1080/01621459.2013.849605",
+   "issue": "505",
+   "pages": "334-345",
+   "publisher": "Informa UK Limited",
+   "title": "A Nonparametric Approach for Multiple Change Point Analysis of Multivariate Data",
+   "type": "journal-article",
+   "venue": "Journal of the American Statistical Association",
+   "via": "crossref",
+   "volume": "109",
+   "year": 2014
+  }
+ ],
  "a nonparametric estimate of a multivariate density function|loftsgaarden|1965": [
   {
    "authors": [
@@ -1407,6 +1565,25 @@
    "via": "crossref",
    "volume": "10",
    "year": 1989
+  }
+ ],
+ "a note on the use of local min and max operations in digital picture processing|nakagawa|1978": [
+  {
+   "authors": [
+    "Yasuo Nakagawa",
+    "Azriel Rosenfeld"
+   ],
+   "doi": "10.1109/TSMC.1978.4310040",
+   "issue": "",
+   "pages": "632-635",
+   "publisher": "",
+   "title": "A note on the use of local min and max operations in digital picture processing",
+   "type": "article",
+   "url": "https://zbmath.org/3596715",
+   "venue": "IEEE Transactions on Systems, Man, and Cybernetics",
+   "via": "zbmath",
+   "volume": "8",
+   "year": 1978
   }
  ],
  "a novel anomaly detection scheme based on principal component classifier|shyu|2003": [
@@ -1685,6 +1862,23 @@
    "year": 2012
   }
  ],
+ "a sharper bonferroni procedure for multiple tests of significance|hochberg|1988": [
+  {
+   "authors": [
+    "YOSEF HOCHBERG"
+   ],
+   "doi": "10.1093/biomet/75.4.800",
+   "issue": "4",
+   "pages": "800-802",
+   "publisher": "Oxford University Press (OUP)",
+   "title": "A sharper Bonferroni procedure for multiple tests of significance",
+   "type": "journal-article",
+   "venue": "Biometrika",
+   "via": "crossref",
+   "volume": "75",
+   "year": 1988
+  }
+ ],
  "a simple approach to bayesian network computations|zhang|1994": [
   {
    "authors": [
@@ -1770,6 +1964,24 @@
    "year": 1992
   }
  ],
+ "a simple sequentially rejective multiple test procedure|holm|1979": [
+  {
+   "authors": [
+    "Sture Holm"
+   ],
+   "doi": "",
+   "issue": "",
+   "pages": "65-70",
+   "publisher": "",
+   "title": "A simple sequentially rejective multiple test procedure",
+   "type": "article",
+   "url": "https://zbmath.org/3624650",
+   "venue": "Scandinavian Journal of Statistics",
+   "via": "zbmath",
+   "volume": "6",
+   "year": 1979
+  }
+ ],
  "a simple test for heteroscedasticity and random coefficient variation|breusch|1979": [
   {
    "authors": [
@@ -1786,6 +1998,23 @@
    "via": "crossref",
    "volume": "47",
    "year": 1979
+  }
+ ],
+ "a simple unified framework for detecting out of distribution samples and adversarial attac|lee|2018": [
+  {
+   "arxiv": "1807.03888",
+   "authors": [
+    "Kimin Lee",
+    "Kibok Lee",
+    "Honglak Lee",
+    "Jinwoo Shin"
+   ],
+   "journal_ref": "",
+   "title": "A Simple Unified Framework for Detecting Out-of-Distribution Samples and Adversarial Attacks",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2018
   }
  ],
  "a simplex method for function minimization|nelder|1965": [
@@ -2026,6 +2255,43 @@
    "year": 2021
   }
  ],
+ "a statistical model based voice activity detection|sohn|1999": [
+  {
+   "authors": [
+    "Jongseo Sohn",
+    "Nam Soo Kim",
+    "Wonyong Sung"
+   ],
+   "doi": "10.1109/97.736233",
+   "issue": "1",
+   "pages": "1-3",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "A statistical model-based voice activity detection",
+   "type": "journal-article",
+   "venue": "IEEE Signal Processing Letters",
+   "via": "crossref",
+   "volume": "6",
+   "year": 1999
+  }
+ ],
+ "a stemming algorithm for the portuguese language|orengo|2001": [
+  {
+   "authors": [
+    "V.M. Orengo",
+    "C. Huyck"
+   ],
+   "doi": "10.1109/spire.2001.989755",
+   "issue": "",
+   "pages": "186-193",
+   "publisher": "IEEE",
+   "title": "A stemming algorithm for the portuguese language",
+   "type": "proceedings-article",
+   "venue": "Proceedings Eighth Symposium on String Processing and Information Retrieval",
+   "via": "crossref",
+   "volume": "",
+   "year": 2001
+  }
+ ],
  "a stochastic approximation method|robbins|1951": [
   {
    "authors": [
@@ -2075,6 +2341,44 @@
    "year": 1988
   }
  ],
+ "a study of smoothing methods for language models applied to ad hoc information retrieval|zhai|2001": [
+  {
+   "authors": [
+    "Chengxiang Zhai",
+    "John Lafferty"
+   ],
+   "doi": "10.1145/383952.384019",
+   "issue": "",
+   "pages": "334-342",
+   "publisher": "ACM",
+   "title": "A study of smoothing methods for language models applied to Ad Hoc information retrieval",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 24th annual international ACM SIGIR conference on Research and development in information retrieval",
+   "via": "crossref",
+   "volume": "",
+   "year": 2001
+  }
+ ],
+ "a study of translation edit rate with targeted human annotation|snover|2006": [
+  {
+   "authors": [
+    "M. Snover",
+    "Bonnie Dorr",
+    "Richard M. Schwartz",
+    "L. Micciulla",
+    "J. Makhoul"
+   ],
+   "doi": "",
+   "pages": "223-231",
+   "title": "A Study of Translation Edit Rate with Targeted Human Annotation",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/3d07b5087e53c6f7c228b3c7e769494527be228e",
+   "venue": "Conference of the Association for Machine Translation in the Americas",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 2006
+  }
+ ],
  "a symbolic representation of time series with implications for streaming algorithms|lin|2003": [
   {
    "authors": [
@@ -2112,6 +2416,39 @@
    "year": 1964
   }
  ],
+ "a test of goodness of fit|anderson|1954": [
+  {
+   "authors": [
+    "T. W. Anderson",
+    "D. Darling"
+   ],
+   "doi": "10.1080/01621459.1954.10501232",
+   "pages": "765-769",
+   "title": "A Test of Goodness of Fit",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/6b6cc549ef1f0c2dc92b1560c5a410f1d2df9d38",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "49",
+   "year": 1954
+  },
+  {
+   "authors": [
+    "T. W. Anderson",
+    "D. A. Darling"
+   ],
+   "doi": "10.1080/01621459.1954.10501232",
+   "issue": "268",
+   "pages": "765-769",
+   "publisher": "Informa UK Limited",
+   "title": "A Test of Goodness of Fit",
+   "type": "journal-article",
+   "venue": "Journal of the American Statistical Association",
+   "via": "crossref",
+   "volume": "49",
+   "year": 1954
+  }
+ ],
  "a theoretical and empirical analysis of expected sarsa|van seijen|2009": [
   {
    "authors": [
@@ -2147,6 +2484,43 @@
    "via": "crossref",
    "volume": "11",
    "year": 1989
+  }
+ ],
+ "a three way model for collective learning on multi relational data|nickel|2011": [
+  {
+   "authors": [
+    "Maximilian Nickel",
+    "Volker Tresp",
+    "Hans‐Peter Kriegel"
+   ],
+   "doi": "",
+   "issue": "",
+   "openalex": "W205829674",
+   "pages": "809-816",
+   "title": "A Three-Way Model for Collective Learning on Multi-Relational Data",
+   "type": "conference-paper",
+   "url": "https://icml.cc/2011/papers/438_icmlpaper.pdf",
+   "venue": "International Conference on Machine Learning",
+   "via": "openalex",
+   "volume": "",
+   "year": 2011
+  }
+ ],
+ "a threshold selection method from gray level histograms|otsu|1979": [
+  {
+   "authors": [
+    "Nobuyuki Otsu"
+   ],
+   "doi": "10.1109/tsmc.1979.4310076",
+   "issue": "1",
+   "pages": "62-66",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "A Threshold Selection Method from Gray-Level Histograms",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Systems, Man, and Cybernetics",
+   "via": "crossref",
+   "volume": "9",
+   "year": 1979
   }
  ],
  "a training algorithm for optimal margin classifiers|boser|1992": [
@@ -2188,6 +2562,23 @@
    "year": 2006
   }
  ],
+ "a twelve channel digital echo canceler|duttweiler|1978": [
+  {
+   "authors": [
+    "D. Duttweiler"
+   ],
+   "doi": "10.1109/tcom.1978.1094133",
+   "issue": "5",
+   "pages": "647-653",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "A Twelve-Channel Digital Echo Canceler",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Communications",
+   "via": "crossref",
+   "volume": "26",
+   "year": 1978
+  }
+ ],
  "a unified approach to interpreting model predictions|lundberg|2017": [
   {
    "arxiv": "1705.07874",
@@ -2220,6 +2611,24 @@
    "via": "openalex",
    "volume": "6",
    "year": 2005
+  }
+ ],
+ "a universal image quality index|wang|2002": [
+  {
+   "authors": [
+    "Zhou Wang",
+    "A.C. Bovik"
+   ],
+   "doi": "10.1109/97.995823",
+   "issue": "3",
+   "pages": "81-84",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "A universal image quality index",
+   "type": "journal-article",
+   "venue": "IEEE Signal Processing Letters",
+   "via": "crossref",
+   "volume": "9",
+   "year": 2002
   }
  ],
  "a variational bayesian framework for graphical models|attias|1999": [
@@ -2326,6 +2735,24 @@
    "year": 1992
   }
  ],
+ "accommodation in computer vision|tenenbaum|1970": [
+  {
+   "authors": [
+    "Jay Martin Tenenbaum"
+   ],
+   "doi": "",
+   "issue": "",
+   "openalex": "W1574971735",
+   "pages": "",
+   "title": "Accommodation in computer vision",
+   "type": "dissertation",
+   "url": "https://apps.dtic.mil/sti/citations/AD0748565",
+   "venue": "",
+   "via": "openalex",
+   "volume": "",
+   "year": 1971
+  }
+ ],
  "accuracy measures theoretical and practical concerns|makridakis|1993": [
   {
    "authors": [
@@ -2383,6 +2810,22 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2017
+  }
+ ],
+ "accurate methods for the statistics of surprise and coincidence|dunning|1993": [
+  {
+   "acl": "J93-1003",
+   "authors": [
+    "Ted Dunning"
+   ],
+   "doi": "",
+   "pages": "61-74",
+   "publisher": "MIT Press",
+   "title": "Accurate Methods for the Statistics of Surprise and Coincidence",
+   "type": "proceedings-article",
+   "venue": "Computational Linguistics",
+   "via": "acl",
+   "year": 1993
   }
  ],
  "active hidden markov models for information extraction|scheffer|2001": [
@@ -2603,6 +3046,24 @@
    "year": 2010
   }
  ],
+ "adaptive background mixture models for real time tracking|stauffer|1999": [
+  {
+   "authors": [
+    "C. Stauffer",
+    "W.E.L. Grimson"
+   ],
+   "doi": "10.1109/cvpr.1999.784637",
+   "issue": "",
+   "pages": "246-252",
+   "publisher": "IEEE Comput. Soc",
+   "title": "Adaptive background mixture models for real-time tracking",
+   "type": "proceedings-article",
+   "venue": "Proceedings. 1999 IEEE Computer Society Conference on Computer Vision and Pattern Recognition (Cat. No PR00149)",
+   "via": "crossref",
+   "volume": "",
+   "year": 1999
+  }
+ ],
  "adaptive conformal inference under distribution shift|gibbs|2021": [
   {
    "arxiv": "2106.00170",
@@ -2616,6 +3077,44 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2021
+  }
+ ],
+ "adaptive document binarization|sauvola|1997": [
+  {
+   "authors": [
+    "J. Sauvola",
+    "T. Seppanen",
+    "S. Haapakoski",
+    "M. Pietikainen"
+   ],
+   "doi": "10.1109/icdar.1997.619831",
+   "issue": "",
+   "pages": "147-152",
+   "publisher": "IEEE Comput. Soc",
+   "title": "Adaptive document binarization",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the Fourth International Conference on Document Analysis and Recognition",
+   "via": "crossref",
+   "volume": "1",
+   "year": 1997
+  }
+ ],
+ "adaptive document image binarization|sauvola|2000": [
+  {
+   "authors": [
+    "J. Sauvola",
+    "M. Pietikäinen"
+   ],
+   "doi": "10.1016/s0031-3203(99)00055-2",
+   "issue": "2",
+   "pages": "225-236",
+   "publisher": "Elsevier BV",
+   "title": "Adaptive document image binarization",
+   "type": "journal-article",
+   "venue": "Pattern Recognition",
+   "via": "crossref",
+   "volume": "33",
+   "year": 2000
   }
  ],
  "adaptive gradient methods with dynamic bound of learning rate|luo|2019": [
@@ -2633,6 +3132,31 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2019
+  }
+ ],
+ "adaptive histogram equalization and its variations|pizer|1987": [
+  {
+   "authors": [
+    "Stephen M. Pizer",
+    "E. Philip Amburn",
+    "John D. Austin",
+    "Robert Cromartie",
+    "Ari Geselowitz",
+    "Trey Greer",
+    "Bart ter Haar Romeny",
+    "John B. Zimmerman",
+    "Karel Zuiderveld"
+   ],
+   "doi": "10.1016/s0734-189x(87)80186-x",
+   "issue": "3",
+   "pages": "355-368",
+   "publisher": "Elsevier BV",
+   "title": "Adaptive histogram equalization and its variations",
+   "type": "journal-article",
+   "venue": "Computer Vision, Graphics, and Image Processing",
+   "via": "crossref",
+   "volume": "39",
+   "year": 1987
   }
  ],
  "adaptive methods for nonconvex optimization|zaheer|2018": [
@@ -2675,6 +3199,24 @@
    "year": 1991
   }
  ],
+ "adaptive regularization of weight vectors|crammer|2009": [
+  {
+   "authors": [
+    "Koby Crammer",
+    "Alex Kulesza",
+    "Mark Dredze"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "Adaptive Regularization of Weight Vectors",
+   "type": "article",
+   "url": "https://proceedings.neurips.cc/paper_files/paper/2009/hash/8ebda540cbcc4d7336496819a46a1b68-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "22",
+   "year": 2009
+  }
+ ],
  "adaptive subgradient methods for online learning and stochastic optimization|duchi|2010": [
   {
    "authors": [
@@ -2706,6 +3248,24 @@
    "via": "page",
    "volume": "12",
    "year": 2011
+  }
+ ],
+ "adaptive thresholding using the integral image|bradley|2007": [
+  {
+   "authors": [
+    "Derek Bradley",
+    "Gerhard Roth"
+   ],
+   "doi": "10.1080/2151237x.2007.10129236",
+   "issue": "2",
+   "pages": "13-21",
+   "publisher": "Informa UK Limited",
+   "title": "Adaptive Thresholding using the Integral Image",
+   "type": "journal-article",
+   "venue": "Journal of Graphics Tools",
+   "via": "crossref",
+   "volume": "12",
+   "year": 2007
   }
  ],
  "adasyn adaptive synthetic sampling approach for imbalanced learning|he|2008": [
@@ -2762,6 +3322,22 @@
    "via": "crossref",
    "volume": "",
    "year": 2002
+  }
+ ],
+ "advances in domain independent linear text segmentation|choi|2000": [
+  {
+   "acl": "A00-2004",
+   "authors": [
+    "Freddy Y. Y. Choi"
+   ],
+   "doi": "",
+   "pages": "",
+   "publisher": "",
+   "title": "Advances in domain independent linear text segmentation",
+   "type": "proceedings-article",
+   "venue": "1st Meeting of the North American Chapter of the Association for Computational Linguistics",
+   "via": "acl",
+   "year": 2000
   }
  ],
  "advances in record linkage methodology as applied to matching the 1985 census of tampa flo|jaro|1989": [
@@ -2890,6 +3466,41 @@
    "year": 2011
   }
  ],
+ "almost uniform distributions for computer image enhancement|hall|1974": [
+  {
+   "authors": [
+    "E.L. Hall"
+   ],
+   "doi": "10.1109/t-c.1974.223892",
+   "issue": "2",
+   "pages": "207-208",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Almost Uniform Distributions for Computer Image Enhancement",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Computers",
+   "via": "crossref",
+   "volume": "C-23",
+   "year": 1974
+  }
+ ],
+ "an algorithm for determining the endpoints of isolated utterances|rabiner|1975": [
+  {
+   "authors": [
+    "L. R. Rabiner",
+    "M. R. Sambur"
+   ],
+   "doi": "10.1002/j.1538-7305.1975.tb02840.x",
+   "issue": "2",
+   "pages": "297-315",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "An Algorithm for Determining the Endpoints of Isolated Utterances",
+   "type": "journal-article",
+   "venue": "Bell System Technical Journal",
+   "via": "crossref",
+   "volume": "54",
+   "year": 1975
+  }
+ ],
  "an algorithm for least squares estimation of nonlinear parameters|marquardt|1963": [
   {
    "authors": [
@@ -2923,6 +3534,23 @@
    "via": "crossref",
    "volume": "3",
    "year": 1956
+  }
+ ],
+ "an algorithm for suffix stripping|porter|1980": [
+  {
+   "authors": [
+    "M.F. Porter"
+   ],
+   "doi": "10.1108/eb046814",
+   "issue": "3",
+   "pages": "130-137",
+   "publisher": "Emerald",
+   "title": "An algorithm for suffix stripping",
+   "type": "journal-article",
+   "venue": "Program",
+   "via": "crossref",
+   "volume": "14",
+   "year": 1980
   }
  ],
  "an analysis of the total least squares problem|golub|1980": [
@@ -2991,6 +3619,25 @@
    "via": "crossref",
    "volume": "3",
    "year": 1982
+  }
+ ],
+ "an apriori based algorithm for mining frequent substructures from graph data|inokuchi|2000": [
+  {
+   "authors": [
+    "Akihiro Inokuchi",
+    "Takashi Washio",
+    "Hiroshi Motoda"
+   ],
+   "doi": "10.1007/3-540-45372-5_2",
+   "issue": "",
+   "pages": "13-23",
+   "publisher": "Springer Berlin Heidelberg",
+   "title": "An Apriori-Based Algorithm for Mining Frequent Substructures from Graph Data",
+   "type": "book-chapter",
+   "venue": "Lecture Notes in Computer Science",
+   "via": "crossref",
+   "volume": "",
+   "year": 2000
   }
  ],
  "an efficient method for finding the minimum of a function of several variables without cal|powell|1964": [
@@ -3170,6 +3817,24 @@
    "venue": "",
    "via": "wikipedia",
    "year": 1984
+  }
+ ],
+ "an introduction to digital image processing|niblack|1986": [
+  {
+   "authors": [
+    "Wayne Niblack"
+   ],
+   "doi": "",
+   "issue": "",
+   "openalex": "W1600276254",
+   "pages": "",
+   "title": "An introduction to digital image processing",
+   "type": "book",
+   "url": "https://ci.nii.ac.jp/ncid/BA01195940",
+   "venue": "Prentice-Hall International eBooks",
+   "via": "openalex",
+   "volume": "",
+   "year": 1986
   }
  ],
  "an introduction to variational methods for graphical models|jordan|1999": [
@@ -3420,6 +4085,28 @@
    "year": 1944
   }
  ],
+ "approaches to language identification using gaussian mixture models and shifted delta ceps|torres carrasquillo|2002": [
+  {
+   "authors": [
+    "Pedro A. Torres-Carrasquillo",
+    "Elliot Singer",
+    "Mary A. Kohler",
+    "Richard J. Greene",
+    "Douglas A. Reynolds",
+    "J. R. Deller Jr."
+   ],
+   "doi": "10.21437/icslp.2002-74",
+   "issue": "",
+   "pages": "89-92",
+   "publisher": "ISCA",
+   "title": "Approaches to language identification using Gaussian mixture models and shifted delta cepstral features",
+   "type": "proceedings-article",
+   "venue": "7th International Conference on Spoken Language Processing (ICSLP 2002)",
+   "via": "crossref",
+   "volume": "",
+   "year": 2002
+  }
+ ],
  "approximate nearest neighbors towards removing the curse of dimensionality|indyk|1998": [
   {
    "authors": [
@@ -3435,6 +4122,23 @@
    "venue": "Proceedings of the thirtieth annual ACM symposium on Theory of computing - STOC '98",
    "via": "crossref",
    "volume": "",
+   "year": 1998
+  }
+ ],
+ "approximate statistical tests for comparing supervised classification learning algorithms|dietterich|1998": [
+  {
+   "authors": [
+    "Thomas G. Dietterich"
+   ],
+   "doi": "10.1162/089976698300017197",
+   "issue": "7",
+   "pages": "1895-1923",
+   "publisher": "MIT Press",
+   "title": "Approximate Statistical Tests for Comparing Supervised Classification Learning Algorithms",
+   "type": "journal-article",
+   "venue": "Neural Computation",
+   "via": "crossref",
+   "volume": "10",
    "year": 1998
   }
  ],
@@ -3584,6 +4288,23 @@
    "year": 2016
   }
  ],
+ "asymptotic properties of nearest neighbor rules using edited data|wilson|1972": [
+  {
+   "authors": [
+    "Dennis L. Wilson"
+   ],
+   "doi": "10.1109/tsmc.1972.4309137",
+   "issue": "3",
+   "pages": "408-421",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Asymptotic Properties of Nearest Neighbor Rules Using Edited Data",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Systems, Man, and Cybernetics",
+   "via": "crossref",
+   "volume": "SMC-2",
+   "year": 1972
+  }
+ ],
  "attention is all you need|vaswani|2017": [
   {
    "arxiv": "1706.03762",
@@ -3702,6 +4423,61 @@
    "via": "crossref",
    "volume": "",
    "year": 2010
+  }
+ ],
+ "automatic measurement of sister chromatid exchange frequency|zack|1977": [
+  {
+   "authors": [
+    "G W Zack",
+    "W E Rogers",
+    "S A Latt"
+   ],
+   "doi": "10.1177/25.7.70454",
+   "issue": "7",
+   "pages": "741-753",
+   "publisher": "SAGE Publications",
+   "title": "Automatic measurement of sister chromatid exchange frequency.",
+   "type": "journal-article",
+   "venue": "Journal of Histochemistry & Cytochemistry",
+   "via": "crossref",
+   "volume": "25",
+   "year": 1977
+  }
+ ],
+ "automatic recognition of multi word terms the c value nc value method|frantzi|2000": [
+  {
+   "authors": [
+    "Katerina Frantzi",
+    "Sophia Ananiadou",
+    "Hideki Mima"
+   ],
+   "doi": "10.1007/s007999900023",
+   "issue": "2",
+   "pages": "115-130",
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Automatic recognition of multi-word terms:. the C-value/NC-value method",
+   "type": "journal-article",
+   "venue": "International Journal on Digital Libraries",
+   "via": "crossref",
+   "volume": "3",
+   "year": 2000
+  }
+ ],
+ "automatic sense disambiguation using machine readable dictionaries how to tell a pine cone|lesk|1986": [
+  {
+   "authors": [
+    "Michael Lesk"
+   ],
+   "doi": "10.1145/318723.318728",
+   "issue": "",
+   "pages": "24-26",
+   "publisher": "ACM Press",
+   "title": "Automatic sense disambiguation using machine readable dictionaries: how to tell a pine code from an ice cream cone",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 5th annual international conference on Systems documentation - SIGDOC '86",
+   "via": "crossref",
+   "volume": "",
+   "year": 1986
   }
  ],
  "automatic variational inference in stan|kucukelbir|2015": [
@@ -3976,6 +4752,23 @@
    "year": 2011
   }
  ],
+ "baselines and bigrams simple good sentiment and topic classification|wang|2012": [
+  {
+   "acl": "P12-2018",
+   "authors": [
+    "Sida Wang",
+    "Christopher Manning"
+   ],
+   "doi": "",
+   "pages": "90-94",
+   "publisher": "Association for Computational Linguistics",
+   "title": "Baselines and Bigrams: Simple, Good Sentiment and Topic Classification",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 50th Annual Meeting of the Association for Computational Linguistics (Volume 2: Short Papers)",
+   "via": "acl",
+   "year": 2012
+  }
+ ],
  "batch normalization accelerating deep network training by reducing internal covariate shif|ioffe|2015": [
   {
    "arxiv": "1502.03167",
@@ -4044,6 +4837,24 @@
    "year": 2006
   }
  ],
+ "bayesian forecasting|harrison|1976": [
+  {
+   "authors": [
+    "P. J. Harrison",
+    "C. F. Stevens"
+   ],
+   "doi": "10.1111/j.2517-6161.1976.tb01586.x",
+   "issue": "3",
+   "pages": "205-228",
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Bayesian Forecasting",
+   "type": "journal-article",
+   "venue": "Journal of the Royal Statistical Society Series B: Statistical Methodology",
+   "via": "crossref",
+   "volume": "38",
+   "year": 1976
+  }
+ ],
  "bayesian interpolation|mackay|1992": [
   {
    "authors": [
@@ -4094,6 +4905,25 @@
    "via": "crossref",
    "volume": "14",
    "year": 1999
+  }
+ ],
+ "bayesian network classifiers|friedman|1997": [
+  {
+   "authors": [
+    "Nir Friedman",
+    "Dan Geiger",
+    "Moises Goldszmidt"
+   ],
+   "doi": "10.1023/a:1007465528199",
+   "issue": "2-3",
+   "pages": "131-163",
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Bayesian Network Classifiers",
+   "type": "journal-article",
+   "venue": "Machine Learning",
+   "via": "crossref",
+   "volume": "29",
+   "year": 1997
   }
  ],
  "bayesian networks a model of self activated memory for evidential reasoning|pearl|1985": [
@@ -4229,6 +5059,25 @@
    "via": "semanticscholar",
    "volume": "",
    "year": 1974
+  }
+ ],
+ "beyond temperature scaling obtaining well calibrated multiclass probabilities with dirichl|kull|2019": [
+  {
+   "arxiv": "1910.12656",
+   "authors": [
+    "Meelis Kull",
+    "Miquel Perello-Nieto",
+    "Markus Kängsepp",
+    "Telmo Silva Filho",
+    "Hao Song",
+    "Peter Flach"
+   ],
+   "journal_ref": "",
+   "title": "Beyond temperature scaling: Obtaining well-calibrated multiclass probabilities with Dirichlet calibration",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2019
   }
  ],
  "bidirectional lstm crf models for sequence tagging|huang|2015": [
@@ -4391,6 +5240,24 @@
    "year": 2001
   }
  ],
+ "block mean value based image perceptual hashing|yang|2006": [
+  {
+   "authors": [
+    "Bian Yang",
+    "Fan Gu",
+    "X. Niu"
+   ],
+   "doi": "10.1109/IIH-MSP.2006.66",
+   "pages": "167-172",
+   "title": "Block Mean Value Based Image Perceptual Hashing",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/7deb26d16a66f5559ad98e9eaa5a1fea72eb38ab",
+   "venue": "2006 International Conference on Intelligent Information Hiding and Multimedia",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 2006
+  }
+ ],
  "bohb robust and efficient hyperparameter optimization at scale|falkner|2018": [
   {
    "arxiv": "1807.01774",
@@ -4405,6 +5272,23 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2018
+  }
+ ],
+ "bootstrap methods another look at the jackknife|efron|1979": [
+  {
+   "authors": [
+    "B. Efron"
+   ],
+   "doi": "10.1214/aos/1176344552",
+   "issue": "1",
+   "pages": "1-26",
+   "publisher": "Institute of Mathematical Statistics",
+   "title": "Bootstrap Methods: Another Look at the Jackknife",
+   "type": "journal-article",
+   "venue": "The Annals of Statistics",
+   "via": "crossref",
+   "volume": "7",
+   "year": 1979
   }
  ],
  "bootstrap your own latent a new approach to self supervised learning|grill|2020": [
@@ -4593,6 +5477,22 @@
    "year": 2017
   }
  ],
+ "categorical reparameterization with gumbel softmax|jang|2017": [
+  {
+   "arxiv": "1611.01144",
+   "authors": [
+    "Eric Jang",
+    "Shixiang Gu",
+    "Ben Poole"
+   ],
+   "journal_ref": "",
+   "title": "Categorical Reparameterization with Gumbel-Softmax",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2016
+  }
+ ],
  "centrality in social networks conceptual clarification|freeman|1978": [
   {
    "authors": [
@@ -4608,6 +5508,24 @@
    "via": "crossref",
    "volume": "1",
    "year": 1978
+  }
+ ],
+ "cepstral domain segmental feature vector normalization for noise robust speech recognition|viikki|1998": [
+  {
+   "authors": [
+    "Olli Viikki",
+    "Kari Laurila"
+   ],
+   "doi": "10.1016/s0167-6393(98)00033-8",
+   "issue": "1-3",
+   "pages": "133-147",
+   "publisher": "Elsevier BV",
+   "title": "Cepstral domain segmental feature vector normalization for noise robust speech recognition",
+   "type": "journal-article",
+   "venue": "Speech Communication",
+   "via": "crossref",
+   "volume": "25",
+   "year": 1998
   }
  ],
  "certifying and removing disparate impact|feldman|2015": [
@@ -4807,6 +5725,24 @@
    "year": 2001
   }
  ],
+ "clustering by compression|cilibrasi|2005": [
+  {
+   "authors": [
+    "R. Cilibrasi",
+    "P.M.B. Vitanyi"
+   ],
+   "doi": "10.1109/tit.2005.844059",
+   "issue": "4",
+   "pages": "1523-1545",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Clustering by Compression",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Information Theory",
+   "via": "crossref",
+   "volume": "51",
+   "year": 2005
+  }
+ ],
  "clustering by fast search and find of density peaks|rodriguez|2014": [
   {
    "authors": [
@@ -4897,6 +5833,23 @@
    "year": 1987
   }
  ],
+ "color gamut transform pairs|smith|1978": [
+  {
+   "authors": [
+    "Alvy Ray Smith"
+   ],
+   "doi": "10.1145/965139.807361",
+   "issue": "3",
+   "pages": "12-19",
+   "publisher": "Association for Computing Machinery (ACM)",
+   "title": "Color gamut transform pairs",
+   "type": "journal-article",
+   "venue": "ACM SIGGRAPH Computer Graphics",
+   "via": "crossref",
+   "volume": "12",
+   "year": 1978
+  }
+ ],
  "combinatorial multi armed bandit general framework and applications|chen|2013": [
   {
    "authors": [
@@ -4966,6 +5919,25 @@
    "year": 1985
   }
  ],
+ "comparing the areas under two or more correlated receiver operating characteristic curves |delong|1988": [
+  {
+   "authors": [
+    "Elizabeth R. DeLong",
+    "David M. DeLong",
+    "Daniel L. Clarke-Pearson"
+   ],
+   "doi": "10.2307/2531595",
+   "issue": "3",
+   "pages": "837",
+   "publisher": "JSTOR",
+   "title": "Comparing the Areas under Two or More Correlated Receiver Operating Characteristic Curves: A Nonparametric Approach",
+   "type": "journal-article",
+   "venue": "Biometrics",
+   "via": "crossref",
+   "volume": "44",
+   "year": 1988
+  }
+ ],
  "comparison of parametric representations for monosyllabic word recognition in continuously|davis|1980": [
   {
    "authors": [
@@ -5031,6 +6003,56 @@
    "via": "crossref",
    "volume": "9",
    "year": 2001
+  }
+ ],
+ "complex embeddings for simple link prediction|trouillon|2016": [
+  {
+   "arxiv": "1606.06357",
+   "authors": [
+    "Théo Trouillon",
+    "Johannes Welbl",
+    "Sebastian Riedel",
+    "Éric Gaussier",
+    "Guillaume Bouchard"
+   ],
+   "journal_ref": "",
+   "title": "Complex Embeddings for Simple Link Prediction",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2016
+  }
+ ],
+ "computer intensive methods for testing hypotheses an introduction|noreen|1989": [
+  {
+   "authors": [
+    "Eric W. Noreen"
+   ],
+   "openlibrary": "/works/OL2392268W",
+   "title": "Computer-intensive methods for testing hypotheses: an introduction",
+   "type": "book",
+   "url": "https://openlibrary.org/works/OL2392268W",
+   "venue": "",
+   "via": "openlibrary",
+   "year": 1989
+  }
+ ],
+ "computing 2 d min median and max filters|gil|1993": [
+  {
+   "authors": [
+    "J. Gil",
+    "M. Werman"
+   ],
+   "doi": "10.1109/34.211471",
+   "issue": "5",
+   "pages": "504-507",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Computing 2-D min, median, and max filters",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Pattern Analysis and Machine Intelligence",
+   "via": "crossref",
+   "volume": "15",
+   "year": 1993
   }
  ],
  "computing extremely accurate quantiles using t digests|dunning|2019": [
@@ -5153,6 +6175,24 @@
    "via": "semanticscholar",
    "volume": "",
    "year": 2020
+  }
+ ],
+ "conformal risk control|angelopoulos|2022": [
+  {
+   "arxiv": "2208.02814",
+   "authors": [
+    "Anastasios N. Angelopoulos",
+    "Stephen Bates",
+    "Adam Fisch",
+    "Lihua Lei",
+    "Tal Schuster"
+   ],
+   "journal_ref": "",
+   "title": "Conformal Risk Control",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2022
   }
  ],
  "conformalized quantile regression|romano|2019": [
@@ -5297,6 +6337,23 @@
    "year": 1954
   }
  ],
+ "contrast limited adaptive histogram equalization|zuiderveld|1994": [
+  {
+   "authors": [
+    "Karel Zuiderveld"
+   ],
+   "doi": "10.1016/b978-0-12-336156-1.50061-6",
+   "issue": "",
+   "pages": "474-485",
+   "publisher": "Elsevier",
+   "title": "Contrast Limited Adaptive Histogram Equalization",
+   "type": "book-chapter",
+   "venue": "Graphics Gems",
+   "via": "crossref",
+   "volume": "",
+   "year": 1994
+  }
+ ],
  "contributions to the mathematical theory of evolution|pearson|1894": [
   {
    "authors": [
@@ -5391,6 +6448,57 @@
    "year": 1988
   }
  ],
+ "control chart tests based on geometric moving averages|roberts|1959": [
+  {
+   "authors": [
+    "S. W. Roberts"
+   ],
+   "doi": "10.1080/00401706.1959.10489860",
+   "issue": "3",
+   "pages": "239-250",
+   "publisher": "Informa UK Limited",
+   "title": "Control Chart Tests Based on Geometric Moving Averages",
+   "type": "journal-article",
+   "venue": "Technometrics",
+   "via": "crossref",
+   "volume": "1",
+   "year": 1959
+  }
+ ],
+ "controlling the false discovery rate a practical and powerful approach to multiple testing|benjamini|1995": [
+  {
+   "authors": [
+    "Yoav Benjamini",
+    "Yosef Hochberg"
+   ],
+   "doi": "10.1111/j.2517-6161.1995.tb02031.x",
+   "issue": "1",
+   "pages": "289-300",
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Controlling the False Discovery Rate: A Practical and Powerful Approach to Multiple Testing",
+   "type": "journal-article",
+   "venue": "Journal of the Royal Statistical Society Series B: Statistical Methodology",
+   "via": "crossref",
+   "volume": "57",
+   "year": 1995
+  }
+ ],
+ "convolutional neural networks on graphs with fast localized spectral filtering|defferrard|2016": [
+  {
+   "arxiv": "1606.09375",
+   "authors": [
+    "Michaël Defferrard",
+    "Xavier Bresson",
+    "Pierre Vandergheynst"
+   ],
+   "journal_ref": "Advances in Neural Information Processing Systems 29 (2016)",
+   "title": "Convolutional Neural Networks on Graphs with Fast Localized Spectral Filtering",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2016
+  }
+ ],
  "copod copula based outlier detection|li|2020": [
   {
    "arxiv": "2009.09463",
@@ -5465,6 +6573,40 @@
    "year": 2017
   }
  ],
+ "counting large numbers of events in small registers|morris|1978": [
+  {
+   "authors": [
+    "Robert Morris"
+   ],
+   "doi": "10.1145/359619.359627",
+   "issue": "10",
+   "pages": "840-842",
+   "publisher": "Association for Computing Machinery (ACM)",
+   "title": "Counting large numbers of events in small registers",
+   "type": "journal-article",
+   "venue": "Communications of the ACM",
+   "via": "crossref",
+   "volume": "21",
+   "year": 1978
+  }
+ ],
+ "cross domain feature selection for language identification|lui|2011": [
+  {
+   "acl": "I11-1062",
+   "authors": [
+    "Marco Lui",
+    "Timothy Baldwin"
+   ],
+   "doi": "",
+   "pages": "553-561",
+   "publisher": "Asian Federation of Natural Language Processing",
+   "title": "Cross-domain Feature Selection for Language Identification",
+   "type": "proceedings-article",
+   "venue": "Proceedings of 5th International Joint Conference on Natural Language Processing",
+   "via": "acl",
+   "year": 2011
+  }
+ ],
  "cross validatory choice and assessment of statistical predictions|stone|1974": [
   {
    "authors": [
@@ -5480,6 +6622,26 @@
    "via": "crossref",
    "volume": "36",
    "year": 1974
+  }
+ ],
+ "cuckoo filter practically better than bloom|fan|2014": [
+  {
+   "authors": [
+    "Bin Fan",
+    "Dave G. Andersen",
+    "Michael Kaminsky",
+    "Michael D. Mitzenmacher"
+   ],
+   "doi": "10.1145/2674005.2674994",
+   "issue": "",
+   "pages": "75-88",
+   "publisher": "ACM",
+   "title": "Cuckoo Filter: Practically Better Than Bloom",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 10th ACM International on Conference on emerging Networking Experiments and Technologies",
+   "via": "crossref",
+   "volume": "",
+   "year": 2014
   }
  ],
  "cumulated gain based evaluation of ir techniques|jarvelin|2002": [
@@ -5894,6 +7056,23 @@
    "year": 2014
   }
  ],
+ "delving deep into rectifiers surpassing human level performance on imagenet classification|he|2015": [
+  {
+   "arxiv": "1502.01852",
+   "authors": [
+    "Kaiming He",
+    "Xiangyu Zhang",
+    "Shaoqing Ren",
+    "Jian Sun"
+   ],
+   "journal_ref": "",
+   "title": "Delving Deep into Rectifiers: Surpassing Human-Level Performance on ImageNet Classification",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2015
+  }
+ ],
  "denoising diffusion implicit models|song|2020": [
   {
    "arxiv": "2010.02502",
@@ -5978,6 +7157,21 @@
    "year": 1992
   }
  ],
+ "design of a statistical model based voice activity detector|sohn|1998": [
+  {
+   "authors": [
+    "Jongseo Sohn",
+    "Nam Soo Kim",
+    "Wonyong Sung"
+   ],
+   "title": "Design of a Statistical Model Based Voice Activity Detector",
+   "type": "proceedings-article",
+   "url": "https://koreascience.kr/article/CFKO199811920214955.pdf",
+   "venue": "Proceedings of the 15th Workshop on Speech Communication and Signal Processing (KSCSP '98), volume 15, number 1",
+   "via": "read",
+   "year": 1998
+  }
+ ],
  "detecting causality in complex ecosystems|sugihara|2012": [
   {
    "authors": [
@@ -6048,6 +7242,23 @@
    "year": 1981
   }
  ],
+ "determining the initial states in forward backward filtering|gustafsson|1996": [
+  {
+   "authors": [
+    "F. Gustafsson"
+   ],
+   "doi": "10.1109/78.492552",
+   "issue": "4",
+   "pages": "988-992",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Determining the initial states in forward-backward filtering",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Signal Processing",
+   "via": "crossref",
+   "volume": "44",
+   "year": 1996
+  }
+ ],
  "development of sampling plans by using sequential item by item selection techniques and di|fan|1962": [
   {
    "authors": [
@@ -6085,6 +7296,40 @@
    "via": "crossref",
    "volume": "99",
    "year": 2002
+  }
+ ],
+ "diatom autofocusing in brightfield microscopy a comparative study|pech pacheco|2000": [
+  {
+   "authors": [
+    "J.L. Pech-Pacheco",
+    "G. Cristobal",
+    "J. Chamorro-Martinez",
+    "J. Fernandez-Valdivia"
+   ],
+   "doi": "10.1109/icpr.2000.903548",
+   "issue": "",
+   "pages": "314-317",
+   "publisher": "IEEE Comput. Soc",
+   "title": "Diatom autofocusing in brightfield microscopy: a comparative study",
+   "type": "proceedings-article",
+   "venue": "Proceedings 15th International Conference on Pattern Recognition. ICPR-2000",
+   "via": "crossref",
+   "volume": "3",
+   "year": 2000
+  }
+ ],
+ "die kolner phonetik ein verfahren zur identifizierung von personennamen auf der grundlage |postel|1969": [
+  {
+   "authors": [
+    "Hans Joachim Postel"
+   ],
+   "pages": "925-931",
+   "title": "Die Kölner Phonetik. Ein Verfahren zur Identifizierung von Personennamen auf der Grundlage der Gestaltanalyse",
+   "type": "article",
+   "venue": "IBM-Nachrichten",
+   "via": "reference",
+   "volume": "19",
+   "year": 1969
   }
  ],
  "differential evolution a simple and efficient adaptive scheme for global optimization over|storn|1995": [
@@ -6168,6 +7413,25 @@
    "via": "crossref",
    "volume": "21",
    "year": 2006
+  }
+ ],
+ "digital filtering by polyphase network application to sample rate alteration and filter ba|bellanger|1976": [
+  {
+   "authors": [
+    "M. Bellanger",
+    "G. Bonnerot",
+    "M. Coudreuse"
+   ],
+   "doi": "10.1109/tassp.1976.1162788",
+   "issue": "2",
+   "pages": "109-114",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Digital filtering by polyphase network:Application to sample-rate alteration and filter banks",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Acoustics, Speech, and Signal Processing",
+   "via": "crossref",
+   "volume": "24",
+   "year": 1976
   }
  ],
  "dimensionality reduction by learning an invariant mapping|hadsell|2006": [
@@ -6372,6 +7636,24 @@
    "via": "crossref",
    "volume": "57",
    "year": 1989
+  }
+ ],
+ "displacement measurement and its application in interframe image coding|jain|1981": [
+  {
+   "authors": [
+    "J. Jain",
+    "A. Jain"
+   ],
+   "doi": "10.1109/tcom.1981.1094950",
+   "issue": "12",
+   "pages": "1799-1808",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Displacement Measurement and Its Application in Interframe Image Coding",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Communications",
+   "via": "crossref",
+   "volume": "29",
+   "year": 1981
   }
  ],
  "distance iou loss faster and better learning for bounding box regression|zheng|2020": [
@@ -6597,6 +7879,19 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2013
+  }
+ ],
+ "distribution free multiple comparisons|nemenyi|1963": [
+  {
+   "authors": [
+    "Nemenyi"
+   ],
+   "title": "Distribution-free Multiple Comparisons",
+   "type": "reference",
+   "url": "https://en.wikipedia.org/wiki/Nemenyi_test",
+   "venue": "",
+   "via": "wikipedia",
+   "year": 1963
   }
  ],
  "distribution of the estimators for autoregressive time series with a unit root|dickey|1979": [
@@ -6836,6 +8131,18 @@
    "year": 2017
   }
  ],
+ "dynamic thresholding of grey level images|bernsen|1986": [
+  {
+   "authors": [
+    "J. Bernsen"
+   ],
+   "title": "Dynamic thresholding of grey-level images",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 8th International Conference on Pattern Recognition",
+   "via": "reference",
+   "year": 1986
+  }
+ ],
  "early drift detection method|baena garcia|2006": [
   {
    "authors": [
@@ -6873,6 +8180,61 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2022
+  }
+ ],
+ "economic control of quality of manufactured product|shewhart|1931": [
+  {
+   "authors": [
+    "Walter A. Shewhart"
+   ],
+   "openlibrary": "/works/OL4216561W",
+   "title": "Economic control of quality of manufactured product",
+   "type": "book",
+   "url": "https://openlibrary.org/works/OL4216561W",
+   "venue": "",
+   "via": "openlibrary",
+   "year": 1931
+  },
+  {
+   "authors": [
+    "W. A. Shewhart"
+   ],
+   "openlibrary": "/works/OL10430089W",
+   "title": "Economic control of quality of manufactured product",
+   "type": "book",
+   "url": "https://openlibrary.org/works/OL10430089W",
+   "venue": "",
+   "via": "openlibrary",
+   "year": 1931
+  },
+  {
+   "authors": [
+    "W. A. Shewhart"
+   ],
+   "openlibrary": "/works/OL10285613W",
+   "title": "Economic control of quality of manufactured product",
+   "type": "book",
+   "url": "https://openlibrary.org/works/OL10285613W",
+   "venue": "",
+   "via": "openlibrary",
+   "year": 1931
+  }
+ ],
+ "effectiveness of linear prediction characteristics of the speech wave for automatic speake|atal|1974": [
+  {
+   "authors": [
+    "B. S. Atal"
+   ],
+   "doi": "10.1121/1.1914702",
+   "issue": "6",
+   "pages": "1304-1312",
+   "publisher": "Acoustical Society of America (ASA)",
+   "title": "Effectiveness of linear prediction characteristics of the speech wave for automatic speaker identification and verification",
+   "type": "journal-article",
+   "venue": "The Journal of the Acoustical Society of America",
+   "via": "crossref",
+   "volume": "55",
+   "year": 1974
   }
  ],
  "efficient additive kernels via explicit feature maps|vedaldi|2010": [
@@ -6976,6 +8338,25 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2016
+  }
+ ],
+ "efficient computation of frequent and top k elements in data streams|metwally|2005": [
+  {
+   "authors": [
+    "Ahmed Metwally",
+    "Divyakant Agrawal",
+    "Amr El Abbadi"
+   ],
+   "doi": "10.1007/978-3-540-30570-5_27",
+   "issue": "",
+   "pages": "398-412",
+   "publisher": "Springer Berlin Heidelberg",
+   "title": "Efficient Computation of Frequent and Top-k Elements in Data Streams",
+   "type": "book-chapter",
+   "venue": "Lecture Notes in Computer Science",
+   "via": "crossref",
+   "volume": "",
+   "year": 2004
   }
  ],
  "efficient estimation of word representations in vector space|mikolov|2013": [
@@ -7120,6 +8501,24 @@
    "year": 2021
   }
  ],
+ "embedding entities and relations for learning and inference in knowledge bases|yang|2015": [
+  {
+   "arxiv": "1412.6575",
+   "authors": [
+    "Bishan Yang",
+    "Wen-tau Yih",
+    "Xiaodong He",
+    "Jianfeng Gao",
+    "Li Deng"
+   ],
+   "journal_ref": "",
+   "title": "Embedding Entities and Relations for Learning and Inference in Knowledge Bases",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2014
+  }
+ ],
  "emergence of simple cell receptive field properties by learning a sparse code for natural |olshausen|1996": [
   {
    "authors": [
@@ -7156,6 +8555,18 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2021
+  }
+ ],
+ "encoding parameters of digital television for studios recommendation 601|ccir|1982": [
+  {
+   "authors": [
+    "CCIR"
+   ],
+   "title": "Encoding parameters of digital television for studios (Recommendation 601)",
+   "type": "report",
+   "venue": "International Radio Consultative Committee",
+   "via": "reference",
+   "year": 1982
   }
  ],
  "end to end sequence labeling via bi directional lstm cnns crf|ma|2016": [
@@ -7435,6 +8846,23 @@
    "year": 2003
   }
  ],
+ "estimating the reliability systematic error and random error of interval data|krippendorff|1970": [
+  {
+   "authors": [
+    "Klaus Krippendorff"
+   ],
+   "doi": "10.1177/001316447003000105",
+   "issue": "1",
+   "pages": "61-70",
+   "publisher": "SAGE Publications",
+   "title": "Estimating the Reliability, Systematic Error and Random Error of Interval Data",
+   "type": "journal-article",
+   "venue": "Educational and Psychological Measurement",
+   "via": "crossref",
+   "volume": "30",
+   "year": 1970
+  }
+ ],
  "estimating the support of a high dimensional distribution|scholkopf|2001": [
   {
    "authors": [
@@ -7692,6 +9120,22 @@
    "via": "crossref",
    "volume": "10",
    "year": 2002
+  }
+ ],
+ "exact soft confidence weighted learning|wang|2012": [
+  {
+   "arxiv": "1206.4612",
+   "authors": [
+    "Jialei Wang",
+    "Peilin Zhao",
+    "Steven C. H. Hoi"
+   ],
+   "journal_ref": "",
+   "title": "Exact Soft Confidence-Weighted Learning",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2012
   }
  ],
  "expectation propagation for approximate bayesian inference|minka|2001": [
@@ -7956,6 +9400,24 @@
    "via": "page",
    "volume": "8",
    "year": 1995
+  }
+ ],
+ "extraction and recognition of artificial text in multimedia documents|wolf|2004": [
+  {
+   "authors": [
+    "C. Wolf",
+    "J.-M. Jolion"
+   ],
+   "doi": "10.1007/s10044-003-0197-7",
+   "issue": "4",
+   "pages": "",
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Extraction and recognition of artificial text in multimedia documents",
+   "type": "journal-article",
+   "venue": "Formal Pattern Analysis & Applications",
+   "via": "crossref",
+   "volume": "6",
+   "year": 2004
   }
  ],
  "extremely randomized trees|geurts|2006": [
@@ -8367,6 +9829,43 @@
    "year": 2009
   }
  ],
+ "fightin words lexical feature selection and evaluation for identifying the content of poli|monroe|2008": [
+  {
+   "authors": [
+    "Burt L. Monroe",
+    "Michael P. Colaresi",
+    "Kevin M. Quinn"
+   ],
+   "doi": "10.1093/pan/mpn018",
+   "issue": "4",
+   "pages": "372-403",
+   "publisher": "Cambridge University Press (CUP)",
+   "title": "Fightin' Words: Lexical Feature Selection and Evaluation for Identifying the Content of Political Conflict",
+   "type": "journal-article",
+   "venue": "Political Analysis",
+   "via": "crossref",
+   "volume": "16",
+   "year": 2008
+  }
+ ],
+ "film visual reasoning with a general conditioning layer|perez|2018": [
+  {
+   "arxiv": "1709.07871",
+   "authors": [
+    "Ethan Perez",
+    "Florian Strub",
+    "Harm de Vries",
+    "Vincent Dumoulin",
+    "Aaron Courville"
+   ],
+   "journal_ref": "",
+   "title": "FiLM: Visual Reasoning with a General Conditioning Layer",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2017
+  }
+ ],
  "finding and evaluating community structure in networks|newman|2004": [
   {
    "arxiv": "cond-mat/0308217",
@@ -8396,6 +9895,43 @@
    "via": "semanticscholar",
    "volume": "",
    "year": 1983
+  }
+ ],
+ "finding frequent items in data streams|charikar|2002": [
+  {
+   "authors": [
+    "Moses Charikar",
+    "Kevin Chen",
+    "Martin Farach-Colton"
+   ],
+   "doi": "10.1007/3-540-45465-9_59",
+   "issue": "",
+   "pages": "693-703",
+   "publisher": "Springer Berlin Heidelberg",
+   "title": "Finding Frequent Items in Data Streams",
+   "type": "book-chapter",
+   "venue": "Lecture Notes in Computer Science",
+   "via": "crossref",
+   "volume": "",
+   "year": 2002
+  }
+ ],
+ "finding repeated elements|misra|1982": [
+  {
+   "authors": [
+    "J. Misra",
+    "David Gries"
+   ],
+   "doi": "10.1016/0167-6423(82)90012-0",
+   "issue": "2",
+   "pages": "143-152",
+   "publisher": "Elsevier BV",
+   "title": "Finding repeated elements",
+   "type": "journal-article",
+   "venue": "Science of Computer Programming",
+   "via": "crossref",
+   "volume": "2",
+   "year": 1982
   }
  ],
  "finding scientific topics|griffiths|2004": [
@@ -8485,6 +10021,23 @@
    "year": 2002
   }
  ],
+ "first pass large vocabulary continuous speech recognition using bi directional recurrent d|hannun|2014": [
+  {
+   "arxiv": "1408.2873",
+   "authors": [
+    "Awni Y. Hannun",
+    "Andrew L. Maas",
+    "Daniel Jurafsky",
+    "Andrew Y. Ng"
+   ],
+   "journal_ref": "",
+   "title": "First-Pass Large Vocabulary Continuous Speech Recognition using Bi-Directional Recurrent DNNs",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2014
+  }
+ ],
  "focal and efficient iou loss for accurate bounding box regression|zhang|2021": [
   {
    "arxiv": "2101.08158",
@@ -8520,6 +10073,23 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2017
+  }
+ ],
+ "focusing|krotkov|1988": [
+  {
+   "authors": [
+    "Eric Krotkov"
+   ],
+   "doi": "10.1007/bf00127822",
+   "issue": "3",
+   "pages": "223-237",
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Focusing",
+   "type": "journal-article",
+   "venue": "International Journal of Computer Vision",
+   "via": "crossref",
+   "volume": "1",
+   "year": 1988
   }
  ],
  "follow the regularized leader and mirror descent equivalence theorems and l1 regularizatio|mcmahan|2011": [
@@ -8620,6 +10190,24 @@
    "via": "crossref",
    "volume": "72",
    "year": 2018
+  }
+ ],
+ "forecasting economic time series with structural and box jenkins models a case study|harvey|1983": [
+  {
+   "authors": [
+    "A. C. Harvey",
+    "P. H. J. Todd"
+   ],
+   "doi": "10.1080/07350015.1983.10509355",
+   "issue": "4",
+   "pages": "299-307",
+   "publisher": "Informa UK Limited",
+   "title": "Forecasting Economic Time Series With Structural and Box-Jenkins Models: A Case Study",
+   "type": "journal-article",
+   "venue": "Journal of Business & Economic Statistics",
+   "via": "crossref",
+   "volume": "1",
+   "year": 1983
   }
  ],
  "forecasting sales by exponentially weighted moving averages|winters|1960": [
@@ -8797,6 +10385,60 @@
    "via": "crossref",
    "volume": "4",
    "year": 1986
+  }
+ ],
+ "framework and results for english senseval|kilgarriff|2000": [
+  {
+   "authors": [
+    "A. Kilgarriff",
+    "J. Rosenzweig"
+   ],
+   "doi": "10.1023/a:1002693207386",
+   "issue": "1-2",
+   "pages": "15-48",
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Framework and Results for English SENSEVAL",
+   "type": "journal-article",
+   "venue": "Computers and the Humanities",
+   "via": "crossref",
+   "volume": "34",
+   "year": 2000
+  }
+ ],
+ "frequency domain adaptive kalman filter for acoustic echo control in hands free telephones|enzner|2006": [
+  {
+   "authors": [
+    "Gerald Enzner",
+    "Peter Vary"
+   ],
+   "doi": "10.1016/j.sigpro.2005.09.013",
+   "issue": "6",
+   "pages": "1140-1156",
+   "publisher": "Elsevier BV",
+   "title": "Frequency-domain adaptive Kalman filter for acoustic echo control in hands-free telephones",
+   "type": "journal-article",
+   "venue": "Signal Processing",
+   "via": "crossref",
+   "volume": "86",
+   "year": 2006
+  }
+ ],
+ "frequent subgraph discovery|kuramochi|2001": [
+  {
+   "authors": [
+    "M. Kuramochi",
+    "G. Karypis"
+   ],
+   "doi": "10.1109/icdm.2001.989534",
+   "issue": "",
+   "pages": "313-320",
+   "publisher": "IEEE Comput. Soc",
+   "title": "Frequent subgraph discovery",
+   "type": "proceedings-article",
+   "venue": "Proceedings 2001 IEEE International Conference on Data Mining",
+   "via": "crossref",
+   "volume": "",
+   "year": 2001
   }
  ],
  "friends and neighbors on the web|adamic|2003": [
@@ -9310,6 +10952,23 @@
    "year": 2018
   }
  ],
+ "generalized end to end loss for speaker verification|wan|2018": [
+  {
+   "arxiv": "1710.10467",
+   "authors": [
+    "Li Wan",
+    "Quan Wang",
+    "Alan Papir",
+    "Ignacio Lopez Moreno"
+   ],
+   "journal_ref": "",
+   "title": "Generalized End-to-End Loss for Speaker Verification",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2017
+  }
+ ],
  "generalized focal loss learning qualified and distributed bounding boxes for dense object |li|2020": [
   {
    "arxiv": "2006.04388",
@@ -9348,6 +11007,23 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2019
+  }
+ ],
+ "generalized learning vector quantization|sato|1995": [
+  {
+   "authors": [
+    "Atsushi Sato",
+    "Keiji Yamada"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "Generalized Learning Vector Quantization",
+   "type": "article",
+   "url": "https://proceedings.neurips.cc/paper_files/paper/1995/hash/9c3b1830513cc3b8fc4b76635d32e692-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "8",
+   "year": 1995
   }
  ],
  "generalized linear models|nelder|1972": [
@@ -9554,6 +11230,23 @@
    "year": 2018
   }
  ],
+ "gradient magnitude similarity deviation a highly efficient perceptual image quality index|xue|2014": [
+  {
+   "arxiv": "1308.3052",
+   "authors": [
+    "Wufeng Xue",
+    "Lei Zhang",
+    "Xuanqin Mou",
+    "Alan C. Bovik"
+   ],
+   "journal_ref": "",
+   "title": "Gradient Magnitude Similarity Deviation: A Highly Efficient Perceptual Image Quality Index",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2013
+  }
+ ],
  "gradient surgery for multi task learning|yu|2020": [
   {
    "arxiv": "2001.06782",
@@ -9628,6 +11321,41 @@
    "via": "crossref",
    "volume": "",
    "year": 2015
+  }
+ ],
+ "grayscale area openings and closings their efficient implementation and applications|vincent|1993": [
+  {
+   "authors": [
+    "Luc Vincent"
+   ],
+   "doi": "",
+   "issue": "",
+   "openalex": "W2185275855",
+   "pages": "",
+   "title": "Grayscale area openings and closings, their efficient implementation and applications",
+   "type": "article",
+   "url": "http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.453.100&rep=rep1&type=pdf",
+   "venue": "",
+   "via": "openalex",
+   "volume": "",
+   "year": 1993
+  }
+ ],
+ "grayscale morphology|sternberg|1986": [
+  {
+   "authors": [
+    "Stanley R. Sternberg"
+   ],
+   "doi": "10.1016/0734-189x(86)90004-6",
+   "issue": "3",
+   "pages": "333-355",
+   "publisher": "Elsevier BV",
+   "title": "Grayscale morphology",
+   "type": "journal-article",
+   "venue": "Computer Vision, Graphics, and Image Processing",
+   "via": "crossref",
+   "volume": "35",
+   "year": 1986
   }
  ],
  "greedy function approximation a gradient boosting machine|friedman|1999": [
@@ -9795,24 +11523,6 @@
    "year": 1994
   }
  ],
- "gspan graph based substructure pattern mining|yan|2002": [
-  {
-   "authors": [
-    "Xifeng Yan",
-    "Jiawei Han"
-   ],
-   "doi": "10.1109/icdm.2002.1184038",
-   "issue": "",
-   "pages": "721-724",
-   "publisher": "IEEE Comput. Soc",
-   "title": "gSpan: graph-based substructure pattern mining",
-   "type": "proceedings-article",
-   "venue": "2002 IEEE International Conference on Data Mining, 2002. Proceedings.",
-   "via": "crossref",
-   "volume": "",
-   "year": 2002
-  }
- ],
  "hanging on the metaphone|philips|1990": [
   {
    "authors": [
@@ -9860,6 +11570,24 @@
    "via": "crossref",
    "volume": "1",
    "year": 1969
+  }
+ ],
+ "heli a word based backoff method for language identification|jauhiainen|2016": [
+  {
+   "acl": "W16-4820",
+   "authors": [
+    "Tommi Jauhiainen",
+    "Krister Lind\\'en",
+    "Heidi Jauhiainen"
+   ],
+   "doi": "",
+   "pages": "153-162",
+   "publisher": "The COLING 2016 Organizing Committee",
+   "title": "HeLI, a Word-Based Backoff Method for Language Identification",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the Third Workshop on NLP for Similar Languages, Varieties and Dialects (VarDial3)",
+   "via": "acl",
+   "year": 2016
   }
  ],
  "hidden semi markov models|yu|2010": [
@@ -10253,6 +11981,23 @@
    "year": 1982
   }
  ],
+ "image enhancement by histogram transformation|hummel|1977": [
+  {
+   "authors": [
+    "Robert Hummel"
+   ],
+   "doi": "10.1016/s0146-664x(77)80011-7",
+   "issue": "2",
+   "pages": "184-195",
+   "publisher": "Elsevier BV",
+   "title": "Image enhancement by histogram transformation",
+   "type": "journal-article",
+   "venue": "Computer Graphics and Image Processing",
+   "via": "crossref",
+   "volume": "6",
+   "year": 1977
+  }
+ ],
  "image quality assessment from error visibility to structural similarity|wang|2004": [
   {
    "authors": [
@@ -10273,6 +12018,22 @@
    "year": 2004
   }
  ],
+ "implementation and benchmarking of perceptual image hash functions|zauner|2010": [
+  {
+   "authors": [
+    "Christoph Zauner"
+   ],
+   "doi": "",
+   "pages": "",
+   "title": "Implementation and Benchmarking of Perceptual Image Hash Functions",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/635e1b5261ad1545aab7acde48efa267ae428fc3",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 2010
+  }
+ ],
  "implicit generation and generalization in energy based models|du|2019": [
   {
    "arxiv": "1903.08689",
@@ -10286,6 +12047,23 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2019
+  }
+ ],
+ "improved adaptive gaussian mixture model for background subtraction|zivkovic|2004": [
+  {
+   "authors": [
+    "Z. Zivkovic"
+   ],
+   "doi": "10.1109/icpr.2004.1333992",
+   "issue": "",
+   "pages": "28-31 Vol.2",
+   "publisher": "IEEE",
+   "title": "Improved adaptive Gaussian mixture model for background subtraction",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 17th International Conference on Pattern Recognition, 2004. ICPR 2004.",
+   "via": "crossref",
+   "volume": "",
+   "year": 2004
   }
  ],
  "improved backing off for m gram language modeling|kneser|1995": [
@@ -10600,6 +12378,57 @@
    "year": 1919
   }
  ],
+ "individual choice behavior a theoretical analysis|luce|1959": [
+  {
+   "authors": [
+    "R. Duncan Luce"
+   ],
+   "doi": "",
+   "issue": "",
+   "pages": "",
+   "publisher": "",
+   "title": "Individual choice behavior. A theoretical analysis",
+   "type": "book",
+   "url": "https://zbmath.org/3152611",
+   "venue": "",
+   "via": "zbmath",
+   "volume": "",
+   "year": 1959
+  },
+  {
+   "authors": [
+    "R. Duncan Luce"
+   ],
+   "doi": "",
+   "issue": "",
+   "pages": "xii, 153~p.",
+   "publisher": "Mineola, NY: Dover Publications.",
+   "title": "Individual choice behavior. A theoretical analysis.",
+   "type": "article",
+   "url": "https://zbmath.org/5719289",
+   "venue": "Dover Books on Mathematics",
+   "via": "zbmath",
+   "volume": "",
+   "year": 2005
+  }
+ ],
+ "individual comparisons by ranking methods|wilcoxon|1945": [
+  {
+   "authors": [
+    "Frank Wilcoxon"
+   ],
+   "doi": "10.2307/3001968",
+   "issue": "6",
+   "pages": "80",
+   "publisher": "JSTOR",
+   "title": "Individual Comparisons by Ranking Methods",
+   "type": "journal-article",
+   "venue": "Biometrics Bulletin",
+   "via": "crossref",
+   "volume": "1",
+   "year": 1945
+  }
+ ],
  "inductive confidence machines for regression|papadopoulos|2002": [
   {
    "authors": [
@@ -10804,6 +12633,24 @@
    "year": 2011
   }
  ],
+ "introduction to the conll 2000 shared task chunking|tjong kim sang|2000": [
+  {
+   "authors": [
+    "Erik F. Tjong Kim Sang",
+    "Sabine Buchholz"
+   ],
+   "doi": "10.3115/1117601.1117631",
+   "issue": "",
+   "pages": "127",
+   "publisher": "Association for Computational Linguistics",
+   "title": "Introduction to the CoNLL-2000 shared task: chunking",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 2nd workshop on Learning language in logic and the 4th conference on Computational natural language learning -",
+   "via": "crossref",
+   "volume": "7",
+   "year": 2000
+  }
+ ],
  "investigating causal relations by econometric models and cross spectral methods|granger|1969": [
   {
    "authors": [
@@ -10930,6 +12777,23 @@
    "year": 2014
   }
  ],
+ "iterative image transformations for an automatic screening of cervical smears|meyer|1979": [
+  {
+   "authors": [
+    "F Meyer"
+   ],
+   "doi": "10.1177/27.1.438499",
+   "issue": "1",
+   "pages": "128-135",
+   "publisher": "SAGE Publications",
+   "title": "Iterative image transformations for an automatic screening of cervical smears.",
+   "type": "journal-article",
+   "venue": "Journal of Histochemistry & Cytochemistry",
+   "via": "crossref",
+   "volume": "27",
+   "year": 1979
+  }
+ ],
  "japanese and korean voice search|schuster|2012": [
   {
    "authors": [
@@ -10966,6 +12830,19 @@
    "via": "crossref",
    "volume": "20",
    "year": 2010
+  }
+ ],
+ "jpeg file interchange format version 1 02|hamilton|1992": [
+  {
+   "authors": [
+    "Eric Hamilton"
+   ],
+   "title": "JPEG File Interchange Format, version 1.02",
+   "type": "report",
+   "url": "https://www.w3.org/Graphics/JPEG/jfif3.pdf",
+   "venue": "C-Cube Microsystems",
+   "via": "read",
+   "year": 1992
   }
  ],
  "k means the advantages of careful seeding|arthur|2007": [
@@ -11045,6 +12922,19 @@
    "year": 1997
   }
  ],
+ "kind of like that|krawetz|2013": [
+  {
+   "authors": [
+    "Neal Krawetz"
+   ],
+   "title": "Kind of Like That",
+   "type": "article",
+   "url": "https://www.hackerfactor.com/blog/index.php?/archives/529-Kind-of-Like-That.html",
+   "venue": "The Hacker Factor Blog",
+   "via": "read",
+   "year": 2013
+  }
+ ],
  "knn approach to unbalanced data distributions a case study involving information extractio|zhang|2003": [
   {
    "authors": [
@@ -11057,6 +12947,23 @@
    "venue": "Workshop on Learning from Imbalanced Datasets II, ICML",
    "via": "read",
    "year": 2003
+  }
+ ],
+ "langid py an off the shelf language identification tool|lui|2012": [
+  {
+   "acl": "P12-3005",
+   "authors": [
+    "Marco Lui",
+    "Timothy Baldwin"
+   ],
+   "doi": "",
+   "pages": "25-30",
+   "publisher": "Association for Computational Linguistics",
+   "title": "langid.py: An Off-the-shelf Language Identification Tool",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the ACL 2012 System Demonstrations",
+   "via": "acl",
+   "year": 2012
   }
  ],
  "language modeling with gated convolutional networks|dauphin|2016": [
@@ -11148,6 +13055,25 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2017
+  }
+ ],
+ "large scale image annotation learning to rank with joint word image embeddings|weston|2010": [
+  {
+   "authors": [
+    "Jason Weston",
+    "Samy Bengio",
+    "Nicolas Usunier"
+   ],
+   "doi": "10.1007/s10994-010-5198-3",
+   "issue": "1",
+   "pages": "21-35",
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Large scale image annotation: learning to rank with joint word-image embeddings",
+   "type": "journal-article",
+   "venue": "Machine Learning",
+   "via": "crossref",
+   "volume": "81",
+   "year": 2010
   }
  ],
  "large scale parallel collaborative filtering for the netflix prize|zhou|2008": [
@@ -11441,6 +13367,24 @@
    "year": 2007
   }
  ],
+ "learning imbalanced datasets with label distribution aware margin loss|cao|2019": [
+  {
+   "arxiv": "1906.07413",
+   "authors": [
+    "Kaidi Cao",
+    "Colin Wei",
+    "Adrien Gaidon",
+    "Nikos Arechiga",
+    "Tengyu Ma"
+   ],
+   "journal_ref": "",
+   "title": "Learning Imbalanced Datasets with Label-Distribution-Aware Margin Loss",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2019
+  }
+ ],
  "learning internal representations by error propagation|rumelhart|1986": [
   {
    "authors": [
@@ -11544,6 +13488,23 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2014
+  }
+ ],
+ "learning quickly when irrelevant attributes abound a new linear threshold algorithm|littlestone|1988": [
+  {
+   "authors": [
+    "Nick Littlestone"
+   ],
+   "doi": "10.1023/a:1022869011914",
+   "issue": "4",
+   "pages": "285-318",
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Learning Quickly When Irrelevant Attributes Abound: A New Linear-Threshold Algorithm",
+   "type": "journal-article",
+   "venue": "Machine Learning",
+   "via": "crossref",
+   "volume": "2",
+   "year": 1988
   }
  ],
  "learning representations by back propagating errors|rumelhart|1986": [
@@ -11895,6 +13856,74 @@
    "year": 2015
   }
  ],
+ "line spectrum representation of linear predictor coefficients of speech signals|itakura|1975": [
+  {
+   "authors": [
+    "F. Itakura"
+   ],
+   "doi": "10.1121/1.1995189",
+   "pages": "",
+   "title": "Line spectrum representation of linear predictor coefficients of speech signals",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/c06be257debf1a81633fb7916d72a8b2200c826d",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "57",
+   "year": 1975
+  }
+ ],
+ "linear prediction a tutorial review|makhoul|1975": [
+  {
+   "authors": [
+    "J. Makhoul"
+   ],
+   "doi": "10.1109/proc.1975.9792",
+   "issue": "4",
+   "pages": "561-580",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Linear prediction: A tutorial review",
+   "type": "journal-article",
+   "venue": "Proceedings of the IEEE",
+   "via": "crossref",
+   "volume": "63",
+   "year": 1975
+  }
+ ],
+ "linear prediction of speech|markel|1976": [
+  {
+   "authors": [
+    "John D. Markel",
+    "Augustine H. jun. Gray"
+   ],
+   "doi": "10.1007/978-3-642-66286-7",
+   "issue": "",
+   "pages": "",
+   "publisher": "",
+   "title": "Linear prediction of speech",
+   "type": "book",
+   "url": "https://zbmath.org/3693136",
+   "venue": "",
+   "via": "zbmath",
+   "volume": "",
+   "year": 1976
+  },
+  {
+   "authors": [
+    "John D. Markel",
+    "Augustine H. Gray"
+   ],
+   "doi": "10.1007/978-3-642-66286-7",
+   "issue": "",
+   "pages": "",
+   "publisher": "Springer Berlin Heidelberg",
+   "title": "Linear Prediction of Speech",
+   "type": "book",
+   "venue": "Communication and Cybernetics",
+   "via": "crossref",
+   "volume": "",
+   "year": 1976
+  }
+ ],
  "listwise approach to learning to rank theory and algorithm|xia|2008": [
   {
    "authors": [
@@ -12057,6 +14086,19 @@
    "year": 2019
   }
  ],
+ "looks like it|krawetz|2011": [
+  {
+   "authors": [
+    "Neal Krawetz"
+   ],
+   "title": "Looks Like It",
+   "type": "article",
+   "url": "https://www.hackerfactor.com/blog/index.php?/archives/432-Looks-Like-It.html",
+   "venue": "The Hacker Factor Blog",
+   "via": "read",
+   "year": 2011
+  }
+ ],
  "loopy belief propagation for approximate inference an empirical study|murphy|1999": [
   {
    "arxiv": "1301.6725",
@@ -12087,6 +14129,65 @@
    "via": "semanticscholar",
    "volume": "",
    "year": 1999
+  }
+ ],
+ "low resource text classification a parameter free classification method with compressors|jiang|2023": [
+  {
+   "acl": "2023.findings-acl.426",
+   "authors": [
+    "Zhiying Jiang",
+    "Matthew Yang",
+    "Mikhail Tsirlin",
+    "Raphael Tang",
+    "Yiqin Dai",
+    "Jimmy Lin"
+   ],
+   "doi": "10.18653/v1/2023.findings-acl.426",
+   "pages": "6810-6828",
+   "publisher": "Association for Computational Linguistics",
+   "title": "``Low-Resource'' Text Classification: A Parameter-Free Classification Method with Compressors",
+   "type": "proceedings-article",
+   "venue": "Findings of the Association for Computational Linguistics: ACL 2023",
+   "via": "acl",
+   "year": 2023
+  },
+  {
+   "authors": [
+    "Zhiying Jiang",
+    "Matthew Yang",
+    "Mikhail Tsirlin",
+    "Raphael Tang",
+    "Yiqin Dai",
+    "Jimmy Lin"
+   ],
+   "doi": "10.18653/v1/2023.findings-acl.426",
+   "issue": "",
+   "pages": "6810-6828",
+   "publisher": "Association for Computational Linguistics",
+   "title": "“Low-Resource” Text Classification: A Parameter-Free Classification Method with Compressors",
+   "type": "proceedings-article",
+   "venue": "Findings of the Association for Computational Linguistics: ACL 2023",
+   "via": "crossref",
+   "volume": "",
+   "year": 2023
+  }
+ ],
+ "lower bounding term frequency normalization|lv|2011": [
+  {
+   "authors": [
+    "Yuanhua Lv",
+    "ChengXiang Zhai"
+   ],
+   "doi": "10.1145/2063576.2063584",
+   "issue": "",
+   "pages": "7-16",
+   "publisher": "ACM",
+   "title": "Lower-bounding term frequency normalization",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 20th ACM international conference on Information and knowledge management",
+   "via": "crossref",
+   "volume": "",
+   "year": 2011
   }
  ],
  "lower bounds for the partitioning of graphs|donath|1973": [
@@ -12361,6 +14462,24 @@
    "year": 1977
   }
  ],
+ "maxout networks|goodfellow|2013": [
+  {
+   "arxiv": "1302.4389",
+   "authors": [
+    "Ian J. Goodfellow",
+    "David Warde-Farley",
+    "Mehdi Mirza",
+    "Aaron Courville",
+    "Yoshua Bengio"
+   ],
+   "journal_ref": "JMLR WCP 28 (3): 1319-1327, 2013",
+   "title": "Maxout Networks",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2013
+  }
+ ],
  "mean shift a robust approach toward feature space analysis|comaniciu|2002": [
   {
    "authors": [
@@ -12395,6 +14514,23 @@
    "via": "crossref",
    "volume": "",
    "year": 1999
+  }
+ ],
+ "measuring nominal scale agreement among many raters|fleiss|1971": [
+  {
+   "authors": [
+    "Joseph L. Fleiss"
+   ],
+   "doi": "10.1037/h0031619",
+   "issue": "5",
+   "pages": "378-382",
+   "publisher": "American Psychological Association (APA)",
+   "title": "Measuring nominal scale agreement among many raters.",
+   "type": "journal-article",
+   "venue": "Psychological Bulletin",
+   "via": "crossref",
+   "volume": "76",
+   "year": 1971
   }
  ],
  "memoire sur la theorie des deblais et des remblais|monge|1781": [
@@ -12636,6 +14772,24 @@
    "via": "crossref",
    "volume": "9",
    "year": 1969
+  }
+ ],
+ "minimum error thresholding|kittler|1986": [
+  {
+   "authors": [
+    "J. Kittler",
+    "J. Illingworth"
+   ],
+   "doi": "10.1016/0031-3203(86)90030-0",
+   "issue": "1",
+   "pages": "41-47",
+   "publisher": "Elsevier BV",
+   "title": "Minimum error thresholding",
+   "type": "journal-article",
+   "venue": "Pattern Recognition",
+   "via": "crossref",
+   "volume": "19",
+   "year": 1986
   }
  ],
  "minimum redundancy feature selection from microarray gene expression data|ding|2003": [
@@ -12909,6 +15063,39 @@
    "year": 2007
   }
  ],
+ "mm algorithms for generalized bradley terry models|hunter|2004": [
+  {
+   "authors": [
+    "David R. Hunter"
+   ],
+   "doi": "10.1214/aos/1079120141",
+   "issue": "1",
+   "pages": "384-406",
+   "publisher": "",
+   "title": "MM algorithms for generalized Bradley-Terry models.",
+   "type": "article",
+   "url": "https://zbmath.org/2113763",
+   "venue": "The Annals of Statistics",
+   "via": "zbmath",
+   "volume": "32",
+   "year": 2004
+  },
+  {
+   "authors": [
+    "David R. Hunter"
+   ],
+   "doi": "10.1214/aos/1079120141",
+   "issue": "1",
+   "pages": "384-406",
+   "publisher": "Institute of Mathematical Statistics",
+   "title": "MM algorithms for generalized Bradley-Terry models",
+   "type": "journal-article",
+   "venue": "The Annals of Statistics",
+   "via": "crossref",
+   "volume": "32",
+   "year": 2004
+  }
+ ],
  "model agnostic meta learning for fast adaptation of deep networks|finn|2017": [
   {
    "arxiv": "1703.03400",
@@ -12993,6 +15180,25 @@
    "year": 1991
   }
  ],
+ "modeling relational data with graph convolutional networks|schlichtkrull|2018": [
+  {
+   "arxiv": "1703.06103",
+   "authors": [
+    "Michael Schlichtkrull",
+    "Thomas N. Kipf",
+    "Peter Bloem",
+    "Rianne van den Berg",
+    "Ivan Titov",
+    "Max Welling"
+   ],
+   "journal_ref": "",
+   "title": "Modeling Relational Data with Graph Convolutional Networks",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2017
+  }
+ ],
  "moea d a multiobjective evolutionary algorithm based on decomposition|zhang|2007": [
   {
    "authors": [
@@ -13060,6 +15266,40 @@
    "via": "crossref",
    "volume": "57",
    "year": 1970
+  }
+ ],
+ "morphological grayscale reconstruction definition efficient algorithm and applications in |vincent|1992": [
+  {
+   "authors": [
+    "L. Vincent"
+   ],
+   "doi": "10.1109/cvpr.1992.223122",
+   "issue": "",
+   "pages": "633-635",
+   "publisher": "IEEE Comput. Soc. Press",
+   "title": "Morphological grayscale reconstruction: definition, efficient algorithm and applications in image analysis",
+   "type": "proceedings-article",
+   "venue": "Proceedings 1992 IEEE Computer Society Conference on Computer Vision and Pattern Recognition",
+   "via": "crossref",
+   "volume": "",
+   "year": 1992
+  }
+ ],
+ "morphological grayscale reconstruction in image analysis applications and efficient algori|vincent|1993": [
+  {
+   "authors": [
+    "L. Vincent"
+   ],
+   "doi": "10.1109/83.217222",
+   "issue": "2",
+   "pages": "176-201",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Morphological grayscale reconstruction in image analysis: applications and efficient algorithms",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Image Processing",
+   "via": "crossref",
+   "volume": "2",
+   "year": 1993
   }
  ],
  "mstl a seasonal trend decomposition algorithm for time series with multiple seasonal patte|bandara|2021": [
@@ -13144,6 +15384,44 @@
    "year": 2019
   }
  ],
+ "multi talker speech separation with utterance level permutation invariant training of deep|kolbaek|2017": [
+  {
+   "authors": [
+    "Morten Kolbaek",
+    "Dong Yu",
+    "Zheng-Hua Tan",
+    "Jesper Jensen"
+   ],
+   "doi": "10.1109/taslp.2017.2726762",
+   "issue": "10",
+   "pages": "1901-1913",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Multitalker Speech Separation With Utterance-Level Permutation Invariant Training of Deep Recurrent Neural Networks",
+   "type": "journal-article",
+   "venue": "IEEE/ACM Transactions on Audio, Speech, and Language Processing",
+   "via": "crossref",
+   "volume": "25",
+   "year": 2017
+  }
+ ],
+ "multidelay block frequency domain adaptive filter|soo|1990": [
+  {
+   "authors": [
+    "J.-S. Soo",
+    "K.K. Pang"
+   ],
+   "doi": "10.1109/29.103078",
+   "issue": "2",
+   "pages": "373-376",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Multidelay block frequency domain adaptive filter",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Acoustics, Speech, and Signal Processing",
+   "via": "crossref",
+   "volume": "38",
+   "year": 1990
+  }
+ ],
  "multidimensional binary search trees used for associative searching|bentley|1975": [
   {
    "authors": [
@@ -13193,6 +15471,23 @@
    "via": "crossref",
    "volume": "17",
    "year": 1952
+  }
+ ],
+ "multiple comparisons among means|dunn|1961": [
+  {
+   "authors": [
+    "Olive Jean Dunn"
+   ],
+   "doi": "10.1080/01621459.1961.10482090",
+   "issue": "293",
+   "pages": "52-64",
+   "publisher": "Informa UK Limited",
+   "title": "Multiple Comparisons among Means",
+   "type": "journal-article",
+   "venue": "Journal of the American Statistical Association",
+   "via": "crossref",
+   "volume": "56",
+   "year": 1961
   }
  ],
  "multiple instance active learning|settles|2007": [
@@ -13262,6 +15557,25 @@
    "via": "crossref",
    "volume": "4",
    "year": 1969
+  }
+ ],
+ "multiscale structural similarity for image quality assessment|wang|2003": [
+  {
+   "authors": [
+    "Z. Wang",
+    "E.P. Simoncelli",
+    "A.C. Bovik"
+   ],
+   "doi": "10.1109/acssc.2003.1292216",
+   "issue": "",
+   "pages": "1398-1402",
+   "publisher": "IEEE",
+   "title": "Multiscale structural similarity for image quality assessment",
+   "type": "proceedings-article",
+   "venue": "The Thrity-Seventh Asilomar Conference on Signals, Systems & Computers, 2003",
+   "via": "crossref",
+   "volume": "",
+   "year": 2003
   }
  ],
  "multivariate adaptive regression splines|friedman|1991": [
@@ -13346,6 +15660,20 @@
    "via": "semanticscholar",
    "volume": "",
    "year": 1994
+  }
+ ],
+ "name search techniques|taft|1970": [
+  {
+   "authors": [
+    "Robert L. Taft"
+   ],
+   "openlibrary": "/works/OL6989005W",
+   "title": "Name search techniques",
+   "type": "book",
+   "url": "https://openlibrary.org/works/OL6989005W",
+   "venue": "",
+   "via": "openlibrary",
+   "year": 1970
   }
  ],
  "natural gradient works efficiently in learning|amari|1998": [
@@ -13799,6 +16127,24 @@
    "year": 2016
   }
  ],
+ "noise estimation by minima controlled recursive averaging for robust speech enhancement|cohen|2002": [
+  {
+   "authors": [
+    "I. Cohen",
+    "B. Berdugo"
+   ],
+   "doi": "10.1109/97.988717",
+   "issue": "1",
+   "pages": "12-15",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Noise estimation by minima controlled recursive averaging for robust speech enhancement",
+   "type": "journal-article",
+   "venue": "IEEE Signal Processing Letters",
+   "via": "crossref",
+   "volume": "9",
+   "year": 2002
+  }
+ ],
  "non negative tensor factorization with applications to statistics and computer vision|shashua|2005": [
   {
    "authors": [
@@ -13971,6 +16317,25 @@
    "year": 1997
   }
  ],
+ "not so naive bayes aggregating one dependence estimators|webb|2005": [
+  {
+   "authors": [
+    "Geoffrey I. Webb",
+    "Janice R. Boughton",
+    "Zhihai Wang"
+   ],
+   "doi": "10.1007/s10994-005-4258-6",
+   "issue": "1",
+   "pages": "5-24",
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Not So Naive Bayes: Aggregating One-Dependence Estimators",
+   "type": "journal-article",
+   "venue": "Machine Learning",
+   "via": "crossref",
+   "volume": "58",
+   "year": 2005
+  }
+ ],
  "note on a method for calculating corrected sums of squares and products|welford|1962": [
   {
    "authors": [
@@ -13986,6 +16351,23 @@
    "via": "crossref",
    "volume": "4",
    "year": 1962
+  }
+ ],
+ "note on the sampling error of the difference between correlated proportions or percentages|mcnemar|1947": [
+  {
+   "authors": [
+    "Quinn McNemar"
+   ],
+   "doi": "10.1007/bf02295996",
+   "issue": "2",
+   "pages": "153-157",
+   "publisher": "Cambridge University Press (CUP)",
+   "title": "Note on the Sampling Error of the Difference Between Correlated Proportions or Percentages",
+   "type": "journal-article",
+   "venue": "Psychometrika",
+   "via": "crossref",
+   "volume": "12",
+   "year": 1947
   }
  ],
  "nouvelles methodes pour la determination des orbites des cometes|legendre|1805": [
@@ -14042,6 +16424,23 @@
    "year": 1805
   }
  ],
+ "nova gramatica do portugues contemporaneo|cunha|1984": [
+  {
+   "authors": [
+    "C. F. da Cunha",
+    "Luís F. Lindley Cintra"
+   ],
+   "doi": "",
+   "pages": "",
+   "title": "Nova gramática do português contemporâneo",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/d82f731c31a726128b42ce255b94dfdabef9c993",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 1985
+  }
+ ],
  "novel approach to nonlinear non gaussian bayesian state estimation|gordon|1993": [
   {
    "authors": [
@@ -14093,6 +16492,25 @@
    "via": "semanticscholar",
    "volume": "",
    "year": 2001
+  }
+ ],
+ "obtaining well calibrated probabilities using bayesian binning|naeini|2015": [
+  {
+   "authors": [
+    "Mahdi Pakdaman Naeini",
+    "Gregory Cooper",
+    "Milos Hauskrecht"
+   ],
+   "doi": "10.1609/aaai.v29i1.9602",
+   "issue": "1",
+   "pages": "",
+   "publisher": "Association for the Advancement of Artificial Intelligence (AAAI)",
+   "title": "Obtaining Well Calibrated Probabilities Using Bayesian Binning",
+   "type": "journal-article",
+   "venue": "Proceedings of the AAAI Conference on Artificial Intelligence",
+   "via": "crossref",
+   "volume": "29",
+   "year": 2015
   }
  ],
  "obtaining well calibrated probabilities using bayesian binning|pakdaman naeini|2015": [
@@ -14170,6 +16588,24 @@
    "year": 1927
   }
  ],
+ "on a test of whether one of two random variables is stochastically larger than the other|mann|1947": [
+  {
+   "authors": [
+    "H. B. Mann",
+    "D. R. Whitney"
+   ],
+   "doi": "10.1214/aoms/1177730491",
+   "issue": "1",
+   "pages": "50-60",
+   "publisher": "Institute of Mathematical Statistics",
+   "title": "On a Test of Whether one of Two Random Variables is Stochastically Larger than the Other",
+   "type": "journal-article",
+   "venue": "The Annals of Mathematical Statistics",
+   "via": "crossref",
+   "volume": "18",
+   "year": 1947
+  }
+ ],
  "on bayesian methods for seeking the extremum|mockus|1975": [
   {
    "authors": [
@@ -14202,6 +16638,23 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2017
+  }
+ ],
+ "on digital filtering|rader|1968": [
+  {
+   "authors": [
+    "C. Rader"
+   ],
+   "doi": "10.1109/tau.1968.1161991",
+   "issue": "3",
+   "pages": "303-314",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "On digital filtering",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Audio and Electroacoustics",
+   "via": "crossref",
+   "volume": "16",
+   "year": 1968
   }
  ],
  "on estimating regression|nadaraya|1964": [
@@ -14359,6 +16812,23 @@
    "year": 1901
   }
  ],
+ "on optimum recognition error and reject tradeoff|chow|1970": [
+  {
+   "authors": [
+    "C. Chow"
+   ],
+   "doi": "10.1109/tit.1970.1054406",
+   "issue": "1",
+   "pages": "41-46",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "On optimum recognition error and reject tradeoff",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Information Theory",
+   "via": "crossref",
+   "volume": "16",
+   "year": 1970
+  }
+ ],
  "on spectral clustering analysis and an algorithm|ng|2001": [
   {
    "authors": [
@@ -14480,6 +16950,50 @@
    "year": 1936
   }
  ],
+ "on the interpretation of chi square from contingency tables and the calculation of p|fisher|1922": [
+  {
+   "authors": [
+    "Fisher"
+   ],
+   "title": "On the Interpretation of Chi-Square from Contingency Tables, and the Calculation of P",
+   "type": "reference",
+   "url": "https://en.wikipedia.org/wiki/Fisher's_exact_test",
+   "venue": "",
+   "via": "wikipedia",
+   "year": 1922
+  }
+ ],
+ "on the kolmogorov smirnov test for normality with mean and variance unknown|lilliefors|1967": [
+  {
+   "authors": [
+    "H. Lilliefors"
+   ],
+   "doi": "10.1080/01621459.1967.10482916",
+   "pages": "399-402",
+   "title": "On the Kolmogorov-Smirnov Test for Normality with Mean and Variance Unknown",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/4aad1756e88dba86399a75891895e00b160f5460",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "62",
+   "year": 1967
+  },
+  {
+   "authors": [
+    "Hubert W. Lilliefors"
+   ],
+   "doi": "10.1080/01621459.1967.10482916",
+   "issue": "318",
+   "pages": "399-402",
+   "publisher": "Informa UK Limited",
+   "title": "On the Kolmogorov-Smirnov Test for Normality with Mean and Variance Unknown",
+   "type": "journal-article",
+   "venue": "Journal of the American Statistical Association",
+   "via": "crossref",
+   "volume": "62",
+   "year": 1967
+  }
+ ],
  "on the likelihood that one unknown probability exceeds another in view of the evidence of |thompson|1933": [
   {
    "authors": [
@@ -14546,6 +17060,19 @@
    "via": "crossref",
    "volume": "19",
    "year": 1979
+  }
+ ],
+ "on the theory of filter amplifiers|butterworth|1930": [
+  {
+   "authors": [
+    "Butterworth"
+   ],
+   "title": "On the theory of filter amplifiers",
+   "type": "reference",
+   "url": "https://en.wikipedia.org/wiki/Butterworth_filter",
+   "venue": "",
+   "via": "wikipedia",
+   "year": 1930
   }
  ],
  "on the translocation of masses|kantorovich|1942": [
@@ -14635,6 +17162,24 @@
    "venue": "Eurographics Symposium on Point-Based Graphics",
    "via": "datacite",
    "year": 2007
+  }
+ ],
+ "on the use of the i0 sinh window for spectrum analysis|kaiser|1980": [
+  {
+   "authors": [
+    "J. Kaiser",
+    "R. Schafer"
+   ],
+   "doi": "10.1109/tassp.1980.1163349",
+   "issue": "1",
+   "pages": "105-107",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "On the use of the I&lt;inf&gt;0&lt;/inf&gt;-sinh window for spectrum analysis",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Acoustics, Speech, and Signal Processing",
+   "via": "crossref",
+   "volume": "28",
+   "year": 1980
   }
  ],
  "on the variance of the adaptive learning rate and beyond|liu|2019": [
@@ -14840,6 +17385,22 @@
    "year": 2019
   }
  ],
+ "optimal quantile approximation in streams|karnin|2016": [
+  {
+   "arxiv": "1603.05346",
+   "authors": [
+    "Zohar Karnin",
+    "Kevin Lang",
+    "Edo Liberty"
+   ],
+   "journal_ref": "",
+   "title": "Optimal Quantile Approximation in Streams",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2016
+  }
+ ],
  "optimization by simulated annealing|kirkpatrick|1983": [
   {
    "authors": [
@@ -14998,6 +17559,23 @@
    "year": 1993
   }
  ],
+ "out of distribution detection with deep nearest neighbors|sun|2022": [
+  {
+   "arxiv": "2204.06507",
+   "authors": [
+    "Yiyou Sun",
+    "Yifei Ming",
+    "Xiaojin Zhu",
+    "Yixuan Li"
+   ],
+   "journal_ref": "",
+   "title": "Out-of-Distribution Detection with Deep Nearest Neighbors",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2022
+  }
+ ],
  "out of sample tests of forecasting accuracy an analysis and review|tashman|2000": [
   {
    "authors": [
@@ -15013,6 +17591,23 @@
    "via": "crossref",
    "volume": "16",
    "year": 2000
+  }
+ ],
+ "parameter estimation in large dynamic paired comparison experiments|glickman|1999": [
+  {
+   "authors": [
+    "Mark E. Glickman"
+   ],
+   "doi": "10.1111/1467-9876.00159",
+   "issue": "3",
+   "pages": "377-394",
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Parameter Estimation in Large Dynamic Paired Comparison Experiments",
+   "type": "journal-article",
+   "venue": "Journal of the Royal Statistical Society Series C: Applied Statistics",
+   "via": "crossref",
+   "volume": "48",
+   "year": 1999
   }
  ],
  "particle swarm optimization|kennedy|1995": [
@@ -15119,6 +17714,23 @@
    "year": 1983
   }
  ],
+ "perceptual linear predictive plp analysis of speech|hermansky|1990": [
+  {
+   "authors": [
+    "Hynek Hermansky"
+   ],
+   "doi": "10.1121/1.399423",
+   "issue": "4",
+   "pages": "1738-1752",
+   "publisher": "Acoustical Society of America (ASA)",
+   "title": "Perceptual linear predictive (PLP) analysis of speech",
+   "type": "journal-article",
+   "venue": "The Journal of the Acoustical Society of America",
+   "via": "crossref",
+   "volume": "87",
+   "year": 1990
+  }
+ ],
  "performance evaluation of texture measures with classification based on kullback discrimin|ojala|1994": [
   {
    "authors": [
@@ -15136,6 +17748,99 @@
    "via": "crossref",
    "volume": "1",
    "year": 1994
+  }
+ ],
+ "permutation invariant training of deep models for speaker independent multi talker speech |yu|2016": [
+  {
+   "authors": [
+    "Dong Yu",
+    "Morten Kolbaek",
+    "Zheng-Hua Tan",
+    "Jesper Jensen"
+   ],
+   "doi": "10.1109/icassp.2017.7952154",
+   "issue": "",
+   "pages": "241-245",
+   "publisher": "IEEE",
+   "title": "Permutation invariant training of deep models for speaker-independent multi-talker speech separation",
+   "type": "proceedings-article",
+   "venue": "2017 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)",
+   "via": "crossref",
+   "volume": "",
+   "year": 2017
+  }
+ ],
+ "pfinder real time tracking of the human body|wren|1996": [
+  {
+   "authors": [
+    "Christopher R. Wren",
+    "Ali J. Azarbayejani",
+    "Trevor J. Darrell",
+    "Alexander P. Pentland"
+   ],
+   "doi": "10.1117/12.229194",
+   "issue": "",
+   "pages": "89-98",
+   "publisher": "SPIE",
+   "title": "<title>Pfinder: real-time tracking of the human body</title>",
+   "type": "proceedings-article",
+   "venue": "SPIE Proceedings",
+   "via": "crossref",
+   "volume": "2615",
+   "year": 1996
+  }
+ ],
+ "pfinder real time tracking of the human body|wren|1997": [
+  {
+   "authors": [
+    "C. Wren",
+    "Ali Azarbayejani",
+    "Trevor Darrell",
+    "A. Pentland"
+   ],
+   "doi": "10.1109/AFGR.1996.557243",
+   "pages": "51-56",
+   "title": "Pfinder: real-time tracking of the human body",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/bb0efbce3bd812c6130ffbafa695e2e4d840ebbc",
+   "venue": "Proceedings of the Second International Conference on Automatic Face and Gesture Recognition",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 1996
+  },
+  {
+   "authors": [
+    "C. Wren",
+    "A. Azarbayejani",
+    "T. Darrell",
+    "A. Pentland"
+   ],
+   "doi": "10.1109/afgr.1996.557243",
+   "issue": "",
+   "pages": "51-56",
+   "publisher": "IEEE Comput. Soc. Press",
+   "title": "Pfinder: real-time tracking of the human body",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the Second International Conference on Automatic Face and Gesture Recognition",
+   "via": "crossref",
+   "volume": "",
+   "year": 1996
+  }
+ ],
+ "picture thresholding using an iterative selection method|ridler|1978": [
+  {
+   "authors": [
+    "T. W. Ridler"
+   ],
+   "doi": "10.1109/tsmc.1978.4310039",
+   "pages": "630-632",
+   "title": "Picture thresholding using an iterative selection method.",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/18467119443c26a6d86f17781032cc71e5e5a424",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "8",
+   "year": 1978
   }
  ],
  "playing atari with deep reinforcement learning|mnih|2013": [
@@ -15276,6 +17981,22 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2012
+  }
+ ],
+ "predict then propagate graph neural networks meet personalized pagerank|gasteiger|2019": [
+  {
+   "arxiv": "1810.05997",
+   "authors": [
+    "Johannes Gasteiger",
+    "Aleksandar Bojchevski",
+    "Stephan Günnemann"
+   ],
+   "journal_ref": "International Conference on Learning Representations (ICLR), New Orleans, LA, USA, 2019",
+   "title": "Predict then Propagate: Graph Neural Networks meet Personalized PageRank",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2018
   }
  ],
  "predicting missing links via local information|zhou|2009": [
@@ -15437,6 +18158,20 @@
    "year": 1999
   }
  ],
+ "probabilistic models for some intelligence and attainment tests|rasch|1960": [
+  {
+   "authors": [
+    "G. Rasch"
+   ],
+   "openlibrary": "/works/OL4506215W",
+   "title": "Probabilistic models for some intelligence and attainment tests",
+   "type": "book",
+   "url": "https://openlibrary.org/works/OL4506215W",
+   "venue": "",
+   "via": "openlibrary",
+   "year": 1960
+  }
+ ],
  "probabilistic non linear principal component analysis with gaussian process latent variabl|lawrence|2005": [
   {
    "authors": [
@@ -15584,6 +18319,23 @@
    "via": "crossref",
    "volume": "33",
    "year": 2011
+  }
+ ],
+ "properties of sufficiency and statistical tests|bartlett|1937": [
+  {
+   "authors": [
+    "Maurice Stevenson Bartlett"
+   ],
+   "doi": "10.1098/rspa.1937.0109",
+   "issue": "901",
+   "pages": "268-282",
+   "publisher": "The Royal Society",
+   "title": "Properties of sufficiency and statistical tests",
+   "type": "journal-article",
+   "venue": "Proceedings of the Royal Society of London. Series A - Mathematical and Physical Sciences",
+   "via": "crossref",
+   "volume": "160",
+   "year": 1937
   }
  ],
  "prototypical networks for few shot learning|snell|2017": [
@@ -15942,6 +18694,24 @@
    "year": 2012
   }
  ],
+ "random sets and integral geometry|matheron|1975": [
+  {
+   "authors": [
+    "G. Matheron"
+   ],
+   "doi": "",
+   "issue": "",
+   "pages": "",
+   "publisher": "",
+   "title": "Random sets and integral geometry",
+   "type": "article",
+   "url": "https://zbmath.org/3502485",
+   "venue": "Wiley Series in Probability and Mathematical Statistics",
+   "via": "zbmath",
+   "volume": "",
+   "year": 1975
+  }
+ ],
  "random survival forests|ishwaran|2008": [
   {
    "arxiv": "0811.1645",
@@ -15957,6 +18727,24 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2008
+  }
+ ],
+ "rank analysis of incomplete block designs i the method of paired comparisons|bradley|1952": [
+  {
+   "authors": [
+    "Ralph Allan Bradley",
+    "Milton E. Terry"
+   ],
+   "doi": "10.2307/2334029",
+   "issue": "3/4",
+   "pages": "324",
+   "publisher": "JSTOR",
+   "title": "Rank Analysis of Incomplete Block Designs: I. The Method of Paired Comparisons",
+   "type": "journal-article",
+   "venue": "Biometrika",
+   "via": "crossref",
+   "volume": "39",
+   "year": 1952
   }
  ],
  "rao blackwellised particle filtering for dynamic bayesian networks|doucet|2000": [
@@ -16024,6 +18812,24 @@
    "year": 1906
   }
  ],
+ "rasta processing of speech|hermansky|1994": [
+  {
+   "authors": [
+    "H. Hermansky",
+    "N. Morgan"
+   ],
+   "doi": "10.1109/89.326616",
+   "issue": "4",
+   "pages": "578-589",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "RASTA processing of speech",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Speech and Audio Processing",
+   "via": "crossref",
+   "volume": "2",
+   "year": 1994
+  }
+ ],
  "rational decisions|good|1952": [
   {
    "authors": [
@@ -16084,6 +18890,43 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2020
+  }
+ ],
+ "real time recognition of activity using temporal templates|bobick|1996": [
+  {
+   "authors": [
+    "A. Bobick",
+    "J. Davis"
+   ],
+   "doi": "10.1109/acv.1996.571995",
+   "issue": "",
+   "pages": "39-42",
+   "publisher": "IEEE Comput. Soc. Press",
+   "title": "Real-time recognition of activity using temporal templates",
+   "type": "proceedings-article",
+   "venue": "Proceedings Third IEEE Workshop on Applications of Computer Vision. WACV'96",
+   "via": "crossref",
+   "volume": "",
+   "year": 1996
+  }
+ ],
+ "reciprocal rank fusion outperforms condorcet and individual rank learning methods|cormack|2009": [
+  {
+   "authors": [
+    "Gordon V. Cormack",
+    "Charles L A Clarke",
+    "Stefan Buettcher"
+   ],
+   "doi": "10.1145/1571941.1572114",
+   "issue": "",
+   "pages": "758-759",
+   "publisher": "ACM",
+   "title": "Reciprocal rank fusion outperforms condorcet and individual rank learning methods",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 32nd international ACM SIGIR conference on Research and development in information retrieval",
+   "via": "crossref",
+   "volume": "",
+   "year": 2009
   }
  ],
  "rectified linear units improve restricted boltzmann machines|nair|2010": [
@@ -16293,6 +19136,40 @@
    "year": 2005
   }
  ],
+ "regularized discriminant analysis|friedman|1989": [
+  {
+   "authors": [
+    "Jerome H. Friedman"
+   ],
+   "doi": "10.1080/01621459.1989.10478752",
+   "issue": "405",
+   "pages": "165-175",
+   "publisher": "Informa UK Limited",
+   "title": "Regularized Discriminant Analysis",
+   "type": "journal-article",
+   "venue": "Journal of the American Statistical Association",
+   "via": "crossref",
+   "volume": "84",
+   "year": 1989
+  }
+ ],
+ "rehabilitation of gamma|poynton|1998": [
+  {
+   "authors": [
+    "Charles A. Poynton"
+   ],
+   "doi": "10.1117/12.320126",
+   "issue": "",
+   "pages": "232-249",
+   "publisher": "SPIE",
+   "title": "<title>Rehabilitation of gamma</title>",
+   "type": "proceedings-article",
+   "venue": "SPIE Proceedings",
+   "via": "crossref",
+   "volume": "3299",
+   "year": 1998
+  }
+ ],
  "relations between two sets of variates|hotelling|1936": [
   {
    "authors": [
@@ -16338,6 +19215,42 @@
    "via": "crossref",
    "volume": "",
    "year": 1992
+  }
+ ],
+ "relevance based language models|lavrenko|2001": [
+  {
+   "authors": [
+    "Victor Lavrenko",
+    "W. Bruce Croft"
+   ],
+   "doi": "10.1145/383952.383972",
+   "issue": "",
+   "pages": "120-127",
+   "publisher": "ACM",
+   "title": "Relevance based language models",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 24th annual international ACM SIGIR conference on Research and development in information retrieval",
+   "via": "crossref",
+   "volume": "",
+   "year": 2001
+  }
+ ],
+ "relevance feedback in information retrieval|rocchio|1971": [
+  {
+   "authors": [
+    "J. J. Rocchio"
+   ],
+   "doi": "",
+   "issue": "",
+   "openalex": "W2164547069",
+   "pages": "313-323",
+   "title": "Relevance feedback in information retrieval",
+   "type": "article",
+   "url": "https://ci.nii.ac.jp/naid/10000074359",
+   "venue": "",
+   "via": "openalex",
+   "volume": "",
+   "year": 1971
   }
  ],
  "reliability of subjective probability forecasts of precipitation and temperature|murphy|1977": [
@@ -16508,6 +19421,24 @@
    "year": 2011
   }
  ],
+ "rezero is all you need fast convergence at large depth|bachlechner|2020": [
+  {
+   "arxiv": "2003.04887",
+   "authors": [
+    "Thomas Bachlechner",
+    "Bodhisattwa Prasad Majumder",
+    "Huanru Henry Mao",
+    "Garrison W. Cottrell",
+    "Julian McAuley"
+   ],
+   "journal_ref": "",
+   "title": "ReZero is All You Need: Fast Convergence at Large Depth",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2020
+  }
+ ],
  "ridge regression biased estimation for nonorthogonal problems|hoerl|1970": [
   {
    "authors": [
@@ -16646,6 +19577,74 @@
    "year": 2011
   }
  ],
+ "robust tests for equality of variances|levene|1960": [
+  {
+   "authors": [
+    "Howard Levene"
+   ],
+   "doi": "",
+   "issue": "",
+   "pages": "",
+   "publisher": "",
+   "title": "Robust tests for equality of variances",
+   "type": "book",
+   "url": "https://zbmath.org/3153601",
+   "venue": "",
+   "via": "zbmath",
+   "volume": "",
+   "year": 1960
+  }
+ ],
+ "robust tests for the equality of variances|brown|1974": [
+  {
+   "authors": [
+    "Morton B. Brown",
+    "A. Forsythe"
+   ],
+   "doi": "10.1080/01621459.1974.10482955",
+   "pages": "364-367",
+   "title": "Robust Tests for the Equality of Variances",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/c42e5486ea4836bc03c264473ee75eb05ebc85dc",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "69",
+   "year": 1974
+  },
+  {
+   "authors": [
+    "Morton B. Brown",
+    "Alan B. Forsythe"
+   ],
+   "doi": "10.1080/01621459.1974.10482955",
+   "issue": "346",
+   "pages": "364-367",
+   "publisher": "Informa UK Limited",
+   "title": "Robust Tests for the Equality of Variances",
+   "type": "journal-article",
+   "venue": "Journal of the American Statistical Association",
+   "via": "crossref",
+   "volume": "69",
+   "year": 1974
+  }
+ ],
+ "robust video hash extraction|coskun|2004": [
+  {
+   "authors": [
+    "Baris Coskun",
+    "B. Sankur"
+   ],
+   "doi": "10.5281/ZENODO.38458",
+   "pages": "2295-2298",
+   "title": "Robust video hash extraction",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/b938029dcc6f64e670ac207dfaa8e1202a18159f",
+   "venue": "European Signal Processing Conference",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 2004
+  }
+ ],
  "rocket exceptionally fast and accurate time series classification using random convolution|dempster|2019": [
   {
    "arxiv": "1910.13051",
@@ -16690,6 +19689,23 @@
    ],
    "journal_ref": "",
    "title": "Root Mean Square Layer Normalization",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2019
+  }
+ ],
+ "rotate knowledge graph embedding by relational rotation in complex space|sun|2019": [
+  {
+   "arxiv": "1902.10197",
+   "authors": [
+    "Zhiqing Sun",
+    "Zhi-Hong Deng",
+    "Jian-Yun Nie",
+    "Jian Tang"
+   ],
+   "journal_ref": "",
+   "title": "RotatE: Knowledge Graph Embedding by Relational Rotation in Complex Space",
    "type": "preprint",
    "venue": "arXiv",
    "via": "arxiv",
@@ -16909,6 +19925,23 @@
    "year": 1976
   }
  ],
+ "sdr half baked or well done|le roux|2019": [
+  {
+   "arxiv": "1811.02508",
+   "authors": [
+    "Jonathan Le Roux",
+    "Scott Wisdom",
+    "Hakan Erdogan",
+    "John R. Hershey"
+   ],
+   "journal_ref": "",
+   "title": "SDR - half-baked or well done?",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2018
+  }
+ ],
  "seam carving for content aware image resizing|avidan|2007": [
   {
    "authors": [
@@ -16980,6 +20013,21 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2020
+  }
+ ],
+ "selective classification for deep neural networks|geifman|2017": [
+  {
+   "arxiv": "1705.08500",
+   "authors": [
+    "Yonatan Geifman",
+    "Ran El-Yaniv"
+   ],
+   "journal_ref": "",
+   "title": "Selective Classification for Deep Neural Networks",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2017
   }
  ],
  "self attention with relative position representations|shaw|2018": [
@@ -17182,6 +20230,29 @@
    "year": 2016
   }
  ],
+ "shallow fusion end to end contextual biasing|zhao|2019": [
+  {
+   "authors": [
+    "Ding Zhao",
+    "Tara N. Sainath",
+    "David Rybach",
+    "Pat Rondon",
+    "Deepti Bhatia",
+    "Bo Li",
+    "Ruoming Pang"
+   ],
+   "doi": "10.21437/interspeech.2019-1209",
+   "issue": "",
+   "pages": "1418-1422",
+   "publisher": "ISCA",
+   "title": "Shallow-Fusion End-to-End Contextual Biasing",
+   "type": "proceedings-article",
+   "venue": "Interspeech 2019",
+   "via": "crossref",
+   "volume": "",
+   "year": 2019
+  }
+ ],
  "shampoo preconditioned stochastic tensor optimization|gupta|2018": [
   {
    "arxiv": "1802.09568",
@@ -17359,6 +20430,20 @@
    "year": 1987
   }
  ],
+ "simple and deterministic matrix sketching|liberty|2013": [
+  {
+   "arxiv": "1206.0594",
+   "authors": [
+    "Edo Liberty"
+   ],
+   "journal_ref": "",
+   "title": "Simple and Deterministic Matrix Sketching",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2012
+  }
+ ],
  "simple and scalable predictive uncertainty estimation using deep ensembles|lakshminarayanan|2016": [
   {
    "arxiv": "1612.01474",
@@ -17373,6 +20458,25 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2016
+  }
+ ],
+ "simple bm25 extension to multiple weighted fields|robertson|2004": [
+  {
+   "authors": [
+    "Stephen Robertson",
+    "Hugo Zaragoza",
+    "Michael Taylor"
+   ],
+   "doi": "10.1145/1031171.1031181",
+   "issue": "",
+   "pages": "42-49",
+   "publisher": "ACM",
+   "title": "Simple BM25 extension to multiple weighted fields",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the thirteenth ACM international conference on Information and knowledge management",
+   "via": "crossref",
+   "volume": "",
+   "year": 2004
   }
  ],
  "simple statistical gradient following algorithms for connectionist reinforcement learning|williams|1992": [
@@ -17390,6 +20494,25 @@
    "via": "crossref",
    "volume": "8",
    "year": 1992
+  }
+ ],
+ "simplifying graph convolutional networks|wu|2019": [
+  {
+   "arxiv": "1902.07153",
+   "authors": [
+    "Felix Wu",
+    "Tianyi Zhang",
+    "Amauri Holanda de Souza",
+    "Christopher Fifty",
+    "Tao Yu",
+    "Kilian Q. Weinberger"
+   ],
+   "journal_ref": "",
+   "title": "Simplifying Graph Convolutional Networks",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2019
   }
  ],
  "single layer learning revisited a stepwise procedure for building and training a neural ne|knerr|1990": [
@@ -17650,6 +20773,22 @@
    "year": 2017
   }
  ],
+ "snowball a language for stemming algorithms|porter|2001": [
+  {
+   "authors": [
+    "M. Porter"
+   ],
+   "doi": "",
+   "pages": "",
+   "title": "Snowball: A language for stemming algorithms",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/0d8f907bb0180912d1e1df279739e45dff6853ee",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 2001
+  }
+ ],
  "soft actor critic off policy maximum entropy deep reinforcement learning with a stochastic|haarnoja|2018": [
   {
    "arxiv": "1801.01290",
@@ -17800,6 +20939,37 @@
    "via": "crossref",
    "volume": "4",
    "year": 1964
+  }
+ ],
+ "some practical considerations in the realization of linear digital filters|kaiser|1965": [
+  {
+   "authors": [
+    "J. F. Kaiser"
+   ],
+   "pages": "621-633",
+   "title": "Some practical considerations in the realization of linear digital filters",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 3rd Allerton Conference on Circuit and System Theory, Monticello, Illinois",
+   "via": "reference",
+   "year": 1965
+  }
+ ],
+ "space efficient online computation of quantile summaries|greenwald|2001": [
+  {
+   "authors": [
+    "Michael Greenwald",
+    "Sanjeev Khanna"
+   ],
+   "doi": "10.1145/375663.375670",
+   "issue": "",
+   "pages": "58-66",
+   "publisher": "ACM",
+   "title": "Space-efficient online computation of quantile summaries",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 2001 ACM SIGMOD international conference on Management of data",
+   "via": "crossref",
+   "volume": "",
+   "year": 2001
   }
  ],
  "space time trade offs in hash coding with allowable errors|bloom|1970": [
@@ -18046,6 +21216,56 @@
    "year": 2001
   }
  ],
+ "speaker environment and channel change detection and clustering via the bayesian informati|chen|1998": [
+  {
+   "authors": [
+    "S. Chen"
+   ],
+   "doi": "",
+   "pages": "",
+   "title": "Speaker, Environment and Channel Change Detection and Clustering via the Bayesian Information Criterion",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/84f343209a5072509b93d16db408d4e9ad88a8a6",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 1998
+  }
+ ],
+ "speaker independent isolated word recognition using dynamic features of speech spectrum|furui|1986": [
+  {
+   "authors": [
+    "S. Furui"
+   ],
+   "doi": "10.1109/tassp.1986.1164788",
+   "issue": "1",
+   "pages": "52-59",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Speaker-independent isolated word recognition using dynamic features of speech spectrum",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Acoustics, Speech, and Signal Processing",
+   "via": "crossref",
+   "volume": "34",
+   "year": 1986
+  }
+ ],
+ "spectral normalization for generative adversarial networks|miyato|2018": [
+  {
+   "arxiv": "1802.05957",
+   "authors": [
+    "Takeru Miyato",
+    "Toshiki Kataoka",
+    "Masanori Koyama",
+    "Yuichi Yoshida"
+   ],
+   "journal_ref": "",
+   "title": "Spectral Normalization for Generative Adversarial Networks",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2018
+  }
+ ],
  "spectral regularization algorithms for learning large incomplete matrices|mazumder|2010": [
   {
    "authors": [
@@ -18093,6 +21313,42 @@
    "via": "crossref",
    "volume": "4",
    "year": 1972
+  }
+ ],
+ "speech enhancement for non stationary noise environments|cohen|2001": [
+  {
+   "authors": [
+    "Israel Cohen",
+    "Baruch Berdugo"
+   ],
+   "doi": "10.1016/s0165-1684(01)00128-1",
+   "issue": "11",
+   "pages": "2403-2418",
+   "publisher": "Elsevier BV",
+   "title": "Speech enhancement for non-stationary noise environments",
+   "type": "journal-article",
+   "venue": "Signal Processing",
+   "via": "crossref",
+   "volume": "81",
+   "year": 2001
+  }
+ ],
+ "speech enhancement using a minimum mean square error log spectral amplitude estimator|ephraim|1985": [
+  {
+   "authors": [
+    "Y. Ephraim",
+    "D. Malah"
+   ],
+   "doi": "10.1109/tassp.1985.1164550",
+   "issue": "2",
+   "pages": "443-445",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Speech enhancement using a minimum mean-square error log-spectral amplitude estimator",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Acoustics, Speech, and Signal Processing",
+   "via": "crossref",
+   "volume": "33",
+   "year": 1985
   }
  ],
  "spherical text embedding|meng|2019": [
@@ -18250,6 +21506,25 @@
    "year": 2017
   }
  ],
+ "state space architecture of the partitioned block based acoustic echo controller|kuech|2014": [
+  {
+   "authors": [
+    "Fabian Kuech",
+    "Edwin Mabande",
+    "Gerald Enzner"
+   ],
+   "doi": "10.1109/icassp.2014.6853806",
+   "issue": "",
+   "pages": "1295-1299",
+   "publisher": "IEEE",
+   "title": "State-space architecture of the partitioned-block-based acoustic echo controller",
+   "type": "proceedings-article",
+   "venue": "2014 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)",
+   "via": "crossref",
+   "volume": "",
+   "year": 2014
+  }
+ ],
  "statistical forecasting for inventory control|brown|1959": [
   {
    "authors": [
@@ -18336,6 +21611,41 @@
    "year": 1930
   }
  ],
+ "statistical models for text segmentation|beeferman|1999": [
+  {
+   "authors": [
+    "Doug Beeferman",
+    "Adam Berger",
+    "John Lafferty"
+   ],
+   "doi": "10.1023/a:1007506220214",
+   "issue": "1-3",
+   "pages": "177-210",
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Statistical Models for Text Segmentation",
+   "type": "journal-article",
+   "venue": "Machine Learning",
+   "via": "crossref",
+   "volume": "34",
+   "year": 1999
+  }
+ ],
+ "statistical significance tests for machine translation evaluation|koehn|2004": [
+  {
+   "authors": [
+    "Philipp Koehn"
+   ],
+   "doi": "",
+   "pages": "388-395",
+   "title": "Statistical Significance Tests for Machine Translation Evaluation",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/cb826a3899752b796f14df1c50378c64954a6b0a",
+   "venue": "Conference on Empirical Methods in Natural Language Processing",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 2004
+  }
+ ],
  "stein variational gradient descent a general purpose bayesian inference algorithm|liu|2016": [
   {
    "arxiv": "1608.04471",
@@ -18408,6 +21718,25 @@
    "via": "crossref",
    "volume": "PAMI-6",
    "year": 1984
+  }
+ ],
+ "stream monitoring under the time warping distance|sakurai|2007": [
+  {
+   "authors": [
+    "Yasushi Sakurai",
+    "Christos Faloutsos",
+    "Masashi Yamamuro"
+   ],
+   "doi": "10.1109/icde.2007.368963",
+   "issue": "",
+   "pages": "1046-1055",
+   "publisher": "IEEE",
+   "title": "Stream Monitoring under the Time Warping Distance",
+   "type": "proceedings-article",
+   "venue": "2007 IEEE 23rd International Conference on Data Engineering",
+   "via": "crossref",
+   "volume": "",
+   "year": 2007
   }
  ],
  "strictly proper scoring rules prediction and estimation|gneiting|2007": [
@@ -18559,6 +21888,91 @@
    "year": 2013
   }
  ],
+ "suffix arrays a new method for on line string searches|manber|1990": [
+  {
+   "authors": [
+    "U. Manber",
+    "G. Myers"
+   ],
+   "doi": "10.1137/0222058",
+   "pages": "935-948",
+   "title": "Suffix arrays: a new method for on-line string searches",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/1337a72073e2c80da6e53b776ccb469d5abb0579",
+   "venue": "ACM-SIAM Symposium on Discrete Algorithms",
+   "via": "semanticscholar",
+   "volume": "22",
+   "year": 1993
+  },
+  {
+   "authors": [
+    "Udi Manber",
+    "Gene Myers"
+   ],
+   "doi": "10.1137/0222058",
+   "issue": "5",
+   "pages": "935-948",
+   "publisher": "Society for Industrial & Applied Mathematics (SIAM)",
+   "title": "Suffix Arrays: A New Method for On-Line String Searches",
+   "type": "journal-article",
+   "venue": "SIAM Journal on Computing",
+   "via": "crossref",
+   "volume": "22",
+   "year": 1993
+  },
+  {
+   "authors": [
+    "Udi Manber",
+    "Gene Myers"
+   ],
+   "doi": "",
+   "issue": "",
+   "openalex": "W1969173824",
+   "pages": "319-327",
+   "title": "Suffix arrays: a new method for on-line string searches",
+   "type": "conference-paper",
+   "url": "http://cs.utsa.edu/~jruan/teaching/CS6293_fall_2010/readings/p319-manber.pdf",
+   "venue": "Symposium on Discrete Algorithms",
+   "via": "openalex",
+   "volume": "",
+   "year": 1990
+  },
+  {
+   "authors": [
+    "Udi Manber",
+    "Gene Myers"
+   ],
+   "doi": "10.1137/0222058",
+   "issue": "5",
+   "openalex": "W2158874082",
+   "pages": "935-948",
+   "title": "Suffix Arrays: A New Method for On-Line String Searches",
+   "type": "article",
+   "url": "https://doi.org/10.1137/0222058",
+   "venue": "SIAM Journal on Computing",
+   "via": "openalex",
+   "volume": "22",
+   "year": 1993
+  }
+ ],
+ "suffix arrays a new method for on line string searches|manber|1993": [
+  {
+   "authors": [
+    "Udi Manber",
+    "Gene Myers"
+   ],
+   "doi": "10.1137/0222058",
+   "issue": "5",
+   "pages": "935-948",
+   "publisher": "Society for Industrial & Applied Mathematics (SIAM)",
+   "title": "Suffix Arrays: A New Method for On-Line String Searches",
+   "type": "journal-article",
+   "venue": "SIAM Journal on Computing",
+   "via": "crossref",
+   "volume": "22",
+   "year": 1993
+  }
+ ],
  "summed area tables for texture mapping|crow|1984": [
   {
    "authors": [
@@ -18645,6 +22059,23 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2020
+  }
+ ],
+ "supervised sequence labelling with recurrent neural networks|graves|2012": [
+  {
+   "authors": [
+    "Alex Graves"
+   ],
+   "doi": "10.1007/978-3-642-24797-2",
+   "issue": "",
+   "pages": "",
+   "publisher": "Springer Berlin Heidelberg",
+   "title": "Supervised Sequence Labelling with Recurrent Neural Networks",
+   "type": "book",
+   "venue": "Studies in Computational Intelligence",
+   "via": "crossref",
+   "volume": "",
+   "year": 2012
   }
  ],
  "support vector method for novelty detection|scholkopf|1999": [
@@ -18963,6 +22394,25 @@
    "year": 1992
   }
  ],
+ "text localization enhancement and binarization in multimedia documents|wolf|2002": [
+  {
+   "authors": [
+    "C. Wolf",
+    "J.-M. Jolion",
+    "F. Chassaing"
+   ],
+   "doi": "10.1109/icpr.2002.1048482",
+   "issue": "",
+   "pages": "1037-1040",
+   "publisher": "IEEE Comput. Soc",
+   "title": "Text localization, enhancement and binarization in multimedia documents",
+   "type": "proceedings-article",
+   "venue": "Object recognition supported by user interaction for service robots",
+   "via": "crossref",
+   "volume": "2",
+   "year": 2002
+  }
+ ],
  "text tiling segmenting text into multi paragraph subtopic passages|hearst|1997": [
   {
    "acl": "J97-1003",
@@ -19050,6 +22500,23 @@
    "year": 2005
   }
  ],
+ "the analysis of permutations|plackett|1975": [
+  {
+   "authors": [
+    "R. L. Plackett"
+   ],
+   "doi": "10.2307/2346567",
+   "issue": "2",
+   "pages": "193",
+   "publisher": "JSTOR",
+   "title": "The Analysis of Permutations",
+   "type": "journal-article",
+   "venue": "Applied Statistics",
+   "via": "crossref",
+   "volume": "24",
+   "year": 1975
+  }
+ ],
  "the anatomy of a large scale hypertextual web search engine|brin|1998": [
   {
    "authors": [
@@ -19106,6 +22573,23 @@
    "year": 1936
   }
  ],
+ "the automatic creation of literature abstracts|luhn|1958": [
+  {
+   "authors": [
+    "H. P. Luhn"
+   ],
+   "doi": "10.1147/rd.22.0159",
+   "issue": "2",
+   "pages": "159-165",
+   "publisher": "IBM",
+   "title": "The Automatic Creation of Literature Abstracts",
+   "type": "journal-article",
+   "venue": "IBM Journal of Research and Development",
+   "via": "crossref",
+   "volume": "2",
+   "year": 1958
+  }
+ ],
  "the boss is concerned with time series classification in the presence of noise|schafer|2015": [
   {
    "authors": [
@@ -19158,6 +22642,23 @@
    "via": "crossref",
    "volume": "70",
    "year": 1983
+  }
+ ],
+ "the cie 1976 color difference formulae|robertson|1977": [
+  {
+   "authors": [
+    "Alan R. Robertson"
+   ],
+   "doi": "10.1002/j.1520-6378.1977.tb00104.x",
+   "issue": "1",
+   "pages": "7-11",
+   "publisher": "Wiley",
+   "title": "The CIE 1976 Color‐Difference Formulae",
+   "type": "journal-article",
+   "venue": "Color Research & Application",
+   "via": "crossref",
+   "volume": "2",
+   "year": 1977
   }
  ],
  "the coincidence approach to stochastic point processes|macchi|1975": [
@@ -19215,6 +22716,56 @@
    "year": 1999
   }
  ],
+ "the comparison of percentages in matched samples|cochran|1950": [
+  {
+   "authors": [
+    "W. G. Cochran"
+   ],
+   "doi": "10.2307/2332378",
+   "issue": "3/4",
+   "pages": "256",
+   "publisher": "JSTOR",
+   "title": "The Comparison of Percentages in Matched Samples",
+   "type": "journal-article",
+   "venue": "Biometrika",
+   "via": "crossref",
+   "volume": "37",
+   "year": 1950
+  }
+ ],
+ "the concrete distribution a continuous relaxation of discrete random variables|maddison|2017": [
+  {
+   "arxiv": "1611.00712",
+   "authors": [
+    "Chris J. Maddison",
+    "Andriy Mnih",
+    "Yee Whye Teh"
+   ],
+   "journal_ref": "",
+   "title": "The Concrete Distribution: A Continuous Relaxation of Discrete Random Variables",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2016
+  }
+ ],
+ "the condensed nearest neighbor rule|hart|1968": [
+  {
+   "authors": [
+    "P. Hart"
+   ],
+   "doi": "10.1109/tit.1968.1054155",
+   "issue": "3",
+   "pages": "515-516",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "The condensed nearest neighbor rule (Corresp.)",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Information Theory",
+   "via": "crossref",
+   "volume": "14",
+   "year": 1968
+  }
+ ],
  "the conjugate gradient method and trust regions in large scale optimization|steihaug|1983": [
   {
    "authors": [
@@ -19246,6 +22797,61 @@
    "via": "crossref",
    "volume": "20",
    "year": 1983
+  }
+ ],
+ "the control of the false discovery rate in multiple testing under dependency|benjamini|2001": [
+  {
+   "authors": [
+    "Yoav Benjamini",
+    "Daniel Yekutieli"
+   ],
+   "doi": "10.1214/aos/1013699998",
+   "issue": "4",
+   "pages": "1165-1188",
+   "publisher": "Institute of Mathematical Statistics",
+   "title": "The control of the false discovery rate in multiple testing under dependency",
+   "type": "journal-article",
+   "venue": "The Annals of Statistics",
+   "via": "crossref",
+   "volume": "29",
+   "year": 2001
+  }
+ ],
+ "the det curve in assessment of detection task performance|martin|1997": [
+  {
+   "authors": [
+    "Alvin Martin",
+    "George Doddington",
+    "Terri Kamm",
+    "Mark Ordowski",
+    "Mark Przybocki"
+   ],
+   "doi": "10.21437/eurospeech.1997-504",
+   "issue": "",
+   "pages": "1895-1898",
+   "publisher": "ISCA",
+   "title": "The DET curve in assessment of detection task performance",
+   "type": "proceedings-article",
+   "venue": "5th European Conference on Speech Communication and Technology (Eurospeech 1997)",
+   "via": "crossref",
+   "volume": "",
+   "year": 1997
+  }
+ ],
+ "the double metaphone search algorithm|philips|2000": [
+  {
+   "authors": [
+    "L. Philips"
+   ],
+   "doi": "",
+   "pages": "38-43",
+   "title": "The double metaphone search algorithm",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/7f905187eb6a462b3fb3c287850e0d24cfa7f799",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "18",
+   "year": 2000
   }
  ],
  "the dynamic factor analysis of economic time series|geweke|1977": [
@@ -19394,6 +23000,23 @@
    "via": "crossref",
    "volume": "16",
    "year": 1974
+  }
+ ],
+ "the fitting of time series models|durbin|1960": [
+  {
+   "authors": [
+    "J. Durbin"
+   ],
+   "doi": "10.2307/1401322",
+   "issue": "3",
+   "pages": "233",
+   "publisher": "JSTOR",
+   "title": "The Fitting of Time-Series Models",
+   "type": "journal-article",
+   "venue": "Revue de l'Institut International de Statistique / Review of the International Statistical Institute",
+   "via": "crossref",
+   "volume": "28",
+   "year": 1960
   }
  ],
  "the future of data analysis|tukey|1962": [
@@ -19724,6 +23347,22 @@
    "year": 2009
   }
  ],
+ "the quefrency alanysis of time series for echoes cepstrum pseudo autocovariance cross ceps|bogert|1963": [
+  {
+   "authors": [
+    "B. Bogert"
+   ],
+   "doi": "",
+   "pages": "",
+   "title": "The quefrency analysis of time series for echoes : cepstrum, pseudo-autocovariance, cross-cepstrum and saphe cracking",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/15bb1365026071ae3423d64ed2d18c554cafd6f6",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 1963
+  }
+ ],
  "the random subspace method for constructing decision forests|ho|1998": [
   {
    "authors": [
@@ -19739,6 +23378,55 @@
    "via": "crossref",
    "volume": "20",
    "year": 1998
+  }
+ ],
+ "the rating of chessplayers past and present|elo|1978": [
+  {
+   "authors": [
+    "Arpad E. Elo"
+   ],
+   "doi": "",
+   "pages": "",
+   "title": "The rating of chessplayers, past and present",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/9f414c81159b5e8296a267d5ae95a5bf464061d1",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "",
+   "year": 1978
+  }
+ ],
+ "the recognition of human movement using temporal templates|bobick|2001": [
+  {
+   "authors": [
+    "Aaron F. Bobick",
+    "James W. Davis"
+   ],
+   "doi": "10.1109/34.910878",
+   "pages": "257-267",
+   "title": "The Recognition of Human Movement Using Temporal Templates",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/886431a362bfdbcc6dd518f844eb374950b9de86",
+   "venue": "IEEE Transactions on Pattern Analysis and Machine Intelligence",
+   "via": "semanticscholar",
+   "volume": "23",
+   "year": 2001
+  },
+  {
+   "authors": [
+    "A.F. Bobick",
+    "J.W. Davis"
+   ],
+   "doi": "10.1109/34.910878",
+   "issue": "3",
+   "pages": "257-267",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "The recognition of human movement using temporal templates",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Pattern Analysis and Machine Intelligence",
+   "via": "crossref",
+   "volume": "23",
+   "year": 2001
   }
  ],
  "the regression analysis of binary sequences|cox|1958": [
@@ -19802,6 +23490,23 @@
    "year": 1970
   }
  ],
+ "the self organizing map|kohonen|1990": [
+  {
+   "authors": [
+    "T. Kohonen"
+   ],
+   "doi": "10.1109/5.58325",
+   "issue": "9",
+   "pages": "1464-1480",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "The self-organizing map",
+   "type": "journal-article",
+   "venue": "Proceedings of the IEEE",
+   "via": "crossref",
+   "volume": "78",
+   "year": 1990
+  }
+ ],
  "the sound spectrograph|koenig|1946": [
   {
    "authors": [
@@ -19819,6 +23524,25 @@
    "via": "crossref",
    "volume": "18",
    "year": 1946
+  }
+ ],
+ "the space complexity of approximating the frequency moments|alon|1996": [
+  {
+   "authors": [
+    "Noga Alon",
+    "Yossi Matias",
+    "Mario Szegedy"
+   ],
+   "doi": "10.1145/237814.237823",
+   "issue": "",
+   "pages": "20-29",
+   "publisher": "ACM Press",
+   "title": "The space complexity of approximating the frequency moments",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the twenty-eighth annual ACM symposium on Theory of computing - STOC '96",
+   "via": "crossref",
+   "volume": "",
+   "year": 1996
   }
  ],
  "the tariff on animal and vegetable oils|wright|1928": [
@@ -19892,6 +23616,24 @@
    "year": 1999
   }
  ],
+ "the use of mmr diversity based reranking for reordering documents and producing summaries|carbonell|1998": [
+  {
+   "authors": [
+    "Jaime Carbonell",
+    "Jade Goldstein"
+   ],
+   "doi": "10.1145/290941.291025",
+   "issue": "",
+   "pages": "335-336",
+   "publisher": "ACM",
+   "title": "The use of MMR, diversity-based reranking for reordering documents and producing summaries",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 21st annual international ACM SIGIR conference on Research and development in information retrieval",
+   "via": "crossref",
+   "volume": "",
+   "year": 1998
+  }
+ ],
  "the use of multiple measurements in taxonomic problems|fisher|1936": [
   {
    "authors": [
@@ -19907,6 +23649,23 @@
    "via": "crossref",
    "volume": "7",
    "year": 1936
+  }
+ ],
+ "the use of ranks to avoid the assumption of normality implicit in the analysis of variance|friedman|1937": [
+  {
+   "authors": [
+    "Milton Friedman"
+   ],
+   "doi": "10.1080/01621459.1937.10503522",
+   "issue": "200",
+   "pages": "675-701",
+   "publisher": "Informa UK Limited",
+   "title": "The Use of Ranks to Avoid the Assumption of Normality Implicit in the Analysis of Variance",
+   "type": "journal-article",
+   "venue": "Journal of the American Statistical Association",
+   "via": "crossref",
+   "volume": "32",
+   "year": 1937
   }
  ],
  "the whale optimization algorithm|mirjalili|2016": [
@@ -19925,6 +23684,23 @@
    "via": "crossref",
    "volume": "95",
    "year": 2016
+  }
+ ],
+ "the wiener root mean square error criterion in filter design and prediction|levinson|1946": [
+  {
+   "authors": [
+    "Norman Levinson"
+   ],
+   "doi": "10.1002/sapm1946251261",
+   "issue": "1-4",
+   "pages": "261-278",
+   "publisher": "Wiley",
+   "title": "The Wiener (Root Mean Square) Error Criterion in Filter Design and Prediction",
+   "type": "journal-article",
+   "venue": "Journal of Mathematics and Physics",
+   "via": "crossref",
+   "volume": "25",
+   "year": 1946
   }
  ],
  "theoretical improvements in algorithmic efficiency for network flow problems|edmonds|1972": [
@@ -20130,6 +23906,54 @@
    "year": 2018
   }
  ],
+ "to trust or not to trust a classifier|jiang|2018": [
+  {
+   "arxiv": "1805.11783",
+   "authors": [
+    "Heinrich Jiang",
+    "Been Kim",
+    "Melody Y. Guan",
+    "Maya Gupta"
+   ],
+   "journal_ref": "",
+   "title": "To Trust Or Not To Trust A Classifier",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2018
+  }
+ ],
+ "tone rendition in television|oliver|1950": [
+  {
+   "authors": [
+    "B. Oliver"
+   ],
+   "doi": "10.1109/JRPROC.1950.234101",
+   "pages": "1288-1300",
+   "title": "Tone Rendition in Television",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/d77541ba4037c93b683c86d66b89b802f69dad8f",
+   "venue": "Proceedings of the IRE",
+   "via": "semanticscholar",
+   "volume": "38",
+   "year": 1950
+  },
+  {
+   "authors": [
+    "B.M. Oliver"
+   ],
+   "doi": "10.1109/jrproc.1950.234101",
+   "issue": "11",
+   "pages": "1288-1300",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Tone Rendition in Television",
+   "type": "journal-article",
+   "venue": "Proceedings of the IRE",
+   "via": "crossref",
+   "volume": "38",
+   "year": 1950
+  }
+ ],
  "topographic distance and watershed lines|meyer|1994": [
   {
    "authors": [
@@ -20179,6 +24003,43 @@
    "via": "semanticscholar",
    "volume": "",
    "year": 2018
+  }
+ ],
+ "trainable frontend for robust and far field keyword spotting|wang|2017": [
+  {
+   "authors": [
+    "Yuxuan Wang",
+    "Pascal Getreuer",
+    "Thad Hughes",
+    "Richard F. Lyon",
+    "Rif A. Saurous"
+   ],
+   "doi": "10.1109/icassp.2017.7953242",
+   "issue": "",
+   "pages": "5670-5674",
+   "publisher": "IEEE",
+   "title": "Trainable frontend for robust and far-field keyword spotting",
+   "type": "proceedings-article",
+   "venue": "2017 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)",
+   "via": "crossref",
+   "volume": "",
+   "year": 2017
+  },
+  {
+   "arxiv": "1607.05666",
+   "authors": [
+    "Yuxuan Wang",
+    "Pascal Getreuer",
+    "Thad Hughes",
+    "Richard F. Lyon",
+    "Rif A. Saurous"
+   ],
+   "journal_ref": "",
+   "title": "Trainable Frontend For Robust and Far-Field Keyword Spotting",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2016
   }
  ],
  "training products of experts by minimizing contrastive divergence|hinton|2002": [
@@ -20250,6 +24111,21 @@
    "year": 2020
   }
  ],
+ "transformers without tears improving the normalization of self attention|nguyen|2019": [
+  {
+   "arxiv": "1910.05895",
+   "authors": [
+    "Toan Q. Nguyen",
+    "Julian Salazar"
+   ],
+   "journal_ref": "",
+   "title": "Transformers without Tears: Improving the Normalization of Self-Attention",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2019
+  }
+ ],
  "transforming classifier scores into accurate multiclass probability estimates|zadrozny|2002": [
   {
    "authors": [
@@ -20268,6 +24144,26 @@
    "year": 2002
   }
  ],
+ "translating embeddings for modeling multi relational data|bordes|2013": [
+  {
+   "authors": [
+    "Antoine Bordes",
+    "Nicolas Usunier",
+    "Alberto Garcia-Duran",
+    "Jason Weston",
+    "Oksana Yakhnenko"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "Translating Embeddings for Modeling Multi-relational Data",
+   "type": "article",
+   "url": "https://papers.nips.cc/paper_files/paper/2013/hash/1cecc7a77928ca8133fa24680a88d2f9-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "26",
+   "year": 2013
+  }
+ ],
  "tri training exploiting unlabeled data using three classifiers|zhou|2005": [
   {
    "authors": [
@@ -20284,6 +24180,24 @@
    "via": "crossref",
    "volume": "17",
    "year": 2005
+  }
+ ],
+ "trueskill a bayesian skill rating system|herbrich|2007": [
+  {
+   "authors": [
+    "Ralf Herbrich",
+    "Tom Minka",
+    "Thore Graepel"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "TrueSkill™: A Bayesian Skill Rating System",
+   "type": "article",
+   "url": "https://papers.nips.cc/paper_files/paper/2006/hash/f44ee263952e65b3610b8ba51229d1f9-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "19",
+   "year": 2006
   }
  ],
  "tversky loss function for image segmentation using 3d fully convolutional deep networks|salehi|2017": [
@@ -20340,6 +24254,24 @@
    "year": 1976
   }
  ],
+ "two pass recursive digital filter with zero phase shift|kormylo|1974": [
+  {
+   "authors": [
+    "J. Kormylo",
+    "V. Jain"
+   ],
+   "doi": "10.1109/tassp.1974.1162602",
+   "issue": "5",
+   "pages": "384-387",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Two-pass recursive digital filter with zero phase shift",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Acoustics, Speech, and Signal Processing",
+   "via": "crossref",
+   "volume": "22",
+   "year": 1974
+  }
+ ],
  "umap uniform manifold approximation and projection for dimension reduction|mcinnes|2018": [
   {
    "arxiv": "1802.03426",
@@ -20354,6 +24286,24 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2018
+  }
+ ],
+ "unbiased mmse based noise power estimation with low complexity and low tracking delay|gerkmann|2012": [
+  {
+   "authors": [
+    "Timo Gerkmann",
+    "Richard C. Hendriks"
+   ],
+   "doi": "10.1109/tasl.2011.2180896",
+   "issue": "4",
+   "pages": "1383-1393",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Unbiased MMSE-Based Noise Power Estimation With Low Complexity and Low Tracking Delay",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Audio, Speech, and Language Processing",
+   "via": "crossref",
+   "volume": "20",
+   "year": 2012
   }
  ],
  "uncertainty relation for resolution in space spatial frequency and orientation optimized b|daugman|1985": [
@@ -20453,6 +24403,24 @@
    "via": "zbmath",
    "volume": "35",
    "year": 1980
+  }
+ ],
+ "use of ranks in one criterion variance analysis|kruskal|1952": [
+  {
+   "authors": [
+    "William H. Kruskal",
+    "W. Allen Wallis"
+   ],
+   "doi": "10.1080/01621459.1952.10483441",
+   "issue": "260",
+   "pages": "583-621",
+   "publisher": "Informa UK Limited",
+   "title": "Use of Ranks in One-Criterion Variance Analysis",
+   "type": "journal-article",
+   "venue": "Journal of the American Statistical Association",
+   "via": "crossref",
+   "volume": "47",
+   "year": 1952
   }
  ],
  "use of the hough transformation to detect lines and curves in pictures|duda|1972": [
@@ -20992,6 +24960,39 @@
    "year": 2010
   }
  ],
+ "weight normalization a simple reparameterization to accelerate training of deep neural net|salimans|2016": [
+  {
+   "arxiv": "1602.07868",
+   "authors": [
+    "Tim Salimans",
+    "Diederik P. Kingma"
+   ],
+   "journal_ref": "",
+   "title": "Weight Normalization: A Simple Reparameterization to Accelerate Training of Deep Neural Networks",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2016
+  }
+ ],
+ "weighted random sampling with a reservoir|efraimidis|2006": [
+  {
+   "authors": [
+    "Pavlos S. Efraimidis",
+    "Paul G. Spirakis"
+   ],
+   "doi": "10.1016/j.ipl.2005.11.003",
+   "issue": "5",
+   "pages": "181-185",
+   "publisher": "Elsevier BV",
+   "title": "Weighted random sampling with a reservoir",
+   "type": "journal-article",
+   "venue": "Information Processing Letters",
+   "via": "crossref",
+   "volume": "97",
+   "year": 2006
+  }
+ ],
  "weisfeiler lehman graph kernels|shervashidze|2011": [
   {
    "authors": [
@@ -21026,6 +25027,23 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2016
+  }
+ ],
+ "wild binary segmentation for multiple change point detection|fryzlewicz|2014": [
+  {
+   "authors": [
+    "Piotr Fryzlewicz"
+   ],
+   "doi": "10.1214/14-aos1245",
+   "issue": "6",
+   "pages": "2243-2281",
+   "publisher": "Institute of Mathematical Statistics",
+   "title": "Wild binary segmentation for multiple change-point detection",
+   "type": "journal-article",
+   "venue": "The Annals of Statistics",
+   "via": "crossref",
+   "volume": "42",
+   "year": 2014
   }
  ],
  "wing loss for robust facial landmark localisation with convolutional neural networks|feng|2017": [
@@ -21096,6 +25114,21 @@
    "year": 1990
   }
  ],
+ "wsabie scaling up to large vocabulary image annotation|weston|2011": [
+  {
+   "authors": [
+    "Jason Weston",
+    "Samy Bengio",
+    "Nicolas Usunier"
+   ],
+   "doi": "10.5591/978-1-57735-516-8/IJCAI11-460",
+   "title": "WSABIE: Scaling Up to Large Vocabulary Image Annotation",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the Twenty-Second International Joint Conference on Artificial Intelligence",
+   "via": "read",
+   "year": 2011
+  }
+ ],
  "xgboost a scalable tree boosting system|chen|2016": [
   {
    "arxiv": "1603.02754",
@@ -21131,6 +25164,24 @@
    "via": "crossref",
    "volume": "",
    "year": 2018
+  }
+ ],
+ "yin a fundamental frequency estimator for speech and music|de cheveigne|2002": [
+  {
+   "authors": [
+    "Alain de Cheveigné",
+    "Hideki Kawahara"
+   ],
+   "doi": "10.1121/1.1458024",
+   "issue": "4",
+   "pages": "1917-1930",
+   "publisher": "Acoustical Society of America (ASA)",
+   "title": "YIN, a fundamental frequency estimator for speech and music",
+   "type": "journal-article",
+   "venue": "The Journal of the Acoustical Society of America",
+   "via": "crossref",
+   "volume": "111",
+   "year": 2002
   }
  ]
 }
