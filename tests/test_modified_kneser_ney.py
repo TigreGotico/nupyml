@@ -12,7 +12,7 @@ import nupyml
 from nupyml.text import ModifiedKneserNeyLM
 from nupyml.utils.estimator_checks import check_estimator
 
-# 40 sentences: each order has closed-form discounts
+# 30 sentences: each order has closed-form discounts
 TEXT = [s.split() for s in (
     "a b . c . k a b c c . a d c a . a b . a . a f e c e c . e d b b h i . h . "
     "a e f j h j . a f h a . a e a b . a a a h e a . e a a a a b . a a a a a b . "
@@ -126,8 +126,13 @@ def test_a_text_with_no_closed_form_is_an_error_without_fallback():
 
 def test_a_negative_discount_takes_the_fallback():
     # counts of counts 1 (</s>), 1 (b), 5 (c to g), so D2 = 2 - 3 / 3 * 5 < 0
+    # KenLM gives the fallback to the three discounts of the order, and log10 P(b) = -0.9279136
     words = "b b c c c d d d e e e f f f g g g".split()
-    assert ModifiedKneserNeyLM(n=1).fit([words]).fallback_orders_ == [1]
+    lm = ModifiedKneserNeyLM(n=1).fit([words])
+    assert lm.fallback_orders_ == [1]
+    np.testing.assert_allclose(lm.discounts_, [[0, 0.5, 1.0, 1.5]])
+    assert lm.prob("b") == pytest.approx(10 ** -0.9279136, rel=2e-6)
+    assert lm.prob("b") == pytest.approx((2 - 1.0) / 18 + 0.5 / 8)       # 6 words, </s>, <unk>
 
 
 @pytest.mark.parametrize("params", [

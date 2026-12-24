@@ -56,16 +56,24 @@ class ModifiedKneserNeyLM(BaseEstimator):
     the vocabulary. The vocabulary is the training words, the end mark ``</s>``
     and ``<unk>``, which stands for each other word.
 
-    The details that the report leaves open follow Heafield et al. (2013),
-    "Scalable modified Kneser-Ney language model estimation", and its program
-    KenLM: one start mark ``<s>`` for each sentence, the plain count for an
-    n-gram that starts with it, and no pruning.
+    The marks of a sentence follow Heafield et al. (2013), "Scalable modified
+    Kneser-Ney language model estimation", and its program KenLM: one start
+    mark ``<s>`` for each sentence, and the plain count for an n-gram that
+    starts with it. There is no pruning.
 
-    Differences: the report ends the recursion with a uniform distribution over
-    the training vocabulary, without ``<unk>``. Its discounts have no value when
-    no n-gram of an order has a count of 1, 2 or 3, or when one is negative,
-    which occurs in small texts. Such an order gets ``fallback_discounts``, as
-    KenLM does with its option ``--discount_fallback``.
+    Differences: the report puts ``n - 1`` start marks before each sentence
+    (its equation 3), and this class puts one. The report ends the recursion
+    with a uniform distribution over a vocabulary that is set before the
+    training, and this class uses the training words, ``</s>`` and ``<unk>``.
+    The discounts of the report have no value when no n-gram of an order has a
+    count of 1, 2 or 3, or when one is negative, which occurs in small texts.
+    Such an order gets ``fallback_discounts``, as KenLM does with its option
+    ``--discount_fallback``.
+
+    KenLM computes its discounts with the plain count, not the adjusted count,
+    of the last n-gram of each lower order in its sort order. This class uses
+    the adjusted count of each n-gram, as the report does, so in a small text
+    its discounts can differ from the discounts of KenLM.
 
     Parameters
     ----------
