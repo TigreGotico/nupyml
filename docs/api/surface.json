@@ -566,6 +566,7 @@
   "class_names": [
    "BagOfVisualWords",
    "GaussianMixtureBackground",
+   "HOGDetector",
    "MeanShiftSegmentation",
    "MotionHistory",
    "SingleGaussianBackground",
