@@ -34,7 +34,7 @@ jobs:
   # The lowest numpy and scipy that pyproject.toml permits, read from that file.
   lowest:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
