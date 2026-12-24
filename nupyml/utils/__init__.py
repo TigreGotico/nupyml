@@ -60,8 +60,10 @@ def _check_count(value, name, minimum=1):
 
 def _check_not_nan(estimator):
     """Raise ValueError if a float parameter of ``estimator`` is NaN."""
-    for name, value in estimator.get_params(deep=False).items():
-        if isinstance(value, (float, np.floating)) and np.isnan(value):
+    # ``get_params`` reads the signature each time, too slow for ``partial_fit`` on one row
+    for name, value in vars(estimator).items():
+        if name[0] != "_" and name[-1] != "_" and isinstance(value, (float, np.floating)) \
+                and np.isnan(value):
             raise ValueError(f"{name} must be a number, got NaN")
 
 
