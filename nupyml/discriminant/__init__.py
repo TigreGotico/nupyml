@@ -66,11 +66,11 @@ class LinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin,
 
     ``coef_`` and ``intercept_`` are those of the scores about the mean of X:
     ``coef_`` is ``(means_ - mean) @ inverse(covariance_)``. The scores are
-    computed from ``X - mean``, so a shift of all data changes no probability.
+    ``X @ coef_.T + intercept_``: their terms grow with the distance of the data
+    from 0, so the last digits of a probability do too.
     """
 
     shrinkage = None        # a saved model can lack it
-    _centred_intercept = None   # a saved model can lack it
 
     def __init__(self, n_components=None, reg=1e-6, shrinkage=None):
         self.n_components = n_components
@@ -110,7 +110,6 @@ class LinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin,
         self.coef_ = means @ Sw_inv
         centred = np.log(self.priors_) - 0.5 * np.einsum("cd,cd->c", self.coef_, means)
         self.intercept_ = centred - self.coef_ @ origin
-        self._centred_intercept = centred
         # transform directions: eigenvectors of Sw^-1 Sb
         overall = X.mean(axis=0)
         Sb = np.zeros((d, d))
@@ -126,10 +125,8 @@ class LinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin,
 
     def decision_function(self, X):
         check_is_fitted(self, "coef_")
-        X = check_array(X)
-        if self._centred_intercept is None:        # a saved model can lack it
-            return X @ self.coef_.T + self.intercept_
-        return (X - self._overall_mean) @ self.coef_.T + self._centred_intercept
+        scores = check_array(X) @ self.coef_.T + self.intercept_
+        return scores
 
     def predict(self, X):
         return self.classes_[np.argmax(self.decision_function(X), axis=1)]

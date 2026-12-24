@@ -60,8 +60,9 @@ def test_lda_equals_exact_arithmetic_on_shifted_columns(offset):
     X, y, T = data()
     X, T = X + offset, T + offset
     model = LinearDiscriminantAnalysis().fit(X, y)
+    # the terms of a score are about ``offset`` and cancel
     np.testing.assert_allclose(model.predict_proba(T), exact_probabilities(X, y, T),
-                               rtol=0, atol=1e-12)
+                               rtol=0, atol=1e-12 + 2e-16 * offset)
 
 
 @pytest.mark.parametrize("offset", [1.0] + OFFSETS)
@@ -101,15 +102,23 @@ def test_lda_scores_equal_scikit_learn(n_classes):
                                rtol=1e-10)
 
 
-@pytest.mark.parametrize("offset", [0.0] + OFFSETS)
-def test_lda_scores_are_those_of_coef_and_intercept(offset):
+@pytest.mark.parametrize("offset", [0.0, 1e3])
+def test_lda_reads_float32_input(offset):
     X, y, T = data()
-    model = LinearDiscriminantAnalysis().fit(X + offset, y)
-    T = T + offset
-    # the product and the intercept are about ``offset`` and cancel
-    np.testing.assert_allclose(model.decision_function(T),
-                               T @ model.coef_.T + model.intercept_,
-                               rtol=0, atol=1e-12 + 1e-14 * offset)
+    X, T = (X + offset).astype(np.float32), (T + offset).astype(np.float32)
+    model = LinearDiscriminantAnalysis().fit(X, y)
+    np.testing.assert_allclose(model.predict_proba(T), exact_probabilities(X, y, T),
+                               rtol=0, atol=1e-12)
+
+
+def test_lda_scores_follow_an_edited_intercept():
+    """Users set ``intercept_`` to change the priors or a threshold."""
+    X, y, T = data()
+    model = LinearDiscriminantAnalysis().fit(X, y)
+    scores = model.decision_function(T)
+    model.intercept_ = model.intercept_ + np.array([0.0, 100.0])
+    np.testing.assert_allclose(model.decision_function(T), scores + [0.0, 100.0])
+    assert (model.predict(T) == 1).all()
 
 
 def test_a_model_saved_by_an_older_lda_predicts_as_before():
