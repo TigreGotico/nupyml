@@ -1578,6 +1578,7 @@
    "lsf_to_lpc",
    "mel_spectrogram",
    "mfcc",
+   "permutation_entropy",
    "plp",
    "preemphasis",
    "rasta_filter",

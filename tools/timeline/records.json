@@ -18123,6 +18123,24 @@
    "year": 1994
   }
  ],
+ "permutation entropy a natural complexity measure for time series|bandt|2002": [
+  {
+   "authors": [
+    "Christoph Bandt",
+    "Bernd Pompe"
+   ],
+   "doi": "10.1103/physrevlett.88.174102",
+   "issue": "17",
+   "pages": "",
+   "publisher": "American Physical Society (APS)",
+   "title": "Permutation Entropy: A Natural Complexity Measure for Time Series",
+   "type": "journal-article",
+   "venue": "Physical Review Letters",
+   "via": "crossref",
+   "volume": "88",
+   "year": 2002
+  }
+ ],
  "permutation invariant training of deep models for speaker independent multi talker speech |yu|2016": [
   {
    "authors": [
