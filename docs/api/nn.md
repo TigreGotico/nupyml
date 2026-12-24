@@ -141,6 +141,8 @@ Read the docstring of each name for its parameters.
 | `MaskedAutoEncoder` | class | `(n_features, hidden=(64,), embed_dim=32, mask_ratio=0.5, rng=None)` | Hide part of the input, then predict what was hidden. |
 | `MaskedLinear` | class | `(in_features, out_features, rng=None)` | A Linear layer with a fixed binary mask applied to its weights. |
 | `MaskingAugment` | class | `(p=0.3, rng=None)` | Randomly zero a fraction of features. |
+| `MatryoshkaEncoder` | class | `(encoder, dim, normalize=True)` | Run an encoder and keep the first ``dim`` values of each embedding. |
+| `MatryoshkaLoss` | class | `(loss, dims, weights=None, normalize=False)` | Apply an embedding loss to the first ``m`` values of each vector, for each ``m``. |
 | `MaxPool2d` | class | `(kernel_size=2, stride=None)` | Downsample by keeping the largest activation per window. |
 | `Maxout` | class | `(in_features, out_features, pieces=2, rng=None)` | Each output is the largest of ``pieces`` affine functions of the input. |
 | `Mish` | class | `()` | Mish: ``x * tanh(softplus(x))``. Smoother still than SiLU. |

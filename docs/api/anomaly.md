@@ -28,7 +28,7 @@ Read the docstring of each name for its parameters.
 | `MahalanobisDetector` | class | `(contamination=0.1)` | Distance to the centre in the metric of the data's covariance. |
 | `MahalanobisRejector` | class | `(reject_fraction=0.05, reg=1e-06)` | Distance to the nearest class mean under one shared covariance. |
 | `MaxSoftmaxRejector` | class | `(estimator=None, reject_fraction=0.05)` | Maximum softmax probability as the confidence score. |
-| `PCAReconstructionDetector` | class | `(n_components=2, contamination=0.1)` | Anomaly = how badly PCA (fit on the data) RECONSTRUCTS the point. |
+| `PCAReconstructionDetector` | class | `(n_components=2, contamination=0.1, random_state=None)` | Anomaly = how badly PCA (fit on the data) RECONSTRUCTS the point. |
 | `SelectiveRejector` | class | `(estimator=None, risk=0.05, delta=0.001, calibration_fraction=0.5, random_state=None)` | Refuse enough input to keep the error rate under ``risk``, with a proof. |
 | `TrustScoreRejector` | class | `(estimator=None, n_neighbors=10, alpha=0.0, reject_fraction=0.05)` | Trust score: is the predicted class also the nearest one? |
 | `binomial_risk_bound` | function | `(errors, n, delta)` | Upper bound on an error rate after ``errors`` errors in ``n`` trials. |

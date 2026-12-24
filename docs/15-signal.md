@@ -1,6 +1,6 @@
 # Signal processing
 <!-- agent-hint
-covers: nupyml.signal borders, windows, the inverse STFT, mel bands, peaks, source location from delays, and DTW on frames
+covers: nupyml.signal borders, windows, the inverse STFT, mel bands, peaks, source location from delays, permutation entropy, and DTW on frames
 source: nupyml/signal/, nupyml/sequence/distance.py, nupyml/nn/soft_dtw.py
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py tests/test_signal_repairs.py tests/test_hyperbolic_location.py -q
@@ -85,6 +85,26 @@ A delay is the arrival time at a sensor minus the arrival time at the first sens
 The method has no answer for some source positions. With the minimum number of sensors, these positions make a curve in a plane and a surface in space. For the four microphones of the example, they are the two centre lines of the rectangle, `x = 2` and `y = 1.5`. On such a position, exact delays give a `ValueError`. Near it, a small delay error gives a large position error and no exception. With range errors of 1 cm in this room, the error is some metres on a centre line, and still some times the Cramér-Rao bound at 0.25 m from it. Each added sensor makes these positions fewer: a fifth microphone at `(2, 0)` removes both lines. A source at the same distance from all sensors has no answer for any number of sensors.
 
 The method is Y. T. Chan and K. C. Ho, "A simple and efficient estimator for hyperbolic location", IEEE Transactions on Signal Processing 42(8), 1905-1915, 1994, [doi:10.1109/78.301830](https://doi.org/10.1109/78.301830). For small delay errors it is close to the maximum-likelihood position, except near the positions with no answer. Near them, and for large errors, use its result as the start value of `nupyml.optimize.levenberg_marquardt`. The refinement can also stop at a wrong position.
+
+## Permutation entropy
+
+`permutation_entropy` measures how irregular a series is. It looks at each window of `order` values and records only the order of those values. The result is the Shannon entropy of these order patterns, in bits. A series that only rises has one pattern and gives 0. White noise gives a value near `log2(order!)`. With `normalize=True` the result is from 0 to 1.
+
+The measure is from C. Bandt and B. Pompe, "Permutation entropy: a natural complexity measure for time series", Physical Review Letters 88, 174102, 2002, [doi:10.1103/PhysRevLett.88.174102](https://doi.org/10.1103/PhysRevLett.88.174102). The example below is the worked example of that paper.
+
+```python
+from nupyml.signal import permutation_entropy
+
+x = [4, 7, 9, 10, 6, 11, 3]
+print(round(permutation_entropy(x, order=2), 3))
+print(round(permutation_entropy(x, order=3), 3))
+print(round(permutation_entropy(x, order=3, normalize=True), 3))
+# 0.918
+# 1.522
+# 0.589
+```
+
+Of two equal values, the earlier one counts as the smaller. A series with many equal values, such as a coarsely quantised recording, therefore looks more regular than it is. A count of patterns is poor unless the series is much longer than `order!`.
 
 ## DTW on frames
 

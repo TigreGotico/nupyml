@@ -86,7 +86,7 @@ class RegularizedGreedyForest(BaseEstimator, RegressorMixin):
         X, y = check_X_y(X, y, y_numeric=True)
         if self.method not in ("rgf", "boosting"):
             raise ValueError(f"method must be 'rgf' or 'boosting', not {self.method!r}")
-        if self.opt_interval < 1:
+        if not self.opt_interval >= 1:
             raise ValueError(f"opt_interval must be 1 or more, not {self.opt_interval}")
         if not np.isfinite(y).all():
             raise ValueError("y contains NaN or infinity")

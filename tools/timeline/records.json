@@ -588,6 +588,26 @@
    "year": 1999
   }
  ],
+ "a fast and accurate online sequential learning algorithm for feedforward networks|liang|2006": [
+  {
+   "authors": [
+    "Nan-Ying Liang",
+    "Guang-Bin Huang",
+    "P. Saratchandran",
+    "N. Sundararajan"
+   ],
+   "doi": "10.1109/tnn.2006.880583",
+   "issue": "6",
+   "pages": "1411-1423",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "A Fast and Accurate Online Sequential Learning Algorithm for Feedforward Networks",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Neural Networks",
+   "via": "crossref",
+   "volume": "17",
+   "year": 2006
+  }
+ ],
  "a fast and elitist multiobjective genetic algorithm nsga ii|deb|2002": [
   {
    "authors": [
@@ -2881,6 +2901,25 @@
    "year": 1993
   }
  ],
+ "acil analytic class incremental learning with absolute memorization and privacy protection|zhuang|2022": [
+  {
+   "arxiv": "2205.14922",
+   "authors": [
+    "Huiping Zhuang",
+    "Zhenyu Weng",
+    "Hongxin Wei",
+    "Renchunzi Xie",
+    "Kar-Ann Toh",
+    "Zhiping Lin"
+   ],
+   "journal_ref": "",
+   "title": "ACIL: Analytic Class-Incremental Learning with Absolute Memorization and Privacy Protection",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2022
+  }
+ ],
  "active hidden markov models for information extraction|scheffer|2001": [
   {
    "authors": [
@@ -4690,6 +4729,23 @@
    "year": 1989
   }
  ],
+ "bag of tricks for efficient text classification|joulin|2016": [
+  {
+   "arxiv": "1607.01759",
+   "authors": [
+    "Armand Joulin",
+    "Edouard Grave",
+    "Piotr Bojanowski",
+    "Tomas Mikolov"
+   ],
+   "journal_ref": "",
+   "title": "Bag of Tricks for Efficient Text Classification",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2016
+  }
+ ],
  "bagging predictors|breiman|1994": [
   {
    "authors": [
@@ -6225,6 +6281,20 @@
    "year": 1967
   }
  ],
+ "conditional monte carlo for normal samples|trotter|1956": [
+  {
+   "authors": [
+    "H. F. Trotter",
+    "J. W. Tukey"
+   ],
+   "pages": "64-79",
+   "title": "Conditional Monte Carlo for Normal Samples",
+   "type": "book-chapter",
+   "venue": "Symposium on Monte Carlo Methods",
+   "via": "reference",
+   "year": 1956
+  }
+ ],
  "conditional neural processes|garnelo|2018": [
   {
    "arxiv": "1807.01613",
@@ -7010,6 +7080,24 @@
    "via": "crossref",
    "volume": "",
    "year": 1994
+  }
+ ],
+ "decoding for channels with insertions deletions and substitutions with applications to spe|bahl|1975": [
+  {
+   "authors": [
+    "L. Bahl",
+    "F. Jelinek"
+   ],
+   "doi": "10.1109/tit.1975.1055419",
+   "issue": "4",
+   "pages": "404-411",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Decoding for channels with insertions, deletions, and substitutions with applications to speech recognition",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Information Theory",
+   "via": "crossref",
+   "volume": "21",
+   "year": 1975
   }
  ],
  "decoupled weight decay regularization|loshchilov|2017": [
@@ -8096,6 +8184,24 @@
    "year": 1963
   }
  ],
+ "distribution free risk controlling prediction sets|bates|2021": [
+  {
+   "arxiv": "2101.02703",
+   "authors": [
+    "Stephen Bates",
+    "Anastasios Angelopoulos",
+    "Lihua Lei",
+    "Jitendra Malik",
+    "Michael I. Jordan"
+   ],
+   "journal_ref": "",
+   "title": "Distribution-Free, Risk-Controlling Prediction Sets",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2021
+  }
+ ],
  "distribution of the estimators for autoregressive time series with a unit root|dickey|1979": [
   {
    "authors": [
@@ -9070,6 +9176,40 @@
    "year": 1994
   }
  ],
+ "estimating means of bounded random variables by betting|waudby smith|2020": [
+  {
+   "arxiv": "2010.09686",
+   "authors": [
+    "Ian Waudby-Smith",
+    "Aaditya Ramdas"
+   ],
+   "journal_ref": "",
+   "title": "Estimating means of bounded random variables by betting",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2020
+  }
+ ],
+ "estimating means of bounded random variables by betting|waudby smith|2023": [
+  {
+   "authors": [
+    "Ian Waudby-Smith",
+    "Aaditya Ramdas"
+   ],
+   "doi": "10.1093/jrsssb/qkad009",
+   "issue": "1",
+   "online": 2023,
+   "pages": "1-27",
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Estimating means of bounded random variables by betting",
+   "type": "journal-article",
+   "venue": "Journal of the Royal Statistical Society Series B: Statistical Methodology",
+   "via": "crossref",
+   "volume": "86",
+   "year": 2024
+  }
+ ],
  "estimating mutual information|kraskov|2004": [
   {
    "arxiv": "cond-mat/0305641",
@@ -9677,6 +9817,44 @@
    "via": "crossref",
    "volume": "63",
    "year": 2006
+  }
+ ],
+ "face description with local binary patterns application to face recognition|ahonen|2006": [
+  {
+   "authors": [
+    "T. Ahonen",
+    "A. Hadid",
+    "M. Pietikainen"
+   ],
+   "doi": "10.1109/tpami.2006.244",
+   "issue": "12",
+   "pages": "2037-2041",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Face Description with Local Binary Patterns: Application to Face Recognition",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Pattern Analysis and Machine Intelligence",
+   "via": "crossref",
+   "volume": "28",
+   "year": 2006
+  }
+ ],
+ "face recognition with local binary patterns|ahonen|2004": [
+  {
+   "authors": [
+    "Timo Ahonen",
+    "Abdenour Hadid",
+    "Matti Pietikäinen"
+   ],
+   "doi": "10.1007/978-3-540-24670-1_36",
+   "issue": "",
+   "pages": "469-481",
+   "publisher": "Springer Berlin Heidelberg",
+   "title": "Face Recognition with Local Binary Patterns",
+   "type": "book-chapter",
+   "venue": "Lecture Notes in Computer Science",
+   "via": "crossref",
+   "volume": "",
+   "year": 2004
   }
  ],
  "facenet a unified embedding for face recognition and clustering|schroff|2015": [
@@ -12183,6 +12361,44 @@
    "year": 2016
   }
  ],
+ "hyperdimensional biosignal processing a case study for emg based hand gesture recognition|rahimi|2016": [
+  {
+   "authors": [
+    "Abbas Rahimi",
+    "Simone Benatti",
+    "Pentti Kanerva",
+    "Luca Benini",
+    "Jan M. Rabaey"
+   ],
+   "doi": "10.1109/icrc.2016.7738683",
+   "issue": "",
+   "pages": "1-8",
+   "publisher": "IEEE",
+   "title": "Hyperdimensional biosignal processing: A case study for EMG-based hand gesture recognition",
+   "type": "proceedings-article",
+   "venue": "2016 IEEE International Conference on Rebooting Computing (ICRC)",
+   "via": "crossref",
+   "volume": "",
+   "year": 2016
+  }
+ ],
+ "hyperdimensional computing an introduction to computing in distributed representation with|kanerva|2009": [
+  {
+   "authors": [
+    "Pentti Kanerva"
+   ],
+   "doi": "10.1007/s12559-009-9009-8",
+   "issue": "2",
+   "pages": "139-159",
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Hyperdimensional Computing: An Introduction to Computing in Distributed Representation with High-Dimensional Random Vectors",
+   "type": "journal-article",
+   "venue": "Cognitive Computation",
+   "via": "crossref",
+   "volume": "1",
+   "year": 2009
+  }
+ ],
  "hyperloglog the analysis of a near optimal cardinality estimation algorithm|flajolet|2007": [
   {
    "authors": [
@@ -12614,6 +12830,25 @@
    "via": "page",
    "volume": "17",
    "year": 2004
+  }
+ ],
+ "incremental linear discriminant analysis for classification of data streams|pang|2005": [
+  {
+   "authors": [
+    "S. Pang",
+    "S. Ozawa",
+    "N. Kasabov"
+   ],
+   "doi": "10.1109/tsmcb.2005.847744",
+   "issue": "5",
+   "pages": "905-914",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Incremental Linear Discriminant Analysis for Classification of Data Streams",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Systems, Man and Cybernetics, Part B (Cybernetics)",
+   "via": "crossref",
+   "volume": "35",
+   "year": 2005
   }
  ],
  "indexing by latent semantic analysis|deerwester|1990": [
@@ -13436,6 +13671,24 @@
    "year": 2016
   }
  ],
+ "learn then test calibrating predictive algorithms to achieve risk control|angelopoulos|2021": [
+  {
+   "arxiv": "2110.01052",
+   "authors": [
+    "Anastasios N. Angelopoulos",
+    "Stephen Bates",
+    "Emmanuel J. Candès",
+    "Michael I. Jordan",
+    "Lihua Lei"
+   ],
+   "journal_ref": "",
+   "title": "Learn then Test: Calibrating Predictive Algorithms to Achieve Risk Control",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2021
+  }
+ ],
  "learning a distance metric from relative comparisons|schultz|2003": [
   {
    "authors": [
@@ -13832,6 +14085,37 @@
    "year": 1986
   }
  ],
+ "learning string edit distance|ristad|1998": [
+  {
+   "authors": [
+    "E.S. Ristad",
+    "P.N. Yianilos"
+   ],
+   "doi": "10.1109/34.682181",
+   "issue": "5",
+   "pages": "522-532",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Learning string-edit distance",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Pattern Analysis and Machine Intelligence",
+   "via": "crossref",
+   "volume": "20",
+   "year": 1998
+  },
+  {
+   "arxiv": "cmp-lg/9610005",
+   "authors": [
+    "Eric Sven Ristad",
+    "Peter N. Yianilos"
+   ],
+   "journal_ref": "",
+   "title": "Learning string edit distance",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 1996
+  }
+ ],
  "learning structural node embeddings via diffusion wavelets|donnat|2017": [
   {
    "arxiv": "1710.10321",
@@ -14132,6 +14416,21 @@
    "via": "crossref",
    "volume": "22",
    "year": 2004
+  }
+ ],
+ "lifelong machine learning with deep streaming linear discriminant analysis|hayes|2019": [
+  {
+   "arxiv": "1909.01520",
+   "authors": [
+    "Tyler L. Hayes",
+    "Christopher Kanan"
+   ],
+   "journal_ref": "",
+   "title": "Lifelong Machine Learning with Deep Streaming Linear Discriminant Analysis",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2019
   }
  ],
  "lightgbm a highly efficient gradient boosting decision tree|ke|2017": [
@@ -14690,6 +14989,30 @@
    "via": "crossref",
    "volume": "",
    "year": 2016
+  }
+ ],
+ "matryoshka representation learning|kusupati|2022": [
+  {
+   "arxiv": "2205.13147",
+   "authors": [
+    "Aditya Kusupati",
+    "Gantavya Bhatt",
+    "Aniket Rege",
+    "Matthew Wallingford",
+    "Aditya Sinha",
+    "Vivek Ramanujan",
+    "William Howard-Snyder",
+    "Kaifeng Chen",
+    "Sham Kakade",
+    "Prateek Jain",
+    "Ali Farhadi"
+   ],
+   "journal_ref": "",
+   "title": "Matryoshka Representation Learning",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2022
   }
  ],
  "maximal flow through a network|ford|1956": [
@@ -17635,6 +17958,22 @@
    "year": 1999
   }
  ],
+ "optimal and adaptive off policy evaluation in contextual bandits|wang|2016": [
+  {
+   "arxiv": "1612.01205",
+   "authors": [
+    "Yu-Xiang Wang",
+    "Alekh Agarwal",
+    "Miroslav Dudik"
+   ],
+   "journal_ref": "International Conference on Machine Learning (pp. 3589-3597) (2017)",
+   "title": "Optimal and Adaptive Off-policy Evaluation in Contextual Bandits",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2016
+  }
+ ],
  "optimal combination forecasts for hierarchical time series|hyndman|2007": [
   {
    "authors": [
@@ -18070,6 +18409,24 @@
    "via": "crossref",
    "volume": "1",
    "year": 1994
+  }
+ ],
+ "permutation entropy a natural complexity measure for time series|bandt|2002": [
+  {
+   "authors": [
+    "Christoph Bandt",
+    "Bernd Pompe"
+   ],
+   "doi": "10.1103/physrevlett.88.174102",
+   "issue": "17",
+   "pages": "",
+   "publisher": "American Physical Society (APS)",
+   "title": "Permutation Entropy: A Natural Complexity Measure for Time Series",
+   "type": "journal-article",
+   "venue": "Physical Review Letters",
+   "via": "crossref",
+   "volume": "88",
+   "year": 2002
   }
  ],
  "permutation invariant training of deep models for speaker independent multi talker speech |yu|2016": [
@@ -20518,6 +20875,23 @@
    "via": "crossref",
    "volume": "13",
    "year": 1966
+  }
+ ],
+ "sequential tests of statistical hypotheses|wald|1945": [
+  {
+   "authors": [
+    "A. Wald"
+   ],
+   "doi": "10.1214/aoms/1177731118",
+   "issue": "2",
+   "pages": "117-186",
+   "publisher": "Institute of Mathematical Statistics",
+   "title": "Sequential Tests of Statistical Hypotheses",
+   "type": "journal-article",
+   "venue": "The Annals of Mathematical Statistics",
+   "via": "crossref",
+   "volume": "16",
+   "year": 1945
   }
  ],
  "session based recommendations with recurrent neural networks|hidasi|2015": [
@@ -23831,6 +24205,23 @@
    "year": 1970
   }
  ],
+ "the self normalized estimator for counterfactual learning|swaminathan|2015": [
+  {
+   "authors": [
+    "Adith Swaminathan",
+    "Thorsten Joachims"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "The Self-Normalized Estimator for Counterfactual Learning",
+   "type": "article",
+   "url": "https://proceedings.neurips.cc/paper_files/paper/2015/hash/39027dfad5138c9ca0c474d71db915c3-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "28",
+   "year": 2015
+  }
+ ],
  "the self organizing map|kohonen|1990": [
   {
    "authors": [
@@ -24540,6 +24931,24 @@
    "via": "crossref",
    "volume": "17",
    "year": 2005
+  }
+ ],
+ "triangular chain conditional random fields|jeong|2008": [
+  {
+   "authors": [
+    "Minwoo Jeong",
+    "Gary Geunbae Lee"
+   ],
+   "doi": "10.1109/tasl.2008.925143",
+   "issue": "7",
+   "pages": "1287-1302",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Triangular-Chain Conditional Random Fields",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Audio, Speech, and Language Processing",
+   "via": "crossref",
+   "volume": "16",
+   "year": 2008
   }
  ],
  "trueskill a bayesian skill rating system|herbrich|2007": [
@@ -25333,6 +25742,37 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2016
+  }
+ ],
+ "weighted average importance sampling and defensive mixture distributions|hesterberg|1995": [
+  {
+   "authors": [
+    "Tim C. Hesterberg"
+   ],
+   "doi": "10.1080/00401706.1995.10484303",
+   "pages": "185-194",
+   "title": "Weighted Average Importance Sampling and Defensive Mixture Distributions",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/9aa5bb7c0cc2c64205395eafdb86b4e3514f2f6d",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "37",
+   "year": 1995
+  },
+  {
+   "authors": [
+    "Tim Hesterberg"
+   ],
+   "doi": "10.1080/00401706.1995.10484303",
+   "issue": "2",
+   "pages": "185-194",
+   "publisher": "Informa UK Limited",
+   "title": "Weighted Average Importance Sampling and Defensive Mixture Distributions",
+   "type": "journal-article",
+   "venue": "Technometrics",
+   "via": "crossref",
+   "volume": "37",
+   "year": 1995
   }
  ],
  "weighted random sampling with a reservoir|efraimidis|2006": [

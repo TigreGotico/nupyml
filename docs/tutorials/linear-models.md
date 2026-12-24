@@ -30,6 +30,7 @@ print("lasso zero coefficients:", int((lasso.coef_ == 0).sum()))
 | :--- | :--- |
 | Least squares and penalties | `LinearRegression`, `Ridge`, `Lasso`, `ElasticNet`, `Lars`, `LassoLars`, `OrthogonalMatchingPursuit` |
 | Classification | `LogisticRegression`, `RidgeClassifier`, `Perceptron` |
+| Class-incremental | `AnalyticIncrementalClassifier` (has `partial_fit`) |
 | Stochastic gradient | `SGDClassifier`, `SGDRegressor` (both have `partial_fit`) |
 | Online | `PassiveAggressiveClassifier`, `PassiveAggressiveRegressor`, `AROWClassifier`, `SCWClassifier`, `WinnowClassifier` (all have `partial_fit`) |
 | Word counts | `NBSVMClassifier`, a linear SVM on naive Bayes features |
@@ -42,9 +43,41 @@ print("lasso zero coefficients:", int((lasso.coef_ == 0).sum()))
 
 On scaled dense data, compare the default step of `SGDClassifier` with `learning_rate=0.01`, which often predicts better there. Refer to [A linear classifier for text](../02-estimators.md#a-linear-classifier-for-text).
 
+## Add classes without the old data
+
+`AnalyticIncrementalClassifier` is a ridge classifier on fixed features, for example embeddings. `partial_fit` adds new rows and new classes. It keeps the weights and a square matrix, not the old rows. In exact arithmetic the weights equal the ridge fit on all rows seen so far (Zhuang and others, 2022).
+
+```python
+import numpy as np
+from nupyml.linear_model import AnalyticIncrementalClassifier
+
+X = np.array([[1.0, 0.0], [0.9, 0.1], [0.0, 1.0], [0.1, 0.9]])
+model = AnalyticIncrementalClassifier(alpha=0.1).fit(X, ["lights", "lights", "music", "music"])
+model.partial_fit(np.array([[-1.0, -1.0], [-0.9, -1.1]]), ["timer", "timer"])
+print(model.predict(np.array([[1.0, 0.1], [0.1, 1.0], [-1.0, -0.9]])))
+# ['lights' 'music' 'timer']
+```
+
+The head has no intercept. Center the features, or add a constant column, when their mean is far from zero. `n_expanded` puts a fixed random ReLU layer in front of the head.
+
 ## Discriminant analysis
 
-`discriminant` holds `LinearDiscriminantAnalysis` (a classifier and a transform) and `QuadraticDiscriminantAnalysis`. With few samples and many features, use `LinearDiscriminantAnalysis(shrinkage="auto")`, which blends the covariance with a scaled identity (Ledoit and Wolf 2004). `RegularizedDiscriminantAnalysis` lies between the two: `pooling` mixes the covariance of a class with that of all classes, and `shrinkage` pulls it towards a multiple of the identity. Use it when a class has too few samples for QDA.
+`discriminant` holds `LinearDiscriminantAnalysis` (a classifier and a transform), `QuadraticDiscriminantAnalysis` and `StreamingLinearDiscriminantAnalysis`. With few samples and many features, use `LinearDiscriminantAnalysis(shrinkage="auto")`, which blends the covariance with a scaled identity (Ledoit and Wolf 2004). `RegularizedDiscriminantAnalysis` lies between the two: `pooling` mixes the covariance of a class with that of all classes, and `shrinkage` pulls it towards a multiple of the identity. Use it when a class has too few samples for QDA.
+
+`StreamingLinearDiscriminantAnalysis` learns with `partial_fit` and accepts a new class at any call. It keeps one mean for each class and one shared covariance, and no samples. Use it to add an intent or a sound on a device, with feature vectors from a fixed encoder. It gives the same classifier as `LinearDiscriminantAnalysis` fitted on all samples seen.
+
+```python
+from nupyml.discriminant import StreamingLinearDiscriminantAnalysis
+
+slda = StreamingLinearDiscriminantAnalysis()
+slda.partial_fit([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0]], ["off", "off", "off"])
+slda.partial_fit([[5.0, 5.0], [5.0, 6.0]], ["on", "on"])
+slda.partial_fit([[0.0, 6.0]], ["stop"])
+print(slda.classes_)
+print(slda.predict([[5.0, 5.5], [0.5, 5.5]]))
+# ['off' 'on' 'stop']
+# ['on' 'stop']
+```
 
 ## Sample weights
 

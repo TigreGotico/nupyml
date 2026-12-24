@@ -12,6 +12,7 @@ Read the docstring of each name for its parameters.
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
 | `AhoCorasick` | class | `(patterns=None)` | Match MANY patterns in one pass with an automaton (Aho & Corasick, 1975). |
+| `FastTextClassifier` | class | `(dim=100, epochs=5, lr=0.1, word_ngrams=1, min_n=0, max_n=0, bucket=100000, min_count=1, shuffle=True, random_state=None)` | The fastText linear text classifier (Joulin et al., 2016). |
 | `GzipClassifier` | class | `(n_neighbors=3)` | Nearest neighbours under the gzip compression distance (Jiang et al., 2023). |
 | `HeLI` | class | `(n_max=6, cut_off=120000, penalty=6.6, switch_penalty=1.0)` | Identify the language of a text, and of each word in it (Jauhiainen, |
 | `KneserNeyLM` | class | `(discount=0.75)` | The n-gram smoothing that counts CONTEXTS, not occurrences (Kneser & Ney). |

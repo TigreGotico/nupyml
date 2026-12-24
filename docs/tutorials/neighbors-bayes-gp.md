@@ -25,6 +25,18 @@ for model in (GaussianNB(), KNeighborsClassifier(n_neighbors=5)):
 # KNeighborsClassifier 0.9556
 ```
 
+## Hyperdimensional computing
+
+`HyperdimensionalClassifier` gives each feature and each level of a value a long random vector of +1 and -1. The vector of a row is the sum of the products name times level. The model keeps one sum for each class and compares a row with each sum by cosine similarity. Training is one pass of integer additions. Use it for a very small classifier of sensor or sound features. A stronger classifier usually gives a higher accuracy.
+
+```python
+from nupyml.neighbors import HyperdimensionalClassifier
+
+model = HyperdimensionalClassifier(n_components=10000, random_state=0).fit(Xtr, ytr)
+print(model.class_vectors_.shape, round(model.score(Xte, yte), 4))
+# (3, 10000) 0.9556
+```
+
 ## Rows with a wrong label
 
 Confident learning (Northcutt, Jiang and Chuang, 2021) finds rows of a labelled data set whose label is probably wrong. Use it to clean a data set before training. It needs the class probabilities of each row from a model that did not train on that row. The result is a list of rows to review, not a proof that a label is wrong.
@@ -60,13 +72,13 @@ Column `k` of `proba` belongs to the k-th label in sorted order. `find_label_iss
 
 | Package | Classes |
 | :--- | :--- |
-| `neighbors` | `KNeighborsClassifier`, `KNeighborsRegressor`, `RadiusNeighborsClassifier`, `NearestNeighbors`, `NearestCentroid`, `KernelDensity`, `KNNDensity`, `KDTree`, `LVQClassifier`, `GLVQClassifier` |
+| `neighbors` | `KNeighborsClassifier`, `KNeighborsRegressor`, `RadiusNeighborsClassifier`, `NearestNeighbors`, `NearestCentroid`, `KernelDensity`, `KNNDensity`, `KDTree`, `LVQClassifier`, `GLVQClassifier`, `HyperdimensionalClassifier` |
 | `naive_bayes` | `GaussianNB`, `MultinomialNB`, `BernoulliNB`, `ComplementNB`, `CategoricalNB`, `TreeAugmentedNB`, `AODE` |
 | `gaussian_process` | `GaussianProcessRegressor`, `GaussianProcessClassifier` (Laplace), `SparseGaussianProcessRegressor`, `MultiOutputGaussianProcessRegressor`, `StudentTProcess`, `DeepKernelGP` |
 | Kernels | `RBF` (with ARD), `Matern`, `RationalQuadratic`, `ExpSineSquared`, `DotProduct`, `WhiteKernel`, `ConstantKernel`, `SpectralMixtureKernel`. Combine kernels with `+` and `*` |
 | `outlier` | `IsolationForest`, `LocalOutlierFactor`, `OneClassSVM`, `EllipticEnvelope` (minimum covariance determinant) |
 | `semi_supervised` | `LabelPropagation`, `LabelSpreading`, `SelfTrainingClassifier`, `CoTraining`, `TriTraining`, `PUClassifier`, and the functions `confident_joint`, `label_noise_joint`, `label_quality_margin`, `find_label_issues` |
-| `calibration`, `isotonic` | `CalibratedClassifierCV` (sigmoid and isotonic), `TemperatureScaling`, `HistogramBinning`, `BetaCalibration`, `BBQCalibration`, `DirichletCalibration`, `conformal_risk_control`, `expected_calibration_error`, `IsotonicRegression` |
+| `calibration`, `isotonic` | `CalibratedClassifierCV` (sigmoid and isotonic), `TemperatureScaling`, `HistogramBinning`, `BetaCalibration`, `BBQCalibration`, `DirichletCalibration`, `conformal_risk_control`, `expected_calibration_error`, `IsotonicRegression`. [Risk control](../08-statistics.md#risk-control) chooses a threshold with a limit on the error rate |
 | `multiclass` | `OneVsRestClassifier`, `OneVsOneClassifier`, `OutputCodeClassifier`, `MultiOutputClassifier`, `MultiOutputRegressor`, `ClassifierChain` |
 
 `KNeighborsClassifier`, `KNeighborsRegressor` and `NearestNeighbors` take `metric="cosine"`, which ignores the length of a row. A dense Euclidean fit builds a KD-tree. A sparse `X` or the cosine metric uses brute force. See [Sparse input](../02-estimators.md#sparse-input).
