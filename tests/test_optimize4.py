@@ -157,6 +157,31 @@ def test_slsqp_does_not_step_with_dependent_gradients(monkeypatch):
                    lambda x: np.array([[1.0, 1.0], [3.0, 3.0]]), [0.3, -0.7])
 
 
+@pytest.mark.parametrize("rows, values", [
+    ([[1, 1, 1], [1, 1, 1]], [1, 1]),
+    ([[1, 2, 3], [0.1, 0.2, 0.3]], [1, 0.1]),
+    ([[1, 1, 0], [0, 1, 1], [1, 2, 1]], [1, 2, 3]),
+    ([[1, 1, 1], [0, 0, 0]], [1, 0]),
+], ids=["row twice", "row and a tenth of it", "sum of two rows", "zero row"])
+def test_slsqp_allows_a_constraint_that_follows_from_the_others(rows, values):
+    """The optimum is the point of the plane nearest to ``goal``."""
+    A, b, goal = np.array(rows, float), np.array(values, float), np.array([1.0, 2.0, -0.5])
+    nearest = goal + np.linalg.pinv(A) @ (b - A @ goal)
+    for seed in range(5):
+        x = slsqp(lambda x: np.sum((x - goal) ** 2), lambda x: 2 * (x - goal),
+                  np.random.RandomState(seed).normal(size=3), lambda x: A @ x - b,
+                  lambda x: A)
+        assert np.allclose(x, nearest, atol=1e-7)
+
+
+def test_slsqp_allows_a_curved_constraint_twice():
+    goal = np.array([1.0, 2.0, -0.5])
+    x = slsqp(lambda x: np.sum((x - goal) ** 2), lambda x: 2 * (x - goal),
+              np.array([0.3, -0.7, 1.0]), lambda x: np.array([x @ x - 1, 2 * (x @ x) - 2]),
+              lambda x: np.array([2 * x, 4 * x]))
+    assert np.allclose(x, goal / np.linalg.norm(goal), atol=1e-7)
+
+
 def test_slsqp_takes_gradients_of_very_different_lengths():
     """Rows of length 1 and 1e-20 are independent: ``x0 = 1`` and ``x1 = 2``."""
     x = slsqp(lambda x: x @ x, lambda x: 2 * x, np.zeros(2),
