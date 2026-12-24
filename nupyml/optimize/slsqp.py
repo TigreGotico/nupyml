@@ -2,6 +2,12 @@
 import numpy as np
 
 
+def _dependent(J):
+    """Whether the rows of ``J`` are linearly dependent, whatever the length of each."""
+    length = np.linalg.norm(J, axis=1, keepdims=True)
+    return np.linalg.matrix_rank(J / np.where(length > 0, length, 1)) < len(J)
+
+
 def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
     """Solve an equality-constrained problem by a sequence of QPs (Kraft, 1988).
 
@@ -47,13 +53,17 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
         m = len(c)
         # KKT system for min 0.5 d'B d + g'd  s.t.  J d = -c
         KKT = np.block([[B, J.T], [J, np.zeros((m, m))]])
+        # For one singular system, np.linalg.solve raises with one BLAS kernel and
+        # returns inf, NaN or huge numbers with another. So read the cause from J.
+        if m and np.isfinite(J).all() and _dependent(J):
+            raise RuntimeError("the gradients of the constraints are not independent here; "
+                               "the constraints may contradict each other, or f has "
+                               "no lower bound")
         try:
             sol = np.linalg.solve(KKT, np.concatenate([-g, -c]))
         except np.linalg.LinAlgError:
-            raise RuntimeError("the gradients of the constraints are not independent here; "
-                               "the constraints may contradict each other, or f has "
-                               "no lower bound") from None
-        if not np.isfinite(sol).all():
+            sol = None
+        if sol is None or not np.isfinite(sol).all():
             raise RuntimeError("the steps grew without limit; the constraints may "
                                "contradict each other, or f has no lower bound")
         d, lam = sol[:n], sol[n:]

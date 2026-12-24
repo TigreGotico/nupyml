@@ -6,6 +6,12 @@ optimum; SVRG and SAGA reach the least-squares solution of a finite sum; mirror
 descent stays on the simplex and finds the target; proximal Newton recovers a sparse
 solution.
 """
+import os
+import platform
+import signal
+import subprocess
+import sys
+
 import numpy as np
 import pytest
 from scipy.optimize import minimize
@@ -119,6 +125,70 @@ def _linear_on(con, jac, start, **options):
 def test_slsqp_raises_when_there_is_no_optimum(con, jac, message):
     with pytest.raises(RuntimeError, match=message):
         _linear_on(con, jac, [0.3, -0.7])
+
+
+def _raising(matrix, rhs):
+    raise np.linalg.LinAlgError("Singular matrix")
+
+
+@pytest.mark.parametrize("solve", [
+    _raising,
+    lambda matrix, rhs: np.full_like(rhs, np.inf),
+    lambda matrix, rhs: np.full_like(rhs, np.nan),
+], ids=["raises", "inf", "nan"])
+@pytest.mark.parametrize("con, jac, message", [
+    (lambda x: np.array([x @ x - 1, x[0] + x[1] - 5]),
+     lambda x: np.array([2 * x, [1.0, 1.0]]), "grew without limit"),
+    (lambda x: np.array([x[0] - 1, x[0] - 2]),
+     lambda x: np.array([[1.0, 0.0], [1.0, 0.0]]), "not independent"),
+], ids=["independent gradients", "dependent gradients"])
+def test_slsqp_names_the_same_cause_however_the_solver_fails(monkeypatch, solve,
+                                                            con, jac, message):
+    monkeypatch.setattr(np.linalg, "solve", solve)
+    with pytest.raises(RuntimeError, match=message):
+        _linear_on(con, jac, [0.3, -0.7])
+
+
+def test_slsqp_does_not_step_with_dependent_gradients(monkeypatch):
+    """A kernel can return huge finite numbers for a singular system."""
+    monkeypatch.setattr(np.linalg, "solve", lambda matrix, rhs: np.full_like(rhs, 1e17))
+    with pytest.raises(RuntimeError, match="not independent"):
+        _linear_on(lambda x: np.array([x[0] + x[1], 3 * x[0] + 3 * x[1] - 1]),
+                   lambda x: np.array([[1.0, 1.0], [3.0, 3.0]]), [0.3, -0.7])
+
+
+def test_slsqp_takes_gradients_of_very_different_lengths():
+    """Rows of length 1 and 1e-20 are independent: ``x0 = 1`` and ``x1 = 2``."""
+    x = slsqp(lambda x: x @ x, lambda x: 2 * x, np.zeros(2),
+              lambda x: np.array([x[0] - 1, 1e-20 * (x[1] - 2)]),
+              lambda x: np.array([[1.0, 0.0], [0.0, 1e-20]]))
+    assert np.allclose(x, [1.0, 2.0])
+
+
+CIRCLE_AND_FAR_LINE = """
+import numpy as np
+from nupyml.optimize import slsqp
+con = lambda x: np.array([x @ x - 1, x[0] + x[1] - 5])
+jac = lambda x: np.array([2 * x, [1.0, 1.0]])
+try:
+    slsqp(np.sum, np.ones_like, np.array([0.3, -0.7]), con, jac)
+except RuntimeError as error:
+    print(error)
+"""
+
+
+@pytest.mark.parametrize("kernel", ["Haswell", "SkylakeX"])
+def test_slsqp_message_does_not_depend_on_the_openblas_kernel(kernel):
+    blas = np.show_config(mode="dicts")["Build Dependencies"]["blas"]["name"]
+    if "openblas" not in blas or platform.machine() not in ("x86_64", "AMD64"):
+        pytest.skip("OPENBLAS_CORETYPE works only for OpenBLAS on x86-64")
+    run = subprocess.run([sys.executable, "-W", "ignore", "-c", CIRCLE_AND_FAR_LINE],
+                         env={**os.environ, "OPENBLAS_CORETYPE": kernel},
+                         capture_output=True, text=True)
+    if run.returncode == -signal.SIGILL:
+        pytest.skip(f"this processor cannot run the {kernel} kernel")
+    assert run.returncode == 0, run.stderr
+    assert "grew without limit" in run.stdout
 
 
 def test_slsqp_raises_when_max_iter_is_too_small():
