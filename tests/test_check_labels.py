@@ -223,6 +223,16 @@ def test_selectors_and_searches_take_outputs_of_two_kinds():
         check_labels(y)
 
 
+@pytest.mark.parametrize("name", ["semi_supervised.CoTraining", "semi_supervised.LabelSpreading"])
+def test_a_nested_list_of_text_keeps_its_dtype(name):
+    model = make(name, dict(CLASSIFIERS)[name])
+    y = [[label] for label in two("a", "b")]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        model.fit(rows(model), y)
+    assert model.classes_.dtype.kind == "U"
+
+
 def test_a_regressor_refuses_a_nan_target():
     from nupyml.ensemble import QuantileForest
     with pytest.raises(ValueError, match="y holds a missing value: NaN"):

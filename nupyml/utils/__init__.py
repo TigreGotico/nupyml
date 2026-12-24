@@ -235,8 +235,9 @@ def check_labels(y, unlabeled=None, array=None):
     values = np.asarray(y, dtype=object)
     labels = values.ravel().tolist()
     if unlabeled is not None:
-        labels = [v for v in labels if _kind(type(v)) != "number" or v != unlabeled]
-        a = values                       # keep the mark a number beside text
+        kept = [v for v in labels if _kind(type(v)) != "number" or v != unlabeled]
+        if len(kept) < len(labels):
+            labels, a = kept, values      # keep the mark a number beside text
     types = set(map(type, labels))
     kinds = {_kind(t) for t in types if t is not type(None)}
     missing = "None" if type(None) in types else None
