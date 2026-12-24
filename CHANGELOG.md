@@ -1,12 +1,20 @@
 # Changelog
 
-## [4.22.0a2](https://github.com/TigreGotico/nupyml/tree/4.22.0a2) (2026-12-24)
+## [4.22.0a3](https://github.com/TigreGotico/nupyml/tree/4.22.0a3) (2026-12-24)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.16.0a1...4.22.0a2)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.17.0a2...4.22.0a3)
 
 **Merged pull requests:**
 
 - fix: read the image from the last two axes in the losses, and refuse inputs that gave a wrong value [\#191](https://github.com/TigreGotico/nupyml/pull/191) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.17.0a2](https://github.com/TigreGotico/nupyml/tree/4.17.0a2) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.17.0a1...4.17.0a2)
+
+## [4.17.0a1](https://github.com/TigreGotico/nupyml/tree/4.17.0a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.16.0a1...4.17.0a1)
 
 ## [4.16.0a1](https://github.com/TigreGotico/nupyml/tree/4.16.0a1) (2026-12-24)
 
