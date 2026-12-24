@@ -204,8 +204,9 @@ ARGUMENTS = {
     "text.PLSA": {"n_topics": 2, "max_iter": 5, "random_state": 0},
     "decomposition.SparseCoder": {"dictionary": np.eye(4)},
     "embed.metapath2vec": {"metapath": ["a", "b", "a"], "n_walks": 2, "walk_length": 10},
-    "nn.KnowledgeDistillation": {"student": Sequential(Linear(4, 8), ReLU(), Linear(8, 3)),
-                                 "teacher": Linear(4, 3), "epochs": 3},
+    "nn.KnowledgeDistillation": {
+        "student": Sequential(Linear(4, 8, rng=0), ReLU(), Linear(8, 3, rng=0)),
+        "teacher": Linear(4, 3, rng=0), "epochs": 3},
     "nn.MAF": {"n_features": 4, "n_transforms": 2, "hidden": (8,), "n_epochs": 5},
     "embed.struc2vec": {"n_walks": 2, "walk_length": 10, "epochs": 1},
     "embed.FastText": {"epochs": 2},
