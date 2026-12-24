@@ -18,8 +18,14 @@ def total_variation_denoise(image, weight=0.1, n_iter=100, step=0.2):
     vector field ``p`` no longer than ``weight`` at each pixel, found by projected
     gradient steps. They converge for ``step`` below 0.25. A ``weight`` above about
     0.2 of the range of the image needs more than the default ``n_iter``.
+
+    ``image`` is ``(H, W)``, or ``(H, W, C)`` with 1, 3 or 4 channels, which are
+    averaged. Other shapes, a batch included, raise ``ValueError``.
     """
-    img = _gray(image) if np.asarray(image).ndim == 3 else np.asarray(image, float)
+    shape = np.shape(image)
+    if len(shape) != 2 and not (len(shape) == 3 and shape[2] in (1, 3, 4)):
+        raise ValueError(f"one image (H, W) or (H, W, C) is needed, got shape {shape}")
+    img = _gray(image)
     u = img
     px = np.zeros_like(img); py = np.zeros_like(img)
     for _ in range(n_iter):

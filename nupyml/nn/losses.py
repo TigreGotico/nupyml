@@ -154,6 +154,13 @@ class BCEWithLogitsLoss(Module):
 
 
 
+def _same_shape(pred, target):
+    """Refuse shapes that broadcasting would pair across images."""
+    if pred.shape != target.shape:
+        raise ValueError(f"prediction and target need one shape, got {pred.shape} "
+                         f"and {target.shape}")
+
+
 # ---------------------------------------------------------------------------
 # classification: reweighting what the loss pays attention to
 # ---------------------------------------------------------------------------
@@ -364,6 +371,7 @@ class DiceLoss(Module):
 
     def forward(self, probs, target):
         t = Tensor._wrap(target, probs.dtype).detach()
+        _same_shape(probs, t)
         intersection = (probs * t).sum()
         total = probs.sum() + t.sum()
         return 1.0 - (intersection * 2.0 + self.smooth) / (total + self.smooth)
@@ -395,6 +403,7 @@ class TverskyLoss(Module):
 
     def forward(self, probs, target):
         t = Tensor._wrap(target, probs.dtype).detach()
+        _same_shape(probs, t)
         tp = (probs * t).sum()
         fp = (probs * (1.0 - t)).sum()
         fn = ((1.0 - probs) * t).sum()
@@ -418,6 +427,7 @@ class IoULoss(Module):
 
     def forward(self, probs, target):
         t = Tensor._wrap(target, probs.dtype).detach()
+        _same_shape(probs, t)
         intersection = (probs * t).sum()
         union = probs.sum() + t.sum() - intersection
         return 1.0 - (intersection + self.smooth) / (union + self.smooth)

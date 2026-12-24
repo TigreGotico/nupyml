@@ -100,6 +100,8 @@ class WARPLoss(Module):
 
     def __init__(self, margin=1.0, rng=None):
         super().__init__()
+        if not np.isfinite(margin):
+            raise ValueError(f"margin must be a finite number, got {margin!r}")
         self.margin = margin
         self.rng = check_random_state(rng)
 

@@ -1,6 +1,7 @@
 """Tversky index, focused on hard regions (Abraham & Khan, 2019)."""
 from ..autograd import Tensor
 from ..autograd import functional as F
+from .losses import _same_shape
 from .module import Module
 
 
@@ -30,6 +31,7 @@ class FocalTverskyLoss(Module):
 
     def forward(self, logits, target):
         y = Tensor._wrap(target, logits.dtype)
+        _same_shape(logits, y)
         p = logits.sigmoid()
         tp = (p * y).sum()
         fp = (p * (1.0 - y)).sum()

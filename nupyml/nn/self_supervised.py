@@ -154,6 +154,8 @@ class MaskedAutoEncoder(Module):
     def __init__(self, n_features, hidden=(64,), embed_dim=32, mask_ratio=0.5,
                  rng=None):
         super().__init__()
+        if not 0 <= mask_ratio <= 1:
+            raise ValueError(f"mask_ratio must be between 0 and 1, got {mask_ratio!r}")
         rng = check_random_state(rng)
         self._rng = rng
         self.mask_ratio = mask_ratio
