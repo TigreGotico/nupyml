@@ -60,6 +60,10 @@ class HyperdimensionalClassifier(BaseEstimator, ClassifierMixin):
         X, y = check_X_y(X, y)
         if self.n_components < 2 or self.n_levels < 2:
             raise ValueError("n_components and n_levels must be at least 2")
+        with np.errstate(over="ignore"):
+            span = X.max(axis=0) - X.min(axis=0)
+        if not np.isfinite(span).all():
+            raise ValueError("the range of a feature is above the largest float")
         le = LabelEncoder().fit(y)
         self.classes_ = le.classes_
         labels = le.transform(y)

@@ -107,6 +107,11 @@ def test_second_fit_starts_again():
                                   _model().fit(X, y).class_vectors_)
 
 
+def test_a_range_above_the_largest_float_is_refused():
+    with pytest.raises(ValueError, match="largest float"):
+        _model().fit([[-1.7e308], [1.7e308]], [0, 1])
+
+
 def test_batches_do_not_change_the_result():
     rng = np.random.RandomState(1)
     data, labels = rng.rand(600, 4), rng.randint(0, 3, 600)
