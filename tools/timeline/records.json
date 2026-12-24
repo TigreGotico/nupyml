@@ -19776,6 +19776,25 @@
    "year": 2004
   }
  ],
+ "rulegrowth mining sequential rules common to several sequences by pattern growth|fournier viger|2011": [
+  {
+   "authors": [
+    "Philippe Fournier-Viger",
+    "Roger Nkambou",
+    "Vincent Shin-Mu Tseng"
+   ],
+   "doi": "10.1145/1982185.1982394",
+   "issue": "",
+   "pages": "956-961",
+   "publisher": "ACM",
+   "title": "RuleGrowth: mining sequential rules common to several sequences by pattern-growth",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 2011 ACM Symposium on Applied Computing",
+   "via": "crossref",
+   "volume": "",
+   "year": 2011
+  }
+ ],
  "rusboost improving classification performance when training data is skewed|seiffert|2008": [
   {
    "authors": [
