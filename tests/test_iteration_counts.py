@@ -7,15 +7,19 @@ import pytest
 
 from nupyml.base import BaseEstimator
 from nupyml.decomposition import SparsePCA
+from nupyml.ensemble import EnsembleSelectionClassifier, EnsembleSelectionRegressor
+from nupyml.evolutionary import NEAT, GeneExpressionProgramming
 from nupyml.impute import IterativeImputer
-from nupyml.linear_model import LogisticRegression
+from nupyml.linear_model import LogisticRegression, Ridge
 from nupyml.mixture import BayesianGaussianMixture, GaussianMixture
 from nupyml.nn import Adam
 from nupyml.nn.gan import GAN
 from nupyml.nn.rbm import BernoulliRBM
+from nupyml.nonparametric import GAM, GAMClassifier
 from nupyml.registry import all_estimators
 from nupyml.rl import PPO, policy_iteration
 from nupyml.semi_supervised import SelfTrainingClassifier
+from nupyml.svm import LinearSVC
 from nupyml.utils import _check_count
 from nupyml.utils.estimator_checks import _fit, _make_data
 
@@ -139,3 +143,18 @@ def test_zero_counts_outside_fit_are_refused_by_name():
         BernoulliRBM(cd_k=0).partial_fit(np.eye(3))
     with pytest.raises(ValueError, match="epochs"):
         PPO(n_features=2, n_actions=2, epochs=0).update([[0.0, 1.0]], [0], [1.0], [1])
+
+
+@pytest.mark.parametrize("estimator,count", [
+    (EnsembleSelectionClassifier([("a", LogisticRegression())], n_rounds=0), "n_rounds"),
+    (EnsembleSelectionRegressor([("a", Ridge())], n_rounds=0), "n_rounds"),
+    (GAM(max_iter=0), "max_iter"),
+    (GAMClassifier(max_iter=0), "max_iter"),
+    (GeneExpressionProgramming(n_inputs=3, generations=0), "generations"),
+    (NEAT(n_inputs=3, n_outputs=1, generations=0), "generations"),
+    (LinearSVC(max_iter=-1), "max_iter"),
+], ids=lambda value: value if isinstance(value, str) else type(value).__name__)
+def test_a_count_that_gives_no_model_is_refused(estimator, count):
+    X = _table()
+    with pytest.raises(ValueError, match=f"{count} must be a whole number"):
+        estimator.fit(X, (X[:, 0] > 0).astype(int))

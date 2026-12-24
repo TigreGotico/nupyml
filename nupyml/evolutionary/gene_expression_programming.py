@@ -1,7 +1,7 @@
 """Programs as fixed-length LINEAR genes that are always valid (Ferreira, 2001)."""
 import numpy as np
 from ..base import BaseEstimator
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 from .cartesian_gp import _protected_div
 
 
@@ -72,6 +72,7 @@ class GeneExpressionProgramming(BaseEstimator):
             return ev(0)
 
     def fit(self, X, y):
+        _check_count(self.generations, "generations")
         X = np.atleast_2d(X)
         if X.shape[0] == 1 and X.shape[1] != self.n_inputs:
             X = X.T
