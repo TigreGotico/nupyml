@@ -147,6 +147,9 @@ CASES = {
     "nn.MatryoshkaLoss": case(X, Y, model=lambda: nn.MatryoshkaLoss(nn.InfoNCELoss(), [2, 4])),
     "nn.MatryoshkaEncoder": case(X, model=lambda: nn.MatryoshkaEncoder(nn.Linear(4, 4, rng=0), 2)),
     "nn.DeepSets": case(SEQUENCE),
+    "nn.AttentionMILPooling": case(SEQUENCE),
+    "nn.AttentionMILPooling/mask": case(SEQUENCE, call=lambda m, x: m(
+        x, mask=np.array([[True, True, False], [False, True, False]]))),
     "nn.SetTransformer": case(SEQUENCE),
     "nn.PointNet": case(SEQUENCE),
     "nn.PointerNetwork": case(Fixed(normal(4)), Fixed([2, 0, 3, 1]), call=lambda m, *x: F.softmax(

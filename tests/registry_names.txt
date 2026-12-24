@@ -387,6 +387,7 @@ estimator neighbors.LVQClassifier
 estimator neighbors.NearestCentroid
 estimator neighbors.NearestNeighbors
 estimator neighbors.RadiusNeighborsClassifier
+estimator nn.AttentionMILClassifier
 estimator nn.BernoulliRBM
 estimator nn.CTCBeamSearch
 estimator nn.DeepBeliefNetwork
@@ -607,6 +608,7 @@ module nn.AngularLoss
 module nn.ApproxNDCGLoss
 module nn.ArcFaceLoss
 module nn.AsymmetricLoss
+module nn.AttentionMILPooling
 module nn.AutoEncoder
 module nn.AvgPool2d
 module nn.BCELoss

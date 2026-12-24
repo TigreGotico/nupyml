@@ -81,6 +81,16 @@ def _panel(n_series=30, n_times=32):
     return X, y
 
 
+def _bags(n_bags=40):
+    """Bags of 2 to 6 rows; a positive bag holds one row that is moved."""
+    rng = np.random.RandomState(0)
+    y = np.arange(n_bags) % 2
+    X = [rng.normal(size=(rng.randint(2, 7), 4)) for _ in range(n_bags)]
+    for bag, label in zip(X, y):
+        bag[0] += 3.0 * label
+    return X, y
+
+
 def _images(n_images=20, size=16):
     """Noise images of two classes; class 1 also holds a bright upright bar."""
     rng = np.random.RandomState(0)
@@ -170,6 +180,8 @@ def _make_data(estimator):
         return probabilities, np.array([rng.choice(3, p=p) for p in probabilities])
     if kind == "images":
         return _images()
+    if kind == "bags":
+        return _bags()
     raise ValueError(f"unknown input kind {kind!r}")
 
 

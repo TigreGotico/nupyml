@@ -31,8 +31,9 @@ NO_FRACTIONS = {"streaming.FTRLProximal", "streaming.HoeffdingTree",
 NO_FIT = {name for name, row in
           json.loads((Path(__file__).parent / "conformance_xfail.json").read_text()).items()
           if row["check"] == "check_fit_returns_self"}
-# Their rows are images, or series that are too short in ``data``: see OTHER_DATA.
-OTHER_ROWS = {"image.HOGDetector", "image.LBPFaceRecognizer", "tsclass.BOSS",
+# Their rows are images, bags, or series that are too short in ``data``: see OTHER_DATA.
+OTHER_ROWS = {"image.HOGDetector", "image.LBPFaceRecognizer",
+              "nn.AttentionMILClassifier", "tsclass.BOSS",
               "tsclass.MiniRocketClassifier",
               "tsclass.ShapeletTransformClassifier"}
 TEXT = {"text.FastTextClassifier", "text.GzipClassifier", "text.YarowskyDecisionList"}
@@ -154,6 +155,11 @@ def records(k):
     return [{f"f{j}": str(v) for j, v in enumerate(row)} for row in np.round(X / 4)], y
 
 
+def bags(k):
+    X, y = table(k)
+    return [np.tile(row, (1 + i % 3, 1)) for i, row in enumerate(X)], y
+
+
 def texts(k):
     rows, y = records(k)
     return [" ".join(f"{name}={value}" for name, value in row.items()) for row in rows], y
@@ -178,6 +184,7 @@ def faces(k):
 SENSITIVE = np.arange(90) % 2
 OTHER_DATA = [  # name, data, arguments of fit and predict, takes three classes
     ("naive_bayes.CategoricalNB", counts, (), (), True),
+    ("nn.AttentionMILClassifier", bags, (), (), False),
     ("nonparametric.GAMClassifier", table, (), (), False),
     ("image.LBPFaceRecognizer", faces, (), (), True),
     ("tsclass.BOSS", lambda k: table(k, 30), (), (), True),

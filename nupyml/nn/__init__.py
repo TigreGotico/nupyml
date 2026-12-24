@@ -227,6 +227,7 @@ from .attention import (
 )
 from .data import DataLoader
 from .mlp import MLPClassifier, MLPRegressor
+from .attention_mil import AttentionMILPooling, AttentionMILClassifier
 from . import init
 
 __all__ = [
@@ -304,4 +305,5 @@ __all__ = [
     "ScaleNorm", "WeightNorm", "SpectralNorm",
     "GE2ELoss", "WARPLoss", "PermutationInvariantLoss", "LDAMLoss", "WSABIEClassifier",
     "FastGRNNCell", "FastGRNN",
+    "AttentionMILPooling", "AttentionMILClassifier",
 ]
