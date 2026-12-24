@@ -63,10 +63,10 @@ class _BaseLabelPropagation(BaseEstimator, ClassifierMixin):
         raise ValueError(f"Unknown kernel: {self.kernel!r}")
 
     def fit(self, X, y):
-        if self.kernel == "knn":
-            _check_count(self.n_neighbors, "n_neighbors")
         X = check_array(X)
         y = np.asarray(y)
+        if self.kernel == "knn":
+            _check_count(self.n_neighbors, "n_neighbors")
         labeled = y != -1
         self.classes_ = np.unique(y[labeled])
         k = len(self.classes_)
