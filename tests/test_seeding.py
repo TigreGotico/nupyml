@@ -321,3 +321,15 @@ def test_the_hash_seed_does_not_order_the_pieces_of_a_tokenizer():
         [sys.executable, "-c", code], capture_output=True, text=True, check=True, timeout=60,
         env={**os.environ, "PYTHONHASHSEED": seed}).stdout for seed in ("1", "2"))
     assert first == second
+
+
+def test_the_networks_of_the_registry_data_are_the_same_in_each_process():
+    code = ("from registry_cases import ARGUMENTS\n"
+            "for name in ('student', 'teacher'):\n"
+            "    network = ARGUMENTS['nn.KnowledgeDistillation'][name]\n"
+            "    print([p.data.sum() for p in network.parameters()])")
+    path = os.pathsep.join([os.path.dirname(__file__), *sys.path])
+    first, second = (subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True, timeout=60,
+        env={**os.environ, "PYTHONPATH": path}).stdout for _ in range(2))
+    assert first == second
