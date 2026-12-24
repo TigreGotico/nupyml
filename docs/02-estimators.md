@@ -281,7 +281,7 @@ Between naive Bayes and QDA are `RegularizedDiscriminantAnalysis`, `TreeAugmente
 | Score with folds | `cross_val_score`, `cross_val_predict` with `KFold`, `StratifiedKFold`, `GroupKFold` or `TimeSeriesSplit` |
 | Tune parameters | `GridSearchCV`, `RandomizedSearchCV`, `HalvingGridSearchCV`, `HyperbandSearchCV`, `BOHBSearchCV`, `TPESearchCV` |
 | Diagnose fit | `learning_curve`, `validation_curve`, `permutation_importance` |
-| Judge predictions | `nupyml.metrics`: 49 functions for classification, regression, ranking, clustering, detection and agreement |
+| Judge predictions | `nupyml.metrics`: functions for classification, regression, ranking, clustering, detection and agreement |
 
 `scoring` takes a string such as `"roc_auc"`. `get_scorer_names()` lists the strings.
 

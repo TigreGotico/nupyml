@@ -75,7 +75,7 @@ The metric declares what counts as a mistake. Choose it first.
 - `log_loss` and `brier_score_loss` score the probabilities. A model can have an AUC of 1.0 and still be badly calibrated. See `nupyml.calibration`.
 - `mean_squared_error` squares the errors, so one large miss outweighs many small ones.
 
-The `metrics` package holds 49 functions. They cover classification, regression, ranking, clustering (`silhouette_score`, `calinski_harabasz_score`, `davies_bouldin_score`, `adjusted_rand_score`, `normalized_mutual_info_score`, `homogeneity_score`, `completeness_score`, `v_measure_score`) and calibration (`calibration_curve`).
+The functions of the `metrics` package cover classification, regression, ranking, clustering (`silhouette_score`, `calinski_harabasz_score`, `davies_bouldin_score`, `adjusted_rand_score`, `normalized_mutual_info_score`, `homogeneity_score`, `completeness_score`, `v_measure_score`) and calibration (`calibration_curve`).
 
 | Task | Functions |
 | :--- | :--- |

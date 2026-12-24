@@ -407,10 +407,6 @@
     "check": "check_fit_returns_self",
     "error": "ValueError: too many values to unpack (expected 3)"
   },
-  "recommend.FactorizationMachine": {
-    "check": "check_predict_proba_is_a_distribution",
-    "error": "AssertionError: FactorizationMachine: predict_proba rows must sum to 1"
-  },
   "recommend.ItemBasedCF": {
     "check": "check_fit_returns_self",
     "error": "ValueError: too many values to unpack (expected 3)"
