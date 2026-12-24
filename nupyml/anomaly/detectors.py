@@ -202,7 +202,8 @@ class KNN(_Detector):
         if _train:
             # exclude self-distance (0) when scoring the training set
             np.fill_diagonal(d, np.inf)
-        k = self.n_neighbors
+        # the same k for training rows, which have one neighbour less, and new rows
+        k = min(self.n_neighbors, len(self.X_train_) - 1)
         nearest = np.sort(d, axis=1)[:, :k]
         return nearest[:, -1] if self.method == "largest" else nearest.mean(axis=1)
 

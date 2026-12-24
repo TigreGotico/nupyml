@@ -44,10 +44,13 @@ class KNNDensity(BaseEstimator):
         _check_count(self.k, "k")
         check_is_fitted(self, "data_")
         X = check_array(X)
+        n = len(self.data_)
+        if self.k > n:
+            raise ValueError(f"Expected k <= n_samples_fit, but k = {self.k}, "
+                             f"n_samples_fit = {n}")
         from scipy.spatial.distance import cdist
         D = cdist(X, self.data_)
         r_k = np.sort(D, axis=1)[:, self.k - 1]        # distance to the k-th neighbour
-        n = len(self.data_)
         vol = self._unit_ball_volume() * r_k ** self.d_ + 1e-300
         return np.log(self.k / (n * vol))
 

@@ -203,7 +203,8 @@ class DeepKNNRejector(_QuantileRejector):
         _check_count(self.n_neighbors, "n_neighbors")
         X = self._features(X)
         if len(X) <= self.n_neighbors:
-            raise ValueError("DeepKNNRejector needs more samples than n_neighbors")
+            raise ValueError(f"DeepKNNRejector needs more samples than n_neighbors = "
+                             f"{self.n_neighbors}, got {len(X)}")
         self.tree_data_ = X
         distance, _ = cKDTree(X).query(X, k=[self.n_neighbors + 1])
         self.threshold_ = np.quantile(-distance[:, 0], self.reject_fraction)
