@@ -6160,6 +6160,41 @@
    "year": 2001
   }
  ],
+ "confident learning estimating uncertainty in dataset labels|northcutt|2019": [
+  {
+   "arxiv": "1911.00068",
+   "authors": [
+    "Curtis G. Northcutt",
+    "Lu Jiang",
+    "Isaac L. Chuang"
+   ],
+   "journal_ref": "Journal of Artificial Intelligence Research (JAIR) (2021)",
+   "title": "Confident Learning: Estimating Uncertainty in Dataset Labels",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2019
+  }
+ ],
+ "confident learning estimating uncertainty in dataset labels|northcutt|2021": [
+  {
+   "authors": [
+    "Curtis Northcutt",
+    "Lu Jiang",
+    "Isaac Chuang"
+   ],
+   "doi": "10.1613/jair.1.12125",
+   "issue": "",
+   "pages": "1373-1411",
+   "publisher": "AI Access Foundation",
+   "title": "Confident Learning: Estimating Uncertainty in Dataset Labels",
+   "type": "journal-article",
+   "venue": "Journal of Artificial Intelligence Research",
+   "via": "crossref",
+   "volume": "70",
+   "year": 2021
+  }
+ ],
  "conformal prediction interval for dynamic time series|xu|2020": [
   {
    "authors": [
@@ -13686,6 +13721,22 @@
    "via": "crossref",
    "volume": "",
    "year": 2005
+  }
+ ],
+ "learning with confident examples rank pruning for robust classification with noisy labels|northcutt|2017": [
+  {
+   "arxiv": "1705.01936",
+   "authors": [
+    "Curtis G. Northcutt",
+    "Tailin Wu",
+    "Isaac L. Chuang"
+   ],
+   "journal_ref": "",
+   "title": "Learning with Confident Examples: Rank Pruning for Robust Classification with Noisy Labels",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2017
   }
  ],
  "learning with continuous classes|quinlan|1992": [
