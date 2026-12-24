@@ -33,7 +33,7 @@ class MisraGries:
     """
 
     def __init__(self, k=100):
-        if k < 2:
+        if not k >= 2:
             raise ValueError("k must be at least 2")
         self.k = k
         self.counters = {}
@@ -447,7 +447,7 @@ class MorrisCounter:
     """
 
     def __init__(self, base=2.0, random_state=None):
-        if base <= 1:
+        if not base > 1:
             raise ValueError("base must be above 1")
         self.base = base
         self.exponent = 0

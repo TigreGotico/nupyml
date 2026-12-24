@@ -202,6 +202,8 @@ def e_divisive(signal, alpha=1.0, min_size=30, sig_level=0.05, n_permutations=19
         raise ValueError("alpha must be between 0 and 2")
     if min_size < 2:
         raise ValueError("min_size must be at least 2")
+    if not sig_level >= 0:
+        raise ValueError(f"sig_level must be 0 or more, got {sig_level!r}")
     if 1 / (n_permutations + 1) > sig_level:
         warnings.warn(f"n_permutations={n_permutations} cannot give a p-value of "
                       f"{sig_level} or less, so no change is reported", stacklevel=2)
@@ -284,7 +286,7 @@ def bic_speaker_change(features, penalty_weight=1.0, window=100, step=50,
         raise ValueError("features must hold finite values, one row per frame")
     if min_size is None:
         min_size = max(2, 2 * X.shape[1])
-    if min_size <= X.shape[1] or step < 1:
+    if not (min_size > X.shape[1] and step >= 1):
         raise ValueError("min_size must be above n_features and step at least 1")
     changes, start, end = [], 0, max(window, 2 * min_size)
     while start + 2 * min_size <= len(X):
