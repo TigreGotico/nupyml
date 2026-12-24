@@ -18,6 +18,7 @@ Read the docstring of each name for its parameters.
 | `MOSSETracker` | class | `(sigma=2.0, learning_rate=0.125, regularization=0.1, n_perturbations=8, perturbation=0.1, psr_threshold=7.0, random_state=None)` | Track one object with a MOSSE correlation filter (Bolme et al., 2010). |
 | `MeanShiftSegmentation` | class | `(spatial_radius=2.0, color_radius=0.3, max_iter=20)` | Segment by finding MODES in colour+position space (Comaniciu & Meer, 2002). |
 | `MotionHistory` | class | `(duration=15, threshold=0.1)` | One image that shows where something moved, and how long ago. |
+| `PCANet` | class | `(n_filters=(8, 8), patch_size=7, block_size=7, block_overlap=0.5, image_shape=None)` | Image features from stacked PCA filters, binary hashing and histograms. |
 | `SingleGaussianBackground` | class | `(learning_rate=0.05, threshold=3.0, initial_variance=0.004, min_variance=0.0002)` | One normal distribution for each pixel of the empty scene. |
 | `SortTracker` | class | `(max_age=1, min_hits=3, iou_threshold=0.3)` | Online multi-object tracker SORT (Bewley et al., 2016). |
 | `ViolaJones` | class | `(window=24, n_rounds=30, step=4)` | Detect objects with a boosted cascade of Haar features (Viola & Jones, 2001). |
