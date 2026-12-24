@@ -403,6 +403,7 @@
    "h_statistic",
    "ice",
    "integrated_gradients",
+   "knn_shapley",
    "partial_dependence",
    "permutation_importance",
    "surrogate_tree"
