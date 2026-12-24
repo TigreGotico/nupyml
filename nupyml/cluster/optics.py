@@ -6,11 +6,7 @@ from ..utils import check_array, check_random_state
 
 
 class OPTICS(BaseEstimator, ClusterMixin):
-    """Ordering points to identify the clustering structure.
-
-    Many points can have the same reachability. The order among them is free, and
-    scikit-learn takes another one, so its ordering and labels can differ from these.
-    """
+    """Ordering points to identify the clustering structure."""
 
     def __init__(self, min_samples=5, max_eps=np.inf, xi=0.05,
                  cluster_method="xi", eps=None):
