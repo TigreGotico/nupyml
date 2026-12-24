@@ -1,36 +1,92 @@
 # Changelog
 
+## [4.16.0a1](https://github.com/TigreGotico/nupyml/tree/4.16.0a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.15.0a1...4.16.0a1)
+
+**Merged pull requests:**
+
+- fix: read the image from the last two axes in the losses, and refuse inputs that gave a wrong value [\#191](https://github.com/TigreGotico/nupyml/pull/191) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: Isomap keeps the edges between equal rows, and label propagation predicts with one neighbour [\#188](https://github.com/TigreGotico/nupyml/pull/188) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- chore: refresh the library map and the class count [\#187](https://github.com/TigreGotico/nupyml/pull/187) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: export recurrent layers and dynamic time axes to ONNX [\#185](https://github.com/TigreGotico/nupyml/pull/185) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- ci: one waiting test build on dev [\#184](https://github.com/TigreGotico/nupyml/pull/184) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: sample\(\) of a seeded model draws from its seed [\#183](https://github.com/TigreGotico/nupyml/pull/183) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: clear errors for tables with fewer rows than the neighbours [\#181](https://github.com/TigreGotico/nupyml/pull/181) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: R2, adjusted R2 and F of WLS, and of fits without a constant, and no F test where it has no meaning [\#180](https://github.com/TigreGotico/nupyml/pull/180) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: LDA and StreamingLDA score about the mean of X, which keeps precision far from 0 [\#179](https://github.com/TigreGotico/nupyml/pull/179) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- test: two fits under two global seeds agree, for each estimator and function [\#176](https://github.com/TigreGotico/nupyml/pull/176) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: an iteration count below 1 is a ValueError at the start of fit [\#175](https://github.com/TigreGotico/nupyml/pull/175) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: slsqp does not need constraints of one scale [\#174](https://github.com/TigreGotico/nupyml/pull/174) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: neighbour searches on values whose squares overflow or become 0 [\#173](https://github.com/TigreGotico/nupyml/pull/173) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: treat a column of equal values as constant [\#170](https://github.com/TigreGotico/nupyml/pull/170) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: SortTracker, the SORT multi-object tracker [\#155](https://github.com/TigreGotico/nupyml/pull/155) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add MiniRocket transform and classifier [\#154](https://github.com/TigreGotico/nupyml/pull/154) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add PCANet, image features from PCA filters and binary code histograms [\#153](https://github.com/TigreGotico/nupyml/pull/153) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add the MOSSE correlation filter tracker [\#140](https://github.com/TigreGotico/nupyml/pull/140) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: stochastic edit distance, edit costs learned from pairs [\#136](https://github.com/TigreGotico/nupyml/pull/136) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: nn.LeNet5, a small classifier for 32x32 character pictures [\#132](https://github.com/TigreGotico/nupyml/pull/132) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: attention-based multiple instance learning [\#129](https://github.com/TigreGotico/nupyml/pull/129) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.15.0a1](https://github.com/TigreGotico/nupyml/tree/4.15.0a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.14.0a1...4.15.0a1)
+
+**Merged pull requests:**
+
+- ci: run the suite with the lowest numpy and scipy [\#172](https://github.com/TigreGotico/nupyml/pull/172) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: seed the sparse solvers, so two fits of the same data agree [\#171](https://github.com/TigreGotico/nupyml/pull/171) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: load warns only when the file shows a problem [\#167](https://github.com/TigreGotico/nupyml/pull/167) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add LBPFaceRecognizer, face recognition from LBP histograms [\#156](https://github.com/TigreGotico/nupyml/pull/156) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add the fastText text classifier [\#144](https://github.com/TigreGotico/nupyml/pull/144) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add SPRT and betting confidence sequences [\#139](https://github.com/TigreGotico/nupyml/pull/139) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add Matryoshka embedding loss and truncating encoder [\#128](https://github.com/TigreGotico/nupyml/pull/128) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add streaming LDA that learns new classes one sample at a time [\#127](https://github.com/TigreGotico/nupyml/pull/127) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.14.0a1](https://github.com/TigreGotico/nupyml/tree/4.14.0a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.13.0a1...4.14.0a1)
+
+**Merged pull requests:**
+
+- fix: refuse NaN where it passed a range check and gave a wrong result [\#169](https://github.com/TigreGotico/nupyml/pull/169) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.13.0a1](https://github.com/TigreGotico/nupyml/tree/4.13.0a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.12.0a1...4.13.0a1)
+
+**Merged pull requests:**
+
+- fix: pattern miners with a support near 0, and an error for a support outside 0 to 1 [\#168](https://github.com/TigreGotico/nupyml/pull/168) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add HOGDetector, a sliding-window HOG and linear SVM object detector [\#149](https://github.com/TigreGotico/nupyml/pull/149) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.12.0a1](https://github.com/TigreGotico/nupyml/tree/4.12.0a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.11.0a1...4.12.0a1)
+
+**Merged pull requests:**
+
+- fix: slsqp names one cause for a failure on every processor [\#166](https://github.com/TigreGotico/nupyml/pull/166) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add a triangular-chain CRF for joint intent and slot labelling [\#150](https://github.com/TigreGotico/nupyml/pull/150) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add AnalyticIncrementalClassifier, a ridge head that adds classes without old data [\#138](https://github.com/TigreGotico/nupyml/pull/138) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add a hyperdimensional computing classifier [\#135](https://github.com/TigreGotico/nupyml/pull/135) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: self-normalised IPS and SWITCH off-policy estimators [\#134](https://github.com/TigreGotico/nupyml/pull/134) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add risk-controlling prediction sets and learn then test [\#131](https://github.com/TigreGotico/nupyml/pull/131) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add permutation entropy to nupyml.signal [\#123](https://github.com/TigreGotico/nupyml/pull/123) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.11.0a1](https://github.com/TigreGotico/nupyml/tree/4.11.0a1) (2026-12-24)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.10.0a1...4.11.0a1)
 
 **Merged pull requests:**
 
-- ci: run the suite with the lowest numpy and scipy [\#172](https://github.com/TigreGotico/nupyml/pull/172) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: seed the sparse solvers, so two fits of the same data agree [\#171](https://github.com/TigreGotico/nupyml/pull/171) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: refuse NaN where it passed a range check and gave a wrong result [\#169](https://github.com/TigreGotico/nupyml/pull/169) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: pattern miners with a support near 0, and an error for a support outside 0 to 1 [\#168](https://github.com/TigreGotico/nupyml/pull/168) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: load warns only when the file shows a problem [\#167](https://github.com/TigreGotico/nupyml/pull/167) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: slsqp names one cause for a failure on every processor [\#166](https://github.com/TigreGotico/nupyml/pull/166) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: refuse NaN in conformal risk lambdas and in filter band edges [\#165](https://github.com/TigreGotico/nupyml/pull/165) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: ids with no data, negative ids and an endless BPR fit in the recommenders [\#163](https://github.com/TigreGotico/nupyml/pull/163) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: add LBPFaceRecognizer, face recognition from LBP histograms [\#156](https://github.com/TigreGotico/nupyml/pull/156) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: add a triangular-chain CRF for joint intent and slot labelling [\#150](https://github.com/TigreGotico/nupyml/pull/150) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: add HOGDetector, a sliding-window HOG and linear SVM object detector [\#149](https://github.com/TigreGotico/nupyml/pull/149) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - feat: add ModifiedKneserNeyLM, an n-gram model with three discounts at each order [\#147](https://github.com/TigreGotico/nupyml/pull/147) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: add the fastText text classifier [\#144](https://github.com/TigreGotico/nupyml/pull/144) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: add SPRT and betting confidence sequences [\#139](https://github.com/TigreGotico/nupyml/pull/139) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: add AnalyticIncrementalClassifier, a ridge head that adds classes without old data [\#138](https://github.com/TigreGotico/nupyml/pull/138) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - feat: Yarowsky decision list for ambiguous words and accent restoration [\#137](https://github.com/TigreGotico/nupyml/pull/137) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: add a hyperdimensional computing classifier [\#135](https://github.com/TigreGotico/nupyml/pull/135) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: self-normalised IPS and SWITCH off-policy estimators [\#134](https://github.com/TigreGotico/nupyml/pull/134) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - feat: exact KNN-Shapley values of training rows [\#133](https://github.com/TigreGotico/nupyml/pull/133) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: add risk-controlling prediction sets and learn then test [\#131](https://github.com/TigreGotico/nupyml/pull/131) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - feat: add the FOCuS online change detector [\#130](https://github.com/TigreGotico/nupyml/pull/130) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: add Matryoshka embedding loss and truncating encoder [\#128](https://github.com/TigreGotico/nupyml/pull/128) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: add streaming LDA that learns new classes one sample at a time [\#127](https://github.com/TigreGotico/nupyml/pull/127) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - feat: add border following, outlines of a binary image with their nesting [\#124](https://github.com/TigreGotico/nupyml/pull/124) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: add permutation entropy to nupyml.signal [\#123](https://github.com/TigreGotico/nupyml/pull/123) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [4.10.0a1](https://github.com/TigreGotico/nupyml/tree/4.10.0a1) (2026-12-24)
 
@@ -251,7 +307,6 @@
 - fix: BUILD and SWAP in KMedoids, the Minnesota prior in BayesianVAR [\#92](https://github.com/TigreGotico/nupyml/pull/92) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - docs: timeline page of the algorithms, with a check and a Pages workflow [\#86](https://github.com/TigreGotico/nupyml/pull/86) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: targets of several columns, one-class targets and passthrough steps [\#80](https://github.com/TigreGotico/nupyml/pull/80) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: check data for text, graph, sequence and series estimators [\#57](https://github.com/TigreGotico/nupyml/pull/57) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [4.1.1a1](https://github.com/TigreGotico/nupyml/tree/4.1.1a1) (2026-12-23)
 
@@ -298,7 +353,6 @@
 **Merged pull requests:**
 
 - fix: Poisson, gamma and Tweedie regression on unscaled features [\#89](https://github.com/TigreGotico/nupyml/pull/89) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: give each layer of a seeded nn module its own draws [\#78](https://github.com/TigreGotico/nupyml/pull/78) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [4.0.2a1](https://github.com/TigreGotico/nupyml/tree/4.0.2a1) (2026-12-23)
 
@@ -379,11 +433,6 @@
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.10.0a1...3.10.1a1)
 
-**Merged pull requests:**
-
-- fix: make seeded estimators repeatable and fix the t-SNE optimiser [\#76](https://github.com/TigreGotico/nupyml/pull/76) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: fit the nu-SVM, one-class and linear SVMs fast and to the optimum [\#75](https://github.com/TigreGotico/nupyml/pull/75) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [3.10.0a1](https://github.com/TigreGotico/nupyml/tree/3.10.0a1) (2026-12-23)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.9.1a1...3.10.0a1)
@@ -391,10 +440,6 @@
 ## [3.9.1a1](https://github.com/TigreGotico/nupyml/tree/3.9.1a1) (2026-12-23)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.9.0a1...3.9.1a1)
-
-**Merged pull requests:**
-
-- feat: neural sequence tagger, CRF layer and sequence lengths [\#72](https://github.com/TigreGotico/nupyml/pull/72) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.9.0a1](https://github.com/TigreGotico/nupyml/tree/3.9.0a1) (2026-12-23)
 
@@ -412,14 +457,6 @@
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.6.2a1...3.7.0a1)
 
-**Merged pull requests:**
-
-- fix: random thresholds for extra trees, forest classes for each tree [\#74](https://github.com/TigreGotico/nupyml/pull/74) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: make PLSCanonical canonical and bound the PLS fit [\#73](https://github.com/TigreGotico/nupyml/pull/73) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: record tensor comparisons on the tape and export them to ONNX [\#71](https://github.com/TigreGotico/nupyml/pull/71) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: one registry contract \(roadmap 1.3\) [\#55](https://github.com/TigreGotico/nupyml/pull/55) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: accept CSR input in the linear models and naive Bayes [\#53](https://github.com/TigreGotico/nupyml/pull/53) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [3.6.2a1](https://github.com/TigreGotico/nupyml/tree/3.6.2a1) (2026-12-22)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.6.1a1...3.6.2a1)
@@ -428,75 +465,37 @@
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.6.0a1...3.6.1a1)
 
-**Merged pull requests:**
-
-- fix: finish save and load round trips without pickle [\#67](https://github.com/TigreGotico/nupyml/pull/67) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: restore gradcheck gradient dtype [\#59](https://github.com/TigreGotico/nupyml/pull/59) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [3.6.0a1](https://github.com/TigreGotico/nupyml/tree/3.6.0a1) (2026-12-22)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.5.0a1...3.6.0a1)
-
-**Merged pull requests:**
-
-- feat: preserve float32 inputs and add Module.astype [\#52](https://github.com/TigreGotico/nupyml/pull/52) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: reject zero-variance components in PCA whitening [\#51](https://github.com/TigreGotico/nupyml/pull/51) ([HarshavardhanreddyR](https://github.com/HarshavardhanreddyR))
 
 ## [3.5.0a1](https://github.com/TigreGotico/nupyml/tree/3.5.0a1) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.4.0a1...3.5.0a1)
 
-**Merged pull requests:**
-
-- feat: save and load of estimators with no pickle [\#50](https://github.com/TigreGotico/nupyml/pull/50) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [3.4.0a1](https://github.com/TigreGotico/nupyml/tree/3.4.0a1) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.3.1a1...3.4.0a1)
-
-**Merged pull requests:**
-
-- feat: ONNX export of trees, forests and gradient boosting [\#47](https://github.com/TigreGotico/nupyml/pull/47) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.3.1a1](https://github.com/TigreGotico/nupyml/tree/3.3.1a1) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.3.0a1...3.3.1a1)
 
-**Merged pull requests:**
-
-- fix: the path score of the table reader fits int64 for a sentence of any length [\#48](https://github.com/TigreGotico/nupyml/pull/48) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [3.3.0a1](https://github.com/TigreGotico/nupyml/tree/3.3.0a1) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.2.0a1...3.3.0a1)
-
-**Merged pull requests:**
-
-- feat: a word\_slot parameter for HMMTagger [\#46](https://github.com/TigreGotico/nupyml/pull/46) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.2.0a1](https://github.com/TigreGotico/nupyml/tree/3.2.0a1) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.1.0a1...3.2.0a1)
 
-**Merged pull requests:**
-
-- feat: a registry of the public classes, and the contract check over every estimator [\#42](https://github.com/TigreGotico/nupyml/pull/42) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [3.1.0a1](https://github.com/TigreGotico/nupyml/tree/3.1.0a1) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.0.2a1...3.1.0a1)
 
-**Merged pull requests:**
-
-- feat: ONNX export of fitted estimators [\#41](https://github.com/TigreGotico/nupyml/pull/41) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [3.0.2a1](https://github.com/TigreGotico/nupyml/tree/3.0.2a1) (2026-12-07)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/3.0.1a2...3.0.2a1)
-
-**Merged pull requests:**
-
-- fix: three input cases of the export, and the export cases of the first exporter [\#40](https://github.com/TigreGotico/nupyml/pull/40) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.0.1a2](https://github.com/TigreGotico/nupyml/tree/3.0.1a2) (2026-12-07)
 
