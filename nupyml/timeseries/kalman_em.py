@@ -1,6 +1,7 @@
 """Learn a state-space model's NOISE levels from data (Shumway & Stoffer, 1982)."""
 import numpy as np
 from ..base import BaseEstimator
+from ..utils import _check_count
 
 
 class KalmanEM(BaseEstimator):
@@ -21,6 +22,7 @@ class KalmanEM(BaseEstimator):
         self.tol = tol
 
     def fit(self, y):
+        _check_count(self.max_iter, "max_iter")
         y = np.asarray(y, float).ravel()
         n = len(y)
         q = np.var(np.diff(y)) / 2 + 1e-6                   # process var (init)

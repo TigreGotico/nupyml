@@ -7,7 +7,7 @@ the data will not fit in memory.
 import numpy as np
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
-from ..utils import check_array
+from ..utils import _check_count, check_array
 
 
 class FactorAnalysis(BaseEstimator, TransformerMixin):
@@ -38,6 +38,7 @@ class FactorAnalysis(BaseEstimator, TransformerMixin):
         self.tol = tol
 
     def fit(self, X, y=None):
+        _check_count(self.max_iter, "max_iter")
         X = check_array(X)
         n, p = X.shape
         self.mean_ = X.mean(axis=0)

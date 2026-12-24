@@ -1,7 +1,7 @@
 """Evolve a DISTRIBUTION over good solutions, not a population (Muhlenbein, 1996)."""
 import numpy as np
 from ..base import BaseEstimator
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 
 
 class UMDA(BaseEstimator):
@@ -26,6 +26,7 @@ class UMDA(BaseEstimator):
         self.random_state = random_state
 
     def optimize(self, fitness):
+        _check_count(self.generations, "generations")
         rng = check_random_state(self.random_state)
         p = np.full(self.n_bits, 0.5)
         n_sel = max(1, int(self.pop_size * self.select_frac))
