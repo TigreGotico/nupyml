@@ -123,8 +123,8 @@ def test_jarque_bera_of_an_empty_sample_is_nan():
 
 
 def test_r2_looks_at_the_rows_with_a_weight_only():
-    y = np.r_[np.full(7, 0.1), 5.0]
-    weights = np.r_[np.ones(7), 0.0]
+    y = np.r_[np.full(6, 0.1), 5.0]
+    weights = np.r_[np.ones(6), 0.0]
     assert r2_score(y, y * 1.01, sample_weight=weights) == 0.0
 
 
