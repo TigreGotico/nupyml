@@ -79,7 +79,11 @@
   ],
   "function_names": [
    "conformal_risk_control",
-   "expected_calibration_error"
+   "expected_calibration_error",
+   "learn_then_test",
+   "rcps_threshold",
+   "risk_p_value",
+   "risk_upper_bound"
   ]
  },
  "causal": {

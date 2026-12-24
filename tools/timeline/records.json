@@ -8096,6 +8096,24 @@
    "year": 1963
   }
  ],
+ "distribution free risk controlling prediction sets|bates|2021": [
+  {
+   "arxiv": "2101.02703",
+   "authors": [
+    "Stephen Bates",
+    "Anastasios Angelopoulos",
+    "Lihua Lei",
+    "Jitendra Malik",
+    "Michael I. Jordan"
+   ],
+   "journal_ref": "",
+   "title": "Distribution-Free, Risk-Controlling Prediction Sets",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2021
+  }
+ ],
  "distribution of the estimators for autoregressive time series with a unit root|dickey|1979": [
   {
    "authors": [
@@ -9068,6 +9086,21 @@
    "via": "crossref",
    "volume": "",
    "year": 1994
+  }
+ ],
+ "estimating means of bounded random variables by betting|waudby smith|2020": [
+  {
+   "arxiv": "2010.09686",
+   "authors": [
+    "Ian Waudby-Smith",
+    "Aaditya Ramdas"
+   ],
+   "journal_ref": "",
+   "title": "Estimating means of bounded random variables by betting",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2020
   }
  ],
  "estimating mutual information|kraskov|2004": [
@@ -13434,6 +13467,24 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2016
+  }
+ ],
+ "learn then test calibrating predictive algorithms to achieve risk control|angelopoulos|2021": [
+  {
+   "arxiv": "2110.01052",
+   "authors": [
+    "Anastasios N. Angelopoulos",
+    "Stephen Bates",
+    "Emmanuel J. Candès",
+    "Michael I. Jordan",
+    "Lihua Lei"
+   ],
+   "journal_ref": "",
+   "title": "Learn then Test: Calibrating Predictive Algorithms to Achieve Risk Control",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2021
   }
  ],
  "learning a distance metric from relative comparisons|schultz|2003": [

@@ -227,7 +227,10 @@ from .beta_calibration import BetaCalibration
 from .dirichlet_calibration import DirichletCalibration
 from .bbq import BBQCalibration
 from .conformal_risk_control import conformal_risk_control
+from .risk_control import (risk_upper_bound, risk_p_value, rcps_threshold,
+                           learn_then_test)
 
 __all__ = ["CalibratedClassifierCV", "expected_calibration_error",
            "TemperatureScaling", "HistogramBinning", "BetaCalibration",
-           "DirichletCalibration", "BBQCalibration", "conformal_risk_control"]
+           "DirichletCalibration", "BBQCalibration", "conformal_risk_control",
+           "risk_upper_bound", "risk_p_value", "rcps_threshold", "learn_then_test"]
