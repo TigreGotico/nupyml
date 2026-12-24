@@ -1,0 +1,95 @@
+"""A column of equal values counts as constant, whatever the value.
+
+``np.std`` of seven times 0.1 is 1.4e-17, not 0, and the mean of equal values can
+differ from them, so a test for an exact 0 misses such a column.
+"""
+import numpy as np
+import pytest
+
+from nupyml.autograd import Tensor
+from nupyml.discriminant import LinearDiscriminantAnalysis
+from nupyml.explain.attribution import LIME
+from nupyml.meta import extract_meta_features
+from nupyml.metrics import explained_variance_score, r2_score
+from nupyml.nn.init import lsuv
+from nupyml.recommend import ItemBasedCF, UserBasedCF
+from nupyml.stats.diagnostics import jarque_bera, white_test
+from nupyml.stats.regression import OLS
+from nupyml.tsclass.features import TSFeatureExtractor
+
+VALUES = [0.1, 1e6, 1000000.1, 1e-300]
+NOISE = np.random.RandomState(1).normal(size=7)
+
+
+@pytest.mark.parametrize("value", VALUES)
+def test_lime_gives_the_coefficients_of_a_linear_function(value):
+    background = np.column_stack([np.full(7, value), NOISE])
+    coef = LIME(n_samples=200, random_state=0).explain(
+        lambda S: 5 * S[:, 0] + S[:, 1], [value, 0.0], background)
+    np.testing.assert_allclose(coef, [5.0, 1.0], rtol=1e-4)
+
+
+@pytest.mark.parametrize("value", VALUES)
+def test_lda_auto_shrinkage_does_not_depend_on_the_constant(value):
+    y = [0, 0, 0, 1, 1, 1, 1]
+
+    def proba(constant):
+        X = np.column_stack([np.full(7, constant), NOISE])
+        model = LinearDiscriminantAnalysis(shrinkage="auto").fit(X, y)
+        return model.predict_proba(X + [0.0, 0.1])
+
+    np.testing.assert_allclose(proba(value), proba(0.0), atol=1e-3)
+
+
+@pytest.mark.parametrize("score", [r2_score, explained_variance_score])
+@pytest.mark.parametrize("value", VALUES[:3])
+def test_score_of_a_constant_target_is_0_or_1(score, value):
+    y = np.full(7, value)
+    assert score(y, y) == 1.0
+    assert score(y, y * (1 + 1e-3 * np.arange(7))) == 0.0
+
+
+@pytest.mark.parametrize("value", VALUES)
+def test_statistics_of_a_constant_sample(value):
+    constant = np.full(7, value)
+    assert OLS().fit(NOISE[:, None], constant).rsquared_ == 0.0
+    assert white_test(constant, NOISE[:, None]) == (0.0, 1.0)
+    assert np.isnan(jarque_bera(constant)).all()
+
+
+@pytest.mark.parametrize("value", VALUES)
+def test_a_flat_user_or_item_has_no_neighbour(value):
+    flat_user = [(0, 0, value), (0, 1, value), (0, 2, value),
+                 (1, 0, value), (1, 1, 3 * value), (1, 2, 5 * value), (1, 3, 4 * value),
+                 (2, 0, 5 * value), (2, 1, 3 * value), (2, 2, value), (2, 3, 2 * value)]
+    users = UserBasedCF().fit(flat_user)
+    assert (users.sim_[0] == 0).all()
+    assert users.predict(0, 3) == pytest.approx(value, rel=1e-12)
+
+    flat_item = [(u, i, r) for i, u, r in flat_user]
+    items = ItemBasedCF().fit(flat_item)
+    assert (items.sim_[0] == 0).all()
+    assert items.predict(3, 0) == pytest.approx(value, rel=1e-12)
+
+
+@pytest.mark.parametrize("value", VALUES)
+def test_lsuv_refuses_a_constant_output(value):
+    X = np.full((7, 1), value)
+    weight = Tensor(np.zeros((1, 1)))
+    with pytest.raises(ValueError, match="constant"):
+        lsuv([weight], lambda X: [X @ weight.data], X, rng=0)
+
+
+@pytest.mark.parametrize("value", VALUES)
+def test_series_features_of_a_constant_series(value):
+    row = TSFeatureExtractor().fit_transform(np.full((1, 7), value))[0]
+    assert row[0] == value and row[1] == 0.0
+    # skew, kurtosis, points above the mean, longest run, autocorrelations
+    assert (row[[6, 7, 11, 12, 15, 16, 17]] == 0).all()
+
+
+@pytest.mark.parametrize("value", VALUES)
+def test_meta_correlation_leaves_out_a_constant_column(value):
+    a, b = np.arange(7.0), np.arange(7.0) ** 2
+    features = extract_meta_features(np.column_stack([np.full(7, value), a, b]))
+    assert features["mean_abs_correlation"] == pytest.approx(np.corrcoef(a, b)[0, 1])

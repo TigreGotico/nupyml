@@ -98,7 +98,7 @@ def white_test(resid, X):
     fitted = Z @ beta
     ss_tot = np.sum((r2 - r2.mean()) ** 2)
     ss_res = np.sum((r2 - fitted) ** 2)
-    r_squared = 1 - ss_res / ss_tot if ss_tot > 0 else 0.0
+    r_squared = 1 - ss_res / ss_tot if np.ptp(r2) and ss_tot > 0 else 0.0
     stat = n * r_squared                             # n * R^2 ~ chi2
     df = Z.shape[1] - 1
     return float(stat), float(stats.chi2.sf(stat, df))
@@ -112,10 +112,12 @@ def jarque_bera(x):
     small p-value says the data is non-normal -- too skewed, too heavy-tailed, or
     both. Used on regression residuals to check the normality that small-sample
     t- and F-tests assume (large samples lean on the CLT instead, so this matters
-    most when n is small).
+    most when n is small). A constant sample gives (nan, nan).
     """
     x = np.asarray(x, float)
     n = len(x)
+    if x.min() == x.max():
+        return float("nan"), float("nan")
     x = x - x.mean()
     s2 = np.mean(x ** 2)
     skew = np.mean(x ** 3) / s2 ** 1.5

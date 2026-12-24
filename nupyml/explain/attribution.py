@@ -158,7 +158,8 @@ class LIME:
         rng = check_random_state(self.random_state)
         x = np.asarray(x, float).ravel()
         scale = np.std(X_background, axis=0)
-        scale[scale == 0] = 1.0
+        # the std of a constant column can be a rounding residue, not 0
+        scale[np.ptp(X_background, axis=0) == 0] = 1.0
 
         # sample a cloud around x, using the data's own per-feature spread
         samples = x + rng.normal(0, 1, size=(self.n_samples, len(x))) * scale
@@ -173,8 +174,9 @@ class LIME:
         Xs = (samples - x) / scale                  # centred and standardised
         A = np.column_stack([np.ones(len(Xs)), Xs])
         W = np.diag(weights)
-        coef = np.linalg.lstsq(A.T @ W @ A + 1e-6 * np.eye(A.shape[1]),
-                               A.T @ W @ y, rcond=None)[0]
+        ridge = 1e-6 * np.eye(A.shape[1])
+        ridge[0, 0] = 0.0           # the level of the predictions is not shrunk
+        coef = np.linalg.lstsq(A.T @ W @ A + ridge, A.T @ W @ y, rcond=None)[0]
         self.intercept_ = coef[0]
         self.coef_ = coef[1:] / scale               # back to original feature units
         return self.coef_
