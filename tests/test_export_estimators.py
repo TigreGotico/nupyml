@@ -75,7 +75,7 @@ FITS = {
     TweedieRegressor: ("positive", dict(power=1.5)),
     LogisticRegression: ("three", {}),
     LogisticRegressionCV: ("three", dict(Cs=3, cv=3)),
-    Perceptron: ("binary", dict(random_state=0)),
+    Perceptron: ("three", dict(random_state=0)),
     SGDClassifier: ("three", dict(random_state=0, max_iter=50)),
     RidgeClassifier: ("three", {}),
     StandardScaler: (None, {}),

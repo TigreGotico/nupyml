@@ -139,7 +139,7 @@ class LBPFaceRecognizer(ClassifierMixin, BaseEstimator):
         if len(y) != len(images):
             raise ValueError("Found input variables with inconsistent numbers of "
                              f"samples: [{len(images)}, {len(y)}]")
-        if y.dtype.kind == "f" and np.isnan(y).any():
+        if (y != y).any():          # NaN, also inside an object array
             raise ValueError("y holds NaN")
         return images, y
 

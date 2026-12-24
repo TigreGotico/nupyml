@@ -189,8 +189,13 @@ def test_a_refused_face_leaves_the_gallery_as_it_was():
 
 def test_names_that_would_change_are_refused():
     X = _noise(4)
-    with pytest.raises(ValueError, match="NaN"):
-        LBPFaceRecognizer().fit(X, [0, np.nan, 1, 2])
+    for names in ([0, np.nan, 1, 2], np.array([0, np.nan, 1, 2], dtype=object),
+                  np.array(["ana", np.nan, "bo", "cy"], dtype=object)):
+        with pytest.raises(ValueError, match="NaN"):
+            LBPFaceRecognizer().fit(X, names)
+        model = LBPFaceRecognizer().fit(X[:2], np.array(["ana", "bo"], dtype=object))
+        with pytest.raises(ValueError, match="NaN"):
+            model.partial_fit(X, names)
     for first, second in (([1, 2], ["ana", "bo"]), (["ana", "bo"], [1, 2])):
         model = LBPFaceRecognizer().fit(X[:2], first)
         with pytest.raises(ValueError, match="numbers and strings"):

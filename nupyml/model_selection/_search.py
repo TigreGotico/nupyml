@@ -2,7 +2,7 @@
 import numpy as np
 import scipy.sparse as sp
 
-from ..base import BaseEstimator, check_is_fitted, clone
+from ..base import BaseEstimator, _available_if, check_is_fitted, clone
 from ..utils import _index, check_random_state, num_samples
 from ._scoring import check_scoring
 
@@ -37,6 +37,11 @@ class ParameterSampler:
         return self.n_iter
 
 
+def _estimator_has(name):
+    return _available_if(lambda self: hasattr(
+        getattr(self, "best_estimator_", self.estimator), name))
+
+
 class _BaseSearchCV(BaseEstimator):
     """The shared part of every search: score candidates by cross-validation,
     keep the best, refit it.
@@ -48,6 +53,7 @@ class _BaseSearchCV(BaseEstimator):
     candidate has a score.
     """
 
+    _proba_first = True     # see utils._reads_decision
     refit = True    # for a search that was saved before its class had the parameter
 
     def __init__(self, estimator, cv=None, scoring=None, refit=True):
@@ -119,6 +125,8 @@ class _BaseSearchCV(BaseEstimator):
         if self.refit:
             self.best_estimator_ = clone(self.estimator).set_params(**best_params)
             self.best_estimator_.fit(X, y)
+        else:
+            self.__dict__.pop("best_estimator_", None)  # of an older fit
         return self
 
     def _refitted(self):
@@ -129,11 +137,40 @@ class _BaseSearchCV(BaseEstimator):
         check_is_fitted(self, "best_estimator_")
         return self.best_estimator_
 
+    @property
+    def classes_(self):
+        """The labels of the refitted classifier."""
+        if not self.refit:
+            raise AttributeError("classes_ needs refit=True")
+        return self.best_estimator_.classes_
+
+    @_estimator_has("predict")
     def predict(self, X):
         return self._refitted().predict(X)
 
+    @_estimator_has("predict_proba")
     def predict_proba(self, X):
         return self._refitted().predict_proba(X)
+
+    @_estimator_has("predict_log_proba")
+    def predict_log_proba(self, X):
+        return self._refitted().predict_log_proba(X)
+
+    @_estimator_has("decision_function")
+    def decision_function(self, X):
+        return self._refitted().decision_function(X)
+
+    @_estimator_has("score_samples")
+    def score_samples(self, X):
+        return self._refitted().score_samples(X)
+
+    @_estimator_has("transform")
+    def transform(self, X):
+        return self._refitted().transform(X)
+
+    @_estimator_has("inverse_transform")
+    def inverse_transform(self, Xt):
+        return self._refitted().inverse_transform(Xt)
 
     def score(self, X, y):
         return self._refitted().score(X, y)
