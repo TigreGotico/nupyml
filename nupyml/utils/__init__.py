@@ -67,6 +67,12 @@ def _check_not_nan(estimator):
             raise ValueError(f"{name} must be a number, got NaN")
 
 
+def _check_penalty(alpha):
+    """Raise ValueError unless ``alpha``, the weight of a penalty, is finite and 0 or more."""
+    if not (np.all(np.isfinite(alpha)) and np.all(np.asarray(alpha) >= 0)):
+        raise ValueError(f"alpha must be a finite number of 0 or more, got {alpha!r}")
+
+
 def check_array(X, dtype=np.float64, accept_sparse=False, ensure_2d=True,
                 allow_nd=False, copy=False, force_all_finite=True):
     """Input validation on an array-like.

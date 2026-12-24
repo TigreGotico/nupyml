@@ -20,7 +20,7 @@ import scipy.sparse as sp
 
 from ..base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import (_check_count, _check_not_nan, check_X_y, check_array,
+from ..utils import (_check_count, _check_not_nan, _check_penalty, check_X_y, check_array,
                      check_random_state, check_two_classes, sigmoid)
 
 _DIVERGED = ("SGDRegressor diverged: the weights grow without limit. Scale the features or "
@@ -418,6 +418,7 @@ class SGDClassifier(_SGD, ClassifierMixin):
 
     def fit(self, X, y):
         _check_not_nan(self)
+        _check_penalty(self.alpha)
         _check_count(self.max_iter, "max_iter")
         X, y = check_X_y(X, y, accept_sparse=True)
         self._le = LabelEncoder().fit(y)
@@ -435,6 +436,7 @@ class SGDClassifier(_SGD, ClassifierMixin):
         ``learning_rate`` is a number, the whole chunk is one batch.
         """
         _check_not_nan(self)
+        _check_penalty(self.alpha)
         X, y = check_X_y(X, y, accept_sparse=True)
         if not hasattr(self, "coef_"):
             if classes is None:
@@ -519,6 +521,7 @@ class SGDRegressor(_SGD, RegressorMixin):
 
     def fit(self, X, y):
         _check_not_nan(self)
+        _check_penalty(self.alpha)
         _check_count(self.max_iter, "max_iter")
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
         self._set_weights(*self._fit_weights(X, y[:, None], _squared))
@@ -534,6 +537,7 @@ class SGDRegressor(_SGD, RegressorMixin):
     def partial_fit(self, X, y, sample_weight=None):
         """Learn from one chunk, as ``SGDClassifier.partial_fit`` does."""
         _check_not_nan(self)
+        _check_penalty(self.alpha)
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
         coef, intercept = (self.coef_, self.intercept_) if hasattr(self, "coef_") \
             else (np.zeros(X.shape[1]), 0.0)

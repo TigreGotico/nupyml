@@ -8,13 +8,17 @@ from nupyml.changepoint import (bic_speaker_change, binary_segmentation, bocpd, 
                                 pelt)
 from nupyml.image import (gamma_correction, niblack_threshold, sauvola_threshold,
                           wolf_jolion_threshold)
-from nupyml.linear_model import (GammaRegressor, LinearSVR, PoissonRegressor,
-                                 TweedieRegressor)
+from nupyml.linear_model import (ElasticNet, GammaRegressor, HuberRegressor, Lasso, LinearSVR,
+                                 MultiTaskElasticNet, MultiTaskLasso, PoissonRegressor,
+                                 QuantileRegressor, Ridge, RidgeClassifier, SGDClassifier,
+                                 SGDRegressor, TweedieRegressor)
+from nupyml.nonparametric import KernelRidge
+from nupyml.ordinal import OrdinalRidge
 from nupyml.ranking import trueskill_update
 from nupyml.registry import all_estimators
 from nupyml.sequence import SPRING
 from nupyml.signal import yin
-from nupyml.svm import SVC, SVR, LinearSVC, NuSVR
+from nupyml.svm import SVC, SVR, LinearSVC, NuSVC, NuSVR
 
 RNG = np.random.RandomState(0)
 IMAGE = RNG.randint(0, 256, (16, 16)).astype(np.uint8)
@@ -147,3 +151,24 @@ def test_each_value_for_each_lag_and_each_player():
         trueskill_update(*teams, 1, tau=0.1)
     with pytest.raises(ValueError, match="tau must"):
         trueskill_update(*teams, 1, tau=np.array([0.1, -0.1]))
+
+
+# each model with a penalty of weight alpha, outside the GLMs
+PENALISED = [Ridge, RidgeClassifier, Lasso, ElasticNet, MultiTaskLasso, MultiTaskElasticNet,
+             SGDClassifier, SGDRegressor, HuberRegressor, QuantileRegressor, KernelRidge,
+             OrdinalRidge]
+
+
+@pytest.mark.parametrize("cls", PENALISED)
+@pytest.mark.parametrize("alpha", [INF, -1.0])
+def test_a_penalty_that_is_infinite_or_negative_is_refused(cls, alpha):
+    target = np.c_[TARGET, TARGET] if cls.__name__.startswith("MultiTask") else LABELS
+    with pytest.raises(ValueError, match="alpha must"):
+        cls(alpha=alpha).fit(X, target)
+
+
+@pytest.mark.parametrize("cls", [SVC, NuSVC, NuSVR])
+@pytest.mark.parametrize("tol", [0.0, -1.0])
+def test_a_tolerance_that_the_solver_cannot_reach_is_refused(cls, tol):
+    with pytest.raises(ValueError, match="tol must"):
+        cls(tol=tol).fit(X, LABELS)

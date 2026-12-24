@@ -44,7 +44,7 @@ from scipy.linalg import cho_factor, cho_solve
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, RegressorMixin, check_is_fitted
-from ..utils import check_X_y, check_array
+from ..utils import _check_penalty, check_X_y, check_array
 
 
 def _kernel(X, Y, kernel, gamma, degree, coef0):
@@ -81,6 +81,7 @@ class KernelRidge(BaseEstimator, RegressorMixin):
         self.coef0 = coef0
 
     def fit(self, X, y):
+        _check_penalty(self.alpha)
         X, y = check_X_y(X, y, y_numeric=True)
         self.X_fit_ = X
         K = _kernel(X, X, self.kernel, self.gamma, self.degree, self.coef0)

@@ -342,6 +342,8 @@ class SVC(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y, sample_weight=None):
         _check_not_nan(self)
+        if not self.tol > 0:       # the solver does not stop
+            raise ValueError(f"tol must be above 0, got {self.tol!r}")
         if not self.C > 0:
             raise ValueError(f"C must be above 0, got {self.C!r}")
         X, y = check_X_y(X, y)
@@ -959,6 +961,8 @@ class NuSVR(SVR):
 
     def fit(self, X, y):
         _check_not_nan(self)
+        if not self.tol > 0:       # the solver does not stop
+            raise ValueError(f"tol must be above 0, got {self.tol!r}")
         if not 0 < self.C < np.inf:
             raise ValueError(f"C must be a finite number above 0, got {self.C!r}")
         X, y = check_X_y(X, y, y_numeric=True)
