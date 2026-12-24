@@ -154,6 +154,7 @@ CASES = {
                                      nn.CapsuleLayer(3, 4, 2, 3, routing_iters=1, rng=0)),
     "nn.SpatialTransformer": case(IMAGES),
     "nn.VisionTransformer": case(IMAGES),
+    "nn.LeNet5": case(np.random.RandomState(8).normal(size=(2, 32, 32))),
     "nn.NeuralTuringMachine": case(SEQUENCE, call=steps),
     "nn.DifferentiableNeuralComputer": case(SEQUENCE, call=steps),
     "nn.DifferentiableNeuralComputer/ring": case(
