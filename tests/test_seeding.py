@@ -3,7 +3,10 @@ import copy
 import importlib
 import inspect
 import itertools
+import os
 import pkgutil
+import subprocess
+import sys
 
 import numpy as np
 import pytest
@@ -308,3 +311,13 @@ def test_the_seed_of_a_forecaster_decides_its_paths():
     assert np.array_equal(model.forecast(3, n_samples=4)[1], paths)
     assert np.array_equal(model.forecast(3, n_samples=4, random_state=0)[1], paths)
     assert not np.array_equal(model.forecast(3, n_samples=4, random_state=1)[1], paths)
+
+
+def test_the_hash_seed_does_not_order_the_pieces_of_a_tokenizer():
+    code = ("from nupyml.text import UnigramTokenizer\n"
+            "model = UnigramTokenizer(vocab_size=30, n_iter=2)\n"
+            "print(list(model.fit(['the quick brown fox jumps over a lazy dog'] * 3).logp_.items()))")
+    first, second = (subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True, timeout=60,
+        env={**os.environ, "PYTHONHASHSEED": seed}).stdout for seed in ("1", "2"))
+    assert first == second
