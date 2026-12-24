@@ -138,7 +138,7 @@ def test_byte_labels_in_an_object_array_do_not_mix_with_text():
                                     ["a", b"b"], ["a", 1], [b"a", 1], ["a", np.nan]])
 def test_mixed_labels_in_the_first_call(labels):
     model = Head()
-    with pytest.raises(ValueError, match="mixes"):
+    with pytest.raises(ValueError, match="mixes|missing"):
         model.fit(np.eye(3)[:2], labels)
     assert not hasattr(model, "coef_")
 

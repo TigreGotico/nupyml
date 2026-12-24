@@ -2,7 +2,7 @@
 import numpy as np
 
 from ..base import BaseEstimator, ClassifierMixin
-from ..utils import check_array, check_random_state
+from ..utils import check_array, check_labels, check_random_state
 from .rbm import BernoulliRBM
 
 
@@ -36,7 +36,7 @@ class DeepBeliefNetwork(BaseEstimator, ClassifierMixin):
         return h
 
     def fit(self, X, y):
-        X = check_array(X); y = np.asarray(y)
+        X = check_array(X); y = check_labels(y)
         rng = check_random_state(self.random_state)
         self.classes_ = np.unique(y)
         # greedy layer-wise unsupervised pretraining

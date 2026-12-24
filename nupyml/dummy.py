@@ -15,7 +15,7 @@ whether the features carry signal.
 import numpy as np
 
 from .base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitted
-from .utils import check_array, check_random_state
+from .utils import check_array, check_labels, check_random_state
 
 
 class DummyClassifier(BaseEstimator, ClassifierMixin):
@@ -41,7 +41,7 @@ class DummyClassifier(BaseEstimator, ClassifierMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
-        y = np.asarray(y)
+        y = check_labels(y)
         self.classes_, counts = np.unique(y, return_counts=True)
         self.class_prior_ = counts / counts.sum()
         self._most_frequent = self.classes_[np.argmax(counts)]

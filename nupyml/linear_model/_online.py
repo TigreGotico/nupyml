@@ -10,7 +10,7 @@ from scipy.stats import norm
 
 from ..base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import check_X_y, check_array, check_labels, check_random_state
 
 
 def _csr(X):
@@ -57,6 +57,8 @@ class _OnlineClassifier(BaseEstimator, ClassifierMixin):
         """One pass over the samples in their order; ``classes`` on the first call."""
         self._check()
         X, y = check_X_y(X, y, accept_sparse=True)
+        if classes is not None:
+            check_labels(classes)
         X = _csr(X)
         if not hasattr(self, "coef_"):
             if classes is None:

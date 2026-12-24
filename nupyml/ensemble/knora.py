@@ -1,7 +1,7 @@
 """Pick the competent classifiers for EACH query (Ko et al., 2008)."""
 import numpy as np
 from ..base import (BaseEstimator, ClassifierMixin, RegressorMixin, clone)
-from ..utils import check_array, check_random_state
+from ..utils import check_array, check_labels, check_random_state
 
 
 class KNORA(BaseEstimator, ClassifierMixin):
@@ -25,7 +25,7 @@ class KNORA(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y):
         from ..model_selection import train_test_split
-        X = check_array(X); y = np.asarray(y)
+        X = check_array(X); y = check_labels(y)
         self.classes_ = np.unique(y)
         rng = check_random_state(self.random_state)
         Xtr, self.Xval_, ytr, self.yval_ = train_test_split(

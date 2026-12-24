@@ -4,7 +4,7 @@ import gzip
 import numpy as np
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
-from ..utils import column_or_1d
+from ..utils import check_labels, column_or_1d
 
 
 def _bytes(text):
@@ -67,7 +67,7 @@ class GzipClassifier(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y):
         texts = _texts(X)
-        y = column_or_1d(y)
+        y = column_or_1d(check_labels(y))
         if len(texts) != len(y):
             raise ValueError(f"X has {len(texts)} texts and y has {len(y)} labels")
         if not 0 < self.n_neighbors <= len(texts):

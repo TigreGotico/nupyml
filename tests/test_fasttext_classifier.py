@@ -234,9 +234,9 @@ def test_no_hashed_rows_without_ngrams():
     ([], [], "at least one"),
     (["a", "b"], [0], "2 documents but y has 1"),
     (["a"], [[0]], "1-D"),
-    (["a", "b"], [0.0, np.nan], "missing label"),
-    (["a", "b"], np.array(["x", None], dtype=object), "missing label"),
-    (["a", "b"], ["x", np.nan], "missing label"),
+    (["a", "b"], [0.0, np.nan], "missing value"),
+    (["a", "b"], np.array(["x", None], dtype=object), "missing value"),
+    (["a", "b"], ["x", np.nan], "missing value"),
 ])
 def test_bad_data_raises(X, y, message):
     with pytest.raises(ValueError, match=message):

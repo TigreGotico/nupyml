@@ -1870,6 +1870,7 @@
    "check_X_y",
    "check_array",
    "check_consistent_length",
+   "check_labels",
    "check_random_state",
    "column_or_1d",
    "num_samples",
