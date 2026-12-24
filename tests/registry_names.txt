@@ -89,6 +89,7 @@ estimator discriminant.RegularizedDiscriminantAnalysis
 estimator drift.ADWIN
 estimator drift.DDM
 estimator drift.EDDM
+estimator drift.FOCuS
 estimator drift.KSWIN
 estimator drift.PageHinkley
 estimator dummy.DummyClassifier
@@ -293,6 +294,7 @@ estimator kernel_approximation.RBFSampler
 estimator kernel_approximation.SkewedChi2Sampler
 estimator linear_model.ARDRegression
 estimator linear_model.AROWClassifier
+estimator linear_model.AnalyticIncrementalClassifier
 estimator linear_model.BayesianRidge
 estimator linear_model.ElasticNet
 estimator linear_model.ElasticNetCV
@@ -477,6 +479,7 @@ estimator sequence.LinearChainCRF
 estimator sequence.MEMM
 estimator sequence.SPRING
 estimator sequence.StructuredPerceptron
+estimator sequence.TriangularChainCRF
 estimator signal.KalmanEchoCanceller
 estimator signal.MCRANoiseTracker
 estimator signal.MultidelayEchoCanceller
@@ -516,10 +519,12 @@ estimator text.KneserNeyLM
 estimator text.LangID
 estimator text.LanguageDetector
 estimator text.LexRank
+estimator text.ModifiedKneserNeyLM
 estimator text.PLSA
 estimator text.SpellCorrector
 estimator text.TextRank
 estimator text.UnigramTokenizer
+estimator text.YarowskyDecisionList
 estimator timeseries.ARIMA
 estimator timeseries.ARMA
 estimator timeseries.AutoETS

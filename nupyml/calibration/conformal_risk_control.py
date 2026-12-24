@@ -21,7 +21,7 @@ def conformal_risk_control(losses, lambdas, alpha, max_loss=1.0):
     lambdas = np.asarray(lambdas)
     if losses.ndim != 2 or len(losses) == 0 or losses.shape[1] != len(lambdas):
         raise ValueError("losses must have shape (items, len(lambdas))")
-    if (np.diff(lambdas) <= 0).any():
+    if np.isnan(lambdas).any() or not (lambdas[1:] > lambdas[:-1]).all():
         raise ValueError("lambdas must rise")
     if np.isnan(losses).any() or (losses > max_loss).any():
         raise ValueError("losses must be at most max_loss and not NaN")

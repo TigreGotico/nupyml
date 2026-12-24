@@ -20,10 +20,12 @@ Read the docstring of each name for its parameters.
 | `LevenshteinAutomaton` | class | `(pattern, max_edits=1)` | Accept every word within ``max_edits`` edits of ``pattern`` (Schulz & Mihov, 2002). |
 | `LevenshteinDictionary` | class | `(words)` | Find each word of a list within ``k`` edits of a query (Schulz & Mihov, 2002). |
 | `LexRank` | class | `(threshold=0.1)` | TextRank with TF-IDF cosine and a threshold graph (Erkan & Radev, 2004). |
+| `ModifiedKneserNeyLM` | class | `(n=3, fallback_discounts=(0.5, 1.0, 1.5))` | An n-gram language model with modified Kneser-Ney smoothing. |
 | `PLSA` | class | `(n_topics=10, max_iter=50, tol=0.0001, random_state=None)` | Topics as a PROBABILISTIC factorisation of the term matrix (Hofmann, 1999). |
 | `SpellCorrector` | class | `()` | Fix typos with a noisy-channel edit model (Kernighan, Church & Gale, 1990). |
 | `TextRank` | class | `()` | Summarise by PageRank over a sentence-similarity graph (Mihalcea, 2004). |
 | `UnigramTokenizer` | class | `(vocab_size=100, max_piece_len=6, n_iter=8, seed_size=400)` | Learn a subword vocabulary by EM over a lattice (Kudo, 2018). |
+| `YarowskyDecisionList` | class | `(target=None, window=20, alpha=0.1, strip_accents=True)` | Decision list for an ambiguous word (Yarowsky, 1994). |
 | `beam_search` | function | `(score_fn, start, vocab, max_len, beam_width=3, eos=None, length_penalty=0.0)` | Decode a high-probability sequence without a full search (classic). |
 | `bleu` | function | `(reference, candidate, max_n=4, smoothing=None)` | Modified n-gram PRECISION with a brevity penalty (Papineni, 2002). |
 | `c99` | function | `(sentences, n_segments=None, window=11, c=1.2, stop_words=(), stemmer=None)` | The sentences at which a new topic starts (Choi, 2000). |

@@ -18,6 +18,7 @@ Read the docstring of each name for its parameters.
 | `MEMM` | class | `(l2=1.0, max_iter=100, tol=1e-05, n_features=None, n_labels=None, random_state=None)` | A locally normalised chain, trained with L-BFGS on gold previous labels. |
 | `SPRING` | class | `(threshold=inf, metric='sqeuclidean')` | Find the parts of a stream that match a template under dynamic time |
 | `StructuredPerceptron` | class | `(max_iter=10, n_features=None, n_labels=None, random_state=None)` | Averaged structured perceptron: one Viterbi and one update per sentence. |
+| `TriangularChainCRF` | class | `(l2=1.0, max_iter=100, tol=1e-05, restrict_labels=True, n_features=None, n_labels=None)` | A CRF that labels the intent of a sentence and the slot of each token. |
 | `damerau_levenshtein` | function | `(a, b, restricted=True)` | Levenshtein plus TRANSPOSITION of two adjacent characters as one edit. |
 | `default_templates` | function | `(word_slot=0)` | The templates that ``templates=None`` gives, in order. |
 | `dtw_distance` | function | `(a, b, window=None)` | Dynamic time warping: the cost of the best NONLINEAR alignment. |
