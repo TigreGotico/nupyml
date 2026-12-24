@@ -14,7 +14,7 @@ import sys
 
 import numpy as np
 import pytest
-from scipy.optimize import minimize
+from scipy.optimize import brentq, minimize
 
 from nupyml.optimize import (slsqp, augmented_lagrangian, svrg, saga,
                              mirror_descent, proximal_newton)
@@ -132,6 +132,21 @@ def test_slsqp_gives_the_same_answer_for_scaled_constraints(weights):
         np.testing.assert_allclose(x, slsqp(f, g, start, con, jac), atol=1e-6)
         assert np.abs(con(x)).max() < 1e-6
         assert f(x) <= reference.fun + 1e-5
+
+
+def test_slsqp_passes_a_point_where_one_gradient_almost_vanishes():
+    """The first constraint is flat near ``x0 = 0``, between the start and its root. The
+    minimum is the point of the circle at that root nearest to ``goal``."""
+    for seed in range(100):
+        rng = np.random.RandomState(seed)
+        goal, flat = 2 * rng.randn(3), 10 ** rng.uniform(-4, -1)
+        x = slsqp(lambda x: np.sum((x - goal) ** 2), lambda x: 2 * (x - goal),
+                  np.array([-1.0, 0, 0]) + 0.5 * rng.randn(3),
+                  lambda x: np.array([x[0] ** 3 + flat * x[0] - 1, x @ x - 4]),
+                  lambda x: np.array([[3 * x[0] ** 2 + flat, 0, 0], 2 * x]))
+        root = brentq(lambda t: t ** 3 + flat * t - 1, 0, 1, xtol=1e-14)
+        circle = np.sqrt(4 - root ** 2) * goal[1:] / np.linalg.norm(goal[1:])
+        assert np.allclose(x, [root, *circle], atol=1e-5)
 
 
 def _linear_on(con, jac, start, **options):
