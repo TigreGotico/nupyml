@@ -283,3 +283,128 @@ def test_another_structure_error_of_a_float64_file_does_not_name_float32():
     with pytest.raises(ValueError, match="graph structure depends on the input") as error:
         to_onnx(Branch(), -np.ones((3, 4)), dtype=np.float64)
     assert "float32" not in str(error.value)
+
+
+def scan_model(inputs, outputs, inner=False, **more):
+    from onnx import TensorProto, helper, numpy_helper
+
+    def value(name, shape):
+        return helper.make_tensor_value_info(name, TensorProto.FLOAT, shape)
+
+    two = [numpy_helper.from_array(np.float32([2.0]), "two")]
+    body = helper.make_graph(
+        [helper.make_node("Add", ["s", "x"], ["t"]), helper.make_node("Mul", ["t", "two"], ["n"]),
+         helper.make_node("Identity", ["n"], ["row"])],
+        "body", [value("s", [2]), value("x", [2])], [value("n", [2]), value("row", [2])],
+        two if inner else [])
+    node = helper.make_node("Scan", ["start", "xs"], ["last", "rows"], body=body, num_scan_inputs=1,
+                            scan_input_directions=inputs, scan_output_directions=outputs, **more)
+    graph = helper.make_graph([node], "g", [value("start", [2]), value("xs", [None, 2])],
+                              [value("last", [2]), value("rows", [None, 2])], [] if inner else two)
+    return helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)], ir_version=9)
+
+
+@pytest.mark.parametrize("direction", [0, 1])
+def test_load_onnx_reads_a_scan_of_another_tool(direction):
+    proto = scan_model([direction], [direction])
+    inputs = (np.zeros(2, np.float32), np.arange(6, dtype=np.float32).reshape(3, 2))
+    for got, expected in zip(load_onnx(proto)(*inputs), M.run(proto, inputs)):
+        np.testing.assert_allclose(got.data, expected, atol=1e-5)
+    with pytest.raises(ValueError, match="at least one time step"):
+        load_onnx(proto)(inputs[0], inputs[1][:0])
+
+
+@pytest.mark.parametrize("arguments", [
+    dict(inputs=[1], outputs=[0]), dict(inputs=[0], outputs=[1]),
+    dict(inputs=[0], outputs=[0], inner=True), dict(inputs=[0], outputs=[0], scan_input_axes=[0])])
+def test_load_onnx_refuses_another_form_of_scan(arguments):
+    with pytest.raises(NotImplementedError, match="Scan"):
+        load_onnx(scan_model(**arguments))
+
+
+@pytest.mark.parametrize("op, x, arguments", [
+    ("Squeeze", np.ones((2, 3, 1), np.float32), [np.int64([-1])]),
+    ("Range", np.array(0.5, np.float32), [np.float32(2.0), np.float32(0.5)])])
+def test_load_onnx_reads_squeeze_and_range_of_another_tool(op, x, arguments):
+    from onnx import TensorProto, helper, numpy_helper
+    rest = [numpy_helper.from_array(np.asarray(a), f"a{i}") for i, a in enumerate(arguments)]
+    graph = helper.make_graph(
+        [helper.make_node(op, ["x", *(r.name for r in rest)], ["y"])], "g",
+        [helper.make_tensor_value_info("x", TensorProto.FLOAT, x.shape)],
+        [helper.make_tensor_value_info("y", TensorProto.FLOAT, None)], rest)
+    proto = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)], ir_version=9)
+    expected = M.run(proto, (x,))[0]
+    got = load_onnx(proto)(x)
+    assert got.shape == expected.shape
+    np.testing.assert_allclose(got.data, expected)
+
+
+@pytest.mark.parametrize("cls", [nn.RNN, nn.GRU, nn.LSTM, nn.FastGRNN])
+def test_a_call_with_lengths_keeps_the_mask(cls):
+    class Padded(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.layer = random_weights(cls(3, 4, rng=0))
+
+        def forward(self, x):
+            return self.layer(x, lengths=np.array([2, 5, 3]))[0]
+
+    model, x = Padded(), np.random.default_rng(5).standard_normal((3, 5, 3))
+    got = M.run(to_onnx(model, x), (x.astype(np.float32),))[0]
+    np.testing.assert_allclose(got, model(x).data, atol=1e-5)
+    assert (got[0, 2:] == 0).all()
+
+
+def recurrent_model(op, **more):
+    """One ``op`` node with random weights."""
+    from onnx import TensorProto, helper, numpy_helper
+
+    rng = np.random.default_rng(9)
+    blocks = {"RNN": 1, "GRU": 3, "LSTM": 4}[op]
+    weights = [numpy_helper.from_array(rng.standard_normal(shape).astype(np.float32), name)
+               for name, shape in (("w", (1, 4 * blocks, 3)), ("r", (1, 4 * blocks, 4)))]
+    if op == "GRU":
+        more.setdefault("linear_before_reset", 1)
+    node = helper.make_node(op, ["x", "w", "r"], ["y"], **{"hidden_size": 4, **more})
+    graph = helper.make_graph(
+        [node], "g", [helper.make_tensor_value_info("x", TensorProto.FLOAT, [None, 2, 3])],
+        [helper.make_tensor_value_info("y", TensorProto.FLOAT, None)], weights)
+    return helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)], ir_version=9)
+
+
+@pytest.mark.parametrize("op", ["RNN", "GRU", "LSTM"])
+def test_load_onnx_reads_a_recurrent_node_of_another_tool(op):
+    proto = recurrent_model(op)
+    x = np.random.default_rng(2).standard_normal((5, 2, 3)).astype(np.float32)
+    expected = M.run(proto, (x,))[0]
+    np.testing.assert_allclose(load_onnx(proto)(x).data, expected, atol=1e-5)
+    # ONNX makes hidden_size optional; onnxruntime does not
+    without = load_onnx(recurrent_model(op, hidden_size=None))
+    np.testing.assert_allclose(without(x).data, expected, atol=1e-5)
+    with pytest.raises(ValueError, match="at least one time step"):
+        load_onnx(proto)(x[:0])
+
+
+@pytest.mark.parametrize("op, name, value", [
+    ("RNN", "clip", 0.5), ("GRU", "layout", 1), ("LSTM", "input_forget", 1),
+    ("RNN", "activations", ["Relu"]), ("GRU", "linear_before_reset", 0),
+    ("LSTM", "direction", "bidirectional")])
+def test_load_onnx_refuses_a_recurrent_attribute_by_name(op, name, value):
+    proto = recurrent_model(op, **{name: value})
+    with pytest.raises(NotImplementedError, match=name):
+        load_onnx(proto)(np.zeros((2, 2, 3), np.float32))
+
+
+def test_load_onnx_reads_squeeze_with_no_axes():
+    from onnx import TensorProto, helper
+    graph = helper.make_graph(
+        [helper.make_node("Squeeze", ["x"], ["y"])], "g",
+        [helper.make_tensor_value_info("x", TensorProto.FLOAT, [1, 3, 1])],
+        [helper.make_tensor_value_info("y", TensorProto.FLOAT, None)])
+    proto = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)], ir_version=9)
+    assert load_onnx(proto)(np.ones((1, 3, 1), np.float32)).shape == (3,)
+
+
+def test_pointnet_refuses_one_cloud_without_a_batch_axis():
+    with pytest.raises(ValueError, match="batch, n_points, point_dim"):
+        nn.PointNet(3, 2, hidden=8, rng=0)(np.ones((8, 3)))

@@ -194,15 +194,21 @@ _ACTIVATIONS = {"RNN": [b"Tanh"], "GRU": [b"Sigmoid", b"Tanh"],
 
 
 def _runner(op):
-    def run(x, w, r, bias=None, lengths=None, h=None, c=None, peephole=None, *, hidden_size,
+    def run(x, w, r, bias=None, lengths=None, h=None, c=None, peephole=None, *, hidden_size=None,
             direction=b"forward", linear_before_reset=0, activations=None, **other):
-        if (lengths is not None or peephole is not None or other
-                or direction not in (b"forward", b"reverse")
-                or activations not in (None, _ACTIVATIONS[op])
-                or (op == "GRU") != bool(linear_before_reset)):
-            raise NotImplementedError(f"this form of the ONNX {op} operator is not supported")
-        H = int(hidden_size)
+        refused = [name for name, bad in (
+            ("sequence_lens", lengths is not None), ("P", peephole is not None),
+            ("direction", direction not in (b"forward", b"reverse")),
+            ("activations", activations not in (None, _ACTIVATIONS[op])),
+            ("linear_before_reset", (op == "GRU") != bool(linear_before_reset))) if bad]
+        refused += sorted(other)
+        if refused:
+            raise NotImplementedError(f"this form of the ONNX {op} operator is not supported: "
+                                      f"{', '.join(refused)}")
+        H = r.shape[-1] if hidden_size is None else int(hidden_size)
         n_steps, batch = x.shape[:2]
+        if n_steps == 0:
+            raise ValueError(f"an ONNX {op} needs at least one time step")
         if bias is None:
             bias = Tensor(np.zeros((1, 2 * w.shape[1])))
         zeros = np.zeros((batch, H))

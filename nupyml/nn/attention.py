@@ -62,7 +62,8 @@ def scaled_dot_product_attention(q, k, v, mask=None):
     d = q.shape[-1]
     scores = (q @ k.swapaxes(-1, -2)) * (1.0 / np.sqrt(d))
     if isinstance(mask, Tensor):
-        scores = Tensor.where(mask, scores, scores + Tensor(-1e9, dtype=scores.dtype))
+        scores = scores + Tensor.where(mask, Tensor(0.0, dtype=scores.dtype),
+                                       Tensor(-1e9, dtype=scores.dtype))
     elif mask is not None:
         neg = np.where(mask, 0.0, -1e9)
         scores = scores + Tensor(neg, dtype=scores.dtype)

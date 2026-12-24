@@ -238,9 +238,10 @@ _RUN = {
     "Shape": lambda x: np.array(x.shape, dtype=np.int64),
     "Expand": lambda x, shape: x + np.zeros(tuple(int(i) for i in shape)),
     "Conv": _conv, "MaxPool": _pool(F.max_pool2d), "AveragePool": _pool(F.avg_pool2d),
-    "Range": lambda start, limit, delta: np.arange(int(start), int(limit), int(delta)),
-    "Squeeze": lambda x, axes: x.reshape([n for i, n in enumerate(x.shape)
-                                          if i not in {int(a) for a in axes}]),
+    "Range": lambda start, limit, delta: np.arange(start, limit, delta),
+    "Squeeze": lambda x, axes=None: x.reshape(
+        [n for i, n in enumerate(x.shape)
+         if (n != 1 if axes is None else i not in {int(a) % x.ndim for a in axes})]),
     **RUNNERS,
 }
 _ARRAY_INPUTS = {"Reshape": (1,), "Slice": (1, 2, 3, 4), "Gather": (1,), "Pad": (1, 2),
@@ -252,6 +253,9 @@ def _array(value):
     return value.data if isinstance(value, Tensor) else np.asarray(value)
 
 
+_SCAN = {"body", "num_scan_inputs", "scan_input_directions", "scan_output_directions"}
+
+
 def _scan(values, inputs, body, num_scan_inputs, scan_input_directions,
           scan_output_directions):
     """The ``Scan`` that a recurrent layer writes: scan axis 0, forward or reverse."""
@@ -259,6 +263,8 @@ def _scan(values, inputs, body, num_scan_inputs, scan_input_directions,
     n_states = len(names) - num_scan_inputs
     states = [Tensor._wrap(values[name]) for name in inputs[:n_states]]
     sequences = [Tensor._wrap(values[name]) for name in inputs[n_states:]]
+    if len(sequences[0].data) == 0:
+        raise ValueError("a Scan needs at least one time step")
     steps = range(len(sequences[0].data))
     rows = {t: None for t in steps}
     for t in reversed(steps) if scan_input_directions[0] else steps:
@@ -311,6 +317,13 @@ class OnnxModule(Module):
                 attrs = {a.name: helper.get_attribute_value(a) for a in n.attribute}
                 if n.op_type == "Scan":
                     body = attrs["body"]
+                    directions = [*attrs.get("scan_input_directions", ()),
+                                  *attrs.get("scan_output_directions", ())]
+                    if attrs.keys() != _SCAN or len(set(directions)) != 1 or body.initializer:
+                        raise NotImplementedError(
+                            "this form of the ONNX Scan operator is not supported: it needs "
+                            "one direction for all inputs and outputs, scan axis 0 and no "
+                            "initializer in the body")
                     attrs["body"] = ([i.name for i in body.input],
                                      [o.name for o in body.output], parse(body))
                 elif n.op_type not in _RUN:
