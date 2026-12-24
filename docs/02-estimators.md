@@ -36,7 +36,7 @@ print(grid.best_params_, round(grid.best_score_, 3))
 pred = pipe.fit(X, y).predict(X)
 print(round(accuracy_score(y, pred), 3), round(f1_score(y, pred, average="macro"), 3))
 print(len(check_estimator(LogisticRegression())))
-# {'C': 1.0, 'fit_intercept': True, 'max_iter': 200, 'tol': 1e-06}
+# {'C': 1.0, 'fit_intercept': True, 'l1_ratio': 0.0, 'max_iter': 200, 'tol': 1e-06}
 # 10.0 1.0
 # False True
 # (3, 4)
@@ -83,11 +83,13 @@ print(MultinomialNB().fit(X, y).predict(X))
 
 | Fit | Sparse `X` |
 | :--- | :--- |
-| `LogisticRegression`, `LogisticRegressionCV`, `SGDClassifier`, `SGDRegressor`, `PoissonRegressor`, `GammaRegressor`, `TweedieRegressor`, `LinearSVR`, `MultinomialNB`, `ComplementNB`, `BernoulliNB`, `NBSVMClassifier`, `PassiveAggressiveClassifier`, `PassiveAggressiveRegressor`, `AROWClassifier`, `SCWClassifier`, `WinnowClassifier` | Stays sparse. The fit uses only products with `X` or its stored values. Use these models for wide text features. |
+| `LogisticRegression`, `LogisticRegressionCV`, `SGDClassifier`, `SGDRegressor`, `Perceptron`, `Ridge`, `RidgeClassifier`, `PoissonRegressor`, `GammaRegressor`, `TweedieRegressor`, `LinearSVR`, `MultinomialNB`, `ComplementNB`, `BernoulliNB`, `NBSVMClassifier`, `PassiveAggressiveClassifier`, `PassiveAggressiveRegressor`, `AROWClassifier`, `SCWClassifier`, `WinnowClassifier` | Stays sparse. The fit uses only products with `X` or its stored values. Use these models for wide text features. |
 | `HuberRegressor` | Becomes a dense copy. On data with features of different scales, a fit on sparse products does not agree with the dense fit. |
 | The other linear models, `GaussianNB`, `CategoricalNB`, `TreeAugmentedNB`, `AODE` | Becomes a dense copy. The fit code is written for a dense array: it centres `X`, or reads its rows or columns. |
 
 A prediction of a linear model is a product with `X`, so `X` stays sparse. `BayesianRidge`, `RANSACRegressor`, `GaussianNB`, `CategoricalNB`, `TreeAugmentedNB` and `AODE` make a dense copy to predict. `BernoulliNB` makes a dense copy when `binarize` is below 0, because each zero then becomes 1. A sparse `X` that contains NaN or infinity raises the same `ValueError` as a dense `X`. A 1-D sparse array given to one of these models raises the same `ValueError` as a 1-D dense array.
+
+`Ridge` and `RidgeClassifier` solve the smaller of the two ridge systems, one equation for each row or one for each column. A side of at most 1000 goes to a direct solver. For sparse data, a larger side goes to conjugate gradients, which stop at a relative residual of 1e-10. When the result is not exact enough, for example because the columns differ by many powers of ten, the two classes solve the system with one equation for each column directly. That system needs memory for the square of the number of columns, so they do this up to 10,000 columns. Above that, they give a `UserWarning`. A CSR matrix with more than a third of its cells filled takes about the memory of an array, and these two classes make it one.
 
 The splitters of `nupyml.model_selection` accept CSR input. The folds are equal to the folds of the dense copy.
 
@@ -128,13 +130,60 @@ The models that fit on sparse products iterate. A sparse product adds the terms 
 
 - On standardised features, with the default parameters, the coefficients agree to 1e-8. `SGDClassifier` and `SGDRegressor` need a fixed `random_state`.
 - On standardised features with a weak penalty (`LogisticRegression(C=1e4)`), the loss is flat near its minimum. With `max_iter=20000` on breast_cancer, the coefficients differ by 0.45 and the probabilities by 0.0006. At the default `max_iter` the solver stops early, and the difference is larger.
-- On raw features, there is no useful limit. On wine, the coefficients of the default `LogisticRegression` differ by 0.2 and 3 of 178 labels change. On breast_cancer, the default `SGDClassifier(loss="log")` changes more than 100 of 569 labels. A change of the memory order of a dense array has an effect of the same kind.
+- On raw features, there is no useful limit. On wine, the coefficients of the default `LogisticRegression` differ by 0.2 and 3 of 178 labels change. A change of the memory order of a dense array has an effect of the same kind.
 
-`SGDRegressor` raises a `ValueError` when a weight is not finite, as on raw wine and breast_cancer.
+`fit` of `SGDRegressor` raises a `ValueError` when the weights grow without limit, as with the default step on raw wine and breast_cancer. `partial_fit` raises it only when a weight is not finite, so look at the size of `coef_` after a stream of raw features. With a schedule for `learning_rate`, a step has a safe upper limit.
 
 Standardise the features before you fit an iterative model. `LogisticRegression` gives a `UserWarning` when its solver stops before convergence. `benchmarks/sparse_input_report.py` writes the measured differences to `benchmarks/results/sparse_input.json`.
 
 `LinearChainCRF`, `StructuredPerceptron`, `MEMM` and `HashedLinearTagger` accept sparse sentences too. `HMMTagger` takes int id rows only and raises a `TypeError` for sparse sentences. Refer to [Sequence labelling](09-sequence-labelling.md).
+
+## A linear classifier for text
+
+Text features are wide and sparse: thousands of words, about ten in each sentence. These classifiers fit such a matrix in CSR form. All of them accept two or more classes and labels of any type.
+
+| Class | Use it when |
+| :--- | :--- |
+| `RidgeClassifier` | You want a fast first model with no option to tune but `alpha` |
+| `SGDClassifier(loss="hinge")` | Only the label matters, or the data comes in chunks (`partial_fit`) |
+| `SGDClassifier(loss="log")` | The same, and you need `predict_proba` |
+| `SGDClassifier(loss="modified_huber")` | You need `predict_proba` and a model that can say 0. The probabilities are not calibrated |
+| `LogisticRegression` | You want the exact optimum and good probabilities |
+| `LogisticRegression(l1_ratio=1)`, `SGDClassifier(penalty="l1")` | You want a small model: most weights are exactly 0 |
+| `Perceptron` | You want the simplest baseline |
+
+```python
+from nupyml.feature_extraction import TfidfVectorizer
+from nupyml.linear_model import SGDClassifier
+
+sentences = ["turn on the light", "light off please", "play some music",
+             "stop the music", "what is the time", "tell me the time"]
+intents = ["light", "light", "music", "music", "time", "time"]
+words = TfidfVectorizer()
+model = SGDClassifier(loss="log", random_state=0).fit(words.fit_transform(sentences), intents)
+print(model.predict(words.transform(["is the light on", "what time is it"])))
+# ['light' 'time']
+```
+
+`learning_rate` of `SGDClassifier` is `"optimal"` by default. The step starts large and becomes smaller, and `alpha` alone sets it. In `fit`, a batch of `"optimal"` has at most an eighth of the rows, so a small set gets smaller batches than `batch_size`. `"invscaling"` and `"constant"` use `eta0`. These three make one step for each row of a batch. A number makes one step on the mean gradient of the batch, which is smaller. The default of `SGDRegressor` is the number 0.01.
+
+With `"optimal"`, `"invscaling"` or `"constant"`, `fit` divides the step by 5 when `n_iter_no_change` epochs in sequence did not lower the best loss by `tol * max(1, best loss)`. After four divisions, the next time ends the fit. With a number, the step stays the same, and the fit stops at the first epoch that changes the loss by less than `tol * max(1, loss)`.
+
+`partial_fit` sees each chunk once and cannot compare losses. It limits an `"optimal"` step to a size that does not jump over the minimum of the batch. The step sizes continue from the rows that the model has seen, which are in `t_`. After `fit`, `partial_fit` continues with the last, small step, so new chunks change the model only a little. For a stream, use `partial_fit` from the start.
+
+No step is the best one for all data. The default fits the training rows closely, as scikit-learn does. `learning_rate=0.01` stops earlier, and on dense data it often predicts better. For many classes, or many columns with few informative ones, a `fit` with the default loses 0.03 to 0.09 of accuracy against it. The number 0.01 is too small for text and for iris. On other small scaled sets it is often the better one: with 32 rows of digits, the default loses 0.04 to 0.08. Compare the two on your data.
+
+One pass of `partial_fit` also has cases where `learning_rate=0.01` is better:
+
+- noisy labels, one row at a time: the default loses 0.02 to 0.06 of accuracy
+- 20 classes in chunks of 100 rows: it loses 0.08 to 0.09
+- rows sorted by class, one row at a time: it loses 0.17 to 0.24
+
+The default is better for text, and for scaled digits in chunks of 100 rows. `python benchmarks/sgd_default_step.py` compares the two steps and scikit-learn on 8 random splits.
+
+`penalty` is `"l2"`, `"l1"`, `"elasticnet"` or `None`. `LogisticRegression` has `l1_ratio` instead: 0 is L2, 1 is L1, and a value between them mixes the two. Its L1 fit stops when no weight violates its optimality condition by more than `tol`.
+
+`python benchmarks/linear_text.py` compares these classifiers with scikit-learn on made-up text.
 
 ## Several target columns
 

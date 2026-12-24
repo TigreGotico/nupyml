@@ -40,6 +40,8 @@ print("lasso zero coefficients:", int((lasso.coef_ == 0).sum()))
 | Several targets | `MultiTaskLasso`, `MultiTaskElasticNet` |
 | Support vector regression | `LinearSVR` |
 
+On scaled dense data, compare the default step of `SGDClassifier` with `learning_rate=0.01`, which often predicts better there. Refer to [A linear classifier for text](../02-estimators.md#a-linear-classifier-for-text).
+
 ## Discriminant analysis
 
 `discriminant` holds `LinearDiscriminantAnalysis` (a classifier and a transform) and `QuadraticDiscriminantAnalysis`. With few samples and many features, use `LinearDiscriminantAnalysis(shrinkage="auto")`, which blends the covariance with a scaled identity (Ledoit and Wolf 2004). `RegularizedDiscriminantAnalysis` lies between the two: `pooling` mixes the covariance of a class with that of all classes, and `shrinkage` pulls it towards a multiple of the identity. Use it when a class has too few samples for QDA.
