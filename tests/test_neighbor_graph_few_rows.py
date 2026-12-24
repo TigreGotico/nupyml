@@ -6,8 +6,11 @@ from nupyml.anomaly.detectors import KNN
 from nupyml.anomaly.rejection import DeepKNNRejector
 from nupyml.cluster import SpectralClustering
 from nupyml.imbalance._selection import EditedNearestNeighbours
-from nupyml.manifold import Isomap, LocallyLinearEmbedding
+from nupyml.manifold import (UMAP, Isomap, LocallyLinearEmbedding, SpectralEmbedding,
+                             TSNEBarnesHut)
 from nupyml.neighbors import KNNDensity
+from nupyml.outlier import LocalOutlierFactor
+from nupyml.semi_supervised import LabelPropagation, LabelSpreading
 from nupyml.text.compression import GzipClassifier
 
 def table(n):
@@ -82,3 +85,18 @@ def test_knn_detector_scores_new_rows_with_the_number_of_the_training_rows(n):
     X, new = np.arange(float(n))[:, None], np.array([[-1.0]])
     # the distances from -1 are 1, 2, ..., n, and the (n - 1)-th is n - 1
     np.testing.assert_allclose(KNN().fit(X).decision_function(new), [n - 1])
+
+
+@pytest.mark.parametrize("fit", [
+    lambda X: LocalOutlierFactor().fit(X),
+    lambda X: LocalOutlierFactor(novelty=True).fit(X),
+    lambda X: SpectralEmbedding().fit(X),
+    lambda X: TSNEBarnesHut(max_iter=2).fit(X),
+    lambda X: UMAP(n_epochs=2).fit_transform(X),
+    lambda X: LabelPropagation(kernel="knn").fit(X, [0]),
+    lambda X: LabelSpreading(kernel="knn").fit(X, [0]),
+], ids=["LOF", "LOF novelty", "SpectralEmbedding", "TSNEBarnesHut", "UMAP",
+        "LabelPropagation", "LabelSpreading"])
+def test_a_graph_of_one_row_names_the_rows(fit):
+    with pytest.raises(ValueError, match="at least 2 rows, got 1"):
+        fit(table(1))
