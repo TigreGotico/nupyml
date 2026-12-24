@@ -56,6 +56,7 @@ from .lorentz_embedding import LorentzEmbedding
 from .sdne import SDNE
 from .sent2vec import Sent2Vec
 from .spherical_text_embedding import SphericalTextEmbedding
+from .knowledge_graph import TransE, DistMult, ComplEx, RotatE, RESCAL
 
 __all__ = ["Word2Vec", "GloVe", "BPETokenizer", "WordPieceTokenizer",
            "CategoricalVectorizer", "LabelGuidedEmbeddings",
@@ -64,4 +65,5 @@ __all__ = ["Word2Vec", "GloVe", "BPETokenizer", "WordPieceTokenizer",
            "LSHIndex", "feature_hashing", "struc2vec", "metapath2vec",
            "GraphWave", "NetMF", "HashEmbedding", "HNSW",
            "GraRep", "HOPE", "PersonalizedPageRankEmbedding", "IVFPQIndex",
-           "LorentzEmbedding", "SDNE", "Sent2Vec", "SphericalTextEmbedding"]
+           "LorentzEmbedding", "SDNE", "Sent2Vec", "SphericalTextEmbedding",
+           "TransE", "DistMult", "ComplEx", "RotatE", "RESCAL"]

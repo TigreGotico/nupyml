@@ -25,19 +25,44 @@ from .pmi_collocations import pmi_collocations
 from .spell_corrector import SpellCorrector
 from .chrf import chrf
 from .meteor import meteor
+from .translation_edit_rate import translation_edit_rate
 from .plsa import PLSA
 from .aho_corasick import AhoCorasick
 from .phonetic import soundex, metaphone
+from .phone_distance import (ipa_segments, phone_distance, phonetic_distance,
+                             nearest_names)
 from .yake import yake_keywords
 from .langid import LanguageDetector
 from .good_turing import good_turing_smoothing
+from .stemmers import rslp_stem, porter_stem
+from .sound_keys import cologne_phonetics, nysiis
+from .double_metaphone import double_metaphone
+from .term_statistics import log_likelihood_ratio, log_odds_dirichlet, c_value
+from .suffix_array import suffix_array, find_ngram
+from .lesk import simplified_lesk
+from .luhn import luhn_scores, luhn_summary
+from .c99 import c99
+from .byte_ngram_langid import LangID
+from .snowball import snowball_stem
+from .heli import HeLI
+from .number_words import number_to_words, words_to_number
+from .compression import GzipClassifier, normalized_compression_distance
 from .levenshtein_automaton import LevenshteinAutomaton, LevenshteinDictionary
 
 __all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "UnigramTokenizer", "beam_search", "word_movers_distance",
            "bleu", "rouge_n", "rouge_l",
            "text_tiling", "pmi_collocations", "SpellCorrector", "chrf",
-           "meteor",
+           "meteor", "translation_edit_rate",
            "PLSA", "AhoCorasick", "soundex", "metaphone", "yake_keywords",
            "LanguageDetector", "good_turing_smoothing",
+           "rslp_stem", "porter_stem",
+           "cologne_phonetics", "nysiis", "double_metaphone",
+           "log_likelihood_ratio", "log_odds_dirichlet", "c_value",
+           "suffix_array", "find_ngram",
+           "simplified_lesk", "luhn_scores", "luhn_summary", "c99", "LangID",
+           "snowball_stem", "HeLI",
+           "number_to_words", "words_to_number",
+           "GzipClassifier", "normalized_compression_distance",
+           "ipa_segments", "phone_distance", "phonetic_distance", "nearest_names",
            "LevenshteinAutomaton", "LevenshteinDictionary"]

@@ -1,11 +1,6 @@
 """Symmetric mean absolute percentage error -- a bounded relative loss."""
-import numpy as np
 from ..autograd import Tensor
 from .module import Module
-
-
-def _float(t):
-    return np.asarray(t.data if isinstance(t, Tensor) else t, dtype=np.float64)
 
 
 class SMAPELoss(Module):
@@ -19,7 +14,7 @@ class SMAPELoss(Module):
     """
 
     def forward(self, pred, target):
-        y = Tensor(_float(target))
+        y = Tensor._wrap(target, pred.dtype)
         num = (pred - y).abs()
         denom = pred.abs() + y.abs() + 1e-8
         return (num / denom).mean()

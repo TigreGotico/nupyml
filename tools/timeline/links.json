@@ -3,6 +3,10 @@
   "state": "refused",
   "status": 202
  },
+ "http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.453.100&rep=rep1&type=pdf": {
+  "state": "broken",
+  "status": 404
+ },
  "http://colt2008.cs.helsinki.fi/papers/114-Kleinberg.pdf": {
   "state": "ok",
   "status": 200
@@ -31,6 +35,18 @@
   "state": "ok",
   "status": 200
  },
+ "https://aclanthology.org/2023.findings-acl.426/": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://aclanthology.org/A00-2004/": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://aclanthology.org/A00-2038/": {
+  "state": "ok",
+  "status": 200
+ },
  "https://aclanthology.org/A88-1019/": {
   "state": "ok",
   "status": 200
@@ -47,7 +63,15 @@
   "state": "ok",
   "status": 200
  },
+ "https://aclanthology.org/I11-1062/": {
+  "state": "ok",
+  "status": 200
+ },
  "https://aclanthology.org/J90-1003/": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://aclanthology.org/J93-1003/": {
   "state": "ok",
   "status": 200
  },
@@ -56,6 +80,14 @@
   "status": 200
  },
  "https://aclanthology.org/P02-1040/": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://aclanthology.org/P12-2018/": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://aclanthology.org/P12-3005/": {
   "state": "ok",
   "status": 200
  },
@@ -91,9 +123,17 @@
   "state": "ok",
   "status": 200
  },
+ "https://aclanthology.org/W16-4820/": {
+  "state": "ok",
+  "status": 200
+ },
  "https://agris.fao.org/agris-search/search.do?recordID=US201300486548": {
   "state": "broken",
   "status": 301
+ },
+ "https://apps.dtic.mil/sti/citations/AD0748565": {
+  "state": "refused",
+  "status": 403
  },
  "https://arxiv.org/abs/0708.3517": {
   "state": "ok",
@@ -191,11 +231,19 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/1206.0594": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/1206.1623": {
   "state": "ok",
   "status": 200
  },
  "https://arxiv.org/abs/1206.2944": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1206.4612": {
   "state": "ok",
   "status": 200
  },
@@ -247,11 +295,19 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/1302.4389": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/1306.0543": {
   "state": "ok",
   "status": 200
  },
  "https://arxiv.org/abs/1306.0895": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1308.3052": {
   "state": "ok",
   "status": 200
  },
@@ -299,6 +355,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/1408.2873": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/1409.0473": {
   "state": "ok",
   "status": 200
@@ -315,7 +375,15 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/1412.6575": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/1412.6980": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1502.01852": {
   "state": "ok",
   "status": 200
  },
@@ -431,6 +499,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/1602.07868": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/1603.00788": {
   "state": "ok",
   "status": 200
@@ -448,6 +520,10 @@
   "status": 200
  },
  "https://arxiv.org/abs/1603.04259": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1603.05346": {
   "state": "ok",
   "status": 200
  },
@@ -479,7 +555,19 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/1606.06357": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/1606.08415": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1606.09375": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1607.00325": {
   "state": "ok",
   "status": 200
  },
@@ -488,6 +576,10 @@
   "status": 200
  },
  "https://arxiv.org/abs/1607.04606": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1607.05666": {
   "state": "ok",
   "status": 200
  },
@@ -527,6 +619,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/1610.02136": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/1610.02413": {
   "state": "ok",
   "status": 200
@@ -536,6 +632,14 @@
   "status": 200
  },
  "https://arxiv.org/abs/1610.07717": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1611.00712": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1611.01144": {
   "state": "ok",
   "status": 200
  },
@@ -599,7 +703,15 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/1703.06103": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/1703.06114": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1703.06284": {
   "state": "ok",
   "status": 200
  },
@@ -632,6 +744,10 @@
   "status": 200
  },
  "https://arxiv.org/abs/1705.08039": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1705.08500": {
   "state": "ok",
   "status": 200
  },
@@ -715,6 +831,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/1709.07871": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/1710.02971": {
   "state": "ok",
   "status": 200
@@ -732,6 +852,10 @@
   "status": 200
  },
  "https://arxiv.org/abs/1710.10321": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1710.10467": {
   "state": "ok",
   "status": 200
  },
@@ -776,6 +900,10 @@
   "status": 200
  },
  "https://arxiv.org/abs/1802.03888": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1802.05957": {
   "state": "ok",
   "status": 200
  },
@@ -831,6 +959,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/1805.11783": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/1806.01768": {
   "state": "ok",
   "status": 200
@@ -859,6 +991,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/1807.03888": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/1810.00825": {
   "state": "ok",
   "status": 200
@@ -867,11 +1003,19 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/1810.05997": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/1810.07842": {
   "state": "ok",
   "status": 200
  },
  "https://arxiv.org/abs/1811.02141": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1811.02508": {
   "state": "ok",
   "status": 200
  },
@@ -899,11 +1043,19 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/1902.07153": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/1902.09630": {
   "state": "ok",
   "status": 200
  },
  "https://arxiv.org/abs/1902.09843": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1902.10197": {
   "state": "ok",
   "status": 200
  },
@@ -947,6 +1099,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/1906.07413": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/1907.08610": {
   "state": "ok",
   "status": 200
@@ -971,11 +1127,19 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/1910.05895": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/1910.07467": {
   "state": "ok",
   "status": 200
  },
  "https://arxiv.org/abs/1910.12037": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/1910.12656": {
   "state": "ok",
   "status": 200
  },
@@ -1008,6 +1172,10 @@
   "status": 200
  },
  "https://arxiv.org/abs/2002.10857": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/2003.04887": {
   "state": "ok",
   "status": 200
  },
@@ -1155,11 +1323,19 @@
   "state": "ok",
   "status": 200
  },
+ "https://arxiv.org/abs/2204.06507": {
+  "state": "ok",
+  "status": 200
+ },
  "https://arxiv.org/abs/2204.12511": {
   "state": "ok",
   "status": 200
  },
  "https://arxiv.org/abs/2205.12740": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://arxiv.org/abs/2208.02814": {
   "state": "ok",
   "status": 200
  },
@@ -1247,6 +1423,14 @@
   "state": "refused",
   "status": 202
  },
+ "https://ci.nii.ac.jp/ncid/BA01195940": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://ciberduvidas.iscte-iul.pt/consultorio/perguntas/a-obrigatoriedade-da-conjuncao-e-na-escrita-dos-numerais/34389": {
+  "state": "ok",
+  "status": 200
+ },
  "https://dblp.uni-trier.de/db/conf/icml/icml1997.html#Drucker97": {
   "state": "refused",
   "status": 202
@@ -1275,6 +1459,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1002/j.1520-6378.1977.tb00104.x": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1002/j.1538-7305.1948.tb01338.x": {
   "state": "ok",
   "status": 200
@@ -1283,11 +1471,19 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1002/j.1538-7305.1975.tb02840.x": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1002/nav.3800030109": {
   "state": "ok",
   "status": 200
  },
  "https://doi.org/10.1002/sapm192761164": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1002/sapm1946251261": {
   "state": "ok",
   "status": 200
  },
@@ -1324,6 +1520,10 @@
   "status": 200
  },
  "https://doi.org/10.1007/3-540-45356-3_83": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1007/3-540-45465-9_59": {
   "state": "ok",
   "status": 200
  },
@@ -1391,6 +1591,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1007/978-3-540-30570-5_27": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1007/978-3-540-45167-9_11": {
   "state": "ok",
   "status": 200
@@ -1423,7 +1627,15 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1007/978-3-642-24797-2": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1007/978-3-642-37456-2_14": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1007/978-3-642-66286-7": {
   "state": "ok",
   "status": 200
  },
@@ -1448,6 +1660,10 @@
   "status": 200
  },
  "https://doi.org/10.1007/BF01074755": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1007/bf00127822": {
   "state": "ok",
   "status": 200
  },
@@ -1519,6 +1735,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1007/bf02295996": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1007/bf02310791": {
   "state": "ok",
   "status": 200
@@ -1548,6 +1768,14 @@
   "status": 200
  },
  "https://doi.org/10.1007/bfb0067703": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1007/s007999900023": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1007/s10044-003-0197-7": {
   "state": "ok",
   "status": 200
  },
@@ -1583,11 +1811,19 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1007/s10994-005-4258-6": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1007/s10994-006-6226-1": {
   "state": "ok",
   "status": 200
  },
  "https://doi.org/10.1007/s10994-010-5178-7": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1007/s10994-010-5198-3": {
   "state": "ok",
   "status": 200
  },
@@ -1612,6 +1848,10 @@
   "status": 200
  },
  "https://doi.org/10.1016/0022-2836(70)90057-4": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1016/0031-3203(86)90030-0": {
   "state": "ok",
   "status": 200
  },
@@ -1643,7 +1883,15 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1016/0167-6423(82)90012-0": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1016/0167-8655(89)90037-8": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1016/0167-8655(92)90069-c": {
   "state": "ok",
   "status": 200
  },
@@ -1679,11 +1927,23 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1016/0734-189x(85)90125-2": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1016/0734-189x(86)90004-6": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1016/0898-1221(76)90003-1": {
   "state": "ok",
   "status": 200
  },
  "https://doi.org/10.1016/b978-0-08-050684-5.50008-2": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1016/b978-0-12-336156-1.50061-6": {
   "state": "ok",
   "status": 200
  },
@@ -1727,6 +1987,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1016/j.ipl.2005.11.003": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1016/j.jalgor.2003.12.001": {
   "state": "ok",
   "status": 200
@@ -1755,11 +2019,31 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1016/j.sigpro.2005.09.013": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1016/j.swevo.2011.05.001": {
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1016/s0031-3203(99)00055-2": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1016/s0047-259x(03)00096-4": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1016/s0146-664x(77)80011-7": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1016/s0165-1684(01)00128-1": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1016/s0167-6393(98)00033-8": {
   "state": "ok",
   "status": 200
  },
@@ -1799,6 +2083,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1016/s0734-189x(87)80186-x": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1016/s0893-6080(05)80023-1": {
   "state": "ok",
   "status": 200
@@ -1824,6 +2112,18 @@
   "status": 200
  },
  "https://doi.org/10.1021/jp970984n": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1023/a:1002693207386": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1023/a:1007465528199": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1023/a:1007506220214": {
   "state": "ok",
   "status": 200
  },
@@ -1863,6 +2163,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1023/a:1022869011914": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1023/a:1023949509487": {
   "state": "ok",
   "status": 200
@@ -1880,6 +2184,10 @@
   "status": 200
  },
  "https://doi.org/10.1037/e471672008-001": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1037/h0031619": {
   "state": "ok",
   "status": 200
  },
@@ -1975,6 +2283,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1080/00401706.1959.10489860": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1080/00401706.1962.10490022": {
   "state": "ok",
   "status": 200
@@ -1999,11 +2311,23 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1080/01621459.1937.10503522": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1080/01621459.1944.10500699": {
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1080/01621459.1952.10483441": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1080/01621459.1952.10483446": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1080/01621459.1954.10501232": {
   "state": "ok",
   "status": 200
  },
@@ -2015,6 +2339,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1080/01621459.1961.10482090": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1080/01621459.1962.10480667": {
   "state": "ok",
   "status": 200
@@ -2023,7 +2351,15 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1080/01621459.1967.10482916": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1080/01621459.1968.10480934": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1080/01621459.1974.10482955": {
   "state": "ok",
   "status": 200
  },
@@ -2047,6 +2383,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1080/01621459.1989.10478752": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1080/01621459.1989.10478785": {
   "state": "ok",
   "status": 200
@@ -2060,6 +2400,10 @@
   "status": 200
  },
  "https://doi.org/10.1080/01621459.1994.10476894": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1080/01621459.2013.849605": {
   "state": "ok",
   "status": 200
  },
@@ -2088,6 +2432,10 @@
   "status": 200
  },
  "https://doi.org/10.1080/14786440109462720": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1080/2151237x.2007.10129236": {
   "state": "ok",
   "status": 200
  },
@@ -2155,6 +2503,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1093/biomet/75.4.800": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1093/biomet/81.3.425": {
   "state": "ok",
   "status": 200
@@ -2176,6 +2528,14 @@
   "status": 200
  },
  "https://doi.org/10.1093/genetics/145.2.505": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1093/pan/mpn018": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1098/rspa.1937.0109": {
   "state": "ok",
   "status": 200
  },
@@ -2203,11 +2563,23 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1108/eb046814": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/29.103078": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/34.1000236": {
   "state": "ok",
   "status": 200
  },
  "https://doi.org/10.1109/34.192463": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/34.211471": {
   "state": "ok",
   "status": 200
  },
@@ -2231,6 +2603,14 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/34.910878": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/34.993556": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/3477.484436": {
   "state": "ok",
   "status": 200
@@ -2243,11 +2623,31 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/5.58325": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/69.846291": {
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/78.492552": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/78.650093": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/83.217222": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/83.366472": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/89.326616": {
   "state": "ok",
   "status": 200
  },
@@ -2259,7 +2659,27 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/97.736233": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/97.988717": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/97.995823": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/IIH-MSP.2006.66": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/TSMC.1976.4309452": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/TSMC.1978.4310040": {
   "state": "ok",
   "status": 200
  },
@@ -2271,7 +2691,19 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/acssc.2003.1292216": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/acv.1996.571995": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/adprl.2009.4927542": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/afgr.1996.557243": {
   "state": "ok",
   "status": 200
  },
@@ -2283,7 +2715,15 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/cvpr.1992.223122": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/cvpr.1997.609407": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/cvpr.1999.784637": {
   "state": "ok",
   "status": 200
  },
@@ -2335,6 +2775,18 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/icassp.2014.6853806": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/icassp.2017.7952154": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/icassp.2017.7953242": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/iccv.1998.710815": {
   "state": "ok",
   "status": 200
@@ -2363,7 +2815,15 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/icdar.1997.619831": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/icde.2001.914830": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/icde.2007.368963": {
   "state": "ok",
   "status": 200
  },
@@ -2423,6 +2883,18 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/icpr.2000.903548": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/icpr.2002.1048482": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/icpr.2004.1333992": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/icpr.2006.479": {
   "state": "ok",
   "status": 200
@@ -2435,7 +2907,15 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/jrproc.1950.234101": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/mc.2009.263": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/proc.1975.9792": {
   "state": "ok",
   "status": 200
  },
@@ -2447,11 +2927,43 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/spire.2001.989755": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/t-c.1971.223410": {
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/t-c.1974.223892": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/tac.1967.1098599": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/tasl.2011.2180896": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/taslp.2017.2726762": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/tassp.1974.1162602": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/tassp.1976.1162788": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/tassp.1978.1163055": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/tassp.1980.1163349": {
   "state": "ok",
   "status": 200
  },
@@ -2460,6 +2972,26 @@
   "status": 200
  },
  "https://doi.org/10.1109/tassp.1984.1164317": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/tassp.1985.1164550": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/tassp.1986.1164788": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/tau.1968.1161991": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/tcom.1978.1094133": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/tcom.1981.1094950": {
   "state": "ok",
   "status": 200
  },
@@ -2499,11 +3031,23 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/tit.1968.1054155": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/tit.1970.1054406": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/tit.1975.1055330": {
   "state": "ok",
   "status": 200
  },
  "https://doi.org/10.1109/tit.1982.1056489": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/tit.2005.844059": {
   "state": "ok",
   "status": 200
  },
@@ -2547,7 +3091,19 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1109/tsmc.1972.4309137": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1109/tsmc.1973.4309314": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/tsmc.1978.4310039": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1109/tsmc.1979.4310076": {
   "state": "ok",
   "status": 200
  },
@@ -2560,6 +3116,10 @@
   "status": 200
  },
  "https://doi.org/10.1111/1467-9868.00196": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1111/1467-9876.00159": {
   "state": "ok",
   "status": 200
  },
@@ -2631,6 +3191,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1111/j.2517-6161.1995.tb02031.x": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1111/j.2517-6161.1996.tb02080.x": {
   "state": "ok",
   "status": 200
@@ -2643,7 +3207,23 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1117/12.229194": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1117/12.280797": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1117/12.320126": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1121/1.1458024": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1121/1.1914702": {
   "state": "ok",
   "status": 200
  },
@@ -2652,6 +3232,14 @@
   "status": 200
  },
  "https://doi.org/10.1121/1.1916342": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1121/1.1995189": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1121/1.399423": {
   "state": "ok",
   "status": 200
  },
@@ -2684,6 +3272,10 @@
   "status": 200
  },
  "https://doi.org/10.1137/0111030": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1137/0222058": {
   "state": "ok",
   "status": 200
  },
@@ -2763,6 +3355,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1145/1031171.1031181": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1145/1081870.1081891": {
   "state": "ok",
   "status": 200
@@ -2839,6 +3435,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1145/1571941.1572114": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1145/170035.170072": {
   "state": "ok",
   "status": 200
@@ -2852,6 +3452,10 @@
   "status": 200
  },
  "https://doi.org/10.1145/1970392.1970395": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1145/2063576.2063584": {
   "state": "ok",
   "status": 200
  },
@@ -2871,11 +3475,19 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1145/237814.237823": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1145/2487575.2487579": {
   "state": "ok",
   "status": 200
  },
  "https://doi.org/10.1145/2487575.2488200": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1145/2674005.2674994": {
   "state": "ok",
   "status": 200
  },
@@ -2892,6 +3504,10 @@
   "status": 200
  },
  "https://doi.org/10.1145/2806416.2806512": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1145/290941.291025": {
   "state": "ok",
   "status": 200
  },
@@ -2920,6 +3536,10 @@
   "status": 200
  },
  "https://doi.org/10.1145/3147.3165": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1145/318723.318728": {
   "state": "ok",
   "status": 200
  },
@@ -2979,6 +3599,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1145/359619.359627": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1145/360825.360855": {
   "state": "ok",
   "status": 200
@@ -3004,6 +3628,18 @@
   "status": 200
  },
  "https://doi.org/10.1145/375551.375608": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1145/375663.375670": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1145/383952.383972": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1145/383952.384019": {
   "state": "ok",
   "status": 200
  },
@@ -3039,11 +3675,23 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1145/965139.807361": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1147/rd.175.0420": {
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1147/rd.22.0159": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1148/radiology.143.1.7063747": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1162/089120102317341756": {
   "state": "ok",
   "status": 200
  },
@@ -3064,6 +3712,10 @@
   "status": 200
  },
  "https://doi.org/10.1162/089976603321780317": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1162/089976698300017197": {
   "state": "ok",
   "status": 200
  },
@@ -3115,7 +3767,19 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1177/001316447003000105": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1177/003754970107600201": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1177/25.7.70454": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1177/27.1.438499": {
   "state": "ok",
   "status": 200
  },
@@ -3144,6 +3808,10 @@
   "status": 200
  },
  "https://doi.org/10.1214/09-aoas285": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1214/14-aos1245": {
   "state": "ok",
   "status": 200
  },
@@ -3187,11 +3855,23 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1214/aoms/1177730491": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1214/aos/1013203451": {
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.1214/aos/1013699998": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.1214/aos/1056562461": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1214/aos/1079120141": {
   "state": "ok",
   "status": 200
  },
@@ -3200,6 +3880,10 @@
   "status": 200
  },
  "https://doi.org/10.1214/aos/1176344247": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.1214/aos/1176344552": {
   "state": "ok",
   "status": 200
  },
@@ -3287,6 +3971,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.18653/v1/2023.findings-acl.426": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.18653/v1/w15-3049": {
   "state": "ok",
   "status": 200
@@ -3319,7 +4007,15 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.21437/eurospeech.1997-504": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.21437/icslp.1990-282": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.21437/icslp.2002-74": {
   "state": "ok",
   "status": 200
  },
@@ -3327,7 +4023,15 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.21437/interspeech.2019-1209": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.2202/1544-6115.1309": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.2307/1401322": {
   "state": "ok",
   "status": 200
  },
@@ -3379,11 +4083,23 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.2307/2332378": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.2307/2333955": {
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.2307/2334029": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.2307/2344614": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.2307/2346567": {
   "state": "ok",
   "status": 200
  },
@@ -3392,6 +4108,14 @@
   "status": 200
  },
  "https://doi.org/10.2307/2529204": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.2307/2531595": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.2307/3001968": {
   "state": "ok",
   "status": 200
  },
@@ -3408,6 +4132,10 @@
   "status": 200
  },
  "https://doi.org/10.3115/1073083.1073135": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.3115/1117601.1117631": {
   "state": "ok",
   "status": 200
  },
@@ -3467,7 +4195,15 @@
   "state": "ok",
   "status": 200
  },
+ "https://doi.org/10.5281/ZENODO.38458": {
+  "state": "ok",
+  "status": 200
+ },
  "https://doi.org/10.5591/978-1-57735-516-8/IJCAI11-254": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://doi.org/10.5591/978-1-57735-516-8/IJCAI11-460": {
   "state": "ok",
   "status": 200
  },
@@ -3526,6 +4262,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Adaptive_histogram_equalization": {
+  "final": "https://en.wikipedia.org/wiki/Adaptive_histogram_equalization",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Affinity_propagation": {
   "final": "https://en.wikipedia.org/wiki/Affinity_propagation",
   "state": "ok",
@@ -3546,6 +4287,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Anderson–Darling_test": {
+  "final": "https://en.wikipedia.org/wiki/Anderson–Darling_test",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Anisotropic_diffusion": {
   "final": "https://en.wikipedia.org/wiki/Anisotropic_diffusion",
   "state": "ok",
@@ -3563,6 +4309,11 @@
  },
  "https://en.wikipedia.org/wiki/Approximate_Bayesian_computation": {
   "final": "https://en.wikipedia.org/wiki/Approximate_Bayesian_computation",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Approximate_counting_algorithm": {
+  "final": "https://en.wikipedia.org/wiki/Approximate_counting_algorithm",
   "state": "ok",
   "status": 200
  },
@@ -3626,6 +4377,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Averaged_one-dependence_estimators": {
+  "final": "https://en.wikipedia.org/wiki/Averaged_one-dependence_estimators",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/BIRCH": {
   "final": "https://en.wikipedia.org/wiki/BIRCH",
   "state": "ok",
@@ -3638,6 +4394,11 @@
  },
  "https://en.wikipedia.org/wiki/Bag-of-words_model_in_computer_vision": {
   "final": "https://en.wikipedia.org/wiki/Bag-of-words_model_in_computer_vision",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Bartlett's_test": {
+  "final": "https://en.wikipedia.org/wiki/Bartlett's_test",
   "state": "ok",
   "status": 200
  },
@@ -3721,8 +4482,18 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Block-matching_algorithm": {
+  "final": "https://en.wikipedia.org/wiki/Block-matching_algorithm",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Bloom_filter": {
   "final": "https://en.wikipedia.org/wiki/Bloom_filter",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Bonferroni_correction": {
+  "final": "https://en.wikipedia.org/wiki/Bonferroni_correction",
   "state": "ok",
   "status": 200
  },
@@ -3736,6 +4507,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Bradley–Terry_model": {
+  "final": "https://en.wikipedia.org/wiki/Bradley–Terry_model",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Breusch–Pagan_test": {
   "final": "https://en.wikipedia.org/wiki/Breusch–Pagan_test",
   "state": "ok",
@@ -3746,8 +4522,18 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Butterworth_filter": {
+  "final": "https://en.wikipedia.org/wiki/Butterworth_filter",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Byte-pair_encoding": {
   "final": "https://en.wikipedia.org/wiki/Byte-pair_encoding",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/CIELAB_color_space": {
+  "final": "https://en.wikipedia.org/wiki/CIELAB_color_space",
   "state": "ok",
   "status": 200
  },
@@ -3811,6 +4597,16 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Cepstral_mean_and_variance_normalization": {
+  "final": "https://en.wikipedia.org/wiki/Cepstral_mean_and_variance_normalization",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Cepstrum": {
+  "final": "https://en.wikipedia.org/wiki/Cepstrum",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Chambolle–Pock_algorithm": {
   "final": "https://en.wikipedia.org/wiki/Chambolle–Pock_algorithm",
   "state": "ok",
@@ -3856,6 +4652,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Cochran's_Q_test": {
+  "final": "https://en.wikipedia.org/wiki/Cochran's_Q_test",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Cohen's_kappa": {
   "final": "https://en.wikipedia.org/wiki/Cohen's_kappa",
   "state": "ok",
@@ -3863,6 +4664,11 @@
  },
  "https://en.wikipedia.org/wiki/Collaborative_filtering": {
   "final": "https://en.wikipedia.org/wiki/Collaborative_filtering",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Cologne_phonetics": {
+  "final": "https://en.wikipedia.org/wiki/Cologne_phonetics",
   "state": "ok",
   "status": 200
  },
@@ -3926,6 +4732,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Count_sketch": {
+  "final": "https://en.wikipedia.org/wiki/Count_sketch",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Count–min_sketch": {
   "final": "https://en.wikipedia.org/wiki/Count–min_sketch",
   "state": "ok",
@@ -3943,6 +4754,11 @@
  },
  "https://en.wikipedia.org/wiki/Cross-validation_(statistics)": {
   "final": "https://en.wikipedia.org/wiki/Cross-validation_(statistics)",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Cuckoo_filter": {
+  "final": "https://en.wikipedia.org/wiki/Cuckoo_filter",
   "state": "ok",
   "status": 200
  },
@@ -3981,6 +4797,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Detection_error_tradeoff": {
+  "final": "https://en.wikipedia.org/wiki/Detection_error_tradeoff",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Determinantal_point_process": {
   "final": "https://en.wikipedia.org/wiki/Determinantal_point_process",
   "state": "ok",
@@ -4016,6 +4837,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Digital_biquad_filter": {
+  "final": "https://en.wikipedia.org/wiki/Digital_biquad_filter",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Direct_linear_transformation": {
   "final": "https://en.wikipedia.org/wiki/Direct_linear_transformation",
   "state": "ok",
@@ -4023,6 +4849,11 @@
  },
  "https://en.wikipedia.org/wiki/Discounted_cumulative_gain": {
   "final": "https://en.wikipedia.org/wiki/Discounted_cumulative_gain",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Discrete_choice": {
+  "final": "https://en.wikipedia.org/wiki/Discrete_choice",
   "state": "ok",
   "status": 200
  },
@@ -4066,6 +4897,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/EWMA_chart": {
+  "final": "https://en.wikipedia.org/wiki/EWMA_chart",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Earth_mover's_distance": {
   "final": "https://en.wikipedia.org/wiki/Earth_mover's_distance",
   "state": "ok",
@@ -4073,6 +4909,11 @@
  },
  "https://en.wikipedia.org/wiki/Echo_state_network": {
   "final": "https://en.wikipedia.org/wiki/Echo_state_network",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Edit_distance": {
+  "final": "https://en.wikipedia.org/wiki/Edit_distance",
   "state": "ok",
   "status": 200
  },
@@ -4088,6 +4929,16 @@
  },
  "https://en.wikipedia.org/wiki/Elastic_net_regularization": {
   "final": "https://en.wikipedia.org/wiki/Elastic_net_regularization",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Elo_rating_system": {
+  "final": "https://en.wikipedia.org/wiki/Elo_rating_system",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Emphasis_(telecommunications)": {
+  "final": "https://en.wikipedia.org/wiki/Emphasis_(telecommunications)",
   "state": "ok",
   "status": 200
  },
@@ -4176,6 +5027,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/F-score": {
+  "final": "https://en.wikipedia.org/wiki/F-score",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/F-test": {
   "final": "https://en.wikipedia.org/wiki/F-test",
   "state": "ok",
@@ -4193,6 +5049,16 @@
  },
  "https://en.wikipedia.org/wiki/Fairness_(machine_learning)": {
   "final": "https://en.wikipedia.org/wiki/Fairness_(machine_learning)",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/False_discovery_rate": {
+  "final": "https://en.wikipedia.org/wiki/False_discovery_rate",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Family-wise_error_rate": {
+  "final": "https://en.wikipedia.org/wiki/Family-wise_error_rate",
   "state": "ok",
   "status": 200
  },
@@ -4226,6 +5092,16 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Fisher's_exact_test": {
+  "final": "https://en.wikipedia.org/wiki/Fisher's_exact_test",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Fleiss's_kappa": {
+  "final": "https://en.wikipedia.org/wiki/Fleiss's_kappa",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Flow-based_generative_model": {
   "final": "https://en.wikipedia.org/wiki/Flow-based_generative_model",
   "state": "ok",
@@ -4233,6 +5109,11 @@
  },
  "https://en.wikipedia.org/wiki/Forecasting": {
   "final": "https://en.wikipedia.org/wiki/Forecasting",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Foreground_detection": {
+  "final": "https://en.wikipedia.org/wiki/Foreground_detection",
   "state": "ok",
   "status": 200
  },
@@ -4246,8 +5127,18 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Friedman_test": {
+  "final": "https://en.wikipedia.org/wiki/Friedman_test",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Fuzzy_clustering": {
   "final": "https://en.wikipedia.org/wiki/Fuzzy_clustering",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/G-test": {
+  "final": "https://en.wikipedia.org/wiki/G-test",
   "state": "ok",
   "status": 200
  },
@@ -4258,6 +5149,11 @@
  },
  "https://en.wikipedia.org/wiki/Gabor_filter": {
   "final": "https://en.wikipedia.org/wiki/Gabor_filter",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Gamma_correction": {
+  "final": "https://en.wikipedia.org/wiki/Gamma_correction",
   "state": "ok",
   "status": 200
  },
@@ -4326,6 +5222,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Glicko_rating_system": {
+  "final": "https://en.wikipedia.org/wiki/Glicko_rating_system",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/GloVe": {
   "final": "https://en.wikipedia.org/wiki/GloVe",
   "state": "ok",
@@ -4371,6 +5272,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Grayscale": {
+  "final": "https://en.wikipedia.org/wiki/Grayscale",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Grubbs's_test": {
   "final": "https://en.wikipedia.org/wiki/Grubbs's_test",
   "state": "ok",
@@ -4378,6 +5284,11 @@
  },
  "https://en.wikipedia.org/wiki/HITS_algorithm": {
   "final": "https://en.wikipedia.org/wiki/HITS_algorithm",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/HSL_and_HSV": {
+  "final": "https://en.wikipedia.org/wiki/HSL_and_HSV",
   "state": "ok",
   "status": 200
  },
@@ -4431,8 +5342,23 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Histogram_equalization": {
+  "final": "https://en.wikipedia.org/wiki/Histogram_equalization",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Histogram_of_oriented_gradients": {
   "final": "https://en.wikipedia.org/wiki/Histogram_of_oriented_gradients",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Hit-or-miss_transform": {
+  "final": "https://en.wikipedia.org/wiki/Hit-or-miss_transform",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Holm–Bonferroni_method": {
+  "final": "https://en.wikipedia.org/wiki/Holm–Bonferroni_method",
   "state": "ok",
   "status": 200
  },
@@ -4591,6 +5517,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Kaiser_window": {
+  "final": "https://en.wikipedia.org/wiki/Kaiser_window",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Kalman_filter": {
   "final": "https://en.wikipedia.org/wiki/Kalman_filter",
   "state": "ok",
@@ -4646,8 +5577,23 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Knowledge_graph_embedding": {
+  "final": "https://en.wikipedia.org/wiki/Knowledge_graph_embedding",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Kolmogorov–Arnold_Networks": {
   "final": "https://en.wikipedia.org/wiki/Kolmogorov–Arnold_Networks",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Krippendorff's_alpha": {
+  "final": "https://en.wikipedia.org/wiki/Krippendorff's_alpha",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Kruskal–Wallis_test": {
+  "final": "https://en.wikipedia.org/wiki/Kruskal–Wallis_test",
   "state": "ok",
   "status": 200
  },
@@ -4696,8 +5642,18 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Learning_vector_quantization": {
+  "final": "https://en.wikipedia.org/wiki/Learning_vector_quantization",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Least-angle_regression": {
   "final": "https://en.wikipedia.org/wiki/Least-angle_regression",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Least_mean_squares_filter": {
+  "final": "https://en.wikipedia.org/wiki/Least_mean_squares_filter",
   "state": "ok",
   "status": 200
  },
@@ -4706,8 +5662,18 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Lesk_algorithm": {
+  "final": "https://en.wikipedia.org/wiki/Lesk_algorithm",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Levenberg–Marquardt_algorithm": {
   "final": "https://en.wikipedia.org/wiki/Levenberg–Marquardt_algorithm",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Levene's_test": {
+  "final": "https://en.wikipedia.org/wiki/Levene's_test",
   "state": "ok",
   "status": 200
  },
@@ -4716,8 +5682,18 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Levinson_recursion": {
+  "final": "https://en.wikipedia.org/wiki/Levinson_recursion",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/LightGBM": {
   "final": "https://en.wikipedia.org/wiki/LightGBM",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Lilliefors_test": {
+  "final": "https://en.wikipedia.org/wiki/Lilliefors_test",
   "state": "ok",
   "status": 200
  },
@@ -4726,8 +5702,18 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Line_spectral_pairs": {
+  "final": "https://en.wikipedia.org/wiki/Line_spectral_pairs",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Linear_discriminant_analysis": {
   "final": "https://en.wikipedia.org/wiki/Linear_discriminant_analysis",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Linear_predictive_coding": {
+  "final": "https://en.wikipedia.org/wiki/Linear_predictive_coding",
   "state": "ok",
   "status": 200
  },
@@ -4821,6 +5807,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Mann–Whitney_U_test": {
+  "final": "https://en.wikipedia.org/wiki/Mann–Whitney_U_test",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Markov_chain": {
   "final": "https://en.wikipedia.org/wiki/Markov_chain",
   "state": "ok",
@@ -4868,6 +5859,11 @@
  },
  "https://en.wikipedia.org/wiki/Maximum-entropy_Markov_model": {
   "final": "https://en.wikipedia.org/wiki/Maximum-entropy_Markov_model",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/McNemar's_test": {
+  "final": "https://en.wikipedia.org/wiki/McNemar's_test",
   "state": "ok",
   "status": 200
  },
@@ -4928,6 +5924,11 @@
  },
  "https://en.wikipedia.org/wiki/Mirror_descent": {
   "final": "https://en.wikipedia.org/wiki/Mirror_descent",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Misra–Gries_summary": {
+  "final": "https://en.wikipedia.org/wiki/Misra–Gries_summary",
   "state": "ok",
   "status": 200
  },
@@ -5041,6 +6042,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Nemenyi_test": {
+  "final": "https://en.wikipedia.org/wiki/Nemenyi_test",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Nested_sampling_algorithm": {
   "final": "https://en.wikipedia.org/wiki/Nested_sampling_algorithm",
   "state": "ok",
@@ -5066,8 +6072,18 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/New_York_State_Identification_and_Intelligence_System": {
+  "final": "https://en.wikipedia.org/wiki/New_York_State_Identification_and_Intelligence_System",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Node2vec": {
   "final": "https://en.wikipedia.org/wiki/Node2vec",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Noise_reduction": {
+  "final": "https://en.wikipedia.org/wiki/Noise_reduction",
   "state": "ok",
   "status": 200
  },
@@ -5098,6 +6114,11 @@
  },
  "https://en.wikipedia.org/wiki/Normalization_(machine_learning)": {
   "final": "https://en.wikipedia.org/wiki/Normalization_(machine_learning)",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Numeral_(linguistics)": {
+  "final": "https://en.wikipedia.org/wiki/Numeral_(linguistics)",
   "state": "ok",
   "status": 200
  },
@@ -5146,6 +6167,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Otsu's_method": {
+  "final": "https://en.wikipedia.org/wiki/Otsu's_method",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Oversampling_and_undersampling_in_data_analysis": {
   "final": "https://en.wikipedia.org/wiki/Oversampling_and_undersampling_in_data_analysis",
   "state": "ok",
@@ -5186,13 +6212,28 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Perceptual_hashing": {
+  "final": "https://en.wikipedia.org/wiki/Perceptual_hashing",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Permutation_feature_importance": {
   "final": "https://en.wikipedia.org/wiki/Permutation_feature_importance",
   "state": "broken",
   "status": 404
  },
+ "https://en.wikipedia.org/wiki/Permutation_test": {
+  "final": "https://en.wikipedia.org/wiki/Permutation_test",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Phi_coefficient": {
   "final": "https://en.wikipedia.org/wiki/Phi_coefficient",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Pitch_detection_algorithm": {
+  "final": "https://en.wikipedia.org/wiki/Pitch_detection_algorithm",
   "state": "ok",
   "status": 200
  },
@@ -5341,6 +6382,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Rasch_model": {
+  "final": "https://en.wikipedia.org/wiki/Rasch_model",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Receiver_operating_characteristic": {
   "final": "https://en.wikipedia.org/wiki/Receiver_operating_characteristic",
   "state": "ok",
@@ -5416,6 +6462,16 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Rocchio_algorithm": {
+  "final": "https://en.wikipedia.org/wiki/Rocchio_algorithm",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Sample-rate_conversion": {
+  "final": "https://en.wikipedia.org/wiki/Sample-rate_conversion",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Scale-invariant_feature_transform": {
   "final": "https://en.wikipedia.org/wiki/Scale-invariant_feature_transform",
   "state": "ok",
@@ -5473,6 +6529,11 @@
  },
  "https://en.wikipedia.org/wiki/Shapley_value": {
   "final": "https://en.wikipedia.org/wiki/Shapley_value",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Shewhart_individuals_control_chart": {
+  "final": "https://en.wikipedia.org/wiki/Shewhart_individuals_control_chart",
   "state": "ok",
   "status": 200
  },
@@ -5546,6 +6607,12 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Source_separation": {
+  "final": "https://en.wikipedia.org/wiki/Source_separation",
+  "reason": "disambiguation page",
+  "state": "broken",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Sparse_PCA": {
   "final": "https://en.wikipedia.org/wiki/Sparse_PCA",
   "state": "ok",
@@ -5556,8 +6623,18 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Speaker_diarisation": {
+  "final": "https://en.wikipedia.org/wiki/Speaker_diarisation",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Spectral_clustering": {
   "final": "https://en.wikipedia.org/wiki/Spectral_clustering",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Speech_enhancement": {
+  "final": "https://en.wikipedia.org/wiki/Speech_enhancement",
   "state": "ok",
   "status": 200
  },
@@ -5573,6 +6650,11 @@
  },
  "https://en.wikipedia.org/wiki/Stein's_method": {
   "final": "https://en.wikipedia.org/wiki/Stein's_method",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Stemming": {
+  "final": "https://en.wikipedia.org/wiki/Stemming",
   "state": "ok",
   "status": 200
  },
@@ -5603,6 +6685,11 @@
  },
  "https://en.wikipedia.org/wiki/Subgradient_method": {
   "final": "https://en.wikipedia.org/wiki/Subgradient_method",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Suffix_array": {
+  "final": "https://en.wikipedia.org/wiki/Suffix_array",
   "state": "ok",
   "status": 200
  },
@@ -5681,8 +6768,18 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Thresholding_(image_processing)": {
+  "final": "https://en.wikipedia.org/wiki/Thresholding_(image_processing)",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Time_series": {
   "final": "https://en.wikipedia.org/wiki/Time_series",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Top-hat_transform": {
+  "final": "https://en.wikipedia.org/wiki/Top-hat_transform",
   "state": "ok",
   "status": 200
  },
@@ -5708,6 +6805,11 @@
  },
  "https://en.wikipedia.org/wiki/Triplet_loss": {
   "final": "https://en.wikipedia.org/wiki/Triplet_loss",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/TrueSkill": {
+  "final": "https://en.wikipedia.org/wiki/TrueSkill",
   "state": "ok",
   "status": 200
  },
@@ -5786,6 +6888,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Voice_activity_detection": {
+  "final": "https://en.wikipedia.org/wiki/Voice_activity_detection",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Wasserstein_GAN": {
   "final": "https://en.wikipedia.org/wiki/Wasserstein_GAN",
   "state": "ok",
@@ -5826,6 +6933,16 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/Wilcoxon_signed-rank_test": {
+  "final": "https://en.wikipedia.org/wiki/Wilcoxon_signed-rank_test",
+  "state": "ok",
+  "status": 200
+ },
+ "https://en.wikipedia.org/wiki/Winnow_(algorithm)": {
+  "final": "https://en.wikipedia.org/wiki/Winnow_(algorithm)",
+  "state": "ok",
+  "status": 200
+ },
  "https://en.wikipedia.org/wiki/Winsorizing": {
   "final": "https://en.wikipedia.org/wiki/Winsorizing",
   "state": "ok",
@@ -5851,6 +6968,11 @@
   "state": "ok",
   "status": 200
  },
+ "https://en.wikipedia.org/wiki/YCbCr": {
+  "final": "https://en.wikipedia.org/wiki/YCbCr",
+  "state": "ok",
+  "status": 200
+ },
  "https://eprints.soton.ac.uk/258942/1/Dualrr_ICML98.pdf": {
   "state": "refused",
   "status": 401
@@ -5860,6 +6982,10 @@
   "status": 200
  },
  "https://hal.science/hal-03953027": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://icml.cc/2011/papers/438_icmlpaper.pdf": {
   "state": "ok",
   "status": 200
  },
@@ -5887,9 +7013,17 @@
   "state": "ok",
   "status": 200
  },
+ "https://jmlr.org/papers/v7/crammer06a.html": {
+  "state": "ok",
+  "status": 200
+ },
  "https://journals.co.za/content/saimm/52/6/AJA0038223X_4792": {
   "state": "refused",
   "status": 403
+ },
+ "https://koreascience.kr/article/CFKO199811920214955.pdf": {
+  "state": "ok",
+  "status": 200
  },
  "https://lirias.kuleuven.be/handle/123456789/426382": {
   "state": "ok",
@@ -5903,9 +7037,21 @@
   "state": "ok",
   "status": 200
  },
+ "https://openlibrary.org/works/OL2392268W": {
+  "state": "unknown",
+  "status": 0
+ },
  "https://openlibrary.org/works/OL2393833W": {
   "state": "ok",
   "status": 200
+ },
+ "https://openlibrary.org/works/OL4216561W": {
+  "state": "unknown",
+  "status": 0
+ },
+ "https://openlibrary.org/works/OL4506215W": {
+  "state": "unknown",
+  "status": 0
  },
  "https://openlibrary.org/works/OL5264669W": {
   "state": "ok",
@@ -5971,6 +7117,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://papers.nips.cc/paper_files/paper/2006/hash/f44ee263952e65b3610b8ba51229d1f9-Abstract.html": {
+  "state": "ok",
+  "status": 200
+ },
  "https://papers.nips.cc/paper_files/paper/2007/hash/4daa3db355ef2b0e64b472968cb70f0d-Abstract.html": {
   "state": "ok",
   "status": 200
@@ -6031,6 +7181,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://proceedings.neurips.cc/paper_files/paper/1995/hash/9c3b1830513cc3b8fc4b76635d32e692-Abstract.html": {
+  "state": "ok",
+  "status": 200
+ },
  "https://proceedings.neurips.cc/paper_files/paper/1996/hash/d38901788c533e8286cb6400b40b386d-Abstract.html": {
   "state": "ok",
   "status": 200
@@ -6059,6 +7213,14 @@
   "state": "ok",
   "status": 200
  },
+ "https://proceedings.neurips.cc/paper_files/paper/2009/hash/8ebda540cbcc4d7336496819a46a1b68-Abstract.html": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://proceedings.neurips.cc/paper_files/paper/2013/file/1cecc7a77928ca8133fa24680a88d2f9-Paper.pdf": {
+  "state": "ok",
+  "status": 200
+ },
  "https://proceedings.neurips.cc/paper_files/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html": {
   "state": "ok",
   "status": 200
@@ -6079,6 +7241,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://snowballstem.org/texts/introduction.html": {
+  "state": "ok",
+  "status": 200
+ },
  "https://stacks.stanford.edu/file/druid:rq916rn6924/rq916rn6924.pdf": {
   "state": "ok",
   "status": 200
@@ -6091,6 +7257,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://users.cs.utah.edu/~pandey/courses/cs6968/spring23/papers/suffixarray.pdf": {
+  "state": "ok",
+  "status": 200
+ },
  "https://web.archive.org/web/20110218062857/http://homepages.sover.net:80/~nichael/nlc-publications/icga85/index.html": {
   "state": "ok",
   "status": 200
@@ -6099,11 +7269,23 @@
   "state": "ok",
   "status": 200
  },
+ "https://www.changpuak.ch/electronics/downloads/On_the_Theory_of_Filter_Amplifiers.pdf": {
+  "state": "ok",
+  "status": 200
+ },
  "https://www.cs.toronto.edu/~tijmen/csc321/slides/lecture_slides_lec6.pdf": {
   "state": "ok",
   "status": 200
  },
  "https://www.face-rec.org/algorithms/Kernel/kernelPCA_scholkopf.pdf": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://www.hackerfactor.com/blog/index.php?/archives/432-Looks-Like-It.html": {
+  "state": "ok",
+  "status": 200
+ },
+ "https://www.hackerfactor.com/blog/index.php?/archives/529-Kind-of-Like-That.html": {
   "state": "ok",
   "status": 200
  },
@@ -6175,6 +7357,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://www.math.unipd.it/~aiolli/corsi/0809/IR/irbookprint.pdf": {
+  "state": "ok",
+  "status": 200
+ },
  "https://www.microsoft.com/en-us/research/publication/from-ranknet-to-lambdarank-to-lambdamart-an-overview/": {
   "state": "ok",
   "status": 200
@@ -6184,6 +7370,10 @@
   "status": 202
  },
  "https://www.semanticscholar.org/paper/13b30e35b9a54dad07094cfe4f50d40ff15d8370": {
+  "state": "refused",
+  "status": 202
+ },
+ "https://www.semanticscholar.org/paper/15bb1365026071ae3423d64ed2d18c554cafd6f6": {
   "state": "refused",
   "status": 202
  },
@@ -6223,6 +7413,10 @@
   "state": "refused",
   "status": 202
  },
+ "https://www.semanticscholar.org/paper/3d07b5087e53c6f7c228b3c7e769494527be228e": {
+  "state": "refused",
+  "status": 202
+ },
  "https://www.semanticscholar.org/paper/405bde43709582b0026c0fd6f0afe2c3c57f792e": {
   "state": "refused",
   "status": 202
@@ -6248,6 +7442,10 @@
   "status": 202
  },
  "https://www.semanticscholar.org/paper/56623a496727d5c71491850e04512ddf4152b487": {
+  "state": "refused",
+  "status": 202
+ },
+ "https://www.semanticscholar.org/paper/635e1b5261ad1545aab7acde48efa267ae428fc3": {
   "state": "refused",
   "status": 202
  },
@@ -6279,6 +7477,10 @@
   "state": "refused",
   "status": 202
  },
+ "https://www.semanticscholar.org/paper/84f343209a5072509b93d16db408d4e9ad88a8a6": {
+  "state": "refused",
+  "status": 202
+ },
  "https://www.semanticscholar.org/paper/8b9a748ae77f9235396e04301b82143feb1167fe": {
   "state": "refused",
   "status": 202
@@ -6288,6 +7490,10 @@
   "status": 202
  },
  "https://www.semanticscholar.org/paper/9cbd5a66c1198d5a14f13e03483b69321024444b": {
+  "state": "refused",
+  "status": 202
+ },
+ "https://www.semanticscholar.org/paper/9f414c81159b5e8296a267d5ae95a5bf464061d1": {
   "state": "refused",
   "status": 202
  },
@@ -6343,6 +7549,10 @@
   "state": "refused",
   "status": 202
  },
+ "https://www.semanticscholar.org/paper/cb826a3899752b796f14df1c50378c64954a6b0a": {
+  "state": "refused",
+  "status": 202
+ },
  "https://www.semanticscholar.org/paper/d017e0a6a9b93dcab7cdcd44b17544c04f7678d2": {
   "state": "refused",
   "status": 202
@@ -6391,6 +7601,10 @@
   "state": "ok",
   "status": 200
  },
+ "https://www.w3.org/Graphics/JPEG/jfif3.pdf": {
+  "state": "ok",
+  "status": 200
+ },
  "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2010/EECS-2010-24.html": {
   "state": "ok",
   "status": 200
@@ -6427,6 +7641,14 @@
   "state": "refused",
   "status": 403
  },
+ "https://zbmath.org/3152611": {
+  "state": "refused",
+  "status": 403
+ },
+ "https://zbmath.org/3153601": {
+  "state": "refused",
+  "status": 403
+ },
  "https://zbmath.org/3155238": {
   "state": "refused",
   "status": 403
@@ -6447,6 +7669,10 @@
   "state": "refused",
   "status": 403
  },
+ "https://zbmath.org/3502485": {
+  "state": "refused",
+  "status": 403
+ },
  "https://zbmath.org/3596112": {
   "state": "refused",
   "status": 403
@@ -6456,6 +7682,10 @@
   "status": 403
  },
  "https://zbmath.org/3612796": {
+  "state": "refused",
+  "status": 403
+ },
+ "https://zbmath.org/3624650": {
   "state": "refused",
   "status": 403
  },

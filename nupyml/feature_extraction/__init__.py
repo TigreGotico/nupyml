@@ -29,24 +29,41 @@ topic land in the same direction -- which is what makes cosine similarity
 meaningful, and why ``Normalizer``-style row scaling is the default here.
 
 ``ngram_range`` buys back a little of the word order that the bag of words threw
-away, at the cost of a much larger vocabulary.
+away, at the cost of a much larger vocabulary. ``analyzer`` changes the terms
+from words to character n-grams, or to what a callable returns.
 """
-import re
+from collections import Counter, defaultdict
 
 import numpy as np
 import scipy.sparse as sp
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
 from ..utils._index32 import narrow_indices
+from ._analysis import build_analyzer, check_documents, scale_rows
 
-_TOKEN_RE = re.compile(r"(?u)\b\w\w+\b")
+WORD_PATTERN = r"(?u)\b\w\w+\b"
 
 
 class CountVectorizer(BaseEstimator, TransformerMixin):
+    """Count the terms of each document, one column for each term of the training text.
+
+    ``analyzer`` is ``"word"``, ``"char"``, ``"char_wb"`` or a callable that
+    takes a document and returns its terms. ``ngram_range`` counts words for
+    ``"word"`` and characters for the other two.
+
+    ``max_features`` keeps the terms with the largest total count, or with
+    ``binary=True`` those in the most documents. Of equal terms, the first in
+    alphabetical order stays.
+    """
+
     _estimator_tags = {"input": "text"}
+    # for a model that was saved before the class had the parameters
+    analyzer = "word"
+    token_pattern = WORD_PATTERN
 
     def __init__(self, lowercase=True, ngram_range=(1, 1), min_df=1,
-                 max_df=1.0, max_features=None, binary=False, stop_words=None):
+                 max_df=1.0, max_features=None, binary=False, stop_words=None,
+                 analyzer="word", token_pattern=WORD_PATTERN):
         self.lowercase = lowercase
         self.ngram_range = ngram_range
         self.min_df = min_df
@@ -54,69 +71,63 @@ class CountVectorizer(BaseEstimator, TransformerMixin):
         self.max_features = max_features
         self.binary = binary
         self.stop_words = stop_words
-
-    def _tokenize(self, doc):
-        if self.lowercase:
-            doc = doc.lower()
-        tokens = _TOKEN_RE.findall(doc)
-        if self.stop_words:
-            tokens = [t for t in tokens if t not in self.stop_words]
-        lo, hi = self.ngram_range
-        out = []
-        for n in range(lo, hi + 1):
-            out.extend(" ".join(tokens[i:i + n])
-                       for i in range(len(tokens) - n + 1))
-        return out
+        self.analyzer = analyzer
+        self.token_pattern = token_pattern
 
     def fit(self, raw_documents, y=None):
         self.fit_transform(raw_documents)
         return self
 
     def fit_transform(self, raw_documents, y=None):
-        docs = [self._tokenize(d) for d in raw_documents]
-        n_docs = len(docs)
-        df = {}
-        tf = {}
-        for tokens in docs:
-            seen = set(tokens)
-            for t in seen:
-                df[t] = df.get(t, 0) + 1
-            for t in tokens:
-                tf[t] = tf.get(t, 0) + 1
+        columns = defaultdict()             # a new term gets the next free column
+        columns.default_factory = columns.__len__
+        X = self._count(raw_documents, columns.__getitem__, columns)
+        n_docs = X.shape[0]
+        df = np.bincount(X.indices, minlength=X.shape[1])
         max_df_count = self.max_df * n_docs if isinstance(self.max_df, float) \
             else self.max_df
         min_df_count = self.min_df * n_docs if isinstance(self.min_df, float) \
             else self.min_df
-        terms = [t for t, c in df.items()
-                 if min_df_count <= c <= max_df_count]
+        kept = (min_df_count <= df) & (df <= max_df_count)
+        terms = [t for t, keep in zip(columns, kept.tolist()) if keep]
         if self.max_features is not None:
-            terms.sort(key=lambda t: (-tf[t], t))
+            tf = df if self.binary else \
+                np.bincount(X.indices, weights=X.data, minlength=X.shape[1])
+            terms.sort(key=lambda t: (-tf[columns[t]], t))
             terms = terms[: self.max_features]
         terms.sort()
         self.vocabulary_ = {t: i for i, t in enumerate(terms)}
-        return self._count(docs)
+        X = X[:, [columns[t] for t in terms]]
+        X.sort_indices()
+        return self._binarized(X)
 
-    def _count(self, docs):
-        vocab = self.vocabulary_
-        rows, cols, vals = [], [], []
-        for i, tokens in enumerate(docs):
-            counts = {}
-            for t in tokens:
-                j = vocab.get(t)
-                if j is not None:
-                    counts[j] = counts.get(j, 0) + 1
-            rows.extend([i] * len(counts))
-            cols.extend(counts.keys())
-            vals.extend(counts.values())
-        X = narrow_indices(sp.csr_array(
-            (vals, (rows, cols)), shape=(len(docs), len(vocab)), dtype=np.float64))
+    def _count(self, raw_documents, column_of, columns):
+        """Counts of the terms in CSR form. ``column_of(term)`` is None for a term
+        that has no column; ``columns`` holds the columns, all of them at the end."""
+        analyze = build_analyzer(self.analyzer, self.ngram_range, self.lowercase,
+                                 self.token_pattern, self.stop_words)
+        indptr, indices, counts = [0], [], []
+        for doc in check_documents(raw_documents):
+            for term, count in Counter(analyze(doc)).items():
+                column = column_of(term)
+                if column is not None:
+                    indices.append(column)
+                    counts.append(count)
+            indptr.append(len(indices))
+        return narrow_indices(sp.csr_array(
+            (np.array(counts, dtype=np.float64), indices, indptr),
+            shape=(len(indptr) - 1, len(columns))))
+
+    def _binarized(self, X):
         if self.binary:
             X.data[:] = 1.0
         return X
 
     def transform(self, raw_documents):
         check_is_fitted(self, "vocabulary_")
-        return self._count([self._tokenize(d) for d in raw_documents])
+        X = self._count(raw_documents, self.vocabulary_.get, self.vocabulary_)
+        X.sort_indices()
+        return self._binarized(X)
 
     def get_feature_names_out(self):
         check_is_fitted(self, "vocabulary_")
@@ -124,12 +135,20 @@ class CountVectorizer(BaseEstimator, TransformerMixin):
 
 
 class TfidfVectorizer(CountVectorizer):
+    """``CountVectorizer`` with each count weighted by how rare its term is.
+
+    ``analyzer``, ``ngram_range`` and ``token_pattern`` are those of
+    ``CountVectorizer``.
+    """
+
     def __init__(self, lowercase=True, ngram_range=(1, 1), min_df=1,
                  max_df=1.0, max_features=None, stop_words=None,
-                 norm="l2", smooth_idf=True, sublinear_tf=False):
+                 norm="l2", smooth_idf=True, sublinear_tf=False,
+                 analyzer="word", token_pattern=WORD_PATTERN):
         super().__init__(lowercase=lowercase, ngram_range=ngram_range,
                          min_df=min_df, max_df=max_df,
-                         max_features=max_features, stop_words=stop_words)
+                         max_features=max_features, stop_words=stop_words,
+                         analyzer=analyzer, token_pattern=token_pattern)
         self.norm = norm
         self.smooth_idf = smooth_idf
         self.sublinear_tf = sublinear_tf
@@ -151,19 +170,10 @@ class TfidfVectorizer(CountVectorizer):
         return self._tfidf(super().transform(raw_documents))
 
     def _tfidf(self, X):
-        X = X.copy()
         if self.sublinear_tf:
             X.data = 1.0 + np.log(X.data)
-        X = X.multiply(self.idf_).tocsr()
-        if self.norm == "l2":
-            norms = np.sqrt(X.multiply(X).sum(axis=1))
-            norms[norms == 0.0] = 1.0
-            X = sp.diags_array(1.0 / norms) @ X
-        elif self.norm == "l1":
-            norms = abs(X).sum(axis=1)
-            norms[norms == 0.0] = 1.0
-            X = sp.diags_array(1.0 / norms) @ X
-        return X.tocsr()
+        X.data *= self.idf_[X.indices]
+        return scale_rows(X, self.norm)
 
 
 from ._hashing import FeatureHasher, DictVectorizer, HashingVectorizer  # noqa: E402

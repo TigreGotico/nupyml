@@ -43,9 +43,9 @@ class StateSpaceModel(Module):
         u = Tensor._wrap(u)
         b, T, _ = u.shape
         Bu = self.encode(u)                            # (b, T, state) = B u_t
-        decay = self.a(Tensor(np.ones((1, 1)))).sigmoid()   # (1, state), in (0,1)
+        decay = self.a(Tensor(np.ones((1, 1)), dtype=Bu.dtype)).sigmoid()   # (1, state), in (0,1)
         outs = []
-        x = Tensor(np.zeros((b, self.state_dim)))
+        x = Tensor(np.zeros((b, self.state_dim)), dtype=Bu.dtype)
         for t in range(T):
             x = x * decay + Bu[:, t]                    # x_t = A x_{t-1} + B u_t
             outs.append(self.decode(x))

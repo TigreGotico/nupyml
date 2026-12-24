@@ -30,15 +30,42 @@ import numpy as np
 from scipy.special import logsumexp
 
 from ..base import BaseEstimator, ClassifierMixin, TransformerMixin, check_is_fitted
+from ..covariance import LedoitWolf, ShrunkCovariance
 from ..preprocessing import LabelEncoder
 from ..utils import check_X_y, check_array
 
 
+def _shrunk_covariance(X, shrinkage):
+    if shrinkage == "auto":
+        scale = X.std(axis=0)
+        scale[scale == 0] = 1.0
+        return LedoitWolf().fit(X / scale).covariance_ * np.outer(scale, scale)
+    if isinstance(shrinkage, str) or not 0 <= shrinkage <= 1:
+        raise ValueError(f"shrinkage must be None, 'auto' or a number from 0 to "
+                         f"1, got {shrinkage!r}")
+    return ShrunkCovariance(shrinkage=shrinkage).fit(X).covariance_
+
+
 class LinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin,
                                  TransformerMixin):
-    def __init__(self, n_components=None, reg=1e-6):
+    """One Gaussian for each class, with one covariance for all classes.
+
+    ``shrinkage`` blends the covariance of each class with a scaled identity.
+    It helps when the features are many and the samples are few. A number from
+    0 to 1 sets the part of the identity. "auto" computes it for each class
+    with the formula of Ledoit and Wolf (2004), on standardised features. The
+    shared covariance is then the mean over the classes, weighted by the class
+    priors. With ``None``, it is the pooled covariance of the samples.
+
+    ``reg`` is added to the diagonal in all cases.
+    """
+
+    shrinkage = None        # a saved model can lack it
+
+    def __init__(self, n_components=None, reg=1e-6, shrinkage=None):
         self.n_components = n_components
         self.reg = reg
+        self.shrinkage = shrinkage
 
     def fit(self, X, y):
         X, y = check_X_y(X, y)
@@ -49,12 +76,17 @@ class LinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin,
         n, d = X.shape
         self.priors_ = np.bincount(y_idx, minlength=k) / n
         self.means_ = np.array([X[y_idx == c].mean(axis=0) for c in range(k)])
-        # pooled within-class covariance
         Sw = np.zeros((d, d))
-        for c in range(k):
-            diff = X[y_idx == c] - self.means_[c]
-            Sw += diff.T @ diff
-        Sw /= n - k
+        if self.shrinkage is None:
+            # pooled within-class covariance
+            for c in range(k):
+                diff = X[y_idx == c] - self.means_[c]
+                Sw += diff.T @ diff
+            Sw /= n - k
+        else:
+            for c in range(k):
+                Sw += self.priors_[c] * _shrunk_covariance(X[y_idx == c],
+                                                           self.shrinkage)
         Sw += self.reg * np.eye(d)
         self.covariance_ = Sw
         Sw_inv = np.linalg.inv(Sw)
@@ -135,4 +167,7 @@ class QuadraticDiscriminantAnalysis(BaseEstimator, ClassifierMixin):
         return np.exp(lp - logsumexp(lp, axis=1, keepdims=True))
 
 
-__all__ = ["LinearDiscriminantAnalysis", "QuadraticDiscriminantAnalysis"]
+from ._rda import RegularizedDiscriminantAnalysis  # noqa: E402
+
+__all__ = ["LinearDiscriminantAnalysis", "QuadraticDiscriminantAnalysis",
+           "RegularizedDiscriminantAnalysis"]
