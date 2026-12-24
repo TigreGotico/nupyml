@@ -1276,6 +1276,7 @@
    "douglas_rachford",
    "fista",
    "frank_wolfe",
+   "greedy_set_cover",
    "interior_point_qp",
    "lasso_fista",
    "lbfgs",
