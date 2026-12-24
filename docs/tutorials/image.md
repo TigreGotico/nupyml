@@ -69,13 +69,12 @@ Each border is an array of (row, column) pixels in walking order. A parent of -1
 | Keypoints | `sift`, `orb_descriptors`, `match_descriptors`, `blob_detection`, `BagOfVisualWords`, `match_template` |
 | Face recognition | `LBPFaceRecognizer` |
 | Motion | `lucas_kanade`, `horn_schunck` |
-| Tracking | `MOSSETracker` |
+| Tracking | `MOSSETracker`, `SortTracker` |
 | Segmentation | `slic`, `felzenszwalb`, `MeanShiftSegmentation`, `watershed`, `active_contour`, `graph_cut_segmentation` |
 | Pyramids and resizing | `gaussian_pyramid`, `laplacian_pyramid`, `pyramid_reconstruct`, `seam_carving` |
 | Denoising | `bilateral_filter`, `non_local_means`, `total_variation_denoise`, `anisotropic_diffusion` |
 | Geometry | `estimate_homography`, `ransac_homography`, `fundamental_matrix`, `ransac_fundamental` |
 | Detection | `HOGDetector`, `ViolaJones` |
-| Tracking | `MOSSETracker`, `SortTracker` |
 
 ## Find one kind of object
 
