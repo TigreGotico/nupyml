@@ -63,9 +63,10 @@ def check_array(X, dtype=np.float64, accept_sparse=False, ensure_2d=True,
     """Input validation on an array-like.
 
     ``accept_sparse`` sets what happens to a ``scipy.sparse`` matrix: False
-    refuses it, True gives it back as CSR, and ``"dense"`` gives a dense array
-    for a solver that needs dense columns. A CSR result gets the same dtype
-    and finite-value checks as a dense array. With ``ensure_2d`` a 1-D sparse
+    refuses it, True gives it back as a ``csr_array``, and ``"dense"`` gives a
+    dense array for a solver that needs dense columns. A CSR result gets the same
+    dtype and finite-value checks as a dense array. It shares the data of ``X``
+    unless a conversion or ``copy`` needs new data. With ``ensure_2d`` a 1-D sparse
     array is refused: it is what ``X[i]`` gives for one row.
     """
     if sp.issparse(X):
@@ -79,8 +80,9 @@ def check_array(X, dtype=np.float64, accept_sparse=False, ensure_2d=True,
         if accept_sparse == "dense":
             X = X.toarray()
     if sp.issparse(X):
-        if X.ndim == 2:     # tocsr refuses a 1-D array before scipy 1.14
-            X = X.tocsr().astype(dtype, copy=copy) if dtype is not None else X.tocsr()
+        if X.ndim == 2:     # CSR refuses a 1-D array before scipy 1.14
+            # an array, not a matrix: * and ** of a matrix are matrix products
+            X = sp.csr_array(X, dtype=dtype, copy=copy)
     else:
         X = np.array(X, dtype=dtype) if copy else np.asarray(X, dtype=dtype)
     if ensure_2d:
@@ -144,18 +146,23 @@ def _refuse_sparse_row(X):
 def _as_rows(X):
     """``X`` in a form that takes a row index, with its values unchecked.
 
-    A sparse matrix comes back as CSR and other input as an array. A list of
+    Sparse input comes back as a ``csr_array`` and other input as an array. A list of
     strings gives an object array, because a string array has the width of the
     longest text in each row.
     """
     if sp.issparse(X):
         _refuse_sparse_row(X)
-        return X.tocsr()
+        return sp.csr_array(X)
     is_text = isinstance(X, (list, tuple)) and len(X) > 0 and isinstance(X[0], str)
     X = np.asarray(X, dtype=object if is_text else None)
     if X.ndim == 0:
         raise ValueError(f"Expected one row for each sample, got {X.item()!r}")
     return X
+
+
+def _no_matrix(X):
+    """``X``, with a ``csr_array`` in the place of an old sparse matrix."""
+    return sp.csr_array(X) if sp.isspmatrix(X) else X
 
 
 def _as_weights(sample_weight, n):

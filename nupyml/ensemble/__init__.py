@@ -676,6 +676,7 @@ class VotingClassifier(BaseEstimator, ClassifierMixin):
         check_is_fitted(self, "estimators_")
         if self.voting == "soft":
             return self.classes_[np.argmax(self.predict_proba(X), axis=1)]
+        X = _as_rows(X)
         preds = np.array([est.predict(X) for _, est in self.estimators_])
         out = []
         for col in preds.T:

@@ -166,7 +166,7 @@ def five_by_two_cv(estimator_a, estimator_b, X, y, scoring=None,
     """
     from ..model_selection import KFold, StratifiedKFold, check_scoring
     scoring = check_scoring(scoring)
-    X = X.tocsr() if sparse.issparse(X) else np.asarray(X)
+    X = sparse.csr_array(X) if sparse.issparse(X) else np.asarray(X)
     y = np.asarray(y)
     rng = check_random_state(random_state)
     splitter = (StratifiedKFold
