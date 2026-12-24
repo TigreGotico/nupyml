@@ -54,6 +54,14 @@ def test_neural_models_use_the_known_average_for_an_id_with_no_rating(cls, seed)
 
 
 @pytest.mark.parametrize("cls", [NeuralCF, DeepFM])
+def test_neural_models_take_the_ids_of_a_float_array(cls):
+    data = np.array(RATINGS)
+    model = cls(epochs=3, random_state=0).fit(data)
+    for u, i, _ in data:
+        assert model.predict(u, i) == model.predict(int(u), int(i))
+
+
+@pytest.mark.parametrize("cls", [NeuralCF, DeepFM])
 def test_neural_models_saved_without_averages_predict_the_mean_out_of_range(cls):
     model = cls(epochs=3, random_state=0).fit(RATINGS)
     known = model.predict(0, 0)
@@ -155,6 +163,20 @@ def test_a_negative_id_is_refused(cls, ids):
     if hasattr(model, "recommend"):
         with pytest.raises(ValueError, match="negative"):
             model.recommend(-1)
+
+
+@pytest.mark.parametrize("model", [MatrixFactorization(random_state=0), SLIM()])
+def test_recommend_refuses_a_negative_id_in_exclude(model):
+    model.fit(RATINGS)
+    assert set(model.recommend(0, exclude=iter([0, 2]))[:1]) == {1}
+    with pytest.raises(ValueError, match="negative"):
+        model.recommend(0, exclude=[0, -1])
+
+
+def test_gru4rec_reads_a_session_from_an_iterator():
+    model = GRU4Rec(4, epochs=2, random_state=0).fit([[0, 1, 2], [2, 3]])
+    assert model.recommend(iter([0, 1])).tolist() == model.recommend([0, 1]).tolist()
+    assert model.predict_next(iter([0, 1])) == model.predict_next([0, 1])
 
 
 def test_bpr_and_gru4rec_refuse_a_negative_id():

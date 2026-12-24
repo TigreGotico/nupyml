@@ -8,7 +8,7 @@ import numpy as np
 
 from ..base import BaseEstimator
 from ..utils import check_random_state
-from ._ids import check_ids
+from ._ids import check_id, check_ids
 
 
 def _check_finite(model, *parameters):
@@ -113,7 +113,7 @@ class MatrixFactorization(BaseEstimator):
         return self
 
     def predict(self, user, item):
-        check_ids(user, item)
+        check_id(user, item)
         pred = (self.global_mean_ + self.user_bias_[user]
                 + self.item_bias_[item] + self.P_[user] @ self.Q_[item])
         return float(pred)
@@ -124,7 +124,9 @@ class MatrixFactorization(BaseEstimator):
         scores = self.global_mean_ + self.user_bias_[user] + self.item_bias_ \
             + self.Q_ @ self.P_[user]
         if exclude is not None:
-            scores[list(exclude)] = -np.inf
+            exclude = list(exclude)
+            check_ids(exclude)
+            scores[exclude] = -np.inf
         return np.argsort(scores)[::-1][:n]
 
 
@@ -203,7 +205,7 @@ class ALS(BaseEstimator):
         return self
 
     def predict(self, user, item):
-        check_ids(user, item)
+        check_id(user, item)
         return float(self.P_[user] @ self.Q_[item])
 
 
@@ -300,7 +302,7 @@ class BPR(BaseEstimator):
         return self
 
     def score(self, user, item):
-        check_ids(user, item)
+        check_id(user, item)
         return float(self.P_[user] @ self.Q_[item])
 
     def recommend(self, user, n=10):
@@ -553,7 +555,7 @@ class SVDpp(BaseEstimator):
         return self.P_[user] + sqrt_n * self.Y_[Nu].sum(axis=0)
 
     def predict(self, user, item):
-        check_ids(user, item)
+        check_id(user, item)
         pred = (self.global_mean_ + self.user_bias_[user]
                 + self.item_bias_[item] + self._p_eff(user) @ self.Q_[item])
         return float(pred)

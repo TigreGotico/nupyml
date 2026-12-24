@@ -10,7 +10,7 @@ import numpy as np
 from ..base import BaseEstimator
 from ..autograd import Tensor
 from .. import nn
-from ._ids import check_ids
+from ._ids import check_id, check_ids
 
 
 def _dims(triples):
@@ -28,7 +28,8 @@ def _averages(ids, ratings, n, default):
 
 
 def _predict(model, user, item):
-    check_ids(user, item)
+    user, item = int(user), int(item)       # a float id is valid, as in the fit
+    check_id(user, item)
     known_user = user < model.n_users_ and model.user_emb_.weight.data[user].any()
     known_item = item < model.n_items_ and model.item_emb_.weight.data[item].any()
     if known_user and known_item:

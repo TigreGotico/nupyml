@@ -14,7 +14,7 @@ import numpy as np
 
 from ..base import BaseEstimator
 from ..utils import check_random_state
-from ._ids import check_ids
+from ._ids import check_id, check_ids
 
 
 def _build_matrix(triples):
@@ -71,7 +71,7 @@ class UserBasedCF(BaseEstimator):
         return self
 
     def predict(self, user, item):
-        check_ids(user, item)
+        check_id(user, item)
         raters = np.where(self.M_[:, item])[0]
         if len(raters) == 0:
             return float(self.user_means_[user])
@@ -118,7 +118,7 @@ class ItemBasedCF(BaseEstimator):
         return self
 
     def predict(self, user, item):
-        check_ids(user, item)
+        check_id(user, item)
         rated = np.where(self.M_[user])[0]
         if len(rated) == 0:
             return float(self.item_means_[item])
@@ -185,14 +185,16 @@ class SLIM(BaseEstimator):
         return self
 
     def predict(self, user, item):
-        check_ids(user, item)
+        check_id(user, item)
         return float(self.R_[user] @ self.W_[:, item])
 
     def recommend(self, user, n=10, exclude=None):
         check_ids(user)
         scores = self.R_[user] @ self.W_
         if exclude is not None:
-            scores[list(exclude)] = -np.inf
+            exclude = list(exclude)
+            check_ids(exclude)
+            scores[exclude] = -np.inf
         return np.argsort(scores)[::-1][:n]
 
 

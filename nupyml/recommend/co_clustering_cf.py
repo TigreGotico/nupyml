@@ -1,7 +1,7 @@
 """Collaborative filtering via simultaneous user AND item clustering"""
 import numpy as np
 from ..base import BaseEstimator
-from ._ids import check_ids
+from ._ids import check_id, check_ids
 
 
 def _matrix(triples):
@@ -73,7 +73,7 @@ class CoClusteringCF(BaseEstimator):
         return self
 
     def predict(self, user, item):
-        check_ids(user, item)
+        check_id(user, item)
         known_user = user < self.M_.shape[0] and self.M_[user].any()
         known_item = item < self.M_.shape[1] and self.M_[:, item].any()
         if not (known_user and known_item):

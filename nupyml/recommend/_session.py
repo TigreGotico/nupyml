@@ -81,11 +81,12 @@ class GRU4Rec(BaseEstimator):
         return self
 
     def recommend(self, session, k=5, exclude_seen=True):
-        check_ids(list(session))
-        logits = self._logits(list(session)).data[-1]  # scores after the last item
+        session = list(session)
+        check_ids(session)
+        logits = self._logits(session).data[-1]  # scores after the last item
         if exclude_seen:
             logits = logits.copy()
-            logits[list(session)] = -np.inf
+            logits[session] = -np.inf
         return np.argsort(logits)[::-1][:k]
 
     def predict_next(self, session):
