@@ -10,13 +10,37 @@ import numpy as np
 from ..base import BaseEstimator
 from ..autograd import Tensor
 from .. import nn
+from ._ids import check_id, check_ids
 
 
 def _dims(triples):
     triples = [(int(u), int(i), float(r)) for u, i, r in triples]
+    check_ids([t[:2] for t in triples])
     nu = max(u for u, _, _ in triples) + 1
     ni = max(i for _, i, _ in triples) + 1
     return triples, nu, ni
+
+
+def _averages(ids, ratings, n, default):
+    """The average rating of each id, ``default`` for an id with no rating."""
+    count = np.bincount(ids, minlength=n)
+    return np.where(count > 0, np.bincount(ids, ratings, n) / np.maximum(count, 1), default)
+
+
+def _predict(model, user, item):
+    user, item = int(user), int(item)       # a float id is valid, as in the fit
+    check_id(user, item)
+    known_user = user < model.n_users_ and model.user_emb_.weight.data[user].any()
+    known_item = item < model.n_items_ and model.item_emb_.weight.data[item].any()
+    if known_user and known_item:
+        return float(model._forward([user], [item]).data[0]) + model.global_mean_
+    # a model saved without the averages gives the global mean
+    saved = vars(model)
+    if known_user and "user_avg_" in saved:
+        return float(saved["user_avg_"][user])
+    if known_item and "item_avg_" in saved:
+        return float(saved["item_avg_"][item])
+    return model.global_mean_
 
 
 class NeuralCF(BaseEstimator):
@@ -31,6 +55,10 @@ class NeuralCF(BaseEstimator):
     affinities (a user who likes A and B but not their "average") that a dot
     product cannot represent -- the reason neural CF can beat classic MF given
     enough interaction data.
+
+    A user or an item with no rating in the fit has no embedding. The prediction
+    is then the average rating of the known one, or the global mean when neither
+    is known.
     """
 
     def __init__(self, n_factors=16, hidden=(32, 16), epochs=30, lr=0.01,
@@ -60,7 +88,12 @@ class NeuralCF(BaseEstimator):
         U = np.array([u for u, _, _ in triples])
         I = np.array([i for _, i, _ in triples])
         R = np.array([r for _, _, r in triples])
+        # a zero row marks an id with no rating; training never reads it
+        self.user_emb_.weight.data[np.setdiff1d(np.arange(nu), U)] = 0.0
+        self.item_emb_.weight.data[np.setdiff1d(np.arange(ni), I)] = 0.0
         self.global_mean_ = float(R.mean())
+        self.user_avg_ = _averages(U, R, nu, self.global_mean_)
+        self.item_avg_ = _averages(I, R, ni, self.global_mean_)
         n = len(R)
         for _ in range(self.epochs):
             perm = rng.permutation(n)
@@ -78,9 +111,7 @@ class NeuralCF(BaseEstimator):
         return self.mlp_(e).reshape(-1)
 
     def predict(self, user, item):
-        if user >= self.n_users_ or item >= self.n_items_:
-            return self.global_mean_
-        return float(self._forward([user], [item]).data[0]) + self.global_mean_
+        return _predict(self, user, item)
 
 
 class DeepFM(BaseEstimator):
@@ -93,6 +124,10 @@ class DeepFM(BaseEstimator):
     interactions jointly with no manual feature engineering and no separate
     pre-training. Here the "features" are the user and item ids; the FM component
     is the dot product plus biases, the deep component an MLP over the embeddings.
+
+    A user or an item with no rating in the fit has no embedding. The prediction
+    is then the average rating of the known one, or the global mean when neither
+    is known.
     """
 
     def __init__(self, n_factors=16, hidden=(32,), epochs=30, lr=0.01,
@@ -125,7 +160,12 @@ class DeepFM(BaseEstimator):
         U = np.array([u for u, _, _ in triples])
         I = np.array([i for _, i, _ in triples])
         R = np.array([r for _, _, r in triples])
+        # a zero row marks an id with no rating; training never reads it
+        self.user_emb_.weight.data[np.setdiff1d(np.arange(nu), U)] = 0.0
+        self.item_emb_.weight.data[np.setdiff1d(np.arange(ni), I)] = 0.0
         self.global_mean_ = float(R.mean())
+        self.user_avg_ = _averages(U, R, nu, self.global_mean_)
+        self.item_avg_ = _averages(I, R, ni, self.global_mean_)
         n = len(R)
         for _ in range(self.epochs):
             perm = rng.permutation(n)
@@ -145,9 +185,7 @@ class DeepFM(BaseEstimator):
         return fm + deep                              # low-order FM + high-order deep
 
     def predict(self, user, item):
-        if user >= self.n_users_ or item >= self.n_items_:
-            return self.global_mean_
-        return float(self._forward([user], [item]).data[0]) + self.global_mean_
+        return _predict(self, user, item)
 
 
 __all__ = ["NeuralCF", "DeepFM"]

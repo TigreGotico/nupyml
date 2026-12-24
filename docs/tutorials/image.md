@@ -31,8 +31,30 @@ print(ii[-1, -1], img.sum())
 | `gabor_kernel`, `gabor_features` | Gabor filter banks |
 | `integral_image`, `rectangle_sum` | Constant-time box sums |
 | `label`, `erosion`, `dilation`, `opening`, `closing` | Connected components and binary morphology |
+| `border_following` | Outlines and their nesting |
 | `hough_line`, `hough_circles` | Voting in parameter space |
 | `hu_moments` | Invariant moments |
+
+## Outlines and nesting
+
+`border_following` gives the outline of each part of a mask and of each hole. `parent` tells which outline directly surrounds each one. Use it when the shape or the nesting of a part is important. `label` gives only the parts. This example is a square ring with a dot in its hole.
+
+```python
+import numpy as np
+from nupyml.image import border_following
+
+mask = np.zeros((7, 7), dtype=bool)
+mask[1:6, 1:6] = True
+mask[2:5, 2:5] = False
+mask[3, 3] = True
+borders, parent, is_hole = border_following(mask)
+print([len(b) for b in borders])
+print(parent.tolist(), is_hole.tolist())
+# [16, 12, 1]
+# [-1, 0, 1] [False, True, False]
+```
+
+Each border is an array of (row, column) pixels in walking order. A parent of -1 is the frame of the image. Foreground is 8-connected and background is 4-connected.
 
 ## Features and geometry
 
@@ -51,7 +73,32 @@ print(ii[-1, -1], img.sum())
 | Pyramids and resizing | `gaussian_pyramid`, `laplacian_pyramid`, `pyramid_reconstruct`, `seam_carving` |
 | Denoising | `bilateral_filter`, `non_local_means`, `total_variation_denoise`, `anisotropic_diffusion` |
 | Geometry | `estimate_homography`, `ransac_homography`, `fundamental_matrix`, `ransac_fundamental` |
-| Detection | `ViolaJones` |
+| Detection | `HOGDetector`, `ViolaJones` |
+
+## Find one kind of object
+
+`HOGDetector` learns from small pictures of one size. Some show the object and the others show background. The larger label is the object. `detect` then scores each window of a large image at several sizes, and gives one box for each object. Use it for one rigid, upright object when you have a few hundred pictures and no GPU.
+
+```python
+import numpy as np
+from nupyml.image import HOGDetector
+
+rng = np.random.default_rng(0)
+y, x = np.mgrid[:16, :16] - 7.5
+disc = (np.hypot(x, y) < 5).astype(float)
+windows = rng.normal(0, 0.1, (40, 16, 16))
+labels = np.arange(40) % 2
+windows[labels == 1] += disc
+
+det = HOGDetector(pixels_per_cell=(4, 4), stride=4, C=1.0).fit(windows, labels)
+scene = rng.normal(0, 0.1, (48, 64))
+scene[20:36, 32:48] += disc
+boxes, scores = det.detect(scene)
+print(boxes[0])
+# [32. 20. 48. 36.]
+```
+
+Give `negative_images`, large pictures without the object, to `fit`. The detector scans them, adds its false detections to the background windows and trains again. All these windows stay in memory, so large pictures at a small `stride` need much memory. The image is not enlarged, so the detector does not find an object smaller than the window. It scores each window from the pixels of that window only, so `decision_function` of a cut-out window gives the score that `detect` uses at full size.
 
 ## Notes on filters and segmentation
 

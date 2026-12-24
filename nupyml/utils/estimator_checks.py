@@ -138,6 +138,9 @@ def _make_data(estimator):
         return A, types
     if kind == "sequence":
         return _sentences()
+    if kind == "frames":
+        X, labels = _sentences()
+        return X, [(int(s[0, 0] % 2), y) for s, y in zip(X, labels)]
     if kind == "series":
         return _series(), None
     if kind == "demand":
@@ -196,6 +199,8 @@ def _predict(estimator, X):
     pred = estimator.predict(X)
     if get_tags(estimator)["input"] == "sequence":
         return np.concatenate([np.asarray(p) for p in pred])
+    if get_tags(estimator)["input"] == "frames":
+        return np.concatenate([np.r_[intent, labels] for intent, labels in pred])
     return pred
 
 
@@ -205,6 +210,8 @@ def _n_outputs(estimator, X):
         return HORIZON
     if get_tags(estimator)["input"] == "sequence":
         return sum(len(s) for s in X)
+    if get_tags(estimator)["input"] == "frames":
+        return sum(1 + len(s) for s in X)
     return len(X)
 
 

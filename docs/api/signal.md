@@ -42,6 +42,7 @@ Read the docstring of each name for its parameters.
 | `lsf_to_lpc` | function | `(lsf)` | The polynomial ``A(z)`` of increasing line spectral frequencies, the |
 | `mel_spectrogram` | function | `(x, sr=16000, frame_length=256, hop=None, n_filters=26)` | Spectrogram warped onto the mel scale -- frequency as the ear hears it. |
 | `mfcc` | function | `(x, sr=16000, frame_length=256, hop=None, n_filters=26, n_coeffs=13)` | Mel-Frequency Cepstral Coefficients -- the classic speech feature. |
+| `permutation_entropy` | function | `(x, order=3, delay=1, normalize=False)` | Permutation entropy of a series, in bits (Bandt and Pompe, 2002). |
 | `plp` | function | `(x, sr=16000, frame_length=256, hop=None, order=5, n_coeffs=None, rasta=False)` | Perceptual linear prediction cepstra (Hermansky, 1990, "Perceptual linear |
 | `preemphasis` | function | `(x, coef=0.97)` | First difference ``y[n] = x[n] - coef x[n-1]``, with ``y[0] = x[0]`` |
 | `rasta_filter` | function | `(X, pole=0.98)` | Band-pass each log band over time (Hermansky and Morgan, 1994, "RASTA |

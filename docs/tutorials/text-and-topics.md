@@ -164,6 +164,7 @@ print(model.spans("toca the dark side of the moon na sala"))
 | `beam_search` | Beam-search decoding |
 | `SpellCorrector` | A noisy channel. The most frequent word wins, or the errors come from `(typo, word)` pairs |
 | `LevenshteinDictionary`, `LevenshteinAutomaton` | Exact search for the words within k edits of a query |
+| `YarowskyDecisionList` | Picks the form or sense of an ambiguous word from the words near it |
 | `word_movers_distance` | Optimal transport over word embeddings |
 | `bleu`, `rouge_n`, `rouge_l`, `chrf`, `meteor`, `translation_edit_rate` | Generation metrics. `meteor` matches exact words and takes the alignment with the fewest chunks. For `translation_edit_rate`, lower is better |
 | `GzipClassifier`, `normalized_compression_distance` | Classify and compare texts with a compressor, with no features |
@@ -209,6 +210,22 @@ print(round(p0, 3), round(p0 + sum(p.values()), 3))
 print(metaphone("knight"), metaphone("night"))
 # 0.286 1.0
 # NT NT
+```
+
+## Ambiguous words and lost accents
+
+`YarowskyDecisionList` picks one form of a word, such as `esta` or `está`, for text with no accents. Train it on correct text: it removes the accents from the clues itself. Each clue is a word or a word pair near the target. The strongest clue in the text decides alone, so `rules_` shows the reason for each answer. Give `target` for the word to decide. A text that holds it more than one time needs the pair `(text, k)`. Set `window` to 3 or 4 for a choice that depends on grammar, and to 20 or more for a choice that depends on the topic.
+
+```python
+from nupyml.text import YarowskyDecisionList
+
+texts = ["en esta casa", "en esta calle", "él está aquí", "ella está aquí"]
+forms = ["esta", "esta", "está", "está"]
+model = YarowskyDecisionList(target="esta").fit(texts, forms)
+print(*model.predict(["esta casa", "nadie esta aqui"]))
+print(model.rules_[0][:3])
+# esta está
+# ('-1', ('en',), 'esta')
 ```
 
 `beam_search` returns the most probable sequence that it finds, which favours short output. `length_penalty` sets the `alpha` of the length normalisation of Wu et al. (2016). They use 0.2 in their experiments.
