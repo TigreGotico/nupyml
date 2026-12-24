@@ -302,7 +302,7 @@ class RidgeClassifier(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y):
         _check_not_nan(self)
-        _check_penalty(self.alpha)
+        _check_penalty(self.alpha, infinite=True)
         X, y = check_X_y(X, y, accept_sparse=True)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
@@ -380,7 +380,7 @@ class MultiTaskLasso(BaseEstimator, RegressorMixin):
 
     def fit(self, X, Y):
         _check_not_nan(self)
-        _check_penalty(self.alpha)
+        _check_penalty(self.alpha, infinite=True)
         X = check_array(X, accept_sparse="dense")
         Y = check_array(Y)
         n, p = X.shape
@@ -450,7 +450,7 @@ class MultiTaskElasticNet(BaseEstimator, RegressorMixin):
 
     def fit(self, X, Y):
         _check_not_nan(self)
-        _check_penalty(self.alpha)
+        _check_penalty(self.alpha, infinite=True)
         X = check_array(X, accept_sparse="dense")
         Y = check_array(Y)
         n, p = X.shape
@@ -462,8 +462,9 @@ class MultiTaskElasticNet(BaseEstimator, RegressorMixin):
         W = np.zeros((p, Y.shape[1]))
         col_norm2 = (Xc ** 2).sum(axis=0)
         col_norm2[col_norm2 == 0] = 1.0
-        l1 = self.alpha * self.l1_ratio
-        l2 = self.alpha * (1 - self.l1_ratio)
+        alpha = np.minimum(self.alpha, 1e300)      # inf * 0 would be NaN
+        l1 = alpha * self.l1_ratio
+        l2 = alpha * (1 - self.l1_ratio)
         residual = Yc.copy()
         for _ in range(self.max_iter):
             W_old = W.copy()

@@ -67,9 +67,12 @@ def _check_not_nan(estimator):
             raise ValueError(f"{name} must be a number, got NaN")
 
 
-def _check_penalty(alpha):
-    """Raise ValueError unless ``alpha``, the weight of a penalty, is finite and 0 or more."""
-    if not (np.all(np.isfinite(alpha)) and np.all(np.asarray(alpha) >= 0)):
+def _check_penalty(alpha, infinite=False):
+    """Raise ValueError unless ``alpha``, the weight of a penalty, is 0 or more and
+    finite. ``infinite`` also takes one infinite ``alpha``, for a model that gives
+    the limit there."""
+    if not (np.all(np.asarray(alpha) >= 0)
+            and (np.all(np.isfinite(alpha)) or infinite and np.ndim(alpha) == 0)):
         raise ValueError(f"alpha must be a finite number of 0 or more, got {alpha!r}")
 
 

@@ -361,8 +361,8 @@ class WinnowClassifier(_OnlineClassifier):
         self.random_state = random_state
 
     def _check(self):
-        if not self.alpha > 1:
-            raise ValueError("alpha must be above 1")
+        if not 1 < self.alpha < np.inf:
+            raise ValueError("alpha must be a finite number above 1")
 
     def _start(self, n_features, classes):
         super()._start(n_features, classes)

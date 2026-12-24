@@ -178,7 +178,7 @@ class Ridge(BaseEstimator, RegressorMixin):
 
     def fit(self, X, y, sample_weight=None):
         _check_not_nan(self)
-        _check_penalty(self.alpha)
+        _check_penalty(self.alpha, infinite=True)
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True,
                          multi_output=True)
         X_mean, y_mean = np.zeros(X.shape[1]), 0.0
@@ -245,7 +245,7 @@ class _CoordinateDescent(BaseEstimator, RegressorMixin):
 
     def fit(self, X, y):
         _check_not_nan(self)
-        _check_penalty(self.alpha)
+        _check_penalty(self.alpha, infinite=True)
         _check_count(self.max_iter, "max_iter")
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense",
                          multi_output=True)
@@ -255,8 +255,9 @@ class _CoordinateDescent(BaseEstimator, RegressorMixin):
             Xc, yc = X - X_mean, y - y_mean
         else:
             Xc, yc = X, y
-        l1 = self.alpha * self.l1_ratio * n
-        l2 = self.alpha * (1 - self.l1_ratio) * n
+        alpha = np.minimum(self.alpha, 1e300)      # inf * 0 would be NaN
+        l1 = alpha * self.l1_ratio * n
+        l2 = alpha * (1 - self.l1_ratio) * n
         col_sq = (Xc ** 2).sum(axis=0)
         # each target column is a separate problem
         fits = [self._descend(Xc, column, col_sq, l1, l2) for column in np.atleast_2d(yc.T)]

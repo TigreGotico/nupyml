@@ -11,7 +11,7 @@ from nupyml.image import (gamma_correction, niblack_threshold, sauvola_threshold
 from nupyml.linear_model import (ElasticNet, GammaRegressor, HuberRegressor, Lasso, LinearSVR,
                                  MultiTaskElasticNet, MultiTaskLasso, PoissonRegressor,
                                  QuantileRegressor, Ridge, RidgeClassifier, SGDClassifier,
-                                 SGDRegressor, TweedieRegressor)
+                                 SGDRegressor, TweedieRegressor, WinnowClassifier)
 from nupyml.nonparametric import KernelRidge
 from nupyml.ordinal import OrdinalRidge
 from nupyml.ranking import trueskill_update
@@ -153,18 +153,45 @@ def test_each_value_for_each_lag_and_each_player():
         trueskill_update(*teams, 1, tau=np.array([0.1, -0.1]))
 
 
-# each model with a penalty of weight alpha, outside the GLMs
-PENALISED = [Ridge, RidgeClassifier, Lasso, ElasticNet, MultiTaskLasso, MultiTaskElasticNet,
-             SGDClassifier, SGDRegressor, HuberRegressor, QuantileRegressor, KernelRidge,
-             OrdinalRidge]
+# the models with a penalty of weight alpha, outside the GLMs: those that give the
+# limit for an infinite alpha, and those that cannot
+LIMIT = [Ridge, RidgeClassifier, Lasso, ElasticNet, MultiTaskLasso, MultiTaskElasticNet,
+         KernelRidge, OrdinalRidge]
+NO_LIMIT = [SGDClassifier, SGDRegressor, HuberRegressor, QuantileRegressor]
 
 
-@pytest.mark.parametrize("cls", PENALISED)
-@pytest.mark.parametrize("alpha", [INF, -1.0])
-def test_a_penalty_that_is_infinite_or_negative_is_refused(cls, alpha):
-    target = np.c_[TARGET, TARGET] if cls.__name__.startswith("MultiTask") else LABELS
+def _target_of(cls):
+    return np.c_[TARGET, TARGET] if cls.__name__.startswith("MultiTask") else LABELS
+
+
+@pytest.mark.parametrize("cls, alpha", [(c, -1.0) for c in LIMIT + NO_LIMIT]
+                         + [(c, INF) for c in NO_LIMIT])
+def test_a_penalty_that_is_negative_or_has_no_limit_is_refused(cls, alpha):
     with pytest.raises(ValueError, match="alpha must"):
-        cls(alpha=alpha).fit(X, target)
+        cls(alpha=alpha).fit(X, _target_of(cls))
+
+
+@pytest.mark.parametrize("model", [
+    Ridge(alpha=INF), Lasso(alpha=INF), ElasticNet(alpha=INF), ElasticNet(alpha=INF, l1_ratio=0.0),
+    ElasticNet(alpha=INF, l1_ratio=1.0), MultiTaskLasso(alpha=INF),
+    MultiTaskElasticNet(alpha=INF), MultiTaskElasticNet(alpha=INF, l1_ratio=1.0)], ids=repr)
+def test_an_infinite_penalty_leaves_the_mean(model):
+    target = _target_of(type(model))
+    model.fit(X, target)
+    np.testing.assert_allclose(model.coef_, 0.0, atol=1e-250)
+    np.testing.assert_allclose(model.intercept_, target.mean(axis=0))
+
+
+def test_an_infinite_penalty_leaves_no_weight_in_the_other_ridges():
+    assert not RidgeClassifier(alpha=INF).fit(X, LABELS).coef_.any()
+    np.testing.assert_allclose(KernelRidge(alpha=INF).fit(X, TARGET).predict(X), 0.0, atol=1e-250)
+    OrdinalRidge(alpha=INF).fit(X, LABELS)
+
+
+@pytest.mark.parametrize("alpha", [1.0, INF])
+def test_winnow_takes_only_a_finite_factor_above_1(alpha):
+    with pytest.raises(ValueError, match="alpha must"):
+        WinnowClassifier(alpha=alpha).fit(X, LABELS)
 
 
 @pytest.mark.parametrize("cls", [SVC, NuSVC, NuSVR])
