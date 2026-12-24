@@ -1,8 +1,8 @@
 # Changelog
 
-## [4.5.0a1](https://github.com/TigreGotico/nupyml/tree/4.5.0a1) (2026-12-24)
+## [4.5.0a2](https://github.com/TigreGotico/nupyml/tree/4.5.0a2) (2026-12-24)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.2a3...4.5.0a1)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.2a5...4.5.0a2)
 
 **Merged pull requests:**
 
@@ -11,6 +11,14 @@
 - fix: keep factorization fits finite on unscaled data and large ratings [\#160](https://github.com/TigreGotico/nupyml/pull/160) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - chore: one command rebuilds the generated files [\#146](https://github.com/TigreGotico/nupyml/pull/146) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - feat: linear classifiers for wide sparse text [\#105](https://github.com/TigreGotico/nupyml/pull/105) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.2.2a5](https://github.com/TigreGotico/nupyml/tree/4.2.2a5) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.2a4...4.2.2a5)
+
+## [4.2.2a4](https://github.com/TigreGotico/nupyml/tree/4.2.2a4) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.2a3...4.2.2a4)
 
 ## [4.2.2a3](https://github.com/TigreGotico/nupyml/tree/4.2.2a3) (2026-12-23)
 
