@@ -140,3 +140,17 @@ def test_rules_from_a_support_of_zero():
     rules = association_rules(apriori([["a", "b"], ["c"]], 0), min_confidence=0, min_lift=0)
     assert {(r["antecedent"], r["consequent"]) for r in rules} \
         == {(frozenset("a"), frozenset("b")), (frozenset("b"), frozenset("a"))}
+
+
+@pytest.mark.parametrize("value", [2, 1.5, -0.1, -1, float("nan"), float("inf")])
+@pytest.mark.parametrize("miner, data", [
+    (apriori, [["a", "b"], ["c"]]),
+    (fpgrowth, [["a", "b"], ["c"]]),
+    (eclat, [["a", "b"], ["c"]]),
+    (gsp, [["a", "b"], ["c"]]),
+    (prefixspan, [["a", "b"], ["c"]]),
+    (frequent_subgraphs, [(["C", "O"], [(0, 1, "-")])]),
+])
+def test_a_min_support_that_is_no_fraction_is_refused(miner, data, value):
+    with pytest.raises(ValueError, match=r"a fraction of the rows.*count / number_of_rows"):
+        miner(data, value)
