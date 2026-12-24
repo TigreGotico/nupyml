@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 import nupyml
+from nupyml.model_selection import cross_val_score
 from nupyml.text import YarowskyDecisionList
 from nupyml.utils.estimator_checks import check_estimator
 
@@ -99,7 +100,8 @@ def test_choice_of_occurrence():
     X = [("a t b t c", 0), ("a t b t c", 1)]
     model = YarowskyDecisionList(target="t", window=0).fit(X, ["first", "second"])
     assert list(model.predict(["a t z", "z t c"])) == ["first", "second"]
-    for bad in ["a t b t c", ("a t", 1), ("a t", -1), "no target"]:
+    for bad in ["a t b t c", ("a t", 1), ("a t", -1), "no target",
+                ("a t", 0.0), ("a t", "x"), ("a t", 0, 0), (0, "a t")]:
         with pytest.raises(ValueError):
             model.predict([bad])
 
@@ -151,6 +153,7 @@ def test_order_of_the_training_texts_does_not_matter():
     ({}, ["a"], [np.nan]),
     ({"alpha": 0.0}, ["a"], [0]),
     ({"alpha": np.nan}, ["a"], [0]),
+    ({"alpha": np.inf}, ["a"], [0]),
     ({"window": -1}, ["a"], [0]),
     ({"target": "two words"}, ["two words"], [0]),
     ({"target": ""}, ["a"], [0]),
@@ -180,3 +183,37 @@ def test_equal_scores_put_the_larger_count_first():
     y = [0] * 3 + [1] * 7 + [0]
     model = YarowskyDecisionList(target="x", window=0, alpha=1.0).fit(X, y)
     assert model.rules_ == [("-1", ("q",), 1, 2.0), ("-1", ("p",), 0, 2.0)]
+
+
+def test_equal_scores_and_counts_follow_the_kind_of_clue():
+    model = YarowskyDecisionList(target="t", window=1, alpha=1.0).fit(["a b t c d"], [0])
+    assert [(kind, words) for kind, words, _, _ in model.rules_] == [
+        ("-1", ("b",)), ("+1", ("c",)), ("-2,-1", ("a", "b")), ("-1,+1", ("b", "c")),
+        ("+1,+2", ("c", "d")), ("window", ("b",)), ("window", ("c",))]
+
+
+def test_a_clue_counts_one_time_for_each_text():
+    # "a" is near the target in one text of each class, two times in the first
+    model = YarowskyDecisionList(target="x", window=3, alpha=1.0).fit(["a a x", "a x"], [0, 1])
+    assert model.rules_ == [("-2,-1", ("a", "a"), 0, 1.0)]
+    model = YarowskyDecisionList(alpha=1.0).fit(["a a b", "a c"], [0, 1])
+    assert model.rules_ == [("window", ("b",), 0, 1.0), ("window", ("c",), 1, 1.0)]
+
+
+def test_target_with_an_accent_and_capitals():
+    model = YarowskyDecisionList(target="ESTÁ", window=0, alpha=1.0).fit(TEXTS, FORMS)
+    assert model.rules_ == fitted().rules_
+
+
+def test_pairs_as_lists_and_as_rows_of_an_array():
+    # a search or a cross-validation turns a list of pairs into an array of strings
+    pairs = [("a t b t c", 0), ("a t b t c", 1), ("z t b t z", 0), ("z t b t z", 1)] * 3
+    y = ["first", "second"] * 6
+    new = YarowskyDecisionList(target="t", window=0)
+    rules = new.fit(pairs, y).rules_
+    assert rules[:2] == [("-1", ("b",), "second", log2(6.1 / 0.1)),
+                         ("+1", ("b",), "first", log2(6.1 / 0.1))]
+    assert new.fit(np.asarray(pairs), y).rules_ == rules
+    assert new.fit([list(pair) for pair in pairs], y).rules_ == rules
+    assert list(new.predict([["a t b", 0], ("b t c", 0)])) == ["first", "second"]
+    assert list(cross_val_score(new, pairs, y, cv=3)) == [1.0, 1.0, 1.0]

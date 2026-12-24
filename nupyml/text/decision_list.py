@@ -1,6 +1,7 @@
 """Decide an ambiguous word from the single strongest clue near it (Yarowsky, 1994)."""
 import unicodedata
 from collections import Counter
+from operator import index
 
 import numpy as np
 
@@ -42,7 +43,8 @@ class YarowskyDecisionList(ClassifierMixin, BaseEstimator):
 
     ``X`` is a list of texts. A text must hold ``target`` one time. For a text
     with more than one, give the pair ``(text, k)``, which selects occurrence
-    ``k``, counted from 0. ``y`` is the correct form of each target.
+    ``k``, counted from 0. ``y`` is the correct form of each target. For a
+    search or a cross-validation, write each sample of ``X`` as a pair.
 
     Differences from the paper:
 
@@ -95,7 +97,14 @@ class YarowskyDecisionList(ClassifierMixin, BaseEstimator):
 
     def _clues(self, sample):
         """The set of ``(kind, words)`` clues of one sample."""
-        text, occurrence = sample if isinstance(sample, tuple) else (sample, None)
+        text, occurrence = sample, None
+        if not isinstance(sample, str):
+            # a pair is a tuple, a list or a row of an array of strings
+            try:
+                text, occurrence = sample
+                occurrence = int(occurrence) if isinstance(occurrence, str) else index(occurrence)
+            except (TypeError, ValueError):
+                text = None
         if not isinstance(text, str):
             raise ValueError(f"each sample must be a str or (str, k), got {sample!r}")
         words = self._words(text)
@@ -131,8 +140,8 @@ class YarowskyDecisionList(ClassifierMixin, BaseEstimator):
         return [self._clues(sample) for sample in X]
 
     def fit(self, X, y):
-        if not self.alpha > 0:
-            raise ValueError(f"alpha must be above 0, got {self.alpha!r}")
+        if not 0 < self.alpha < np.inf:
+            raise ValueError(f"alpha must be above 0 and finite, got {self.alpha!r}")
         if self.window < 0:
             raise ValueError(f"window must be 0 or more, got {self.window!r}")
         if self.target is not None and len(self._words(self.target)) != 1:
