@@ -2,7 +2,7 @@
 import numpy as np
 
 from ..base import BaseEstimator
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 
 
 class AgeFitnessParetoOptimization(BaseEstimator):
@@ -41,6 +41,7 @@ class AgeFitnessParetoOptimization(BaseEstimator):
         return np.where(keep)[0]
 
     def optimize(self):
+        _check_count(self.max_iter, "max_iter")
         rng = check_random_state(self.random_state)
         lo, hi = np.broadcast_to(self.bounds[0], self.n_var), \
             np.broadcast_to(self.bounds[1], self.n_var)

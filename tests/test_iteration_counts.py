@@ -1,4 +1,5 @@
 """An iteration count below 1 is a ValueError at the start of ``fit``, or has a meaning."""
+import functools
 import inspect
 import re
 
@@ -61,13 +62,24 @@ CASES = [(name, cls, p) for name, cls in all_estimators()
          for p in inspect.signature(cls).parameters if COUNT.fullmatch(p)]
 
 
-@pytest.mark.filterwarnings("ignore")
-@pytest.mark.parametrize("name,cls,count", CASES, ids=[f"{n}-{p}" for n, _, p in CASES])
-def test_a_count_of_zero_fits_or_is_refused_by_name(name, cls, count):
-    arguments = {**cheap(name, cls), count: 0}
+# What a caller does with a fitted model.
+USES = ("predict", "predict_proba", "decision_function", "transform", "score_samples")
+
+
+def _fitted(name, cls, count, value):
+    """The estimator with ``count=value``, its attribute names before the fit, and the
+    data of the fit. The error is the ValueError of a refused fit, or None."""
+    arguments = {**cheap(name, cls), count: value}
     if "random_state" in cls._get_param_names():
         arguments["random_state"] = 0
     estimator = cls(**arguments)
+    data = []
+    for method in ("fit", "fit_predict", "fit_transform", "fit_resample"):
+        if hasattr(estimator, method):
+            def record(*args, _method=getattr(estimator, method), **kwargs):
+                data.extend(args[:1])
+                return _method(*args, **kwargs)
+            setattr(estimator, method, functools.wraps(getattr(estimator, method))(record))
     before = sorted(vars(estimator))
     try:
         if name in DATA:
@@ -75,8 +87,33 @@ def test_a_count_of_zero_fits_or_is_refused_by_name(name, cls, count):
         else:
             _fit(estimator, *_make_data(estimator))
     except ValueError as error:
+        return estimator, before, data, error
+    return estimator, before, data, None
+
+
+@pytest.mark.filterwarnings("ignore")
+@pytest.mark.parametrize("name,cls,count", CASES, ids=[f"{n}-{p}" for n, _, p in CASES])
+def test_a_count_of_zero_gives_a_model_or_is_refused_by_name(name, cls, count):
+    estimator, before, data, error = _fitted(name, cls, count, 0)
+    if error is not None:
         assert count in str(error)
         assert sorted(vars(estimator)) == before
+        return
+    # a search that ran no step has no best result
+    assert not [k for k, v in vars(estimator).items() if k.startswith("best") and v is None]
+    for method in USES:
+        if not (data and hasattr(estimator, method)):
+            continue
+        try:
+            getattr(estimator, method)(data[0])
+        except Exception:
+            # a method that needs other arguments fails with a count of 1 too
+            other, _, data_of_one, _ = _fitted(name, cls, count, 1)
+            try:
+                getattr(other, method)(data_of_one[0])
+            except Exception:
+                continue
+            raise
 
 
 @pytest.mark.parametrize("value", [0, -1, 2.5, np.nan, np.inf, None, "3"])
