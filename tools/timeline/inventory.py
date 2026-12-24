@@ -60,6 +60,8 @@ def problems(public, entries, helpers):
     plain = Counter(e["name"] for e in entries)
     found += [f"{c} entries have the plain name {n!r}" for n, c in plain.items() if c > 1]
     for entry in entries:
+        titles = Counter((s["title"], s["year"]) for s in (entry["source"], *entry["also"]))
+        found += [f"{entry['where']}: the source {t!r} is there {c} times" for (t, _), c in titles.items() if c > 1]
         for source in (entry["source"], *entry["also"]):
             missing = [f for f in ("year", "authors", "title") if not source[f]]
             if missing:

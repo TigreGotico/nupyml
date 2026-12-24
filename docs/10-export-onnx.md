@@ -129,39 +129,39 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 
 ## Exported classes
 
-`benchmarks/onnx_support.py` exports one model for each row and compares onnxruntime with nupyml on an input that differs from the example. `nupyml.nn` has 167 public module classes: 50 export, 6 raise an error, and 111 have no row in the script. Of those 111, 67 are losses, which take a target and are not part of a deployed model.
+`benchmarks/onnx_support.py` exports one model for each row and compares onnxruntime with nupyml on an input that differs from the example. `nupyml.nn` has 179 public module classes: 50 export, 6 raise an error, and 123 have no row in the script. Of those 123, 71 are losses, which take a target and are not part of a deployed model.
 
-![Largest float32 difference between onnxruntime and nupyml for the 50 exported classes: the largest is MixtureDensityNetwork at 2.5e-06, and the test limit is 1.0e-04.](img/onnx_parity.png)
+![Largest float32 difference between onnxruntime and nupyml for the 50 exported classes: the largest is DeepSets at 2.7e-06, and the test limit is 1.0e-04.](img/onnx_parity.png)
 
 `img/plot_onnx_parity.py` makes this figure and the two tables from `benchmarks/results/onnx_support.json`.
 
 | Class | Largest difference, float32 | Largest difference, float64 |
 | :--- | :--- | :--- |
-| `MixtureDensityNetwork` | 2.5e-06 | 7.1e-15 |
-| `SwiGLU` | 2.2e-06 | 4.4e-16 |
-| `DeepSets` | 1.7e-06 | 4.4e-15 |
+| `DeepSets` | 2.7e-06 | 3.6e-15 |
 | `TransformerEncoderLayer` | 1.4e-06 | 3.6e-15 |
 | `VisionTransformer` | 1.4e-06 | 3.1e-15 |
-| `TransformerDecoderLayer` | 1.2e-06 | 1.8e-15 |
+| `TransformerDecoderLayer` | 1.3e-06 | 3.6e-15 |
 | `Discriminator` | 9.9e-07 | 5.2e-10 |
+| `SwiGLU` | 6.7e-07 | 8.9e-16 |
 | `SiameseNetwork` | 6.5e-07 | 0.0e+00 |
-| `ResidualBlock` | 5.5e-07 | 4.4e-16 |
 | `VAE` | 5.4e-07 | 1.2e-16 |
 | `MultiHeadAttention` | 5.1e-07 | 8.9e-16 |
+| `HyperNetwork` | 5.0e-07 | 4.4e-16 |
+| `ResidualBlock` | 4.2e-07 | 1.0e-15 |
 | `MADE` | 3.8e-07 | 0.0e+00 |
+| `MixtureDensityNetwork` | 3.4e-07 | 4.4e-16 |
 | `PointNet` | 3.2e-07 | 0.0e+00 |
-| `HighwayNetwork` | 2.8e-07 | 5.6e-16 |
+| `LinearAttention` | 3.1e-07 | 4.4e-16 |
 | `StochasticDepth` | 2.6e-07 | 0.0e+00 |
 | `GroupNorm` | 2.5e-07 | 4.4e-16 |
 | `InstanceNorm` | 2.4e-07 | 4.4e-16 |
-| `HyperNetwork` | 2.2e-07 | 4.4e-16 |
 | `AutoEncoder` | 2.1e-07 | 2.2e-16 |
 | `Mish` | 2.0e-07 | 1.1e-16 |
 | `BatchNorm2d` | 1.8e-07 | 0.0e+00 |
 | `LayerNorm` | 1.8e-07 | 3.3e-16 |
 | `RNN` | 1.8e-07 | 2.2e-16 |
 | `PositionalEncoding` | 1.8e-07 | 0.0e+00 |
-| `LinearAttention` | 1.7e-07 | 4.4e-16 |
+| `HighwayNetwork` | 1.5e-07 | 2.2e-16 |
 | `Linear` | 1.5e-07 | 0.0e+00 |
 | `MaskedLinear` | 1.5e-07 | 0.0e+00 |
 | `Softplus` | 1.2e-07 | 2.2e-16 |
@@ -184,7 +184,7 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 | `MatryoshkaEncoder` | 4.7e-08 | 0.0e+00 |
 | `LSTM` | 4.6e-08 | 2.2e-16 |
 | `GLU` | 4.5e-08 | 2.2e-16 |
-| `SqueezeExcitation` | 4.4e-08 | 2.2e-16 |
+| `SqueezeExcitation` | 4.1e-08 | 1.1e-16 |
 | `Softmax` | 3.3e-08 | 1.1e-16 |
 | `KAN` | 2.7e-08 | 1.4e-16 |
 

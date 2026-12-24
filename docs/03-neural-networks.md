@@ -60,7 +60,15 @@ print(gradcheck(lambda a: (a @ a.T).sum(), [w]))
 
 ## Dtype
 
-`Tensor` keeps a float32 input as float32. Other inputs become float64. Python scalar operands keep the dtype of the tensor. `Module.astype(dtype)` casts the floating-point parameters and buffers of a module in place and returns the module. It supports float32 and float64. Integer buffers keep their dtype. It does not cast existing gradients; call `zero_grad()` before it after a backward pass.
+`Tensor` keeps a float32 input as float32. Other inputs become float64. `Tensor(values, dtype=np.float32)` sets the dtype. `Module.astype(dtype)` casts the floating-point parameters and buffers of a module in place and returns the module. It supports float32 and float64. Integer buffers keep their dtype. It does not cast existing gradients; call `zero_grad()` before it after a backward pass.
+
+A model with float32 parameters gives float32 outputs and gradients for float32 input. Two dtypes combine as in numpy, with one exception for scalars:
+
+- A number keeps the dtype of the tensor. This includes numpy scalars such as `np.float64(2)` and `np.sqrt(2)`, which numpy itself promotes.
+- An array of booleans keeps the dtype of the tensor.
+- An array of float64 or of integers with a float32 tensor gives float64. So a loss with a float64 target is float64. Cast the target with `y.astype(np.float32)` to stay in float32.
+
+The estimators, such as `MLPClassifier`, compute in float64 for each input.
 
 ```python
 import numpy as np

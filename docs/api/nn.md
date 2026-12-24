@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-214 classes and 23 functions. Read the docstring of each name for its parameters.
+Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
@@ -45,6 +45,7 @@ see: index.md
 | `BoxRegressionLoss` | class | `(mode='ciou')` | IoU-family losses for bounding boxes: the metric IS the objective |
 | `BoxRegressionLoss2` | class | `(mode='eiou')` | ``BoxRegressionLoss`` with EIoU as the default mode (Zhang 2021). |
 | `CRF` | class | `(num_labels, reduction='mean')` | Scores whole label paths on top of the emissions of a network. |
+| `CTCBeamSearch` | class | `(beam_width=100, blank=0, alphabet=None, separator=' ', language_model=None, lm_weight=0.5, word_score=0.0, phrases=None, phrase_score=0.5, min_log_prob=-inf)` | Decode CTC log-probabilities into the most probable label sequences. |
 | `CTCLoss` | class | `(blank=0, reduction='mean', zero_infinity=False)` | CTC loss over log-probabilities, summing across every valid alignment. |
 | `CapsuleLayer` | class | `(n_in, d_in, n_out, d_out, routing_iters=3, rng=None)` | Vector neurons routed by AGREEMENT, not by pooling (Sabour et al., 2017). |
 | `CausalConv1d` | class | `(in_ch, out_ch, kernel_size, dilation=1, rng=None)` | A dilated CAUSAL 1-D convolution: output t depends only on inputs <= t. |
@@ -79,12 +80,14 @@ see: index.md
 | `EnergyBasedModel` | class | `(dim, hidden=64, langevin_steps=20, langevin_lr=0.1, rng=None)` | Learn an unnormalised density and SAMPLE it with Langevin (LeCun, Du & Mordatch). |
 | `EvidentialLoss` | class | `(n_classes, lam=0.1)` | Make a classifier say how much it does NOT know (Sensoy et al., 2018). |
 | `ExponentialLR` | class | `(optimizer, gamma=0.95)` | Multiply the LR by ``gamma`` every epoch -- smooth geometric decay. |
+| `FiLM` | class | `(condition_features, num_features, rng=None)` | Scale and shift each feature map by amounts that another input gives. |
 | `Flatten` | class | `()` |  |
 | `FocalLoss` | class | `(gamma=2.0, alpha=None)` | Cross-entropy that stops easy examples from drowning out hard ones. |
 | `FocalTverskyLoss` | class | `(alpha=0.3, beta=0.7, gamma=1.33, eps=1e-06)` | Tversky index, focused on hard regions (Abraham & Khan, 2019). |
 | `GAN` | class | `(latent_dim, n_features, hidden=(64, 64), rng=None, loss=None, output_activation=None)` | A generator and a discriminator, plus the alternating training step. |
 | `GANLoss` | class | `()` | The original minimax objective. |
 | `GATv2` | class | `(in_dim, out_dim, rng=None)` | Graph Attention Network v2 -- learn how much each neighbour matters |
+| `GE2ELoss` | class | `(method='softmax', init_w=10.0, init_b=-5.0)` | Generalised end-to-end loss for speaker verification. |
 | `GELU` | class | `()` |  |
 | `GHMLoss` | class | `(bins=10)` | Gradient Harmonizing Mechanism for classification (Li et al., 2019). |
 | `GIN` | class | `(in_dim, hidden=32, n_layers=2, eps=0.0, rng=None)` | Graph Isomorphism Network -- the maximally-expressive message-passing GNN |
@@ -96,6 +99,7 @@ see: index.md
 | `Glow` | class | `(dim, n_flows=4, hidden=32, rng=None)` | A normalizing flow with invertible LINEAR mixing (Kingma & Dhariwal, 2018). |
 | `GraphTransformer` | class | `(dim, rng=None)` | Attention over a GRAPH, with edge features (Dwivedi & Bresson, 2020). |
 | `GroupNorm` | class | `(num_groups, num_channels, eps=1e-05)` | Normalise within groups of channels -- batch-independent. |
+| `GumbelSoftmax` | class | `(tau=1.0, hard=False, axis=-1, rng=None)` | :func:`gumbel_softmax` as a layer with its own noise generator. |
 | `HighwayNetwork` | class | `(dim, rng=None)` | A layer that LEARNS how much to transform vs pass through (Srivastava, 2015). |
 | `HingeEmbeddingLoss` | class | `(margin=1.0, squared=False)` | ``max(0, 1 - y*z)`` over +/-1 targets: the SVM loss, as an nn module. |
 | `HuberLoss` | class | `(delta=1.0)` | Quadratic for small errors, linear for large ones. |
@@ -109,6 +113,7 @@ see: index.md
 | `LAMB` | class | `(params, lr=0.001, betas=(0.9, 0.999), eps=1e-06, weight_decay=0.0)` | Layer-wise Adaptive Moments for large-BATCH training (You et al., 2020). |
 | `LARC` | class | `(params, lr=0.01, momentum=0.9, weight_decay=0.0001, eps=1e-08)` | LARS with the trust ratio CLIPPED to 1 (Ginsburg, 2018). |
 | `LARS` | class | `(params, lr=0.01, momentum=0.9, weight_decay=0.0001, eps=1e-08, clip=False)` | Layer-wise Adaptive Rate Scaling -- one trust ratio per layer (You, 2017). |
+| `LDAMLoss` | class | `(class_counts, max_margin=0.5, scale=1.0, weight=None)` | Cross-entropy with a larger margin for rare classes. |
 | `LRScheduler` | class | `(optimizer)` | Base class: set the ``lr`` of ``optimizer`` at each ``step`` (one epoch). |
 | `LSTM` | class | `(input_size, hidden_size, rng=None)` | Long Short-Term Memory: a protected cell state, controlled by gates. |
 | `LabelSmoothingCrossEntropy` | class | `(eps=0.1)` | Cross-entropy against softened targets rather than one-hot ones. |
@@ -137,6 +142,7 @@ see: index.md
 | `MatryoshkaEncoder` | class | `(encoder, dim, normalize=True)` | Run an encoder and keep the first ``dim`` values of each embedding. |
 | `MatryoshkaLoss` | class | `(loss, dims, weights=None, normalize=False)` | Apply an embedding loss to the first ``m`` values of each vector, for each ``m``. |
 | `MaxPool2d` | class | `(kernel_size=2, stride=None)` | Downsample by keeping the largest activation per window. |
+| `Maxout` | class | `(in_features, out_features, pieces=2, rng=None)` | Each output is the largest of ``pieces`` affine functions of the input. |
 | `Mish` | class | `()` | Mish: ``x * tanh(softplus(x))``. Smoother still than SiLU. |
 | `MixtureDensityNetwork` | class | `(in_dim, n_components=3, hidden=32, rng=None)` | Predict a DISTRIBUTION over the target, not a point (Bishop, 1994). |
 | `ModernHopfieldNetwork` | class | `(patterns, beta=8.0)` | Associative memory that IS attention (Ramsauer et al., 2020). |
@@ -149,14 +155,16 @@ see: index.md
 | `Nadam` | class | `(params, lr=0.002, betas=(0.9, 0.999), eps=1e-08)` | Adam with Nesterov momentum: look ahead before you step. |
 | `NaturalGradient` | class | `(params, lr=0.1, damping=0.001, decay=0.95)` | Precondition the gradient by the (diagonal) FISHER information. |
 | `NeuralODE` | class | `(dim, hidden=32, n_steps=10, rng=None)` | Continuous-depth network: the hidden state evolves by an ODE (Chen, 2018). |
-| `NeuralSplineFlow` | class | `(dim, n_flows=4, n_bins=8, hidden=32, rng=None)` | A normalizing flow with expressive SPLINE couplings (Durkan et al., 2019). |
+| `NeuralSplineFlow` | class | `(dim, n_flows=4, n_bins=8, hidden=32, rng=None, min_bin=0.001)` | A normalizing flow with expressive SPLINE couplings (Durkan et al., 2019). |
 | `NeuralTuringMachine` | class | `(n_slots=16, slot_dim=8, input_dim=8, controller_dim=32, rng=None)` | A controller with an addressable external MEMORY (Graves et al., 2014). |
 | `NoisePredictor` | class | `(n_features, hidden=(128, 128), time_dim=32, rng=None)` | eps_theta(x_t, t): given a noisy sample and its noise level, name the noise. |
 | `NonSaturatingGANLoss` | class | `()` | The fix everyone actually uses: flip the generator's objective. |
 | `NovoGrad` | class | `(params, lr=0.01, betas=(0.95, 0.98), eps=1e-08, weight_decay=0.0)` | Adam's adaptivity with ONE second-moment number per layer (Ginsburg, 2019). |
 | `OneCycleLR` | class | `(optimizer, max_lr, total_steps, pct_start=0.3)` | The 1cycle policy: warm up to a peak, then anneal below the start |
 | `Optimizer` | class | `(params, lr)` | Base class: update ``params`` from their gradients with step size ``lr``. |
+| `PReLU` | class | `(num_parameters=1, init=0.25)` | ``max(0, x) + a * min(0, x)`` with a learned slope ``a``. |
 | `Parameter` | class | `(data)` |  |
+| `PermutationInvariantLoss` | class | `(pair_loss=None)` | Loss of the best one-to-one match of estimated and true sources. |
 | `PointNet` | class | `(point_dim=3, n_classes=2, hidden=64, rng=None)` | A network invariant to the ORDER of its inputs (Qi et al., 2017). |
 | `PointerNetwork` | class | `(hidden=32, rng=None)` | An output distribution over the INPUT positions (Vinyals et al., 2015). |
 | `PoissonNLLLoss` | class | `(log_input=True, eps=1e-08)` | Negative log-likelihood for COUNT targets under a Poisson model. |
@@ -171,6 +179,7 @@ see: index.md
 | `RNN` | class | `(input_size, hidden_size, rng=None)` | The plain recurrent layer: ``h = tanh(x @ W_ih + h @ W_hh + b)``. |
 | `RankNetLoss` | class | `()` | Learn an ORDER from pairwise preferences (Burges et al., 2005). |
 | `ReLU` | class | `()` |  |
+| `ReZero` | class | `(layer)` | A residual connection ``x + a * layer(x)`` with ``a`` starting at 0. |
 | `RealNVP` | class | `(dim, n_layers=6, hidden=(64,), rng=None)` | A stack of coupling layers, with the masks alternating. |
 | `RelativePositionAttention` | class | `(dim, max_len=64, rng=None)` | Attention with a learned bias for each relative position (after Shaw et al., 2018). |
 | `ResidualBlock` | class | `(dim, hidden=None, rng=None)` | A pre-norm residual MLP block: ``x + FF(norm(x))``. |
@@ -181,7 +190,8 @@ see: index.md
 | `SMAPELoss` | class | `()` | Symmetric mean absolute percentage error -- a bounded relative loss. |
 | `SSIMLoss` | class | `(c1=0.0001, c2=0.0009)` | Optimise for perceived STRUCTURE, not per-pixel error (Wang et al., 2004). |
 | `SWA` | class | `(params)` | Stochastic Weight Averaging -- average the weights along the SGD trajectory. |
-| `SeesawLoss` | class | `(class_counts, p=0.8)` | Rebalance the punishment of negative classes for long-tailed data |
+| `ScaleNorm` | class | `(dim, eps=1e-05)` | ``g * x / \|x\|`` along the last axis, with one learned length ``g``. |
+| `SeesawLoss` | class | `(class_counts, p=0.8, q=2.0)` | Rebalance the punishment of negative classes for long-tailed data |
 | `SequenceTagger` | class | `(num_words, num_labels, embed_dim=64, hidden_size=64, num_layers=1, cell='lstm', num_chars=None, char_dim=16, char_filters=32, char_kernel=3, dropout=0.0, crf=True, rng=None)` | One label for each token: embedding, BiLSTM or BiGRU stack, linear, CRF. |
 | `Sequential` | class | `(*layers)` |  |
 | `SetTransformer` | class | `(in_dim, embed_dim=32, num_heads=4, out_dim=1, rng=None)` | Attention-based set model with pooling-by-attention (Lee et al., 2019). |
@@ -197,6 +207,7 @@ see: index.md
 | `Softplus` | class | `()` | ``log(1 + e^x)``: a smooth ReLU whose output is strictly positive. |
 | `SparseAutoEncoder` | class | `(n_features, latent_dim, hidden=(64,), rho=0.05, beta=1.0, rng=None, output_activation=<class 'nupyml.nn.layers.Sigmoid'>)` | Wide bottleneck, but most units must stay off. |
 | `SpatialTransformer` | class | `(in_h, in_w, rng=None)` | Let the network WARP its own input before reading it (Jaderberg, 2015). |
+| `SpectralNorm` | class | `(layer, n_power_iterations=1, dim=None, eps=1e-12, rng=None)` | Divide the weight of a layer by its largest singular value. |
 | `SqueezeExcitation` | class | `(channels, reduction=4, rng=None)` | Channel attention: recalibrate features by their global importance |
 | `StateSpaceModel` | class | `(in_dim, state_dim=16, out_dim=1, rng=None)` | A trainable linear state-space (diagonal SSM) for long sequences |
 | `StepLR` | class | `(optimizer, step_size, gamma=0.1)` |  |
@@ -219,10 +230,13 @@ see: index.md
 | `VQVAE` | class | `(n_features, code_dim=8, n_codes=32, hidden=(64,), beta=0.25, rng=None, output_activation=<class 'nupyml.nn.layers.Sigmoid'>)` | An autoencoder whose bottleneck is a codebook lookup. |
 | `VectorQuantizer` | class | `(n_codes, code_dim, beta=0.25, rng=None)` | Snap each input vector to its nearest codebook entry. |
 | `VisionTransformer` | class | `(img_size, patch_size, n_classes, embed_dim=32, depth=2, n_heads=4, rng=None)` | A plain transformer over image PATCHES (Dosovitskiy et al., 2021). |
+| `WARPLoss` | class | `(margin=1.0, rng=None)` | Weighted approximate-rank pairwise loss, for ranking many labels. |
 | `WGANLoss` | class | `()` | Wasserstein GAN: replace the classifier with a distance estimate. |
+| `WSABIEClassifier` | class | `(n_components=32, margin=1.0, learning_rate=0.01, max_norm=10.0, max_iter=50, random_state=None)` | Classify among many labels by a dot product in a shared small space. |
 | `WarmupLR` | class | `(optimizer, warmup_steps)` | Ramp the learning rate UP, then decay it as ``1/sqrt(step)``. |
 | `WassersteinLoss` | class | `()` | The critic loss that made GANs trainable. |
 | `WaveNet` | class | `(in_ch, residual_ch=16, skip_ch=16, out_ch=1, n_layers=4, kernel_size=2, rng=None)` | Dilated causal convolutions with GATED activations (van den Oord, 2016). |
+| `WeightNorm` | class | `(layer, dim=None)` | Write the weight of a layer as a length ``g`` times a direction ``v``. |
 | `WingLoss` | class | `(w=10.0, eps=2.0)` | Wing loss for regression of small targets (Feng et al., 2018). |
 | `Yogi` | class | `(params, lr=0.01, betas=(0.9, 0.999), eps=0.001)` | Control Adam's second-moment GROWTH additively (Zaheer et al., 2018). |
 | `causal_mask` | function | `(T)` | Lower-triangular mask: position i may see only positions <= i. |
@@ -236,6 +250,7 @@ see: index.md
 | `drop_path` | function | `(x, drop_prob, training, rng=None)` | Per-EXAMPLE stochastic depth: drop the block for some rows of the batch. |
 | `energy_score` | function | `(forecast_samples, y)` | The multivariate CRPS -- a proper score for VECTOR forecasts (Gneiting, 2008). |
 | `gradient_penalty` | function | `(critic, real, fake, rng=None)` | Penalise the critic's gradient norm away from 1 (WGAN-GP). |
+| `gumbel_softmax` | function | `(logits, tau=1.0, hard=False, axis=-1, rng=None)` | A differentiable sample of a categorical variable. |
 | `kl_divergence_normal` | function | `(mu, logvar)` | ``KL(N(mu, sigma^2) \|\| N(0, 1))``, in closed form. |
 | `linear_beta_schedule` | function | `(T, beta_start=0.0001, beta_end=0.02)` | How fast to destroy the data. |
 | `lovasz_hinge` | function | `(logits, labels)` | A differentiable surrogate for the IoU (Jaccard) loss (Berman et al., 2018). |

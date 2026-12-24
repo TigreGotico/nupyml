@@ -6,11 +6,13 @@ import numpy as np
 from scipy import sparse
 
 from nupyml import datasets, ensemble, evolutionary, explain, feature_selection, graph, image
-from nupyml import model_selection, nn, optimal_transport, optimize, tensor, timeseries
+from nupyml import changepoint, model_selection, nn, optimal_transport, optimize, stats, tensor
+from nupyml import timeseries
 from nupyml.autograd import Tensor, functional
 from nupyml.base import get_tags
 from nupyml.embed import feature_hashing
 from nupyml.linear_model import LogisticRegression, Ridge
+from nupyml.naive_bayes import GaussianNB
 from nupyml.utils.estimator_checks import _fit, _make_data
 
 from registry_cases import ARGUMENTS
@@ -288,12 +290,29 @@ def _points():
     return _rs().uniform(size=(12, 2)), _rs().uniform(size=(12, 2))
 
 
+def _steps():
+    return np.repeat([0.0, 5.0], 20) + _rs().normal(size=40)
+
+
+def _predictions():
+    y = np.arange(20) % 2
+    return y, y ^ (np.arange(20) < 3), y ^ (np.arange(20) > 12)
+
+
+def _accuracy(y, predicted):
+    return float(np.mean(y == predicted))
+
+
 def _tensor():
     return _rs().uniform(size=(4, 3, 3))
 
 
 # One small call of each public function that takes a seed.
 FUNCTIONS = {
+    "changepoint.e_divisive": lambda s: changepoint.e_divisive(
+        _steps(), min_size=5, n_permutations=19, random_state=s),
+    "changepoint.wild_binary_segmentation": lambda s: changepoint.wild_binary_segmentation(
+        _steps(), n_intervals=10, random_state=s),
     "datasets.make_blobs": lambda s: datasets.make_blobs(10, random_state=s),
     "datasets.make_circles": lambda s: datasets.make_circles(10, noise=0.1, random_state=s),
     "datasets.make_classification": lambda s: datasets.make_classification(10, 4, random_state=s),
@@ -337,6 +356,7 @@ FUNCTIONS = {
     "nn.drop_path": lambda s: nn.drop_path(np.ones((20, 2)), 0.5, True, rng=s),
     "nn.gradient_penalty": lambda s: nn.gradient_penalty(
         nn.Linear(3, 1, rng=0), np.ones((5, 3)), np.zeros((5, 3)), rng=s),
+    "nn.gumbel_softmax": lambda s: nn.gumbel_softmax(Tensor(np.zeros((5, 3))), rng=s),
     "nn.mixup": lambda s: nn.mixup(*_table(), rng=s),
     "optimal_transport.sliced_wasserstein": lambda s: optimal_transport.sliced_wasserstein(
         *_points(), n_projections=3, random_state=s),
@@ -353,6 +373,13 @@ FUNCTIONS = {
     "optimize.spsa": lambda s: optimize.spsa(_quadratic, np.ones(2), max_iter=5, random_state=s),
     "optimize.svrg": lambda s: optimize.svrg(
         _gradient, np.ones(2), 5, epochs=2, random_state=s),
+    "stats.approximate_randomisation_test": lambda s: stats.approximate_randomisation_test(
+        *_predictions(), _accuracy, n_resamples=20, random_state=s),
+    "stats.five_by_two_cv": lambda s: stats.five_by_two_cv(
+        LogisticRegression(), GaussianNB(), *_table(), random_state=s),
+    "stats.lilliefors": lambda s: stats.lilliefors(_steps(), n_resamples=20, random_state=s),
+    "stats.paired_bootstrap_interval": lambda s: stats.paired_bootstrap_interval(
+        *_predictions(), _accuracy, n_resamples=20, random_state=s),
     "tensor.cp_decomposition": lambda s: tensor.cp_decomposition(
         _tensor(), 2, n_iter=3, random_state=s),
     "tensor.non_negative_cp": lambda s: tensor.non_negative_cp(

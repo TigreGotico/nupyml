@@ -38,7 +38,7 @@ class SymmetricCrossEntropy(Module):
         # reverse CE: treat the (one-hot) label's log as clipped constant
         onehot = np.eye(k)[target]
         log_y = np.clip(np.log(onehot + 1e-12), self.clip, 0.0)
-        rce = -(p * Tensor(log_y)).sum(axis=1).mean()
+        rce = -(p * Tensor(log_y, dtype=p.dtype)).sum(axis=1).mean()
         return self.alpha * ce + self.beta * rce
 
 

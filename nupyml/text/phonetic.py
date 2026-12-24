@@ -5,7 +5,7 @@ import unicodedata
 
 def _english_letters(word):
     """The word in A to Z: an accented letter gives its base letter, "ß" gives SS."""
-    return re.sub(r"[^A-Z]", "", unicodedata.normalize("NFD", word.upper()))
+    return re.sub(r"[^A-Z]", "", unicodedata.normalize("NFD", word.lower().upper()))
 
 
 def soundex(word):
@@ -39,44 +39,89 @@ def soundex(word):
     return (first + out + "000")[:4]
 
 
+_VOWELS, _FRONT = set("AEIOU"), set("EIY")
+
+
 def metaphone(word):
     """Phonetic code that handles English spelling rules (Philips, 1990).
 
-    Soundex is crude -- it ignores that "ph" sounds like "f" and "gh" is often silent.
-    Metaphone applies a set of English pronunciation RULES to produce a variable-length
-    consonant key that captures sound far better, so it matches homophones Soundex
-    misses. This is a compact version of the core transformations. Returns the phonetic
-    key (a consonant string).
+    Soundex is crude -- it ignores that "ph" sounds like "f". Metaphone applies
+    English pronunciation rules to give a consonant key of variable length, in
+    which "0" stands for "th" and "X" for "sh" and "ch"; a vowel stays only at the
+    start. So "knight" and "night" both give "NT".
+
+    The rules are the 19 of the Wikipedia table of the original, which says that
+    the table is not complete. Two points are decided here: "gh" is silent unless a
+    vowel follows it, and the "h" of "ch", "gh", "ph", "sh" and "th" belongs to the
+    pair. It is a key and not a pronunciation: "laugh" and "laf" still differ.
 
     The rules are for English spelling only. An accented letter counts as its base
-    letter, and a letter that has none is skipped.
+    letter, and a letter that has none is skipped. Returns the key.
     """
     w = _english_letters(word)
     if not w:
         return ""
-    w = re.sub(r"([^C])\1", r"\1", w)                       # drop doubled letters
-    w = w.replace("PH", "F").replace("GH", "").replace("TH", "0")    # gh is silent
-    w = w.replace("SH", "X").replace("CH", "X")
-    out = []
-    vowels = "AEIOU"
-    for i, ch in enumerate(w):
-        if ch in vowels:
-            if i == 0:
-                out.append(ch)                              # keep only a leading vowel
-        elif not out or out[-1] != ch:
-            if ch == "C":
-                out.append("S" if i + 1 < len(w) and w[i + 1] in "IEY" else "K")
-            elif ch == "Q":
-                out.append("K")
-            elif ch == "V":
-                out.append("F")
-            elif ch == "Z":
-                out.append("S")
-            elif ch in "WY" and (i + 1 >= len(w) or w[i + 1] not in vowels):
-                continue
+    w = re.sub(r"([^C])\1+", r"\1", w.replace("GG", "K"))     # "gg" is a hard g
+    if w[:2] in ("KN", "GN", "PN", "AE", "WR"):
+        w = w[1:]
+    if w.endswith("MB"):
+        w = w[:-1]
+
+    key, i = "", 0
+    while i < len(w):
+        ch, nxt, rest = w[i], w[i + 1:i + 2], w[i + 1:]
+        before = w[i - 1:i]                          # empty at the start
+        code, used = ch, 1
+        if ch in _VOWELS:
+            code = "" if i else ch
+        elif ch == "W" and nxt == "H" and i == 0:    # "wh" is w before any letter
+            used = 2
+        elif ch == "C":
+            if nxt == "H":
+                code, used = "K" if before == "S" else "X", 2
+            elif rest[:2] == "IA":
+                code = "X"
+            elif nxt == "K":
+                code = ""
             else:
-                out.append(ch)
-    return "".join(out)
+                code = "S" if nxt in _FRONT else "K"
+        elif ch == "D":
+            if nxt == "G" and w[i + 2:i + 3] in _FRONT:
+                code, used = "J", 2
+            else:
+                code = "T"
+        elif ch == "G":
+            if nxt == "H":
+                code, used = "K" if w[i + 2:i + 3] in _VOWELS else "", 2
+            elif rest in ("N", "NED"):
+                code = ""
+            else:
+                code = "J" if nxt in _FRONT else "K"
+        elif ch == "H":
+            code = "" if before in _VOWELS and nxt not in _VOWELS else "H"
+        elif ch == "P" and nxt == "H":
+            code, used = "F", 2
+        elif ch == "S":
+            if nxt == "H":
+                code, used = "X", 2
+            elif rest[:2] in ("IO", "IA"):
+                code = "X"
+        elif ch == "T":
+            if nxt == "H":
+                code, used = "0", 2
+            elif rest[:2] in ("IO", "IA"):
+                code = "X"
+            elif rest[:2] == "CH":
+                code = ""
+        elif ch in "WY":
+            code = ch if nxt in _VOWELS else ""
+        elif ch == "X":
+            code = "KS" if i else "S"
+        else:
+            code = {"Q": "K", "V": "F", "Z": "S"}.get(ch, ch)
+        key += code
+        i += used
+    return key
 
 
 __all__ = ["soundex", "metaphone"]

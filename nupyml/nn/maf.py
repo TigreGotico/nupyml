@@ -100,7 +100,7 @@ class MAF(Module, BaseEstimator):
 
     def log_prob(self, X):
         x = Tensor._wrap(X)
-        log_det = Tensor(np.zeros(x.shape[0]))
+        log_det = Tensor(np.zeros(x.shape[0]), dtype=x.dtype)
         for k, t in enumerate(self.transforms):
             mu, log_s = t(x)
             z = (x - mu) * (-log_s).exp()

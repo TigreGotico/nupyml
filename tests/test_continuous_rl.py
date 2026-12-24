@@ -301,3 +301,39 @@ def test_sac_actor_follows_the_smaller_critic():
     for _ in range(100):
         agent.update(32)
     assert agent.act([0.0], deterministic=True)[0] < -0.5
+
+
+@pytest.mark.parametrize("act_limit", [1.0, 100.0])
+def test_exploration_noise_is_a_share_of_the_action_range(act_limit):
+    agent = DDPG(1, 1, act_limit=act_limit, random_state=0)
+    actions = np.array([agent.act([0.0], noise=0.1) for _ in range(2000)])
+    assert actions.std() == pytest.approx(0.1 * act_limit, rel=0.1)
+
+
+def _target_actions(agent, count):
+    """The smoothed actions that one update gives to the target critic."""
+    seen, critic = [], agent.t_critic
+    agent.t_critic = lambda sa: (seen.append(sa.data[:, 1]), critic(sa))[1]
+    for _ in range(count):
+        agent.remember([0.0], [0.0], 0.0, [0.0], False)
+    agent.update(count)                      # the first update leaves the actor alone
+    return seen[0]
+
+
+@pytest.mark.parametrize("act_limit", [1.0, 100.0])
+def test_td3_smoothing_noise_is_clipped_and_scaled(act_limit):
+    agent = TD3(1, 1, act_limit=act_limit, target_noise=0.2, noise_clip=0.3, random_state=0)
+    for p in agent.t_actor.parameters():
+        p.data[...] = 0.0                                          # the target action is 0
+    noise = _target_actions(agent, 3000) / act_limit
+    z = 1.5                                                        # noise_clip / target_noise
+    inside = norm.cdf(z) - norm.cdf(-z)
+    assert np.abs(noise).max() == pytest.approx(0.3, abs=1e-6)
+    assert np.mean(np.abs(noise) < 0.2999) == pytest.approx(inside, abs=0.02)
+
+
+def test_td3_saved_without_a_noise_clip_uses_the_default():
+    agent = TD3(1, 1, random_state=0)
+    del agent.__dict__["noise_clip"]
+    assert np.abs(_target_actions(agent, 200)).max() <= 1.0
+    assert agent.noise_clip == 0.5

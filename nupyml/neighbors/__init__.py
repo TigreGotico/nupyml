@@ -17,6 +17,9 @@ WHAT IT COSTS
 -------------
 * Prediction is O(n) per query in the worst case; a KD-tree cuts that to
   O(log n) in low dimensions, which is why ``cKDTree`` is used here.
+* A KD-tree needs dense coordinates and splits on Euclidean geometry. For a
+  sparse ``X`` and for the cosine distance, the search compares each query with
+  each training point, from one sparse matrix product.
 * The whole training set must be kept.
 * Distance is meaningless unless features are scaled. A feature measured in
   metres will dominate one measured in kilometres, purely through units.
@@ -42,24 +45,42 @@ from ..base import (BaseEstimator, ClassifierMixin, RegressorMixin,
                     DensityMixin, check_is_fitted)
 from ..preprocessing import LabelEncoder
 from ..utils import check_X_y, check_array
+from ..utils._sparse import row_blocks
+from ._brute import _BruteForce
 
 
-def _densify(X):
-    """cKDTree needs dense coordinates, so sparse input is expanded once."""
-    X = check_array(X, accept_sparse=True)
-    return np.asarray(X.todense()) if sp.issparse(X) else X
+def _build_index(X, metric):
+    """A KD-tree for dense Euclidean data, brute force for all other data."""
+    if metric not in ("euclidean", "cosine"):
+        raise ValueError(f"Unknown metric: {metric!r}. Use 'euclidean' or 'cosine'")
+    if metric == "euclidean" and not sp.issparse(X):
+        return cKDTree(X)
+    return _BruteForce(X, metric)
+
+
+def _query_blocks(index, X):
+    """``X`` in parts that ``index`` takes: a KD-tree needs dense queries."""
+    if isinstance(index, cKDTree) and sp.issparse(X):
+        return [X[rows].toarray() for rows in row_blocks(*X.shape)]
+    return [X]
+
+
+def _k_nearest(index, X, k):
+    if k > index.n:
+        raise ValueError(f"Expected n_neighbors <= n_samples_fit, but "
+                         f"n_neighbors = {k}, n_samples_fit = {index.n}")
+    found = [index.query(part, k=k) for part in _query_blocks(index, X)]
+    dist, idx = (np.concatenate(part) for part in zip(*found))
+    return dist.reshape(-1, k), idx.reshape(-1, k)
 
 
 class _KNeighborsBase(BaseEstimator):
-    def __init__(self, n_neighbors=5, weights="uniform"):
+    metric = "euclidean"        # a saved model can lack it
+
+    def __init__(self, n_neighbors=5, weights="uniform", metric="euclidean"):
         self.n_neighbors = n_neighbors
         self.weights = weights
-
-    def _kneighbors(self, X):
-        dist, idx = self._tree.query(X, k=self.n_neighbors)
-        if self.n_neighbors == 1:
-            dist, idx = dist[:, None], idx[:, None]
-        return dist, idx
+        self.metric = metric
 
     def _weights_for(self, dist):
         if self.weights == "uniform":
@@ -76,12 +97,8 @@ class _KNeighborsBase(BaseEstimator):
 
     def kneighbors(self, X, n_neighbors=None):
         check_is_fitted(self, "_tree")
-        X = check_array(X)
-        k = n_neighbors or self.n_neighbors
-        dist, idx = self._tree.query(X, k=k)
-        if k == 1:
-            dist, idx = dist[:, None], idx[:, None]
-        return dist, idx
+        X = check_array(X, accept_sparse=True)
+        return _k_nearest(self._tree, X, n_neighbors or self.n_neighbors)
 
 
 class KNeighborsClassifier(_KNeighborsBase, ClassifierMixin):
@@ -92,24 +109,24 @@ class KNeighborsClassifier(_KNeighborsBase, ClassifierMixin):
     -- which also means an exact match dominates completely (its weight is
     infinite, handled explicitly), and is why distance weighting reproduces the
     training labels perfectly.
+
+    ``metric`` is "euclidean" or "cosine". The cosine distance ignores the
+    length of a row, so a short and a long text on one subject are close.
     """
 
     def fit(self, X, y):
         X, y = check_X_y(X, y, accept_sparse=True)
-        X = _densify(X)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         self._y = self._le.transform(y)
-        self._tree = cKDTree(X)
+        self._tree = _build_index(X, self.metric)
         return self
 
     def predict_proba(self, X):
-        check_is_fitted(self, "_tree")
-        X = _densify(X)
-        dist, idx = self._kneighbors(X)
+        dist, idx = self.kneighbors(X)
         w = self._weights_for(dist)
         k = len(self.classes_)
-        proba = np.zeros((len(X), k))
+        proba = np.zeros((len(idx), k))
         labels = self._y[idx]
         for c in range(k):
             proba[:, c] = np.where(labels == c, w, 0.0).sum(axis=1)
@@ -121,47 +138,60 @@ class KNeighborsClassifier(_KNeighborsBase, ClassifierMixin):
 
 
 class KNeighborsRegressor(_KNeighborsBase, RegressorMixin):
+    """Predict the mean target of the k nearest training points.
+
+    ``weights`` and ``metric`` are the same as in ``KNeighborsClassifier``.
+    """
+
     def fit(self, X, y):
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
         self._y = y
-        self._tree = cKDTree(_densify(X))
+        self._tree = _build_index(X, self.metric)
         return self
 
     def predict(self, X):
-        check_is_fitted(self, "_tree")
-        X = _densify(X)
-        dist, idx = self._kneighbors(X)
+        dist, idx = self.kneighbors(X)
         w = self._weights_for(dist)
         return (self._y[idx] * w).sum(axis=1) / w.sum(axis=1)
 
 
 class NearestNeighbors(BaseEstimator):
-    def __init__(self, n_neighbors=5, radius=1.0):
+    """Look up the training points that are nearest to a query.
+
+    Without a query, each training point gets its nearest OTHER points.
+    ``metric`` is "euclidean" or "cosine". ``radius`` is in the units of the
+    metric.
+    """
+
+    metric = "euclidean"        # a saved model can lack it
+
+    def __init__(self, n_neighbors=5, radius=1.0, metric="euclidean"):
         self.n_neighbors = n_neighbors
         self.radius = radius
+        self.metric = metric
 
     def fit(self, X, y=None):
-        self._X = _densify(X)
-        self._tree = cKDTree(self._X)
+        self._X = check_array(X, accept_sparse=True)
+        self._tree = _build_index(self._X, self.metric)
         return self
 
     def kneighbors(self, X=None, n_neighbors=None):
         check_is_fitted(self, "_tree")
         k = n_neighbors or self.n_neighbors
-        if X is None:
-            dist, idx = self._tree.query(self._X, k=k + 1)
-            return dist[:, 1:], idx[:, 1:]
-        dist, idx = self._tree.query(check_array(X), k=k)
-        if k == 1:
-            dist, idx = dist[:, None], idx[:, None]
-        return dist, idx
+        if X is not None:
+            return _k_nearest(self._tree, check_array(X, accept_sparse=True), k)
+        dist, idx = _k_nearest(self._tree, self._X, k + 1)
+        # with equal rows, a point is not always the first of its neighbours
+        other = idx != np.arange(len(idx))[:, None]
+        other[other.all(axis=1), 0] = False
+        return dist[other].reshape(-1, k), idx[other].reshape(-1, k)
 
     def radius_neighbors(self, X=None, radius=None):
         check_is_fitted(self, "_tree")
         r = radius or self.radius
-        Xq = self._X if X is None else check_array(X)
-        idx = self._tree.query_ball_point(Xq, r)
-        return [np.asarray(i, dtype=int) for i in idx]
+        Xq = self._X if X is None else check_array(X, accept_sparse=True)
+        return [np.asarray(i, dtype=int) for part in _query_blocks(self._tree, Xq)
+                for i in self._tree.query_ball_point(part, r)]
 
 
 class KernelDensity(BaseEstimator, DensityMixin):
@@ -229,6 +259,9 @@ from ._centroid import NearestCentroid, RadiusNeighborsClassifier  # noqa: E402
 from ._kdtree import KDTree  # noqa: E402
 from ._knn_density import KNNDensity  # noqa: E402
 
+from ._lvq import LVQClassifier, GLVQClassifier  # noqa: E402
+
 __all__ = ["KNeighborsClassifier", "KNeighborsRegressor", "NearestNeighbors",
            "KernelDensity", "NearestCentroid", "RadiusNeighborsClassifier",
-           "KDTree", "KNNDensity"]
+           "KDTree", "KNNDensity",
+           "LVQClassifier", "GLVQClassifier"]
