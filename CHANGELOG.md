@@ -1,8 +1,8 @@
 # Changelog
 
-## [4.2.2a3](https://github.com/TigreGotico/nupyml/tree/4.2.2a3) (2026-12-24)
+## [4.2.2a4](https://github.com/TigreGotico/nupyml/tree/4.2.2a4) (2026-12-24)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.1a1...4.2.2a3)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.1a1...4.2.2a4)
 
 **Breaking changes:**
 
@@ -10,6 +10,7 @@
 
 **Merged pull requests:**
 
+- feat: 74 algorithms and 136 functions on NumPy and SciPy [\#162](https://github.com/TigreGotico/nupyml/pull/162) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: itemset limits, NaN labels in fairness metrics, and tests for review notes [\#161](https://github.com/TigreGotico/nupyml/pull/161) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: keep factorization fits finite on unscaled data and large ratings [\#160](https://github.com/TigreGotico/nupyml/pull/160) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: fairness metrics for labels other than 0 and 1 [\#159](https://github.com/TigreGotico/nupyml/pull/159) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
