@@ -64,3 +64,21 @@ def test_knn_detector_uses_the_other_rows(n):
 def test_message_names_the_number_of_rows(make, message):
     with pytest.raises(ValueError, match=message):
         make()
+
+
+@pytest.mark.parametrize("make", [
+    lambda: KNN().fit(table(1)),
+    lambda: KNN(method="mean").fit(table(1)),
+    lambda: SpectralClustering(n_clusters=1, affinity="nearest_neighbors",
+                               n_neighbors=1).fit(table(1)),
+], ids=["KNN largest", "KNN mean", "SpectralClustering"])
+def test_one_row_has_no_neighbour(make):
+    with pytest.raises(ValueError, match="at least 2 rows, got 1"):
+        make()
+
+
+@pytest.mark.parametrize("n", [2, 4, 5])
+def test_knn_detector_scores_new_rows_with_the_number_of_the_training_rows(n):
+    X, new = np.arange(float(n))[:, None], np.array([[-1.0]])
+    # the distances from -1 are 1, 2, ..., n, and the (n - 1)-th is n - 1
+    np.testing.assert_allclose(KNN().fit(X).decision_function(new), [n - 1])
