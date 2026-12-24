@@ -12,7 +12,7 @@ generation, segmental Viterbi decoding, and a hard-EM (segmental k-means) fit.
 import numpy as np
 
 from ..base import BaseEstimator, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class HiddenSemiMarkovModel(BaseEstimator):
@@ -78,6 +78,7 @@ class HiddenSemiMarkovModel(BaseEstimator):
 
     # ---- hard-EM fit (segmental k-means) ------------------------------------
     def fit(self, X):
+        _check_count(self.max_iter, "max_iter")
         X = check_array(X)
         rng = check_random_state(self.random_state)
         T, D = X.shape

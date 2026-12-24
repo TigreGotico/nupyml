@@ -7,7 +7,7 @@ import numpy as np
 from scipy.optimize import least_squares
 
 from ..base import BaseEstimator, RegressorMixin, check_is_fitted
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import _check_count, check_X_y, check_array, check_random_state
 
 
 class TotalLeastSquares(BaseEstimator, RegressorMixin):
@@ -120,6 +120,7 @@ class LTSRegressor(BaseEstimator, RegressorMixin):
         return np.sort(resid2)[:h].sum(), np.argsort(resid2)[:h]
 
     def fit(self, X, y):
+        _check_count(self.n_starts, "n_starts")
         X, y = check_X_y(X, y, y_numeric=True)
         rng = check_random_state(self.random_state)
         n, p = X.shape

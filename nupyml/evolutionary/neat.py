@@ -1,7 +1,7 @@
 """Evolve a network's TOPOLOGY, not just its weights (Stanley & Miikkulainen, 2002)."""
 import numpy as np
 from ..base import BaseEstimator
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 
 
 class NEAT(BaseEstimator):
@@ -93,6 +93,7 @@ class NEAT(BaseEstimator):
         return g
 
     def fit(self, X, y):
+        _check_count(self.generations, "generations")
         X = np.asarray(X, float); y = np.asarray(y, float).reshape(len(X), -1)
         rng = check_random_state(self.random_state)
         pop = [self._new_genome(rng) for _ in range(self.pop_size)]

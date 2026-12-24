@@ -8,7 +8,7 @@ hyperparameters have been working and samples toward them.
 import numpy as np
 
 from ..base import clone
-from ..utils import check_random_state, num_samples
+from ..utils import _check_count, check_random_state, num_samples
 from ._search import _BaseSearchCV, ParameterSampler
 
 
@@ -154,6 +154,7 @@ class TPESearchCV(_BaseSearchCV):
         return np.array([counts[c] / total for c in candidates])
 
     def fit(self, X, y=None):
+        _check_count(self.n_iter, "n_iter")
         rng = check_random_state(self.random_state)
         keys = sorted(self.param_distributions)
         cv = self._cv(y)

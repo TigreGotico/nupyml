@@ -4,7 +4,7 @@ import warnings
 import numpy as np
 
 from ..base import BaseEstimator, RegressorMixin, TransformerMixin, check_is_fitted
-from ..utils import check_array
+from ..utils import _check_count, check_array
 
 
 def _as_columns(Y, n_samples):
@@ -76,6 +76,7 @@ class PLSRegression(BaseEstimator, RegressorMixin, TransformerMixin):
         self.tol = tol
 
     def fit(self, X, Y):
+        _check_count(self.max_iter, "max_iter")
         X = check_array(X)
         Y = check_array(Y, ensure_2d=False)
         self._y_is_1d = Y.ndim == 1

@@ -10,7 +10,7 @@ import scipy.sparse as sp
 from ..base import (BaseEstimator, RegressorMixin, ClassifierMixin,
                     check_is_fitted)
 from ..preprocessing import LabelEncoder
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import _check_count, check_X_y, check_array, check_random_state
 from ._ridge import solve_ridge
 
 
@@ -232,6 +232,7 @@ class LinearSVR(BaseEstimator, RegressorMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
+        _check_count(self.max_iter, "max_iter")
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
         rng = check_random_state(self.random_state)
         n, p = X.shape
