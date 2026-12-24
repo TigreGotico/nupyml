@@ -47,6 +47,7 @@ from ..preprocessing import LabelEncoder
 from ..utils import check_X_y, check_array
 from ..utils._sparse import row_blocks
 from ._brute import _BruteForce
+from ._extreme import LARGE, SMALL, distances, largest, repair
 
 
 def _build_index(X, metric):
@@ -69,9 +70,16 @@ def _k_nearest(index, X, k):
     if k > index.n:
         raise ValueError(f"Expected n_neighbors <= n_samples_fit, but "
                          f"n_neighbors = {k}, n_samples_fit = {index.n}")
-    found = [index.query(part, k=k) for part in _query_blocks(index, X)]
-    dist, idx = (np.concatenate(part) for part in zip(*found))
-    return dist.reshape(-1, k), idx.reshape(-1, k)
+    tree = isinstance(index, cKDTree)
+    found = []
+    for part in _query_blocks(index, X):
+        with np.errstate(over="ignore", invalid="ignore"):     # ``repair`` handles it
+            dist, idx = index.query(part, k=k)
+        dist, idx = dist.reshape(-1, k), idx.reshape(-1, k)
+        if tree or index.metric == "euclidean":
+            repair(index.data if tree else index.X, part, dist, idx)
+        found.append((dist, idx))
+    return tuple(np.concatenate(part) for part in zip(*found))
 
 
 class _KNeighborsBase(BaseEstimator):
@@ -190,6 +198,10 @@ class NearestNeighbors(BaseEstimator):
         check_is_fitted(self, "_tree")
         r = radius or self.radius
         Xq = self._X if X is None else check_array(X, accept_sparse=True)
+        if self.metric == "euclidean" and (not SMALL < r < LARGE or largest(Xq) > LARGE
+                                           or largest(self._X) > LARGE):
+            return [np.flatnonzero(distances(self._X, Xq[[i]]) <= r)
+                    for i in range(Xq.shape[0])]
         return [np.asarray(i, dtype=int) for part in _query_blocks(self._tree, Xq)
                 for i in self._tree.query_ball_point(part, r)]
 

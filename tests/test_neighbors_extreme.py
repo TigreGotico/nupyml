@@ -1,0 +1,111 @@
+"""Neighbour searches on values whose squares overflow or become 0.
+
+A factor that is a power of two changes no digit, so each model on scaled data
+must give what scikit-learn gives on the data before the factor.
+"""
+import numpy as np
+import pytest
+import scipy.sparse as sp
+from sklearn import neighbors as sk
+
+from nupyml import neighbors as nb
+
+rng = np.random.RandomState(0)
+y = np.arange(40) % 3
+X = rng.randn(40, 3) + y[:, None]
+Q = np.vstack([rng.randn(9, 3), X[:2]])         # two queries equal a training row
+t = rng.randn(40)
+
+# about 1e155, 1e200, 1e300 and 1e-200
+SCALES = [2.0 ** 515, 2.0 ** 665, 2.0 ** 996, 2.0 ** -665]
+INPUTS = [np.asarray, sp.csr_array]
+
+
+@pytest.fixture(params=SCALES, ids=["1e155", "1e200", "1e300", "1e-200"])
+def scale(request):
+    return request.param
+
+
+@pytest.mark.parametrize("weights", ["uniform", "distance"])
+def test_classifier_and_regressor(scale, weights):
+    ours = nb.KNeighborsClassifier(3, weights=weights).fit(X * scale, y)
+    theirs = sk.KNeighborsClassifier(3, weights=weights).fit(X, y)
+    np.testing.assert_allclose(ours.predict_proba(Q * scale), theirs.predict_proba(Q))
+    ours = nb.KNeighborsRegressor(3, weights=weights).fit(X * scale, t)
+    theirs = sk.KNeighborsRegressor(3, weights=weights).fit(X, t)
+    np.testing.assert_allclose(ours.predict(Q * scale), theirs.predict(Q))
+
+
+@pytest.mark.parametrize("metric", ["euclidean", "cosine"])
+@pytest.mark.parametrize("to_input", INPUTS)
+def test_nearest_neighbors(scale, metric, to_input):
+    ours = nb.NearestNeighbors(3, metric=metric).fit(to_input(X * scale))
+    theirs = sk.NearestNeighbors(n_neighbors=3, metric=metric).fit(X)
+    unit = scale if metric == "euclidean" else 1.0
+    for query, reference in ((to_input(Q * scale), Q), (None, None)):
+        dist, idx = ours.kneighbors(query)
+        want, rows = theirs.kneighbors(reference)
+        np.testing.assert_array_equal(idx, rows)
+        np.testing.assert_allclose(dist / unit, want, atol=1e-7)
+
+
+@pytest.mark.parametrize("to_input", INPUTS)
+def test_radius_neighbors(scale, to_input):
+    ours = nb.NearestNeighbors().fit(to_input(X * scale))
+    found = ours.radius_neighbors(to_input(Q * scale), radius=1.5 * scale)
+    want = sk.NearestNeighbors().fit(X).radius_neighbors(Q, radius=1.5)[1]
+    assert [sorted(i) for i in found] == [sorted(i) for i in want]
+
+
+@pytest.mark.parametrize("metric", ["euclidean", "cosine"])
+@pytest.mark.parametrize("to_input", INPUTS)
+def test_nearest_centroid(scale, metric, to_input):
+    ours = nb.NearestCentroid(metric=metric).fit(to_input(X * scale), y)
+    centroids = np.array([X[y == c].mean(axis=0) for c in range(3)])
+    nearest = sk.NearestNeighbors(n_neighbors=1, metric=metric).fit(centroids)
+    np.testing.assert_array_equal(ours.predict(to_input(Q * scale)),
+                                  nearest.kneighbors(Q)[1][:, 0])
+
+
+@pytest.mark.parametrize("to_input", INPUTS)
+def test_shrunken_centroids_of_large_values(to_input):
+    """The floor of 1e-8 on the spread does not count next to values of 1e200."""
+    ours = nb.NearestCentroid(shrink_threshold=0.5).fit(to_input(X * 2.0 ** 665), y)
+    unit = nb.NearestCentroid(shrink_threshold=0.5).fit(X, y)
+    np.testing.assert_allclose(ours.centroids_ / 2.0 ** 665, unit.centroids_, rtol=1e-6)
+
+
+def test_radius_classifier(scale):
+    ours = nb.RadiusNeighborsClassifier(radius=3.0 * scale).fit(X * scale, y)
+    theirs = sk.RadiusNeighborsClassifier(radius=3.0, outlier_label=0).fit(X, y)
+    np.testing.assert_array_equal(ours.predict(Q * scale), theirs.predict(Q))
+
+
+def test_kd_tree(scale):
+    dist, idx = nb.KDTree(leaf_size=4).fit(X * scale).query(Q * scale, k=3)
+    want, rows = sk.KDTree(X).query(Q, k=3)
+    np.testing.assert_array_equal(idx, rows)
+    np.testing.assert_allclose(dist / scale, want)
+
+
+@pytest.mark.parametrize("to_input", INPUTS)
+def test_one_large_row_among_small_rows(to_input):
+    """One scale factor for all rows would make the small rows equal."""
+    train = to_input(np.array([[0.0], [1.0], [2.0], [2.9e200]]))
+    dist, idx = nb.NearestNeighbors(3).fit(train).kneighbors(to_input(np.array([[1.1], [3e200]])))
+    np.testing.assert_array_equal(idx, [[1, 2, 0], [3, 0, 1]])
+    np.testing.assert_allclose(dist, [[0.1, 0.9, 1.1], [1e199, 3e200, 3e200]])
+    near = nb.NearestNeighbors().fit(train).radius_neighbors(to_input(np.array([[1.1]])), radius=1.0)
+    assert sorted(near[0]) == [1, 2]
+
+
+def test_small_rows_that_differ_next_to_equal_rows():
+    train = np.array([[3e-200], [1e-200], [1e-200], [2e-200]])
+    dist, idx = nb.NearestNeighbors(3).fit(train).kneighbors([[1e-200]])
+    np.testing.assert_array_equal(idx, [[1, 2, 3]])
+    np.testing.assert_allclose(dist, [[0.0, 0.0, 1e-200]], rtol=1e-12)
+
+
+def test_classes_that_differ_by_a_large_value():
+    model = nb.KNeighborsClassifier(n_neighbors=1).fit([[0.0], [2.9e200]], [0, 1])
+    assert model.predict([[3e200]]) == [1]

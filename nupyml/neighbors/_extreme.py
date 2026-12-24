@@ -1,0 +1,79 @@
+"""Distances for values whose squares do not fit in a float.
+
+A squared distance is infinite above about 1e154 and 0 below about 1e-162.
+The searches compute as usual and use these functions only when a value or a
+result shows that the squares failed.
+"""
+import numpy as np
+import scipy.sparse as sp
+
+from ..utils._sparse import squared_norms
+
+SMALL, LARGE = 1e-150, 1e150    # outside, a square loses precision or overflows
+
+
+def largest(X):
+    """The largest absolute value of a dense or a sparse ``X``."""
+    return np.abs(X.data if sp.issparse(X) else X).max(initial=0.0)
+
+
+def extreme(X):
+    value = largest(X)
+    return value > LARGE or 0 < value < SMALL
+
+
+def _row_largest(X):
+    if not sp.issparse(X):
+        return np.abs(X).max(axis=1, initial=0.0)
+    return abs(X).max(axis=1).toarray().ravel()
+
+
+def _divide_rows(X, by):
+    if not sp.issparse(X):
+        return X / by[:, None]
+    return sp.csr_array((X.data / np.repeat(by, np.diff(X.indptr)), X.indices, X.indptr),
+                        shape=X.shape)
+
+
+def safe_rows(X):
+    """``X`` with each row of extreme values divided by its largest value.
+
+    For the cosine, which does not depend on the length of a row.
+    """
+    size = squared_norms(X)
+    bad = ~((size > SMALL ** 2) & (size < LARGE ** 2))
+    if not bad.any():
+        return X
+    top = _row_largest(X)
+    top[~bad | (top == 0)] = 1.0
+    return _divide_rows(X, top)
+
+
+def distances(data, q):
+    """Euclidean distance of the one-row ``q`` to each row of ``data``."""
+    if sp.issparse(data):
+        rows = sp.csr_array(q)[np.zeros(data.shape[0], dtype=int)]
+        difference = sp.csr_array(data - rows)
+    else:
+        difference = data - (q.toarray() if sp.issparse(q) else q)
+    top = _row_largest(difference)
+    unit = np.where((top > 0) & np.isfinite(top), top, 1.0)
+    with np.errstate(invalid="ignore"):
+        d = top * np.sqrt(squared_norms(_divide_rows(difference, unit)))
+    d[np.isinf(top)] = np.inf
+    return d
+
+
+def repair(data, Q, dist, idx):
+    """Search again, in place, for the queries whose squared distances failed."""
+    bad = ~np.isfinite(dist).all(axis=1)
+    row, col = np.nonzero(dist < SMALL)
+    if len(row):        # a small distance is right only between equal rows
+        if sp.issparse(data):
+            Q = sp.csr_array(Q)
+        differs = (data[idx[row, col]] != Q[row]).sum(axis=1) > 0
+        bad[row[np.asarray(differs).ravel()]] = True
+    for i in np.flatnonzero(bad):
+        d = distances(data, Q[[i]])
+        order = np.argsort(d, kind="stable")[:dist.shape[1]]
+        dist[i], idx[i] = d[order], order
