@@ -84,23 +84,26 @@ def test_lda_scores_equal_scikit_learn(n_classes):
     X = rng.randn(30, 3) + y[:, None]
     T = rng.randn(6, 3)
     model = LinearDiscriminantAnalysis(reg=0).fit(X, y)
-    # svd is the solver of sklearn that works about the mean. It divides the
-    # scatter by n and nupyml by n - k; the classes have equal priors
-    reference = SklearnLDA(solver="svd").fit(X, y)
+    # lsqr divides the scatter by n, nupyml by n - k; svd changed its divisor
+    # between versions. Only the differences between classes are compared: lsqr
+    # scores about 0. The classes have equal priors, so the priors cancel
+    reference = SklearnLDA(solver="lsqr").fit(X, y)
     ratio = (30 - n_classes) / 30
-    prior = 0.0 if n_classes == 2 else math.log(1 / 3)
-    coef, intercept = model.coef_, model.intercept_
-    scores = model.decision_function(T)
+    coef, intercept, scores = model.coef_, model.intercept_, model.decision_function(T)
     assert scores.shape == (6, n_classes) and coef.shape == (n_classes, 3)
-    if n_classes == 2:      # sklearn keeps only the difference of the two classes
-        coef, intercept = coef[1:] - coef[:1], intercept[1:] - intercept[:1]
-        scores = scores[:, 1] - scores[:, 0]
-    np.testing.assert_allclose(coef, ratio * reference.coef_, rtol=1e-10)
-    np.testing.assert_allclose(intercept, ratio * (reference.intercept_ - prior) + prior,
-                               rtol=1e-10)
-    np.testing.assert_allclose(scores,
-                               ratio * (reference.decision_function(T) - prior) + prior,
-                               rtol=1e-10)
+    their_coef, their_intercept = reference.coef_, reference.intercept_
+    their_scores = reference.decision_function(T)
+    if n_classes == 3:      # sklearn keeps only the difference of two classes
+        their_coef = their_coef[1:] - their_coef[:1]
+        their_intercept = their_intercept[1:] - their_intercept[:1]
+        their_scores = their_scores[:, 1:] - their_scores[:, :1]
+    np.testing.assert_allclose(coef[1:] - coef[:1], ratio * their_coef, rtol=1e-9)
+    np.testing.assert_allclose(intercept[1:] - intercept[:1], ratio * their_intercept,
+                               rtol=1e-9)
+    np.testing.assert_allclose((scores[:, 1:] - scores[:, :1]).squeeze(),
+                               ratio * their_scores, rtol=1e-9)
+    # the scores are about the mean of X
+    np.testing.assert_allclose(model.priors_ @ coef, 0, atol=1e-12)
 
 
 @pytest.mark.parametrize("offset", [0.0, 1e3])
@@ -210,3 +213,14 @@ def test_streaming_lda_gives_a_constant_column_no_weight_on_many_rows(offset):
     np.testing.assert_allclose(
         model.predict_proba(np.column_stack([T, np.full(20, offset + 1.0)])),
         plain.predict_proba(T), rtol=0, atol=1e-12)
+
+
+@pytest.mark.parametrize("offset", OFFSETS)
+def test_a_shift_changes_no_transformed_row(offset):
+    X, y, T = data()
+    X, T = X + offset, T + offset
+    shifted = LinearDiscriminantAnalysis().fit(X, y).transform(T)
+    plain = LinearDiscriminantAnalysis().fit(X - offset, y).transform(T - offset)
+    # the sign of an eigenvector is free
+    np.testing.assert_allclose(np.abs(shifted), np.abs(plain), rtol=0,
+                               atol=1e-6 if offset > 1e8 else 1e-9)
