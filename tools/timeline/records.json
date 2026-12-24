@@ -11678,6 +11678,26 @@
    "year": 2020
   }
  ],
+ "gradient based learning applied to document recognition|lecun|1998": [
+  {
+   "authors": [
+    "Y. Lecun",
+    "L. Bottou",
+    "Y. Bengio",
+    "P. Haffner"
+   ],
+   "doi": "10.1109/5.726791",
+   "issue": "11",
+   "pages": "2278-2324",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Gradient-based learning applied to document recognition",
+   "type": "journal-article",
+   "venue": "Proceedings of the IEEE",
+   "via": "crossref",
+   "volume": "86",
+   "year": 1998
+  }
+ ],
  "gradient boosting neural networks grownet|badirli|2020": [
   {
    "arxiv": "2002.07971",
@@ -15610,6 +15630,41 @@
    "via": "crossref",
    "volume": "",
    "year": 1996
+  }
+ ],
+ "minirocket a very fast almost deterministic transform for time series classification|dempster|2020": [
+  {
+   "arxiv": "2012.08791",
+   "authors": [
+    "Angus Dempster",
+    "Daniel F. Schmidt",
+    "Geoffrey I. Webb"
+   ],
+   "journal_ref": "",
+   "title": "MINIROCKET: A Very Fast (Almost) Deterministic Transform for Time Series Classification",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2020
+  }
+ ],
+ "minirocket a very fast almost deterministic transform for time series classification|dempster|2021": [
+  {
+   "authors": [
+    "Angus Dempster",
+    "Daniel F. Schmidt",
+    "Geoffrey I. Webb"
+   ],
+   "doi": "10.1145/3447548.3467231",
+   "issue": "",
+   "pages": "248-257",
+   "publisher": "ACM",
+   "title": "MiniRocket: A Very Fast (Almost) Deterministic Transform for Time Series Classification",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 27th ACM SIGKDD Conference on Knowledge Discovery & Data Mining",
+   "via": "crossref",
+   "volume": "",
+   "year": 2021
   }
  ],
  "mish a self regularized non monotonic activation function|misra|2019": [
@@ -21208,6 +21263,43 @@
    "via": "crossref",
    "volume": "",
    "year": 2004
+  }
+ ],
+ "simple online and realtime tracking|bewley|2016": [
+  {
+   "arxiv": "1602.00763",
+   "authors": [
+    "Alex Bewley",
+    "Zongyuan Ge",
+    "Lionel Ott",
+    "Fabio Ramos",
+    "Ben Upcroft"
+   ],
+   "journal_ref": "",
+   "title": "Simple Online and Realtime Tracking",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2016
+  },
+  {
+   "authors": [
+    "Alex Bewley",
+    "Zongyuan Ge",
+    "Lionel Ott",
+    "Fabio Ramos",
+    "Ben Upcroft"
+   ],
+   "doi": "10.1109/icip.2016.7533003",
+   "issue": "",
+   "pages": "3464-3468",
+   "publisher": "IEEE",
+   "title": "Simple online and realtime tracking",
+   "type": "proceedings-article",
+   "venue": "2016 IEEE International Conference on Image Processing (ICIP)",
+   "via": "crossref",
+   "volume": "",
+   "year": 2016
   }
  ],
  "simple statistical gradient following algorithms for connectionist reinforcement learning|williams|1992": [

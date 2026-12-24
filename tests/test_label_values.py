@@ -34,6 +34,7 @@ NO_FIT = {name for name, row in
 # Their rows are images, bags, or series that are too short in ``data``: see OTHER_DATA.
 OTHER_ROWS = {"image.HOGDetector", "image.LBPFaceRecognizer",
               "nn.AttentionMILClassifier", "tsclass.BOSS",
+              "tsclass.MiniRocketClassifier",
               "tsclass.ShapeletTransformClassifier"}
 TEXT = {"text.FastTextClassifier", "text.GzipClassifier", "text.YarowskyDecisionList"}
 CLASSIFIERS = [(name, cls) for name, cls in all_estimators()
@@ -187,6 +188,7 @@ OTHER_DATA = [  # name, data, arguments of fit and predict, takes three classes
     ("nonparametric.GAMClassifier", table, (), (), False),
     ("image.LBPFaceRecognizer", faces, (), (), True),
     ("tsclass.BOSS", lambda k: table(k, 30), (), (), True),
+    ("tsclass.MiniRocketClassifier", lambda k: table(k, 30), (), (), True),
     ("tsclass.ShapeletTransformClassifier", lambda k: table(k, 30), (), (), True),
     ("embed.LabelGuidedEmbeddings", records, (), (), True),
     ("text.GzipClassifier", texts, (), (), True),

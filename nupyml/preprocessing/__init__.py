@@ -56,10 +56,16 @@ class StandardScaler(BaseEstimator, TransformerMixin):
 
     def fit(self, X, y=None):
         X = check_array(X)
+        constant = (X == X[:1]).all(axis=0)
         self.mean_ = X.mean(axis=0) if self.with_mean else np.zeros(X.shape[1])
+        if self.with_mean and len(X):
+            # the computed mean of equal values can differ from them
+            self.mean_[constant] = X[0, constant]
         if self.with_std:
             scale = X.std(axis=0)
-            scale[scale == 0.0] = 1.0
+            # the rounding gives a constant column a scale near 1e-17, and the
+            # variance of a column near 1e-200 underflows to 0
+            scale[(scale == 0.0) | constant] = 1.0
             self.scale_ = scale
         else:
             self.scale_ = np.ones(X.shape[1])
@@ -72,11 +78,19 @@ class StandardScaler(BaseEstimator, TransformerMixin):
             self.n_samples_seen_ = 0
             self._sum = np.zeros(X.shape[1])
             self._sq_sum = np.zeros(X.shape[1])
+        if len(X) and not hasattr(self, "_constant"):   # the first rows, or a model saved without it
+            self._first = X[0].copy()
+            self._constant = np.full(X.shape[1], self.n_samples_seen_ == 0)
         self.n_samples_seen_ += len(X)
         self._sum += X.sum(axis=0)
         self._sq_sum += (X ** 2).sum(axis=0)
         mean = self._sum / self.n_samples_seen_
         var = np.maximum(self._sq_sum / self.n_samples_seen_ - mean ** 2, 0.0)
+        if hasattr(self, "_constant"):
+            # the difference of the sums gives a constant column a variance that is not 0
+            self._constant &= (X == self._first).all(axis=0)
+            var[self._constant] = 0.0
+            mean[self._constant] = self._first[self._constant]
         self.mean_ = mean if self.with_mean else np.zeros(X.shape[1])
         if self.with_std:
             scale = np.sqrt(var)

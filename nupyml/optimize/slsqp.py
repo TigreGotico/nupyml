@@ -39,7 +39,9 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
 
     Far from the solution a full step can lead away from it, so a step must lower ``f``
     plus a penalty on ``|c(x)|``. If it does not, it is corrected for the curvature of
-    the constraints, and then halved until it does.
+    the constraints, and then halved until it does. Each constraint has its own weight in
+    the penalty, from its own multiplier, so a constraint with large values does not need
+    to be scaled by hand.
 
     ``eq_constraint(x)`` returns the constraint residual vector and ``eq_jac(x)`` its
     Jacobian, with one row for each constraint. The search ends when the step is
@@ -55,17 +57,22 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
     at a point where no step meets all of them, or ``f`` has no lower bound. A constraint
     that follows from the others, such as the sum of two of them, is allowed.
 
-    The damping and the penalty rule are those of Powell, 1978, A fast algorithm for
+    A short step where the gradient of the Lagrangian is large comes from a matrix of the
+    curvature that is far too large. The matrix starts again from the identity, one time.
+    A second such step raises ``RuntimeError``, except when the curvature, measured
+    along the gradient, shows that its zero is within ``10 * tol * (1 + |x|)``.
+
+    The damping and the penalty weights are those of Powell, 1978, A fast algorithm for
     nonlinearly constrained optimization calculations, doi:10.1007/BFb0067703, as in
     the code of Kraft (1988).
     """
     def merit(x, penalty):
-        return f(x) + penalty * np.abs(eq_constraint(x)).sum()
+        return f(x) + penalty @ np.abs(np.atleast_1d(eq_constraint(x)))
 
     x = np.asarray(x0, float).copy()
     n = len(x)
     B = np.eye(n)
-    penalty = 0.0
+    penalty, restarted = 0.0, False
     g, c, J = grad(x), np.atleast_1d(eq_constraint(x)), np.atleast_2d(eq_jac(x))
     for _ in range(max_iter):
         # For one singular system, np.linalg.solve raises with one BLAS kernel and
@@ -94,12 +101,30 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
         left, steep = np.abs(g + J.T @ lam).max(), np.abs(g).max()
         settled = left < tol * steep and np.all(np.abs(d) < tol * (1 + np.abs(x)))
         rounding = left < 1e-5 * steep and length < 2e-15 * np.linalg.norm(x)
+        if length < tol and left > 1e-5 * steep and not restarted:
+            # The gradient is not small, so the step is short because B is far too large.
+            B, restarted = np.eye(n), True
+            continue
+        if (length < tol and not (settled or rounding)
+                and left > max(tol, 1e-5 * steep)):
+            # A second such step. B is not to be trusted, so measure the curvature
+            # along the gradient: it gives the distance to where the gradient is 0.
+            slope = g + J.T @ lam
+            h = 1e-7 * (1 + np.linalg.norm(x))
+            near = x + h * slope / np.linalg.norm(slope)
+            curve = np.linalg.norm(grad(near) + np.atleast_2d(eq_jac(near)).T @ lam - slope) / h
+            if not left <= 10 * curve * tol * (1 + np.abs(x).max()):
+                raise RuntimeError("the steps became short where the gradient of the "
+                                   "Lagrangian is large; try another start")
         if length < tol or settled or rounding:
             break
-        size = np.abs(lam).max(initial=0.0)
-        penalty = max(size, (penalty + size) / 2)         # forgets a large early value
-        slope = g @ d - penalty * np.abs(c).sum()
-        start = merit(x, penalty)
+        size = np.abs(lam)
+        penalty = np.maximum(size, (penalty + size) / 2)    # forgets a large early value
+        slope = g @ d - penalty @ np.abs(c)
+        # A gain below the rounding error of the merit function is not visible in it.
+        value = f(x)
+        noise = np.abs(value) + penalty @ (np.abs(J) @ np.abs(x))
+        start = value + penalty @ np.abs(c) + 2 * np.finfo(float).eps * noise
         s, t = d, 1.0
         if merit(x + d, penalty) > start + 1e-4 * slope:
             # A curved constraint can spoil a good step. Go back to the constraint
