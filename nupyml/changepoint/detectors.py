@@ -153,7 +153,7 @@ def cusum(signal, threshold=None, drift=0.0):
     """
     if threshold is not None and np.isnan(threshold):
         raise ValueError("threshold must be a number, got NaN")
-    if not np.isfinite(drift):
+    if not np.isfinite(drift).all():
         raise ValueError(f"drift must be a finite number, got {drift!r}")
     x = np.asarray(signal, float)
     mean = x.mean()

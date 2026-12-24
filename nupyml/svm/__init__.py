@@ -802,8 +802,8 @@ class LinearSVC(BaseEstimator, ClassifierMixin):
         self.loss = loss
 
     def fit(self, X, y):
-        if not self.C > 0:
-            raise ValueError(f"C must be above 0, got {self.C!r}")
+        if not 0 < self.C < np.inf:
+            raise ValueError(f"C must be a finite number above 0, got {self.C!r}")
         X, y = check_X_y(X, y, accept_sparse=True)
         if self.loss not in ("hinge", "squared_hinge"):
             raise ValueError(f"loss must be 'hinge' or 'squared_hinge', got {self.loss!r}")
@@ -953,8 +953,8 @@ class NuSVR(SVR):
                 "tol"]
 
     def fit(self, X, y):
-        if not self.C > 0:
-            raise ValueError(f"C must be above 0, got {self.C!r}")
+        if not 0 < self.C < np.inf:
+            raise ValueError(f"C must be a finite number above 0, got {self.C!r}")
         X, y = check_X_y(X, y, y_numeric=True)
         _check_nu(self.nu)
         n = len(y)

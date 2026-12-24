@@ -290,7 +290,7 @@ def bic_speaker_change(features, penalty_weight=1.0, window=100, step=50,
         raise ValueError("min_size must be above n_features and step at least 1")
     if np.isnan(penalty_weight):
         raise ValueError("penalty_weight must be a number, got NaN")
-    if not 0 <= reg < np.inf:
+    if not (np.isfinite(reg).all() and np.all(reg >= 0)):
         raise ValueError(f"reg must be a finite number of 0 or more, got {reg!r}")
     changes, start, end = [], 0, max(window, 2 * min_size)
     while start + 2 * min_size <= len(X):

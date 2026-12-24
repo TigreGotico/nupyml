@@ -50,8 +50,8 @@ CASES = {
     "Tweedie alpha": (lambda v: TweedieRegressor(alpha=v).fit(X, TARGET), "alpha", [NAN, -1.0]),
     "SVC C": (lambda v: SVC(C=v).fit(X, LABELS), "C must", [NAN, 0.0, -1.0]),
     "SVR C": (lambda v: SVR(C=v).fit(X, TARGET), "C must", [NAN, 0.0, -1.0]),
-    "LinearSVC C": (lambda v: LinearSVC(C=v).fit(X, LABELS), "C must", [NAN, 0.0, -1.0]),
-    "NuSVR C": (lambda v: NuSVR(C=v).fit(X, TARGET), "C must", [NAN, 0.0, -1.0]),
+    "LinearSVC C": (lambda v: LinearSVC(C=v).fit(X, LABELS), "C must", [NAN, INF, 0.0, -1.0]),
+    "NuSVR C": (lambda v: NuSVR(C=v).fit(X, TARGET), "C must", [NAN, INF, 0.0, -1.0]),
 }
 
 
@@ -73,3 +73,37 @@ def test_a_parameter_with_no_meaning_is_refused(call, name, value):
 ])
 def test_an_extreme_value_with_a_meaning_is_taken(key, value):
     CASES[key][0](value)
+
+
+def test_one_gain_for_each_channel():
+    colour = np.stack([IMAGE, IMAGE.T, IMAGE[::-1]], axis=-1)
+    gain = np.array([1.0, 0.5, 2.0])
+    want = np.stack([gamma_correction(colour[..., i], 2.0, gain[i]) for i in range(3)], axis=-1)
+    np.testing.assert_array_equal(gamma_correction(colour, 2.0, gain), want)
+    with pytest.raises(ValueError, match="gain"):
+        gamma_correction(colour, 2.0, np.array([1.0, NAN, 2.0]))
+
+
+@pytest.mark.parametrize("call, name", [
+    (lambda v: niblack_threshold(IMAGE, 5, v), "k must"),
+    (lambda v: sauvola_threshold(IMAGE, 5, v), "k must"),
+    (lambda v: wolf_jolion_threshold(IMAGE, 5, v), "k must"),
+    (lambda v: sauvola_threshold(IMAGE, 5, 0.5, v), "r must"),
+])
+def test_one_value_for_each_pixel(call, name):
+    values = np.full(IMAGE.shape, 0.4)
+    values[:, 8:] = 0.6
+    want = np.hstack([call(0.4)[:, :8], call(0.6)[:, 8:]])
+    np.testing.assert_allclose(call(values), want, rtol=1e-12)
+    values[0, 0] = NAN
+    with pytest.raises(ValueError, match=name):
+        call(values)
+
+
+def test_one_drift_for_each_step_and_one_reg_for_each_feature():
+    assert cusum(SIGNAL, None, np.full(len(SIGNAL), 0.5)) == cusum(SIGNAL, None, 0.5)
+    frames = np.r_[FRAMES[:150], FRAMES[150:] * 3 + 2]
+    want = bic_speaker_change(frames, reg=0.01)
+    assert want and bic_speaker_change(frames, reg=np.array([0.01, 0.01])) == want
+    with pytest.raises(ValueError, match="reg must"):
+        bic_speaker_change(frames, reg=np.array([0.01, -1.0]))
