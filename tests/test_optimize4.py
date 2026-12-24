@@ -208,6 +208,26 @@ def test_slsqp_raises_for_a_second_short_step_with_a_large_gradient(monkeypatch)
                    [0.3, -0.7])
 
 
+@pytest.mark.parametrize("distance, accepted", [(5e-8, True), (1e-3, False)])
+def test_slsqp_takes_a_second_short_step_only_near_the_zero_of_the_gradient(
+        monkeypatch, distance, accepted):
+    """``f = |x - (1, 0)|^2 / 2`` has curvature 1, so the gradient at the start is its
+    distance to the optimum. The search takes up to ``10 tol (1 + |x|)``, here 2e-7.
+    A solver that only gives short steps keeps the search at the start."""
+    monkeypatch.setattr(np.linalg, "solve", lambda matrix, rhs: np.array([1e-12, 0.0, 0.0]))
+    goal, start = np.array([1.0, 0.0]), np.array([1.0 + distance, 0.0])
+
+    def search():
+        return slsqp(lambda x: (x - goal) @ (x - goal) / 2, lambda x: x - goal, start,
+                     lambda x: x[1:], lambda x: np.array([[0.0, 1.0]]))
+
+    if accepted:
+        np.testing.assert_array_equal(search(), start)
+    else:
+        with pytest.raises(RuntimeError, match="Lagrangian is large"):
+            search()
+
+
 @pytest.mark.parametrize("seed", [4, 6, 13])
 def test_slsqp_takes_an_optimum_where_the_gradient_is_small_beside_no_other(seed):
     """The start is beside an optimum where the gradient of ``f`` vanishes, so each
