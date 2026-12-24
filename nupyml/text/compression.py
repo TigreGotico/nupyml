@@ -4,7 +4,7 @@ import gzip
 import numpy as np
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
-from ..utils import column_or_1d
+from ..utils import _check_count, column_or_1d
 
 
 def _bytes(text):
@@ -90,6 +90,7 @@ class GzipClassifier(BaseEstimator, ClassifierMixin):
         return out
 
     def predict(self, X):
+        _check_count(self.n_neighbors, "n_neighbors")
         nearest = np.argsort(self.distances(X), axis=1, kind="stable")
         labels = self._y[nearest[:, :self.n_neighbors]]
         out = np.empty(len(labels), dtype=int)

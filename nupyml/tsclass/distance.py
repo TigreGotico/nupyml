@@ -52,6 +52,7 @@ class KNeighborsTimeSeriesClassifier(BaseEstimator, ClassifierMixin):
         return self
 
     def predict(self, X):
+        _check_count(self.n_neighbors, "n_neighbors")
         check_is_fitted(self, "X_")
         X = check_array(X, allow_nd=True)
         preds = np.empty(len(X), dtype=int)

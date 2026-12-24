@@ -89,7 +89,7 @@ class BM25(BaseEstimator):
     def rank(self, query, top_n=None):
         """Document indices sorted by relevance, most relevant first."""
         if top_n is not None:
-            _check_count(top_n, "top_n")
+            _check_count(top_n, "top_n", minimum=0)
         order = np.argsort(self.score(query))[::-1]
         return order if top_n is None else order[:top_n]
 

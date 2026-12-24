@@ -277,6 +277,7 @@ class MLkNN(BaseEstimator):
         return self
 
     def predict(self, X):
+        _check_count(self.k, "k")
         from scipy.spatial.distance import cdist
         check_is_fitted(self, "prior_")
         X = check_array(X)

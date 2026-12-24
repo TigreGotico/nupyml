@@ -196,6 +196,7 @@ class IVFIndex(BaseEstimator):
     def query(self, x, k=5):
         if k is not None:
             _check_count(k, "k")
+        _check_count(self.n_probe, "n_probe")
         x = np.asarray(x, float).ravel()
         # find the n_probe nearest cells, then scan only their contents
         cdists = np.linalg.norm(self.centroids_ - x, axis=1)

@@ -110,6 +110,7 @@ class _BaseLabelPropagation(BaseEstimator, ClassifierMixin):
         if self.kernel == "rbf":
             W = np.exp(-self.gamma * cdist(X, self._X_fit, "sqeuclidean"))
         else:
+            _check_count(self.n_neighbors, "n_neighbors")
             tree = cKDTree(self._X_fit)
             _, idx = tree.query(X, k=min(self.n_neighbors, len(self._X_fit)))
             W = np.zeros((len(X), len(self._X_fit)))

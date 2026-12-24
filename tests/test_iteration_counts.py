@@ -364,8 +364,6 @@ QUERIES = {
         _table(), _table()[:, 0]).kneighbors(_table(), n_neighbors=v),
     "neighbors.NearestNeighbors.kneighbors": lambda cls, v: _index(cls).kneighbors(
         _table(), n_neighbors=v),
-    # None gives all documents; 0 gave all of them too and is refused
-    "topic.BM25.rank": lambda cls, v: cls().fit(_words()).rank(["a"], top_n=v),
     "search.IVFIndex.query": lambda cls, v: _index(
         cls, n_clusters=2, random_state=0).query(np.zeros(3), k=v),
     "search.LSHForest.query": lambda cls, v: _index(cls, random_state=0).query(np.ones(3), k=v),
@@ -391,6 +389,7 @@ LISTS = {
         n_items=4, epochs=1, random_state=0).fit([[0, 1, 2], [1, 3]]).recommend([0], k=v),
     "text.LexRank.summary": lambda cls, v: cls().summary(_SENTENCES, k=v),
     "text.TextRank.summary": lambda cls, v: cls().summary(_SENTENCES, k=v),
+    "topic.BM25.rank": lambda cls, v: cls().fit(_words()).rank(["a"], top_n=v),
     "topic.BM25F.rank": lambda cls, v: cls().fit(
         [{"body": d} for d in _words()]).rank(["a"], top_n=v),
     "topic.BM25Plus.rank": lambda cls, v: cls().fit(_words()).rank(["a"], top_n=v),
