@@ -2,7 +2,7 @@
 import numpy as np
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import _check_not_nan, check_X_y, check_array, check_random_state
 
 
 def _label_kinds(y):
@@ -76,10 +76,12 @@ class AnalyticIncrementalClassifier(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y):
         """Forget all earlier data and fit ``X``, ``y`` as the first phase."""
+        _check_not_nan(self)
         return self._learn(X, y, first=True)
 
     def partial_fit(self, X, y):
         """Add the rows of ``X``. ``y`` can hold labels not seen before."""
+        _check_not_nan(self)
         return self._learn(X, y, first=not hasattr(self, "coef_"))
 
     def _learn(self, X, y, first):
