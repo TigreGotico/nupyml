@@ -53,6 +53,17 @@ def test_butterworth_rejects_a_bad_band(cutoff, btype):
         butterworth(2, cutoff, btype)
 
 
+@pytest.mark.parametrize("cutoff, btype, fs", [
+    (np.nan, "lowpass", 2.0), (np.nan, "highpass", 2.0),
+    ((np.nan, 0.4), "bandpass", 2.0), ((0.2, np.nan), "bandpass", 2.0),
+    (0.3, "lowpass", np.nan)])
+def test_a_nan_band_edge_is_refused(cutoff, btype, fs):
+    with pytest.raises(ValueError, match="between 0 and fs / 2"):
+        butterworth(2, cutoff, btype, fs=fs)
+    with pytest.raises(ValueError, match="between 0 and fs / 2"):
+        kaiser_fir(cutoff, 0.1, btype=btype, fs=fs)
+
+
 def test_sos_filter_and_stream():
     sos = butterworth(5, (300, 3400), "bandpass", fs=16000)
     x = noise(3000)

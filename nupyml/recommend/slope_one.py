@@ -1,10 +1,12 @@
 """Slope One: predict from the average PAIRWISE rating DIFFERENCE (Lemire, 2005)."""
 import numpy as np
 from ..base import BaseEstimator
+from ._ids import check_id, check_ids
 
 
 def _matrix(triples):
     triples = [(int(u), int(i), float(r)) for u, i, r in triples]
+    check_ids([t[:2] for t in triples])
     nu = max(u for u, _, _ in triples) + 1
     ni = max(i for _, i, _ in triples) + 1
     R = np.zeros((nu, ni)); M = np.zeros((nu, ni), bool)
@@ -49,6 +51,7 @@ class SlopeOne(BaseEstimator):
         return self
 
     def predict(self, user, item):
+        check_id(user, item)
         if user >= self.R_.shape[0] or item >= self.R_.shape[1]:
             return float(self.global_mean_)
         rated = np.where(self.M_[user])[0]

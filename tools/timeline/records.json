@@ -3763,6 +3763,55 @@
    "year": 2018
   }
  ],
+ "an empirical study of smoothing techniques for language modeling|chen|1998": [
+  {
+   "authors": [
+    "Stanley F. Chen",
+    "Joshua Goodman"
+   ],
+   "doi": "10.3115/981863.981904",
+   "pages": "",
+   "title": "An Empirical Study of Smoothing Techniques for Language Modeling",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/d4e8bed3b50a035e1eabad614fe4218a34b3b178",
+   "venue": "Annual Meeting of the Association for Computational Linguistics",
+   "via": "semanticscholar",
+   "volume": "cmp-lg/9606011",
+   "year": 1996
+  },
+  {
+   "authors": [
+    "Stanley F. Chen",
+    "Joshua Goodman"
+   ],
+   "doi": "10.1006/csla.1999.0128",
+   "issue": "4",
+   "pages": "359-393",
+   "publisher": "Elsevier BV",
+   "title": "An empirical study of smoothing techniques for language modeling",
+   "type": "journal-article",
+   "venue": "Computer Speech & Language",
+   "via": "crossref",
+   "volume": "13",
+   "year": 1999
+  },
+  {
+   "authors": [
+    "Stanley F. Chen",
+    "Joshua Goodman"
+   ],
+   "doi": "10.3115/981863.981904",
+   "issue": "",
+   "pages": "310-318",
+   "publisher": "Association for Computational Linguistics",
+   "title": "An empirical study of smoothing techniques for language modeling",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 34th annual meeting on Association for Computational Linguistics -",
+   "via": "crossref",
+   "volume": "",
+   "year": 1996
+  }
+ ],
  "an empirical study of the efficiency of learning boolean functions using a cartesian genet|miller|1999": [
   {
    "authors": [
@@ -6336,6 +6385,23 @@
    "year": 2006
   }
  ],
+ "connectivity in digital pictures|rosenfeld|1970": [
+  {
+   "authors": [
+    "Azriel Rosenfeld"
+   ],
+   "doi": "10.1145/321556.321570",
+   "issue": "1",
+   "pages": "146-160",
+   "publisher": "Association for Computing Machinery (ACM)",
+   "title": "Connectivity in Digital Pictures",
+   "type": "journal-article",
+   "venue": "Journal of the ACM",
+   "via": "crossref",
+   "volume": "17",
+   "year": 1970
+  }
+ ],
  "consensus clustering a resampling based method for class discovery and visualization of ge|monti|2003": [
   {
    "authors": [
@@ -6913,6 +6979,37 @@
    "via": "crossref",
    "volume": "66",
    "year": 2003
+  }
+ ],
+ "decision lists for lexical ambiguity resolution|yarowsky|1994": [
+  {
+   "acl": "P94-1013",
+   "authors": [
+    "David Yarowsky"
+   ],
+   "doi": "10.3115/981732.981745",
+   "pages": "88-95",
+   "publisher": "Association for Computational Linguistics",
+   "title": "DECISION LISTS FOR LEXICAL AMBIGUITY RESOLUTION: Application to Accent Restoration in Spanish and French",
+   "type": "proceedings-article",
+   "venue": "32nd Annual Meeting of the Association for Computational Linguistics",
+   "via": "acl",
+   "year": 1994
+  },
+  {
+   "authors": [
+    "David Yarowsky"
+   ],
+   "doi": "10.3115/981732.981745",
+   "issue": "",
+   "pages": "88-95",
+   "publisher": "Association for Computational Linguistics",
+   "title": "Decision lists for lexical ambiguity resolution: application to accent restoration in Spanish and French",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 32nd annual meeting on Association for Computational Linguistics -",
+   "via": "crossref",
+   "volume": "",
+   "year": 1994
   }
  ],
  "decoupled weight decay regularization|loshchilov|2017": [
@@ -7999,6 +8096,24 @@
    "year": 1963
   }
  ],
+ "distribution free risk controlling prediction sets|bates|2021": [
+  {
+   "arxiv": "2101.02703",
+   "authors": [
+    "Stephen Bates",
+    "Anastasios Angelopoulos",
+    "Lihua Lei",
+    "Jitendra Malik",
+    "Michael I. Jordan"
+   ],
+   "journal_ref": "",
+   "title": "Distribution-Free, Risk-Controlling Prediction Sets",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2021
+  }
+ ],
  "distribution of the estimators for autoregressive time series with a unit root|dickey|1979": [
   {
    "authors": [
@@ -8570,6 +8685,28 @@
    "via": "crossref",
    "volume": "18",
    "year": 1975
+  }
+ ],
+ "efficient task specific data valuation for nearest neighbor algorithms|jia|2019": [
+  {
+   "arxiv": "1908.08619",
+   "authors": [
+    "Ruoxi Jia",
+    "David Dao",
+    "Boxin Wang",
+    "Frances Ann Hubis",
+    "Nezihe Merve Gurel",
+    "Bo Li",
+    "Ce Zhang",
+    "Costas J. Spanos",
+    "Dawn Song"
+   ],
+   "journal_ref": "PVLDB, 12(11): 1610-1623, 2019",
+   "title": "Efficient Task-Specific Data Valuation for Nearest Neighbor Algorithms",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2019
   }
  ],
  "efficient tests for normality homoscedasticity and serial independence of regression resid|jarque|1980": [
@@ -9806,6 +9943,23 @@
    "venue": "Vision Interface",
    "via": "read",
    "year": 1995
+  }
+ ],
+ "fast online changepoint detection via functional pruning cusum statistics|romano|2021": [
+  {
+   "arxiv": "2110.08205",
+   "authors": [
+    "Gaetano Romano",
+    "Idris Eckley",
+    "Paul Fearnhead",
+    "Guillem Rigaill"
+   ],
+   "journal_ref": "Journal of Machine Learning Research, 2023",
+   "title": "Fast Online Changepoint Detection via Functional Pruning CUSUM statistics",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2021
   }
  ],
  "fast string correction with levenshtein automata|schulz|2001": [
@@ -13334,6 +13488,24 @@
    "year": 2016
   }
  ],
+ "learn then test calibrating predictive algorithms to achieve risk control|angelopoulos|2021": [
+  {
+   "arxiv": "2110.01052",
+   "authors": [
+    "Anastasios N. Angelopoulos",
+    "Stephen Bates",
+    "Emmanuel J. Candès",
+    "Michael I. Jordan",
+    "Lihua Lei"
+   ],
+   "journal_ref": "",
+   "title": "Learn then Test: Calibrating Predictive Algorithms to Achieve Risk Control",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2021
+  }
+ ],
  "learning a distance metric from relative comparisons|schultz|2003": [
   {
    "authors": [
@@ -13497,6 +13669,23 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2018
+  }
+ ],
+ "learning decision lists|rivest|1987": [
+  {
+   "authors": [
+    "Ronald L. Rivest"
+   ],
+   "doi": "10.1007/bf00058680",
+   "issue": "3",
+   "pages": "229-246",
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Learning decision lists",
+   "type": "journal-article",
+   "venue": "Machine Learning",
+   "via": "crossref",
+   "volume": "2",
+   "year": 1987
   }
  ],
  "learning from delayed rewards|watkins|1989": [
@@ -17951,6 +18140,24 @@
    "via": "crossref",
    "volume": "1",
    "year": 1994
+  }
+ ],
+ "permutation entropy a natural complexity measure for time series|bandt|2002": [
+  {
+   "authors": [
+    "Christoph Bandt",
+    "Bernd Pompe"
+   ],
+   "doi": "10.1103/physrevlett.88.174102",
+   "issue": "17",
+   "pages": "",
+   "publisher": "American Physical Society (APS)",
+   "title": "Permutation Entropy: A Natural Complexity Measure for Time Series",
+   "type": "journal-article",
+   "venue": "Physical Review Letters",
+   "via": "crossref",
+   "volume": "88",
+   "year": 2002
   }
  ],
  "permutation invariant training of deep models for speaker independent multi talker speech |yu|2016": [
@@ -24208,6 +24415,25 @@
    "via": "crossref",
    "volume": "38",
    "year": 1994
+  }
+ ],
+ "topological structural analysis of digitized binary images by border following|suzuki|1985": [
+  {
+   "authors": [
+    "Satoshi Suzuki",
+    "Keiichi Abe"
+   ],
+   "doi": "10.1016/0734-189X(85)90016-7",
+   "issue": "",
+   "pages": "32-46",
+   "publisher": "",
+   "title": "Topological structural analysis of digitized binary images by border following",
+   "type": "article",
+   "url": "https://zbmath.org/4009850",
+   "venue": "Computer Vision, Graphics, and Image Processing",
+   "via": "zbmath",
+   "volume": "30",
+   "year": 1985
   }
  ],
  "train short test long attention with linear biases enables input length extrapolation|press|2021": [

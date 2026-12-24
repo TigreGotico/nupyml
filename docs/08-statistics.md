@@ -1,7 +1,7 @@
 # Statistics and inference
 <!-- agent-hint
-covers: the stats package (regression with inference, diagnostics, hypothesis tests, p-value adjustment, model comparison) and the inference package (MCMC, variational methods, conformal prediction)
-source: nupyml/stats/, nupyml/inference/
+covers: the stats package (regression with inference, diagnostics, hypothesis tests, p-value adjustment, model comparison) and the inference package (MCMC, variational methods, conformal prediction), and risk control
+source: nupyml/stats/, nupyml/inference/, nupyml/calibration/
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
 see: index.md
@@ -200,6 +200,39 @@ The first two forms use random numbers, so a second `predict_set` call can give 
 The coverage needs enough calibration rows: at least `coverage / (1 - coverage)`, which is 9 rows for 90%, 19 for 95% and 99 for 99%. With fewer rows no finite interval has the promised coverage. `ConformalRegressor` and `ConformalizedQuantileRegression` then return `(-inf, inf)`, and `ConformalClassifier` returns the set of all classes. `MondrianConformalRegressor` applies this rule in each group, so a small or unknown group gets an infinite interval.
 
 `JackknifePlus` calibrates on all rows. With `cv = n` it is the jackknife+, and with K folds it is CV+. For each training row, it takes the prediction of the model that did not see this row, and subtracts or adds the residual of the row. The bounds are the ranks `floor(alpha (n + 1))` and `ceil((1 - alpha)(n + 1))` of these values. The proven coverage is `1 - 2 alpha` for the jackknife+ and `1 - 2 alpha - sqrt(2 / n)` for CV+ with equal folds (Barber et al., 2021). In practice it is close to `1 - alpha`.
+
+### Risk control
+
+Risk control chooses a threshold so that an error rate stays at or below a limit `alpha`. The statement holds with probability `1 - delta` over the draw of the calibration data. Give each calibration item a loss in [0, 1] at each value of the parameter. The calibration items must be independent draws from the distribution of the later data.
+
+| Function in `nupyml.calibration` | Gives |
+| :--- | :--- |
+| `rcps_threshold` | The smallest parameter that keeps the limit, for a loss that never rises with the parameter |
+| `learn_then_test` | All the parameters that keep the limit, for a loss in any order |
+| `risk_upper_bound` | An upper bound on the mean of a bounded loss |
+| `risk_p_value` | A p-value for the statement that the risk is above `alpha` |
+
+`conformal_risk_control` gives a weaker guarantee: the expected loss is at most `alpha` on average over the draw of the calibration data. The threshold from one calibration set can have a risk above `alpha`. Use `rcps_threshold` when the threshold that you deploy must keep the limit, with probability `1 - delta`.
+
+A wake word detector shows the use. The loss is 1 when the detector misses a wake word. The parameter is `1 - threshold`, so that a larger value misses less.
+
+```python
+import numpy as np
+from nupyml.calibration import rcps_threshold, learn_then_test
+
+scores = np.random.default_rng(0).beta(8, 2, size=2000)      # scores of true wake words
+lambdas = np.linspace(0, 1, 101)
+missed = (scores[:, None] < 1 - lambdas[None, :]).astype(float)
+
+lam = rcps_threshold(missed, lambdas, alpha=0.05, delta=0.1, method="binomial")
+print(round(1 - lam, 2), missed[:, lambdas == lam].mean())
+certified = learn_then_test(missed, alpha=0.05, delta=0.1, method="binomial")
+print(len(certified), round(1 - lambdas[certified[0]], 2))
+# 0.54 0.036
+# 54 0.53
+```
+
+Use `method="binomial"` for a loss that is 0 or 1. The default of `rcps_threshold`, `"wsr"`, is for other bounded losses. It reads the items in their order, so do not sort them by loss. The Bonferroni correction of `learn_then_test` becomes stricter as the grid becomes larger. `correction="fixed_sequence"` avoids most of that cost when you know which parameters are the most likely to pass. The limit is on the mean loss. It is not a limit for each group of speakers.
 
 ---
 [← Contributing](07-contributing.md) · [Home](index.md) · [Sequence labelling →](09-sequence-labelling.md)
