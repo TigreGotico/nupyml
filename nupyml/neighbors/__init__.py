@@ -256,6 +256,7 @@ class KernelDensity(BaseEstimator, DensityMixin):
 
 
 from ._centroid import NearestCentroid, RadiusNeighborsClassifier  # noqa: E402
+from ._hyperdimensional import HyperdimensionalClassifier  # noqa: E402
 from ._kdtree import KDTree  # noqa: E402
 from ._knn_density import KNNDensity  # noqa: E402
 
@@ -264,4 +265,5 @@ from ._lvq import LVQClassifier, GLVQClassifier  # noqa: E402
 __all__ = ["KNeighborsClassifier", "KNeighborsRegressor", "NearestNeighbors",
            "KernelDensity", "NearestCentroid", "RadiusNeighborsClassifier",
            "KDTree", "KNNDensity",
-           "LVQClassifier", "GLVQClassifier"]
+           "LVQClassifier", "GLVQClassifier",
+           "HyperdimensionalClassifier"]

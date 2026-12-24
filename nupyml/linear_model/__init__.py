@@ -682,6 +682,7 @@ from ._lars import (Lars, LassoLars, LinearSVR, RidgeClassifier,
 from ._nb_svm import NBSVMClassifier
 from ._online import (PassiveAggressiveClassifier, PassiveAggressiveRegressor,
                       AROWClassifier, SCWClassifier, WinnowClassifier)
+from ._analytic import AnalyticIncrementalClassifier
 
 __all__ = [
     "LinearRegression", "Ridge", "Lasso", "ElasticNet", "LogisticRegression",
@@ -693,5 +694,5 @@ __all__ = [
     "PassiveAggressiveClassifier", "PassiveAggressiveRegressor",
     "AROWClassifier", "SCWClassifier", "WinnowClassifier",
     "Lars", "LassoLars", "LinearSVR", "RidgeClassifier", "MultiTaskLasso",
-    "MultiTaskElasticNet",
+    "MultiTaskElasticNet", "AnalyticIncrementalClassifier",
 ]
