@@ -124,8 +124,9 @@ def test_initial_weights_fill_the_fan_in_range_of_the_paper():
                            (model.output.weight, 84)):
         largest = np.abs(getattr(weight, "data", weight)).max()
         assert 0.9 * 2.4 / fan_in < largest <= 2.4 / fan_in
-    assert np.abs(model.s2.weight.data).max() <= 0.6
-    assert not np.any(model.c1.bias.data)
+    for weight in (model.s2.weight, model.s4.weight):       # a unit reads 4 values
+        assert 2.4 / 8 < np.abs(weight.data).max() <= 2.4 / 4
+    assert not any(np.any(p.data) for name, p in model.named_parameters() if name.endswith("bias"))
 
 
 def test_subsampling_gradients():
