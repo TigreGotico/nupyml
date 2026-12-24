@@ -72,6 +72,7 @@ from .metric_losses import (
     InfoNCELoss, CosFaceLoss, ArcFaceLoss, CenterLoss,
 )
 from .ctc import CTCLoss, ctc_greedy_decode
+from .ctc_beam_search import CTCBeamSearch
 from .class_balanced_loss import ClassBalancedLoss
 from .balanced_softmax_loss import BalancedSoftmaxLoss
 from .poly_loss import PolyLoss
@@ -181,6 +182,10 @@ from .lenet5 import LeNet5
 from .energy_based_model import EnergyBasedModel
 from .simsiam import SimSiam
 from .vgae import VGAE
+from .gates import (PReLU, Maxout, gumbel_softmax, GumbelSoftmax, FiLM, ReZero,
+                    ScaleNorm, WeightNorm, SpectralNorm)
+from .ranking_losses import GE2ELoss, WARPLoss, PermutationInvariantLoss, LDAMLoss
+from .wsabie import WSABIEClassifier
 from .autoencoder import (
     AutoEncoder, DenoisingAutoEncoder, SparseAutoEncoder, VAE, ConditionalVAE,
     VAELoss, kl_divergence_normal,
@@ -222,6 +227,7 @@ from .mlp import MLPClassifier, MLPRegressor
 from . import init
 
 __all__ = [
+    "CTCBeamSearch",
     "Parameter", "Module", "Sequential", "ModuleList",
     "Linear", "ReLU", "LeakyReLU", "GELU", "Tanh", "Sigmoid", "Softmax",
     "Flatten", "Dropout", "Embedding", "Conv2d", "MaxPool2d", "AvgPool2d",
@@ -290,5 +296,8 @@ __all__ = [
     "SoftTripleLoss", "ActiveContourLoss", "ApproxNDCGLoss", "LogitAdjustmentLoss",
     "MMCELoss",
     "ConditionalNeuralProcess", "PointNet", "EnergyBasedModel", "SimSiam", "VGAE",
+    "PReLU", "Maxout", "gumbel_softmax", "GumbelSoftmax", "FiLM", "ReZero",
+    "ScaleNorm", "WeightNorm", "SpectralNorm",
+    "GE2ELoss", "WARPLoss", "PermutationInvariantLoss", "LDAMLoss", "WSABIEClassifier",
     "LeNet5",
 ]

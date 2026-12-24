@@ -1,11 +1,8 @@
 """Listwise ranking loss: the Plackett-Luce likelihood of the correct order"""
 import numpy as np
 from ..autograd import Tensor
+from ..autograd.tensor import _array
 from .module import Module
-
-
-def _float(t):
-    return np.asarray(t.data if isinstance(t, Tensor) else t, dtype=np.float64)
 
 
 class ListMLELoss(Module):
@@ -25,12 +22,12 @@ class ListMLELoss(Module):
     """
 
     def forward(self, scores, relevance):
-        rel = _float(relevance)
+        rel = _array(relevance)
         order = np.argsort(-rel)                       # ideal descending order
         s = scores[order] if isinstance(scores, Tensor) else Tensor(scores)[order]
         # log P(order) = sum_i [ s_i - logsumexp(s_i..s_n) ]  (reverse cumulative)
         n = s.shape[0]
-        loss = Tensor(0.0)
+        loss = Tensor(0.0, dtype=s.dtype)
         # logsumexp of the tail via a numerically stable manual pass
         for i in range(n):
             tail = s[i:]

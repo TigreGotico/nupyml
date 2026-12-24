@@ -41,11 +41,23 @@ def summary(data):
             f"which take a target and are not part of a deployed model.")
 
 
+def read_data():
+    return json.loads((ROOT / "docs" / "img" / "onnx_parity.json").read_text(encoding="utf-8"))
+
+
+def tables(data):
+    return {"| Class | Largest difference, float32 | Largest difference, float64 |":
+            [f"| `{e['class']}` | {number(e['float32'])} | {number(e['float64'])} |" for e in data["exported"]],
+            "| Class | Reason |": [f"| `{r['class']}` | {r['reason']} |" for r in data["refused"]]}
+
+
+def lines(data):
+    """The sentences of a page that the data gives: each replaces its line from its first words."""
+    return {"`nupyml.nn` has ": summary(data)}
+
+
 def rows(data):
-    table = [summary(data)]
-    table += [f"| `{e['class']}` | {number(e['float32'])} | {number(e['float64'])} |"
-              for e in data["exported"]]
-    return table + [f"| `{r['class']}` | {r['reason']} |" for r in data["refused"]]
+    return [summary(data), *(row for body in tables(data).values() for row in body)]
 
 
 def alt(data):

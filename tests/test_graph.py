@@ -263,3 +263,67 @@ def test_louvain_rejects_negative_and_non_finite_weights(bad):
 
 def test_louvain_without_edges_leaves_each_node_alone():
     assert louvain(np.zeros((3, 3))).tolist() == [0, 1, 2]
+
+
+class _CountPasses(np.random.RandomState):
+    passes = 0
+
+    def permutation(self, n):
+        self.passes += 1
+        return super().permutation(n)
+
+
+def test_label_propagation_stops_when_each_node_has_a_majority_label():
+    """A random tie-break can change a label for ever. The stop rule of the paper
+    (step 5) lets a tie count as settled."""
+    data = np.random.RandomState(0)
+    passes = []
+    for seed in range(20):
+        upper = np.triu(data.rand(100, 100) < 0.04, 1).astype(float)
+        A = upper + upper.T
+        rng = _CountPasses(seed)
+        labels = label_propagation(A, random_state=rng)
+        votes = A @ np.eye(labels.max() + 1)[labels]
+        assert np.all(votes[np.arange(100), labels] == votes.max(axis=1))
+        passes.append(rng.passes)
+    assert max(passes) < 40
+
+
+@pytest.mark.parametrize("loop", [0.0, 50.0])
+def test_label_propagation_reads_the_weights(loop):
+    """All 30 nodes are linked, and only the weights hold the two groups. A self loop
+    of any weight changes nothing."""
+    group = np.repeat([0, 1], 15)
+    A = np.where(group[:, None] == group, 1.0, 0.01)
+    np.fill_diagonal(A, loop)
+    for seed in range(5):
+        assert adjusted_rand_score(group, label_propagation(A, random_state=seed)) == 1.0
+
+
+@pytest.mark.parametrize("left, right", [([1.0], [1.0]), ([0.1, 0.2], [0.3])])
+def test_label_propagation_breaks_ties_at_random(left, right):
+    """Node 5 has equal weight to two cliques, also where 0.1 + 0.2 is not 0.3 in
+    floating point, so it joins each of them for about half of the seeds."""
+    A = np.zeros((11, 11))
+    A[:5, :5] = A[6:, 6:] = 1.0
+    np.fill_diagonal(A, 0.0)
+    A[5, :len(left)] = A[:len(left), 5] = left
+    A[5, 6:6 + len(right)] = A[6:6 + len(right), 5] = right
+    joined = [labels[5] == labels[4] for labels in
+              (label_propagation(A, random_state=seed) for seed in range(60))]
+    assert 15 <= sum(joined) <= 45
+
+
+@pytest.mark.parametrize("weight", [-1.0, np.nan, np.inf])
+def test_label_propagation_rejects_a_weight_that_is_no_weight(weight):
+    A = np.array([[0.0, weight], [weight, 0.0]])
+    with pytest.raises(ValueError, match="edge weights"):
+        label_propagation(A)
+
+
+def test_label_propagation_reads_a_directed_graph_by_row():
+    """Node 2 follows node 0 with weight 2 and node 1 with weight 1. They follow nobody."""
+    A = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [2.0, 1.0, 0.0]])
+    for seed in range(10):
+        labels = label_propagation(A, random_state=seed)
+        assert labels[2] == labels[0] != labels[1]

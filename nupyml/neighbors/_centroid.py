@@ -1,10 +1,19 @@
 """Nearest-centroid classification and radius-based neighbours."""
 import numpy as np
+import scipy.sparse as sp
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
 from ..utils import check_X_y, check_array
+from ..utils._sparse import canonical_csr, row_blocks, squared_norms, used_columns
+
+# The size of each centroid that a metric needs beside the products with it.
+SPARSE_METRICS = {
+    "euclidean": squared_norms,
+    "cosine": lambda C: np.sqrt(squared_norms(C)),
+    "cityblock": lambda C: np.abs(C).sum(axis=1),
+}
 
 
 class NearestCentroid(BaseEstimator, ClassifierMixin):
@@ -35,30 +44,60 @@ class NearestCentroid(BaseEstimator, ClassifierMixin):
     are removed -- and is the "nearest shrunken centroid" method used for gene
     expression, where most genes are irrelevant.
 
+    ``metric`` is any metric of ``scipy.spatial.distance.cdist``. A sparse ``X``
+    works with "euclidean", "cosine" and "cityblock". For the cosine, a row of
+    zeros is at distance 1 from each centroid, and so takes the first class.
+
     Tibshirani et al. (2002).
     """
+
+    _sizes = None           # a saved model can lack it
 
     def __init__(self, metric="euclidean", shrink_threshold=None):
         self.metric = metric
         self.shrink_threshold = shrink_threshold
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y)
+        X, y = check_X_y(X, y, accept_sparse=True)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
 
-        self.centroids_ = np.array([X[y_idx == c].mean(axis=0)
-                                    for c in range(len(self.classes_))])
+        if sp.issparse(X):
+            self._check_sparse_metric()
+            X = canonical_csr(X)
+            member = sp.csr_array((np.ones(len(y)), (y_idx, np.arange(len(y)))),
+                                  shape=(len(self.classes_), len(y)))
+            self.centroids_ = ((member @ X).toarray()
+                               / np.bincount(y_idx)[:, None])
+        else:
+            self.centroids_ = np.array([X[y_idx == c].mean(axis=0)
+                                        for c in range(len(self.classes_))])
         if self.shrink_threshold is not None:
             self._shrink(X, y_idx)
+        size = SPARSE_METRICS.get(self.metric)
+        self._sizes = size(self.centroids_) if size else None
         return self
+
+    def _check_sparse_metric(self):
+        if self.metric not in SPARSE_METRICS:
+            raise ValueError(f"metric={self.metric!r} needs a dense X. A sparse X "
+                             f"works with {', '.join(SPARSE_METRICS)}")
 
     def _shrink(self, X, y_idx):
         """Shrink each centroid toward the global one, thresholding small
         deviations to zero -- nearest shrunken centroids."""
-        overall = X.mean(axis=0)
-        within_std = X.std(axis=0) + 1e-8
+        n = X.shape[0]
+        if sp.issparse(X):
+            overall = X.sum(axis=0) / n
+            # each stored value, and then the zeros of each column
+            square = np.bincount(X.indices, (X.data - overall[X.indices]) ** 2,
+                                 minlength=X.shape[1])
+            zeros = n - np.bincount(X.indices, minlength=X.shape[1])
+            within_std = np.sqrt((square + zeros * overall ** 2) / n) + 1e-8
+        else:
+            overall = X.mean(axis=0)
+            within_std = X.std(axis=0) + 1e-8
         for c in range(len(self.classes_)):
             nc = np.sum(y_idx == c)
             # standardised deviation of the class centroid from the global one
@@ -69,8 +108,39 @@ class NearestCentroid(BaseEstimator, ClassifierMixin):
 
     def predict(self, X):
         check_is_fitted(self, "centroids_")
-        d = cdist(check_array(X), self.centroids_, metric=self.metric)
+        X = check_array(X, accept_sparse=True)
+        if sp.issparse(X):
+            self._check_sparse_metric()
+            return self.classes_[self._nearest_sparse(canonical_csr(X))]
+        d = cdist(X, self.centroids_, metric=self.metric)
+        if self.metric == "cosine":
+            d[np.isnan(d)] = 1.0        # a row of zeros has no direction
         return self.classes_[np.argmin(d, axis=1)]
+
+    def _nearest_sparse(self, X):
+        """The nearest centroid, from the stored values of ``X`` only.
+
+        A term that is equal for all centroids, such as ``|x|``, drops out.
+        """
+        sizes = self._sizes
+        if sizes is None:
+            sizes = SPARSE_METRICS[self.metric](self.centroids_)
+        longest = np.diff(X.indptr).max(initial=0)
+        nearest = [np.empty(0, dtype=np.intp)]
+        for rows in row_blocks(X.shape[0], longest * len(sizes)):
+            x, centroids = used_columns(X[rows], self.centroids_)
+            if self.metric == "euclidean":      # |x - c|^2 - |x|^2
+                d = sizes - 2.0 * (x @ centroids)
+            elif self.metric == "cosine":
+                d = -(x @ centroids) / np.where(sizes > 0, sizes, 1.0)
+            else:                               # each value replaces one |0 - c|
+                at = centroids[x.indices]
+                change = np.abs(x.data[:, None] - at) - np.abs(at)
+                stored = sp.csr_array((np.ones(x.nnz), np.arange(x.nnz), x.indptr),
+                                      shape=(x.shape[0], x.nnz))
+                d = sizes + stored @ change
+            nearest.append(np.argmin(d, axis=1))
+        return np.concatenate(nearest)
 
 
 class RadiusNeighborsClassifier(BaseEstimator, ClassifierMixin):

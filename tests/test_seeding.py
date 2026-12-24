@@ -1,4 +1,5 @@
 """A seed is one stream: layers draw different weights, and only the seed decides a result."""
+import copy
 import importlib
 import inspect
 import itertools
@@ -18,12 +19,16 @@ from seeding_cases import FUNCTIONS, UNLISTED, run, snapshot
 _AE = {"n_features": 4, "latent_dim": 4, "hidden": (4, 4)}
 _NET = {"n_features": 4, "hidden": (4, 4)}
 MODULES = {
+    "gnn.APPNP": {"in_features": 4, "hidden": 4, "n_classes": 4},
+    "gnn.ChebConv": {"in_features": 4, "out_features": 4},
     "gnn.GAT": {"in_features": 4, "hidden": 4, "n_classes": 4, "n_layers": 3},
     "gnn.GCN": {"in_features": 4, "hidden": 4, "n_classes": 4, "n_layers": 3},
     "gnn.GCNLayer": {"in_features": 4, "out_features": 4},
     "gnn.GATLayer": {"in_features": 4, "out_features": 4},
     "gnn.GraphSAGELayer": {"in_features": 4, "out_features": 4},
     "gnn.GraphSAGE": {"in_features": 4, "hidden": 4, "n_classes": 4, "n_layers": 3},
+    "gnn.RGCNLayer": {"in_features": 4, "out_features": 4, "n_relations": 4, "n_bases": 4},
+    "gnn.SGC": {"in_features": 4, "out_features": 4},
     "nn.AffineCoupling": {"dim": 4, "mask": [1, 0, 1, 0], "hidden": (4, 4)},
     "nn.ArcFaceLoss": {"in_features": 4, "n_classes": 4},
     "nn.AutoEncoder": _AE,
@@ -47,6 +52,7 @@ MODULES = {
     "nn.Dropout": {},
     "nn.Embedding": {"num_embeddings": 4, "embedding_dim": 4},
     "nn.EnergyBasedModel": {"dim": 4, "hidden": 4},
+    "nn.FiLM": {"condition_features": 4, "num_features": 4},
     "nn.GAN": {**_NET, "latent_dim": 4},
     "nn.GATv2": {"in_dim": 4, "out_dim": 4},
     "nn.GIN": {"in_dim": 4, "hidden": 4, "n_layers": 3},
@@ -54,6 +60,7 @@ MODULES = {
     "nn.Generator": {**_NET, "latent_dim": 4},
     "nn.Glow": {"dim": 4, "hidden": 4},
     "nn.GraphTransformer": {"dim": 4},
+    "nn.GumbelSoftmax": {},
     "nn.HighwayNetwork": {"dim": 4},
     "nn.HyperNetwork": {"context_dim": 4, "in_dim": 4, "out_dim": 4, "hidden": 4},
     "nn.KAN": {"in_dim": 4, "out_dim": 4},
@@ -65,6 +72,7 @@ MODULES = {
     "nn.MAF": {"n_features": 4, "n_transforms": 3, "hidden": (4, 4)},
     "nn.MaskedAutoEncoder": {**_NET, "embed_dim": 4},
     "nn.MaskedLinear": {"in_features": 4, "out_features": 4},
+    "nn.Maxout": {"in_features": 4, "out_features": 4},
     "nn.MixtureDensityNetwork": {"in_dim": 4, "n_components": 4, "hidden": 4},
     "nn.MultiHeadAttention": {"embed_dim": 4, "num_heads": 2},
     "nn.NeuralODE": {"dim": 4, "hidden": 4},
@@ -86,6 +94,7 @@ MODULES = {
     "nn.SimSiam": {"in_dim": 4, "hidden": 4, "proj_dim": 4},
     "nn.SoftTripleLoss": {"n_classes": 4, "dim": 4},
     "nn.SparseAutoEncoder": _AE,
+    "nn.SpectralNorm": {"layer": nn.Linear(4, 4, rng=0)},
     "nn.SpatialTransformer": {"in_h": 4, "in_w": 4},
     "nn.SqueezeExcitation": {"channels": 4, "reduction": 1},
     "nn.StateSpaceModel": {"in_dim": 4, "state_dim": 4, "out_dim": 4},
@@ -100,6 +109,7 @@ MODULES = {
     "nn.VectorQuantizer": {"n_codes": 4, "code_dim": 4},
     "nn.VisionTransformer": {"img_size": 4, "patch_size": 2, "n_classes": 4, "embed_dim": 8,
                              "n_heads": 2},
+    "nn.WARPLoss": {},
     "nn.WaveNet": {"in_ch": 4, "residual_ch": 4, "skip_ch": 4, "out_ch": 4},
 }
 # The target path of BYOL starts as a copy of the online path.
@@ -112,7 +122,8 @@ SEEDED = {name: cls for name, cls in all_modules()
 def build(name, seed):
     cls = SEEDED[name]
     keyword = "rng" if "rng" in inspect.signature(cls).parameters else "random_state"
-    return cls(**MODULES[name], **{keyword: seed})
+    # a normalisation layer changes the layer that it wraps
+    return cls(**copy.deepcopy(MODULES[name]), **{keyword: seed})
 
 
 def test_every_seeded_module_has_arguments():
@@ -151,9 +162,11 @@ def test_a_module_draws_from_one_generator(name):
 
 
 # Initial values that spread over a range and are not draws: the identity transform, the
-# means of the mixture and the time constants of the state-space model.
+# means of the mixture, the time constants of the state-space model and the weight of the
+# layer that SpectralNorm wraps.
 FIXED = {"nn.SpatialTransformer": {"loc.bias"},
-         "nn.MixtureDensityNetwork": {"mu.bias"}, "nn.StateSpaceModel": {"a.bias"}}
+         "nn.MixtureDensityNetwork": {"mu.bias"}, "nn.StateSpaceModel": {"a.bias"},
+         "nn.SpectralNorm": {"weight"}}
 
 
 @pytest.mark.parametrize("name", sorted(MODULES))

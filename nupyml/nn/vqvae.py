@@ -125,7 +125,7 @@ class VectorQuantizer(Module):
         Indexing ``self.codebook.data`` would drop off the tape, and then the
         codebook loss could never move the codes it is supposed to train.
         """
-        onehot = Tensor(np.eye(self.n_codes)[indices])
+        onehot = Tensor(np.eye(self.n_codes)[indices], dtype=self.codebook.dtype)
         return onehot @ self.codebook
 
 
