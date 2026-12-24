@@ -182,8 +182,10 @@ class GaussianHMM(_BaseHMM):
         self.covars_ = np.maximum(sq, 1e-6)
 
     def sample(self, n_samples, random_state=None):
+        """Draw observations and their states. ``random_state`` None takes the seed of the model, so with
+        an integer seed two calls give the same draw."""
         check_is_fitted(self, "transmat_")
-        rng = check_random_state(random_state)
+        rng = check_random_state(self.random_state if random_state is None else random_state)
         K, D = self.means_.shape
         states = np.empty(n_samples, dtype=int)
         X = np.empty((n_samples, D))
@@ -223,8 +225,10 @@ class MultinomialHMM(_BaseHMM):
         self.emissionprob_ = B / B.sum(axis=1, keepdims=True)
 
     def sample(self, n_samples, random_state=None):
+        """Draw observations and their states. ``random_state`` None takes the seed of the model, so with
+        an integer seed two calls give the same draw."""
         check_is_fitted(self, "transmat_")
-        rng = check_random_state(random_state)
+        rng = check_random_state(self.random_state if random_state is None else random_state)
         states = np.empty(n_samples, dtype=int)
         X = np.empty(n_samples, dtype=int)
         states[0] = rng.choice(self.n_components, p=self.startprob_)
