@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-32 classes and 7 functions. Read the docstring of each name for its parameters.
+Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
@@ -44,12 +44,13 @@ see: index.md
 | `VAR` | class | `(p=1)` | Vector autoregression: several series that predict EACH OTHER (Sims, 1980). |
 | `VECM` | class | `()` | Model series that share a long-run EQUILIBRIUM (Engle & Granger, 1987). |
 | `block_bootstrap` | function | `(series, block_size=10, n_boot=100, statistic=None, random_state=None)` | Resample a dependent series WITHOUT destroying its autocorrelation |
-| `convergent_cross_mapping` | function | `(x, y, embed_dim=3, tau=1, lib_sizes=None)` | Detect nonlinear CAUSALITY from reconstructed attractors (Sugihara, 2012). |
+| `convergent_cross_mapping` | function | `(x, y, embed_dim=3, tau=1, lib_sizes=None, theiler=0)` | Detect nonlinear CAUSALITY from reconstructed attractors (Sugihara, 2012). |
 | `dtw_barycenter_averaging` | function | `(series, n_iter=10)` | DBA: the average of a set of series under DYNAMIC TIME WARPING (Petitjean, 2011). |
 | `fourier_features` | function | `(length, period, n_harmonics=3)` | Sine/cosine SEASONAL features for a given period (a Fourier basis). |
 | `reconcile_forecasts` | function | `(base_forecasts, S, method='mint')` | Make hierarchical forecasts COHERENT -- the parts sum to the whole |
 | `sax` | function | `(y, n_segments=8, alphabet_size=4)` | Symbolic Aggregate approXimation: turn a series into a short STRING |
 | `seasonal_decompose` | function | `(x, season_length=12, model='additive')` | Classical decomposition into trend, seasonal and remainder. |
+| `select_tbats` | function | `(y, periods=(12,), arma=True)` | Fit TBATS models with other parts, and return the one with the lowest AIC. |
 
 ---
 [← nupyml.text](text.md) · [Home](../index.md) · [nupyml.topic →](topic.md)

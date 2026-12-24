@@ -1,4 +1,5 @@
 """The timeline page: each public name has an entry with a source, and the page needs no other host."""
+import json
 import re
 import sys
 from pathlib import Path
@@ -33,6 +34,15 @@ def test_each_public_name_has_one_place_with_a_source():
         pytest.fail("\n".join([*found, "", inventory.HOW]), pytrace=False)
 
 
+def test_each_source_has_a_record():
+    """verify.py cannot make a record with "via" "read" or "reference" again, so a merge must keep it."""
+    records = json.loads(verify.RECORDS.read_text(encoding="utf-8"))
+    lost = [f"{e['where']}: {s['title']}" for e in entries.read_entries() for s in (e["source"], *e["also"])
+            if not records.get(verify.key(s))]
+    assert not lost, ("no record in tools/timeline/records.json: keep the records of both sides of a merge, "
+                      f"then run python tools/timeline/verify.py: {lost}")
+
+
 def test_the_check_reports_each_kind_of_defect():
     entry = {"where": "text.txt:1", "name": "A", "names": ["text.a", "text.gone"], "also": [],
              "source": {"year": None, "authors": [], "title": "T"}}
@@ -42,6 +52,17 @@ def test_the_check_reports_each_kind_of_defect():
         "used 2 times: text.a",
         "text.txt:1: a source of 'A' has no year and no authors",
     ]
+
+
+def test_a_line_that_a_union_merge_leaves_twice_is_reported(tmp_path, monkeypatch):
+    (tmp_path / "helpers.txt").write_text("tools | nn.A B\ntools | nn.A\n")
+    monkeypatch.setattr(entries, "HERE", tmp_path)
+    with pytest.raises(ValueError, match="nn.A is listed twice"):
+        entries.read_helpers()
+    source = {"year": 2000, "authors": ["X"], "title": "T"}
+    later = source | {"year": 2001}
+    entry = {"where": "text.txt:1", "name": "A", "names": ["text.a"], "source": source, "also": [later, later]}
+    assert inventory.problems({"text.a": ""}, [entry], {}) == ["text.txt:1: the source 'T' is there 2 times"]
 
 
 def test_a_record_of_another_work_is_refused():

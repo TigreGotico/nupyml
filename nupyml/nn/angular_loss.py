@@ -30,7 +30,7 @@ class AngularLoss(Module):
         term1 = 4.0 * self.tan_sq * ((a + p) * n).sum(axis=-1)
         term2 = 2.0 * (1.0 + self.tan_sq) * (a * p).sum(axis=-1)
         f = term1 - term2
-        return (1.0 + f.exp()).log().mean()           # softplus of the angular margin
+        return F._softplus(f).mean()           # softplus of the angular margin
 
 
 __all__ = ["AngularLoss"]

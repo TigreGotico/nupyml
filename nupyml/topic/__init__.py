@@ -36,6 +36,8 @@ Blei, Ng & Jordan (2003); Deerwester et al. (1990); Robertson & Zaragoza (2009).
 from .lda import LatentDirichletAllocation, topic_coherence
 from .lsa import LatentSemanticAnalysis
 from .ranking import BM25
+from .retrieval import (QueryLikelihood, rm3, BM25Plus, BM25F,
+                        reciprocal_rank_fusion, rocchio, maximal_marginal_relevance)
 from .doc2vec import Doc2Vec
 from .language import (NGramLanguageModel, textrank_keywords, textrank_summary,
                       SIFEmbedding)
@@ -43,5 +45,7 @@ from .language import (NGramLanguageModel, textrank_keywords, textrank_summary,
 __all__ = [
     "LatentDirichletAllocation", "topic_coherence", "LatentSemanticAnalysis",
     "BM25", "Doc2Vec",
+    "QueryLikelihood", "rm3", "BM25Plus", "BM25F", "reciprocal_rank_fusion",
+    "rocchio", "maximal_marginal_relevance",
     "NGramLanguageModel", "textrank_keywords", "textrank_summary", "SIFEmbedding",
 ]
