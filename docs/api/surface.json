@@ -1559,6 +1559,7 @@
    "envelope",
    "filtfilt_sos",
    "find_peaks",
+   "hyperbolic_location",
    "idwt",
    "istft",
    "kaiser_fir",
