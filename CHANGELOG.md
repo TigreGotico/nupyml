@@ -1,33 +1,5 @@
 # Changelog
 
-## [4.18.0a1](https://github.com/TigreGotico/nupyml/tree/4.18.0a1) (2026-12-24)
-
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.15.0a1...4.18.0a1)
-
-**Merged pull requests:**
-
-- fix: read the image from the last two axes in the losses, and refuse inputs that gave a wrong value [\#191](https://github.com/TigreGotico/nupyml/pull/191) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: Isomap keeps the edges between equal rows, and label propagation predicts with one neighbour [\#188](https://github.com/TigreGotico/nupyml/pull/188) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- chore: refresh the library map and the class count [\#187](https://github.com/TigreGotico/nupyml/pull/187) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: export recurrent layers and dynamic time axes to ONNX [\#185](https://github.com/TigreGotico/nupyml/pull/185) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- ci: one waiting test build on dev [\#184](https://github.com/TigreGotico/nupyml/pull/184) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: sample\(\) of a seeded model draws from its seed [\#183](https://github.com/TigreGotico/nupyml/pull/183) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: clear errors for tables with fewer rows than the neighbours [\#181](https://github.com/TigreGotico/nupyml/pull/181) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: R2, adjusted R2 and F of WLS, and of fits without a constant, and no F test where it has no meaning [\#180](https://github.com/TigreGotico/nupyml/pull/180) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: LDA and StreamingLDA score about the mean of X, which keeps precision far from 0 [\#179](https://github.com/TigreGotico/nupyml/pull/179) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- test: two fits under two global seeds agree, for each estimator and function [\#176](https://github.com/TigreGotico/nupyml/pull/176) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: an iteration count below 1 is a ValueError at the start of fit [\#175](https://github.com/TigreGotico/nupyml/pull/175) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: slsqp does not need constraints of one scale [\#174](https://github.com/TigreGotico/nupyml/pull/174) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: neighbour searches on values whose squares overflow or become 0 [\#173](https://github.com/TigreGotico/nupyml/pull/173) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: treat a column of equal values as constant [\#170](https://github.com/TigreGotico/nupyml/pull/170) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: SortTracker, the SORT multi-object tracker [\#155](https://github.com/TigreGotico/nupyml/pull/155) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: add MiniRocket transform and classifier [\#154](https://github.com/TigreGotico/nupyml/pull/154) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: add PCANet, image features from PCA filters and binary code histograms [\#153](https://github.com/TigreGotico/nupyml/pull/153) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: add the MOSSE correlation filter tracker [\#140](https://github.com/TigreGotico/nupyml/pull/140) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: stochastic edit distance, edit costs learned from pairs [\#136](https://github.com/TigreGotico/nupyml/pull/136) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: nn.LeNet5, a small classifier for 32x32 character pictures [\#132](https://github.com/TigreGotico/nupyml/pull/132) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: attention-based multiple instance learning [\#129](https://github.com/TigreGotico/nupyml/pull/129) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [4.15.0a1](https://github.com/TigreGotico/nupyml/tree/4.15.0a1) (2026-12-24)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.14.0a1...4.15.0a1)
