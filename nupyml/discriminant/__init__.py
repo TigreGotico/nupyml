@@ -54,7 +54,7 @@ def _shrunk_covariance(X, shrinkage):
 
 def _mean(X):
     """The column means. The mean of equal values is that value, not a rounding of it."""
-    return np.clip(X.mean(axis=0), X.min(axis=0), X.max(axis=0))
+    return X[0] + (X - X[0]).mean(axis=0)     # about a row, so 0 is added to it
 
 
 class LinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin,
