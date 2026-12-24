@@ -47,7 +47,7 @@ print(header["format"], [o["__estimator__"] for o in header["objects"]])
 # 1 ['pipeline.Pipeline', 'preprocessing.StandardScaler', 'decomposition.PCA', 'linear_model.LogisticRegression', 'preprocessing.LabelEncoder']
 ```
 
-`save(obj, path)` takes a fitted `BaseEstimator`: a classic estimator, a `Pipeline` or a tagger of `nupyml.sequence`. `load(path)` takes no other argument. `save` adds no suffix to `path`.
+`save(obj, path)` takes a fitted `BaseEstimator`: a classic estimator, a `Pipeline` or a tagger of `nupyml.sequence`. It also takes a `nupyml.export.NltkVocabulary`, the ids of a tagger that comes from NLTK. `load(path)` takes no other argument. `save` adds no suffix to `path`.
 
 ## What the file holds
 
@@ -123,7 +123,27 @@ A file can name only these functions:
 - Each numpy ufunc, such as `np.log1p`, and these numpy functions: the reductions, sorting, shape and linear-algebra functions that `NUMPY_FUNCTIONS` in `nupyml/persistence.py` lists, such as `np.mean`, `np.dot` and `np.reshape`.
 - Each public function of `numpy.linalg`, `numpy.fft` and `math`.
 
-A numpy scalar type such as `np.float32` and an estimator class of the registry are also accepted. No accepted function reads or writes a file. `save` refuses a function outside this set, so a `FunctionTransformer` on `np.random.default_rng` or `np.emath.sqrt` cannot be saved.
+A numpy scalar type such as `np.float32` and an estimator class of the registry are also accepted. No accepted function reads or writes a file. `save` refuses a function outside this set, so a `FunctionTransformer` on `np.random.default_rng` or `np.emath.sqrt` cannot be saved. `save` also refuses an object with a `__call__` method, such as an `analyzer` of `TfidfVectorizer`.
+
+## Stop words of an older model
+
+`stop_words` as a string, for example `"english"`, raises `ValueError` in `CountVectorizer` and `TfidfVectorizer`. Older versions of nupyml accepted it, and removed each word that is a part of the string, such as `is` or `en`. A model that was fitted that way loads, and its first `transform` raises. Set the attribute on the loaded vectorizer:
+
+```python
+from nupyml.feature_extraction import TfidfVectorizer
+
+vectorizer = TfidfVectorizer().fit(["the light is on"])     # in its place, the vectorizer that you loaded
+vectorizer.stop_words = None
+```
+
+With `ngram_range=(1, 1)` the result is exactly that of the older version, because a removed word has no column. With longer n-grams, give the parts of the string, which is exact for each range:
+
+```python
+text = "english"
+vectorizer.stop_words = {text[i:j] for i in range(len(text)) for j in range(i + 1, len(text) + 1)}
+```
+
+For a vectorizer in a pipeline, use `pipeline.named_steps`. To remove English words, fit again with a list of them.
 
 ## Errors
 
@@ -131,7 +151,7 @@ A numpy scalar type such as `np.float32` and an estimator class of the registry 
 | :--- | :--- |
 | `TypeError: cannot save Pipeline.steps[1][1].tree_.left: ...` | The value at the attribute path is of a kind that the table above does not list. The path names the attribute |
 | `TypeError: ... is an nn.Module, use Module.save` | The object, or an attribute, is an `nn.Module` |
-| `TypeError: save takes an estimator, not ...` | The object is no `BaseEstimator` |
+| `TypeError: save takes an estimator, not ...` | The object is no `BaseEstimator` and no `NltkVocabulary` |
 | `ValueError: unknown file format ...` | `format` is not 1 |
 | `ValueError: the file names ...` | A function or class is not one that `load` accepts, or the name does not exist |
 | `ValueError: unknown default factory ...` | The factory of a `defaultdict` is absent or is not a listed name |

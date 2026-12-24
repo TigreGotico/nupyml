@@ -2,6 +2,7 @@
 import numpy as np
 
 from ..autograd import Tensor
+from ..autograd.tensor import _array
 from .module import Module
 
 
@@ -24,15 +25,14 @@ class ApproxNDCGLoss(Module):
 
     def forward(self, scores, relevance):
         s = Tensor._wrap(scores)
-        rel = np.asarray(relevance if not isinstance(relevance, Tensor)
-                         else relevance.data, dtype=float)
+        rel = _array(relevance)
         n = s.shape[0]
         gain = 2.0 ** rel - 1.0                             # standard NDCG gains
         # soft rank_i = 1 + sum_{j != i} sigmoid((s_j - s_i)/T); diagonal adds 0.5
         si = s.reshape((n, 1))
         sj = s.reshape((1, n))
         pairs = ((sj - si) * (1.0 / self.temperature)).sigmoid()
-        approx_rank = pairs.sum(axis=1) + Tensor(0.5 * np.ones(n))
+        approx_rank = pairs.sum(axis=1) + Tensor(0.5 * np.ones(n), dtype=s.dtype)
         discount = (approx_rank + 1.0).log() * (1.0 / np.log(2.0))   # log2(1 + rank)
         dcg = (Tensor(gain) / discount).sum()
         ideal_rank = np.argsort(-rel).argsort() + 1.0       # true sorted positions

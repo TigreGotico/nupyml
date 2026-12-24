@@ -69,7 +69,8 @@ def test_models_and_keywords_see_whole_words(language):
     pairs = {pair for pair, _ in pmi_collocations([text], min_count=1, top_k=50)}
     assert pairs == set(zip(expected, expected[1:]))
     assert set(" ".join(p for p, _ in rake_keywords(text, top_k=50)).split()) == set(expected)
-    phrases = {p for p, _ in yake_keywords(text, ngram=1, top_k=50)}
+    phrases = {p for p, _ in yake_keywords(text, ngram=1, top_k=50, stopwords=(),
+                                             min_length=2, dedup=1)}
     assert phrases == {w for w in expected if len(w) > 1}
     pieces = UnigramTokenizer().fit([text]).vocab_
     assert set("".join(expected)) <= set(pieces)
