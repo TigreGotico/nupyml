@@ -22,6 +22,7 @@ Read the docstring of each name for its parameters.
 | `h_statistic` | function | `(model, X, feature_a, feature_b, grid_resolution=10)` | Friedman's H-statistic: how much of the (a, b) effect is INTERACTION. |
 | `ice` | function | `(estimator, X, feature, grid=None, n_points=50, predict_method='predict')` | Individual Conditional Expectation: one PDP curve PER row, not averaged. |
 | `integrated_gradients` | function | `(grad_fn, x, baseline=None, n_steps=50)` | Attribution for a differentiable model, by integrating along a path. |
+| `knn_shapley` | function | `(X_train, y_train, X_test, y_test, n_neighbors=5)` | Exact Shapley value of each training row for a k-nearest-neighbour model. |
 | `partial_dependence` | function | `(estimator, X, feature, grid=None, n_points=50, predict_method='predict')` | How the average prediction moves as one feature sweeps its range. |
 | `permutation_importance` | function | `(estimator, X, y, scoring=None, n_repeats=5, random_state=None)` | Global importance by breaking one feature at a time. |
 | `surrogate_tree` | function | `(model, X, max_depth=3, task='classification', random_state=None)` | Fit an interpretable decision tree to the black box's OWN predictions. |

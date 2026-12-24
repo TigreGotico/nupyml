@@ -6,6 +6,12 @@ optimum; SVRG and SAGA reach the least-squares solution of a finite sum; mirror
 descent stays on the simplex and finds the target; proximal Newton recovers a sparse
 solution.
 """
+import os
+import platform
+import signal
+import subprocess
+import sys
+
 import numpy as np
 import pytest
 from scipy.optimize import minimize
@@ -119,6 +125,119 @@ def _linear_on(con, jac, start, **options):
 def test_slsqp_raises_when_there_is_no_optimum(con, jac, message):
     with pytest.raises(RuntimeError, match=message):
         _linear_on(con, jac, [0.3, -0.7])
+
+
+def _raising(matrix, rhs):
+    raise np.linalg.LinAlgError("Singular matrix")
+
+
+@pytest.mark.parametrize("solve", [
+    _raising,
+    lambda matrix, rhs: np.full_like(rhs, np.inf),
+    lambda matrix, rhs: np.full_like(rhs, np.nan),
+], ids=["raises", "inf", "nan"])
+@pytest.mark.parametrize("con, jac, message", [
+    (lambda x: np.array([x @ x - 1, x[0] + x[1] - 5]),
+     lambda x: np.array([2 * x, [1.0, 1.0]]), "grew without limit"),
+    (lambda x: np.array([x[0] - 1, x[0] - 2]),
+     lambda x: np.array([[1.0, 0.0], [1.0, 0.0]]), "not independent"),
+], ids=["independent gradients", "dependent gradients"])
+def test_slsqp_names_the_same_cause_however_the_solver_fails(monkeypatch, solve,
+                                                            con, jac, message):
+    monkeypatch.setattr(np.linalg, "solve", solve)
+    with pytest.raises(RuntimeError, match=message):
+        _linear_on(con, jac, [0.3, -0.7])
+
+
+def test_slsqp_does_not_step_with_dependent_gradients(monkeypatch):
+    """A kernel can return huge finite numbers for a singular system."""
+    monkeypatch.setattr(np.linalg, "solve", lambda matrix, rhs: np.full_like(rhs, 1e17))
+    with pytest.raises(RuntimeError, match="not independent"):
+        _linear_on(lambda x: np.array([x[0] + x[1], 3 * x[0] + 3 * x[1] - 1]),
+                   lambda x: np.array([[1.0, 1.0], [3.0, 3.0]]), [0.3, -0.7])
+
+
+@pytest.mark.parametrize("rows, values", [
+    ([[1, 1, 1], [1, 1, 1]], [1, 1]),
+    ([[1, 2, 3], [0.1, 0.2, 0.3]], [1, 0.1]),
+    ([[1, 1, 0], [0, 1, 1], [1, 2, 1]], [1, 2, 3]),
+    ([[1, 1, 1], [0, 0, 0]], [1, 0]),
+], ids=["row twice", "row and a tenth of it", "sum of two rows", "zero row"])
+def test_slsqp_allows_a_constraint_that_follows_from_the_others(rows, values):
+    """The optimum is the point of the plane nearest to ``goal``."""
+    A, b, goal = np.array(rows, float), np.array(values, float), np.array([1.0, 2.0, -0.5])
+    nearest = goal + np.linalg.pinv(A) @ (b - A @ goal)
+    for seed in range(5):
+        x = slsqp(lambda x: np.sum((x - goal) ** 2), lambda x: 2 * (x - goal),
+                  np.random.RandomState(seed).normal(size=3), lambda x: A @ x - b,
+                  lambda x: A)
+        assert np.allclose(x, nearest, atol=1e-7)
+
+
+@pytest.mark.parametrize("values, start", [
+    ([0, 5], [1e10, 2.5]),
+    ([1e9, 1e9 + 5], [1e9 + 2.5, 0]),
+], ids=["beside a large variable", "between large values"])
+def test_slsqp_raises_for_a_contradiction_at_a_large_x(values, start):
+    """The start is midway between the two planes, where the combined step is zero."""
+    row = [0.0, 1.0] if values[0] == 0 else [1.0, 0.0]
+    A, b, goal = np.array([row, row]), np.array(values, float), np.array(start, float)
+    with pytest.raises(RuntimeError, match="not independent here, and no step"):
+        slsqp(lambda x: np.sum((x - goal) ** 2), lambda x: 2 * (x - goal), goal,
+              lambda x: A @ x - b, lambda x: A)
+
+
+@pytest.mark.parametrize("tol", [1e-8, 1e-15])
+def test_slsqp_allows_a_redundant_constraint_with_a_large_value(tol):
+    """From 0, the rounding error of the two gaps is far above ``tol``."""
+    A, goal = np.array([[1, 2, 3], [0.1, 0.2, 0.3]]), np.array([1.0, 2.0, -0.5])
+    b = np.array([1e9, 1e8])
+    nearest = goal + np.linalg.pinv(A[:1]) @ (b[:1] - A[:1] @ goal)
+    x = slsqp(lambda x: np.sum((x - goal) ** 2), lambda x: 2 * (x - goal), np.zeros(3),
+              lambda x: A @ x - b, lambda x: A, tol=tol)
+    assert np.allclose(x, nearest, rtol=1e-9)
+
+
+def test_slsqp_allows_a_curved_constraint_twice():
+    goal = np.array([1.0, 2.0, -0.5])
+    x = slsqp(lambda x: np.sum((x - goal) ** 2), lambda x: 2 * (x - goal),
+              np.array([0.3, -0.7, 1.0]), lambda x: np.array([x @ x - 1, 2 * (x @ x) - 2]),
+              lambda x: np.array([2 * x, 4 * x]))
+    assert np.allclose(x, goal / np.linalg.norm(goal), atol=1e-7)
+
+
+def test_slsqp_takes_gradients_of_very_different_lengths():
+    """Rows of length 1 and 1e-20 are independent: ``x0 = 1`` and ``x1 = 2``."""
+    x = slsqp(lambda x: x @ x, lambda x: 2 * x, np.zeros(2),
+              lambda x: np.array([x[0] - 1, 1e-20 * (x[1] - 2)]),
+              lambda x: np.array([[1.0, 0.0], [0.0, 1e-20]]))
+    assert np.allclose(x, [1.0, 2.0])
+
+
+CIRCLE_AND_FAR_LINE = """
+import numpy as np
+from nupyml.optimize import slsqp
+con = lambda x: np.array([x @ x - 1, x[0] + x[1] - 5])
+jac = lambda x: np.array([2 * x, [1.0, 1.0]])
+try:
+    slsqp(np.sum, np.ones_like, np.array([0.3, -0.7]), con, jac)
+except RuntimeError as error:
+    print(error)
+"""
+
+
+@pytest.mark.parametrize("kernel", ["Haswell", "SkylakeX"])
+def test_slsqp_message_does_not_depend_on_the_openblas_kernel(kernel):
+    blas = np.show_config(mode="dicts")["Build Dependencies"]["blas"]["name"]
+    if "openblas" not in blas or platform.machine() not in ("x86_64", "AMD64"):
+        pytest.skip("OPENBLAS_CORETYPE works only for OpenBLAS on x86-64")
+    run = subprocess.run([sys.executable, "-W", "ignore", "-c", CIRCLE_AND_FAR_LINE],
+                         env={**os.environ, "OPENBLAS_CORETYPE": kernel},
+                         capture_output=True, text=True)
+    if run.returncode == -signal.SIGILL:
+        pytest.skip(f"this processor cannot run the {kernel} kernel")
+    assert run.returncode == 0, run.stderr
+    assert "grew without limit" in run.stdout
 
 
 def test_slsqp_raises_when_max_iter_is_too_small():

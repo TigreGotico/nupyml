@@ -54,6 +54,7 @@ from .number_words import number_to_words, words_to_number
 from .compression import GzipClassifier, normalized_compression_distance
 from .levenshtein_automaton import LevenshteinAutomaton, LevenshteinDictionary
 from .fast_text_classifier import FastTextClassifier
+from .decision_list import YarowskyDecisionList
 
 __all__ = ["KneserNeyLM", "ModifiedKneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "UnigramTokenizer", "beam_search", "word_movers_distance",
@@ -72,4 +73,4 @@ __all__ = ["KneserNeyLM", "ModifiedKneserNeyLM", "TextRank", "LexRank", "rake_ke
            "GzipClassifier", "normalized_compression_distance",
            "ipa_segments", "phone_distance", "phonetic_distance", "nearest_names",
            "LevenshteinAutomaton", "LevenshteinDictionary",
-           "FastTextClassifier"]
+           "FastTextClassifier", "YarowskyDecisionList"]

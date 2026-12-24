@@ -33,10 +33,11 @@ NO_FIT = {name for name, row in
           if row["check"] == "check_fit_returns_self"}
 # Their rows are series, too short in ``data``: see OTHER_DATA.
 SERIES = {"tsclass.BOSS", "tsclass.ShapeletTransformClassifier"}
-TEXT = {"text.GzipClassifier", "text.FastTextClassifier"}
+TEXT = {"text.FastTextClassifier", "text.GzipClassifier", "text.YarowskyDecisionList"}
+IMAGES = {"image.HOGDetector"}
 CLASSIFIERS = [(name, cls) for name, cls in all_estimators()
                if getattr(cls, "_estimator_type", None) == "classifier"
-               and name not in NO_FIT | SERIES | TEXT]
+               and name not in NO_FIT | SERIES | TEXT | IMAGES]
 
 
 def make(name, cls):
@@ -157,6 +158,15 @@ def texts(k):
     return [" ".join(f"{name}={value}" for name, value in row.items()) for row in rows], y
 
 
+def images(k):
+    """Noise windows; the class of a row is the column of its bright bar."""
+    _, y = table(k)
+    X = np.random.default_rng(0).normal(0, 0.1, (len(y), 16, 16))
+    for i, c in enumerate(y):
+        X[i, :, 5 * c:5 * c + 4] += 1.0
+    return X, y
+
+
 SENSITIVE = np.arange(90) % 2
 OTHER_DATA = [  # name, data, arguments of fit and predict, takes three classes
     ("naive_bayes.CategoricalNB", counts, (), (), True),
@@ -166,6 +176,8 @@ OTHER_DATA = [  # name, data, arguments of fit and predict, takes three classes
     ("embed.LabelGuidedEmbeddings", records, (), (), True),
     ("text.GzipClassifier", texts, (), (), True),
     ("text.FastTextClassifier", texts, (), (), True),
+    ("image.HOGDetector", images, (), (), False),
+    ("text.YarowskyDecisionList", texts, (), (), True),
     ("fairness.ExponentiatedGradientReduction", table, (SENSITIVE,), (), False),
     ("fairness.ThresholdOptimizer", table, (SENSITIVE,), (SENSITIVE,), False),
 ]

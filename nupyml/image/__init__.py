@@ -67,6 +67,8 @@ from .contrast import equalize_histogram, clahe, gamma_correction
 from .quality import (variance_of_laplacian, tenengrad, structural_similarity,
                       multiscale_structural_similarity, universal_quality_index,
                       gradient_magnitude_similarity)
+from .border_following import border_following
+from .hog_detector import HOGDetector
 
 __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "graycomatrix", "haralick_features", "gabor_kernel", "gabor_features",
@@ -101,4 +103,6 @@ __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "equalize_histogram", "clahe", "gamma_correction",
            "variance_of_laplacian", "tenengrad", "structural_similarity",
            "multiscale_structural_similarity", "universal_quality_index",
-           "gradient_magnitude_similarity"]
+           "gradient_magnitude_similarity",
+           "border_following",
+           "HOGDetector"]

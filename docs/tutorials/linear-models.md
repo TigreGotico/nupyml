@@ -30,6 +30,7 @@ print("lasso zero coefficients:", int((lasso.coef_ == 0).sum()))
 | :--- | :--- |
 | Least squares and penalties | `LinearRegression`, `Ridge`, `Lasso`, `ElasticNet`, `Lars`, `LassoLars`, `OrthogonalMatchingPursuit` |
 | Classification | `LogisticRegression`, `RidgeClassifier`, `Perceptron` |
+| Class-incremental | `AnalyticIncrementalClassifier` (has `partial_fit`) |
 | Stochastic gradient | `SGDClassifier`, `SGDRegressor` (both have `partial_fit`) |
 | Online | `PassiveAggressiveClassifier`, `PassiveAggressiveRegressor`, `AROWClassifier`, `SCWClassifier`, `WinnowClassifier` (all have `partial_fit`) |
 | Word counts | `NBSVMClassifier`, a linear SVM on naive Bayes features |
@@ -41,6 +42,23 @@ print("lasso zero coefficients:", int((lasso.coef_ == 0).sum()))
 | Support vector regression | `LinearSVR` |
 
 On scaled dense data, compare the default step of `SGDClassifier` with `learning_rate=0.01`, which often predicts better there. Refer to [A linear classifier for text](../02-estimators.md#a-linear-classifier-for-text).
+
+## Add classes without the old data
+
+`AnalyticIncrementalClassifier` is a ridge classifier on fixed features, for example embeddings. `partial_fit` adds new rows and new classes. It keeps the weights and a square matrix, not the old rows. In exact arithmetic the weights equal the ridge fit on all rows seen so far (Zhuang and others, 2022).
+
+```python
+import numpy as np
+from nupyml.linear_model import AnalyticIncrementalClassifier
+
+X = np.array([[1.0, 0.0], [0.9, 0.1], [0.0, 1.0], [0.1, 0.9]])
+model = AnalyticIncrementalClassifier(alpha=0.1).fit(X, ["lights", "lights", "music", "music"])
+model.partial_fit(np.array([[-1.0, -1.0], [-0.9, -1.1]]), ["timer", "timer"])
+print(model.predict(np.array([[1.0, 0.1], [0.1, 1.0], [-1.0, -0.9]])))
+# ['lights' 'music' 'timer']
+```
+
+The head has no intercept. Center the features, or add a constant column, when their mean is far from zero. `n_expanded` puts a fixed random ReLU layer in front of the head.
 
 ## Discriminant analysis
 

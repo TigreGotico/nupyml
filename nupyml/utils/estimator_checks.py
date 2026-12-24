@@ -81,6 +81,15 @@ def _panel(n_series=30, n_times=32):
     return X, y
 
 
+def _images(n_images=20, size=16):
+    """Noise images of two classes; class 1 also holds a bright upright bar."""
+    rng = np.random.RandomState(0)
+    y = np.arange(n_images) % 2
+    X = rng.normal(0, 0.1, (n_images, size, size))
+    X[y == 1, :, 6:10] += 1.0
+    return X, y
+
+
 def _table(estimator):
     from ..datasets import make_blobs, make_regression
     tags = get_tags(estimator)
@@ -129,6 +138,9 @@ def _make_data(estimator):
         return A, types
     if kind == "sequence":
         return _sentences()
+    if kind == "frames":
+        X, labels = _sentences()
+        return X, [(int(s[0, 0] % 2), y) for s, y in zip(X, labels)]
     if kind == "series":
         return _series(), None
     if kind == "demand":
@@ -151,6 +163,8 @@ def _make_data(estimator):
     if kind == "probabilities":
         probabilities = rng.dirichlet([1, 1, 1], 90)
         return probabilities, np.array([rng.choice(3, p=p) for p in probabilities])
+    if kind == "images":
+        return _images()
     raise ValueError(f"unknown input kind {kind!r}")
 
 
@@ -185,6 +199,8 @@ def _predict(estimator, X):
     pred = estimator.predict(X)
     if get_tags(estimator)["input"] == "sequence":
         return np.concatenate([np.asarray(p) for p in pred])
+    if get_tags(estimator)["input"] == "frames":
+        return np.concatenate([np.r_[intent, labels] for intent, labels in pred])
     return pred
 
 
@@ -194,6 +210,8 @@ def _n_outputs(estimator, X):
         return HORIZON
     if get_tags(estimator)["input"] == "sequence":
         return sum(len(s) for s in X)
+    if get_tags(estimator)["input"] == "frames":
+        return sum(1 + len(s) for s in X)
     return len(X)
 
 
