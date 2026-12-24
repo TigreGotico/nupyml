@@ -32,7 +32,8 @@ def border_following(binary):
         The (row, column) pixels of each closed border, in walking order, in
         the order in which the scan meets the borders. All are foreground
         pixels. The last point is next to the first. A line one pixel wide is
-        walked on both sides, so its pixels occur twice.
+        walked on both sides, so the pixels between its two ends occur
+        twice.
     parent : int array of shape (n_borders,)
         Index of the border that directly surrounds each one, or -1.
     is_hole : bool array of shape (n_borders,)
