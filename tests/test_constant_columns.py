@@ -155,3 +155,8 @@ def test_white_test_and_meta_features_of_no_rows():
     assert white_test([], np.empty((0, 1))) == (0.0, 1.0)
     with pytest.warns(RuntimeWarning):
         assert extract_meta_features(np.empty((0, 3)))["mean_abs_correlation"] == 0.0
+
+
+def test_a_wrong_prediction_with_negative_weights_is_not_perfect():
+    y = np.full(7, 0.1)
+    assert r2_score(y, y + 1 + np.arange(7), sample_weight=-np.ones(7)) == 0.0
