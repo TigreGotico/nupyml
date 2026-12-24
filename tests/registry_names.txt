@@ -478,6 +478,7 @@ estimator sequence.LinearChainCRF
 estimator sequence.MEMM
 estimator sequence.SPRING
 estimator sequence.StructuredPerceptron
+estimator sequence.TriangularChainCRF
 estimator signal.KalmanEchoCanceller
 estimator signal.MCRANoiseTracker
 estimator signal.MultidelayEchoCanceller

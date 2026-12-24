@@ -1528,7 +1528,8 @@
    "LinearChainCRF",
    "MEMM",
    "SPRING",
-   "StructuredPerceptron"
+   "StructuredPerceptron",
+   "TriangularChainCRF"
   ],
   "function_names": [
    "damerau_levenshtein",
