@@ -57,6 +57,8 @@ class QueryLikelihood(_Ranker):
     every model. ``mu`` must be above 0.
     """
 
+    _estimator_tags = {"input": "tokens"}
+
     def __init__(self, mu=2000.0):
         self.mu = mu
 
@@ -132,6 +134,8 @@ class BM25Plus(_Ranker):
     The idf is ``log((N + 1) / df)``, as in the paper. A term that the query
     repeats counts each time (the paper's ``k3`` taken as infinite).
     """
+
+    _estimator_tags = {"input": "tokens"}
 
     def __init__(self, k1=1.2, b=0.75, delta=1.0):
         self.k1 = k1

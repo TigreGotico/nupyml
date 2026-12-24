@@ -17,6 +17,8 @@ class HashEmbedding(BaseEstimator):
     slots. ``pool_size`` rows serve an arbitrary number of tokens.
     """
 
+    _estimator_tags = {"input": "text"}     # a flat list of strings, one row each
+
     def __init__(self, pool_size=64, dim=16, n_hashes=2, random_state=0):
         self.pool_size = pool_size
         self.dim = dim

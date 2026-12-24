@@ -33,10 +33,8 @@ def make(name, cls):
     return cls(**{**ARGUMENTS.get(name, {}), **seed})
 
 
-# they read each row as a document, but their input tag says table
-DOCUMENTS = {"embed.HashEmbedding", "topic.BM25Plus", "topic.QueryLikelihood"}
 TABLES = [(name, cls) for name, cls in all_estimators()
-          if get_tags(make(name, cls))["input"] == "table" and name not in DOCUMENTS]
+          if get_tags(make(name, cls))["input"] == "table"]
 
 
 def outputs(name, cls, data, y):
@@ -127,3 +125,9 @@ def test_splits_of_a_sparse_matrix_are_sparse_arrays():
     five_by_two_cv(Ridge(), Ridge(alpha=10.0), sp.csr_matrix(X), TARGETS[1],
                           scoring=score, random_state=0)
     assert set(seen) == {sp.csr_array}
+
+
+@pytest.mark.parametrize("name,kind", [("embed.HashEmbedding", "text"), ("topic.BM25Plus", "tokens"),
+                                       ("topic.QueryLikelihood", "tokens")])
+def test_document_estimators_name_their_input(name, kind):
+    assert get_tags(make(name, dict(all_estimators())[name]))["input"] == kind
