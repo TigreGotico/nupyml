@@ -36,17 +36,18 @@ The target of a regression loss can be an array or a `Tensor`. A `Tensor` with `
 
 ## Loss families
 
-The `nn` package holds 66 classes whose names end in `Loss`, and several loss functions.
+The `nn` package holds classes whose names end in `Loss`, and several loss functions.
 
 | Purpose | Names |
 | :--- | :--- |
 | Regression | `MSELoss`, `MAELoss`, `HuberLoss`, `SmoothL1Loss`, `LogCoshLoss`, `QuantileLoss`, `TweedieLoss`, `WingLoss`, `PoissonNLLLoss`, `CharbonnierLoss`, `MSLELoss`, `SMAPELoss`, `BarronLoss`, `TukeyBiweightLoss`, `WassersteinLoss` |
-| Classification and imbalance | `CrossEntropyLoss`, `NLLLoss`, `BCELoss`, `BCEWithLogitsLoss`, `FocalLoss`, `LabelSmoothingCrossEntropy`, `ClassBalancedLoss`, `BalancedSoftmaxLoss`, `PolyLoss`, `GHMLoss`, `SeesawLoss`, `SymmetricCrossEntropy`, `GeneralizedCrossEntropy`, `AsymmetricLoss`, `LogitAdjustmentLoss` |
+| Classification and imbalance | `CrossEntropyLoss`, `NLLLoss`, `BCELoss`, `BCEWithLogitsLoss`, `FocalLoss`, `LabelSmoothingCrossEntropy`, `ClassBalancedLoss`, `BalancedSoftmaxLoss`, `PolyLoss`, `GHMLoss`, `SeesawLoss`, `SymmetricCrossEntropy`, `GeneralizedCrossEntropy`, `AsymmetricLoss`, `LogitAdjustmentLoss`, `LDAMLoss` |
 | Segmentation and detection | `DiceLoss`, `TverskyLoss`, `FocalTverskyLoss`, `IoULoss`, `BoundaryLoss`, `ActiveContourLoss`, `lovasz_hinge`, `region_mutual_information`, `BoxRegressionLoss`, `BoxRegressionLoss2`, `distribution_focal_loss` |
-| Metric learning | `ContrastiveLoss`, `TripletLoss`, `BatchHardTripletLoss`, `NPairsLoss`, `InfoNCELoss`, `SupConLoss`, `ArcFaceLoss`, `CosFaceLoss`, `CenterLoss`, `CircleLoss`, `MultiSimilarityLoss`, `AngularLoss`, `ProxyAnchorLoss`, `SoftTripleLoss` |
-| Ranking | `RankNetLoss`, `ListNetLoss`, `ListMLELoss`, `ApproxNDCGLoss`, `MarginRankingLoss` |
+| Metric learning | `ContrastiveLoss`, `TripletLoss`, `BatchHardTripletLoss`, `NPairsLoss`, `InfoNCELoss`, `SupConLoss`, `ArcFaceLoss`, `CosFaceLoss`, `CenterLoss`, `CircleLoss`, `MultiSimilarityLoss`, `AngularLoss`, `ProxyAnchorLoss`, `SoftTripleLoss`, `GE2ELoss` |
+| Ranking | `RankNetLoss`, `ListNetLoss`, `ListMLELoss`, `ApproxNDCGLoss`, `MarginRankingLoss`, `WARPLoss` |
 | Probabilistic | `EvidentialLoss`, `crps_ensemble`, `energy_score`, `KLDivLoss`, `MMCELoss`, `CTCLoss` |
 | Self-supervised | `DINOLoss`, `VICRegLoss`, `DistillationLoss` |
+| Source separation | `PermutationInvariantLoss` |
 | Other | `SSIMLoss`, `soft_dtw`, `HingeEmbeddingLoss`, `VAELoss`, `gradient_penalty` |
 
 `BoxRegressionLoss` covers the IoU, GIoU, DIoU, CIoU, EIoU and SIoU losses. `BoxRegressionLoss2` is the same class with EIoU as the default.
@@ -54,6 +55,16 @@ The `nn` package holds 66 classes whose names end in `Loss`, and several loss fu
 `SSIMLoss` compares images through an 11 by 11 Gaussian window. The two images have one shape, and its last two axes are the image.
 
 `CTCLoss` is infinite, with a NaN gradient, when the input is too short to spell a target. Set `zero_infinity=True` to give such a sequence loss 0 and gradient 0. `gradient_penalty` returns a scalar tensor. Add it, times a factor, to the loss of the critic. The critic must give the same output for the same input, so it can have no active dropout.
+
+`LDAMLoss` gives a rare class a larger margin. `WARPLoss` puts more weight on a right label that ranks low, and `WSABIEClassifier` trains a joint embedding of inputs and labels with it. `GE2ELoss` compares each utterance with the centre of each speaker. `PermutationInvariantLoss` is for a model whose outputs have no fixed order: it takes the best match of outputs and targets.
+
+```python
+targets = np.array([[[1.0, 1.0], [5.0, 5.0]]])
+swapped = Tensor(targets[:, ::-1].copy())
+invariant = nn.PermutationInvariantLoss()
+print(float(invariant(swapped, targets).data), invariant.last_permutation_.tolist())
+# 0.0 [[1, 0]]
+```
 
 ## Optimizers
 

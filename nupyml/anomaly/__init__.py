@@ -45,10 +45,15 @@ from .extended_isolation_forest import ExtendedIsolationForest
 from .isolation_kernel import IsolationKernel
 from .deep_svdd import DeepSVDD
 from .energy_score import energy_score
+from .rejection import (ChowRejector, MaxSoftmaxRejector, MahalanobisRejector,
+                        DeepKNNRejector, TrustScoreRejector, SelectiveRejector,
+                        selective_threshold, binomial_risk_bound)
 
 __all__ = ["HBOS", "ECOD", "COPOD", "KNN", "CBLOF", "ABOD",
            "LODA", "FeatureBaggingDetector", "HalfSpaceTrees",
            "MahalanobisDetector", "PCAReconstructionDetector",
            "threshold_iqr", "threshold_mad", "threshold_gesd",
            "ExtendedIsolationForest", "IsolationKernel", "DeepSVDD",
-           "energy_score"]
+           "energy_score", "ChowRejector", "MaxSoftmaxRejector",
+           "MahalanobisRejector", "DeepKNNRejector", "TrustScoreRejector",
+           "SelectiveRejector", "selective_threshold", "binomial_risk_bound"]
