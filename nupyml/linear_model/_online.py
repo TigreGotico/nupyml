@@ -10,7 +10,7 @@ from scipy.stats import norm
 
 from ..base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import _check_not_nan, check_X_y, check_array, check_random_state
 
 
 def _csr(X):
@@ -38,6 +38,7 @@ def _rows(X, order):
 
 class _OnlineClassifier(BaseEstimator, ClassifierMixin):
     def fit(self, X, y):
+        _check_not_nan(self)
         self._check()
         _check_epochs(self.max_iter)
         X, y = check_X_y(X, y, accept_sparse=True)
@@ -55,6 +56,7 @@ class _OnlineClassifier(BaseEstimator, ClassifierMixin):
 
     def partial_fit(self, X, y, classes=None):
         """One pass over the samples in their order; ``classes`` on the first call."""
+        _check_not_nan(self)
         self._check()
         X, y = check_X_y(X, y, accept_sparse=True)
         X = _csr(X)
@@ -180,6 +182,7 @@ class PassiveAggressiveRegressor(BaseEstimator, RegressorMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
+        _check_not_nan(self)
         _check_positive("C", self.C)
         _check_epochs(self.max_iter)
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
@@ -196,6 +199,7 @@ class PassiveAggressiveRegressor(BaseEstimator, RegressorMixin):
 
     def partial_fit(self, X, y):
         """One pass over the samples in their order."""
+        _check_not_nan(self)
         _check_positive("C", self.C)
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
         X = _csr(X)

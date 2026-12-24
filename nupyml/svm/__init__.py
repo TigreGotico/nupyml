@@ -55,7 +55,8 @@ from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, _available_if, ClassifierMixin, RegressorMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import _check_count, _hstack, check_X_y, check_array, check_random_state
+from ..utils import (_check_count, _hstack, _check_not_nan, check_X_y, check_array,
+                     check_random_state)
 from ..utils._sparse import BLOCK_ENTRIES, squared_norms, used_columns
 
 
@@ -340,6 +341,7 @@ class SVC(BaseEstimator, ClassifierMixin):
         return _kernel_fn(self.kernel, self._gamma, self.degree, self.coef0)
 
     def fit(self, X, y, sample_weight=None):
+        _check_not_nan(self)
         if not self.C > 0:
             raise ValueError(f"C must be above 0, got {self.C!r}")
         X, y = check_X_y(X, y)
@@ -466,6 +468,7 @@ class SVR(BaseEstimator, RegressorMixin):
         return _kernel_fn(self.kernel, self._gamma, self.degree, self.coef0)
 
     def fit(self, X, y, sample_weight=None):
+        _check_not_nan(self)
         import scipy.optimize
         if not self.C > 0:
             raise ValueError(f"C must be above 0, got {self.C!r}")
@@ -802,6 +805,7 @@ class LinearSVC(BaseEstimator, ClassifierMixin):
         self.loss = loss
 
     def fit(self, X, y):
+        _check_not_nan(self)
         if not 0 < self.C < np.inf:
             raise ValueError(f"C must be a finite number above 0, got {self.C!r}")
         _check_count(self.max_iter, "max_iter", minimum=0)
@@ -954,6 +958,7 @@ class NuSVR(SVR):
                 "tol"]
 
     def fit(self, X, y):
+        _check_not_nan(self)
         if not 0 < self.C < np.inf:
             raise ValueError(f"C must be a finite number above 0, got {self.C!r}")
         X, y = check_X_y(X, y, y_numeric=True)

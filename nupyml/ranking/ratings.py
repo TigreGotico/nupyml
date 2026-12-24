@@ -202,7 +202,7 @@ def trueskill_update(team_a, team_b, score_a, beta=25 / 6, tau=25 / 300,
     if score_a not in (0, 0.5, 1):
         raise ValueError("score_a must be 1, 0.5 or 0")
     for name, value in (("beta", beta), ("tau", tau)):
-        if not 0 <= value < math.inf:
+        if not (np.isfinite(value).all() and np.all(np.asarray(value) >= 0)):
             raise ValueError(f"{name} must be a finite number of 0 or more, got {value!r}")
     a, b = np.array(team_a, dtype=float), np.array(team_b, dtype=float)
     size = len(a) + len(b)

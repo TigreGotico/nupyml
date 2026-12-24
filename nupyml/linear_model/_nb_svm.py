@@ -5,7 +5,7 @@ import scipy.sparse as sp
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import check_X_y, check_array
+from ..utils import _check_not_nan, check_X_y, check_array
 
 
 class NBSVMClassifier(BaseEstimator, ClassifierMixin):
@@ -56,6 +56,7 @@ class NBSVMClassifier(BaseEstimator, ClassifierMixin):
         return (X > 0).astype(np.float64)
 
     def fit(self, X, y):
+        _check_not_nan(self)
         if not (self.C > 0 and self.alpha > 0 and self.max_iter >= 1):
             raise ValueError("C and alpha must be above 0 and max_iter at least 1")
         X, y = check_X_y(X, y, accept_sparse=True)

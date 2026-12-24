@@ -1,4 +1,6 @@
 """A parameter that is NaN, or that has no meaning, is a ``ValueError`` that names it."""
+import inspect
+
 import numpy as np
 import pytest
 
@@ -6,8 +8,10 @@ from nupyml.changepoint import (bic_speaker_change, binary_segmentation, bocpd, 
                                 pelt)
 from nupyml.image import (gamma_correction, niblack_threshold, sauvola_threshold,
                           wolf_jolion_threshold)
-from nupyml.linear_model import GammaRegressor, PoissonRegressor, TweedieRegressor
+from nupyml.linear_model import (GammaRegressor, LinearSVR, PoissonRegressor,
+                                 TweedieRegressor)
 from nupyml.ranking import trueskill_update
+from nupyml.registry import all_estimators
 from nupyml.sequence import SPRING
 from nupyml.signal import yin
 from nupyml.svm import SVC, SVR, LinearSVC, NuSVR
@@ -52,6 +56,7 @@ CASES = {
     "SVR C": (lambda v: SVR(C=v).fit(X, TARGET), "C must", [NAN, 0.0, -1.0]),
     "LinearSVC C": (lambda v: LinearSVC(C=v).fit(X, LABELS), "C must", [NAN, INF, 0.0, -1.0]),
     "NuSVR C": (lambda v: NuSVR(C=v).fit(X, TARGET), "C must", [NAN, INF, 0.0, -1.0]),
+    "LinearSVR C": (lambda v: LinearSVR(C=v).fit(X, TARGET), "C must", [INF, 0.0, -1.0]),
 }
 
 
@@ -107,3 +112,38 @@ def test_one_drift_for_each_step_and_one_reg_for_each_feature():
     assert want and bic_speaker_change(frames, reg=np.array([0.01, 0.01])) == want
     with pytest.raises(ValueError, match="reg must"):
         bic_speaker_change(frames, reg=np.array([0.01, -1.0]))
+
+
+# parameters that take a float and whose default is not one
+OPTIONAL_FLOATS = {"gamma", "tol", "residual_threshold", "threshold"}
+
+# each float parameter of a linear model or an SVM
+FLOATS = [(name, cls, p.name)
+          for name, cls in all_estimators()
+          if name.startswith(("linear_model.", "svm.")) or name == "outlier.OneClassSVM"
+          for p in inspect.signature(cls).parameters.values()
+          if isinstance(p.default, float)
+          or p.name in OPTIONAL_FLOATS and (p.default is None or p.default == "scale")]
+
+
+@pytest.mark.parametrize("name, cls, parameter", FLOATS,
+                         ids=[f"{n}-{p}" for n, _, p in FLOATS])
+def test_a_nan_parameter_of_a_linear_model_is_refused_by_name(name, cls, parameter):
+    for method in ("fit", "partial_fit"):
+        model = cls(**{parameter: NAN})
+        if not hasattr(model, method):
+            continue
+        before = sorted(vars(model))
+        with pytest.raises(ValueError, match=f"^{parameter} must"):
+            getattr(model, method)(X, LABELS)
+        assert sorted(vars(model)) == before
+
+
+def test_each_value_for_each_lag_and_each_player():
+    tone = np.sin(2 * np.pi * 200 * np.arange(1600) / 16000)
+    np.testing.assert_array_equal(yin(tone, threshold=np.array([0.1])), yin(tone, threshold=0.1))
+    teams = ([(25.0, 8.0), (20.0, 5.0)], [(25.0, 8.0), (30.0, 4.0)])      # two players each
+    assert trueskill_update(*teams, 1, tau=np.array([0.1, 0.1])) == \
+        trueskill_update(*teams, 1, tau=0.1)
+    with pytest.raises(ValueError, match="tau must"):
+        trueskill_update(*teams, 1, tau=np.array([0.1, -0.1]))

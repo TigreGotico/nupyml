@@ -8,7 +8,8 @@ import scipy.linalg
 
 from ..base import BaseEstimator, RegressorMixin, ClassifierMixin, clone, \
     check_is_fitted
-from ..utils import _check_count, check_X_y, check_array, check_random_state
+from ..utils import (_check_count, _check_not_nan, check_X_y, check_array,
+                     check_random_state)
 
 
 class BayesianRidge(BaseEstimator, RegressorMixin):
@@ -25,6 +26,7 @@ class BayesianRidge(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y):
+        _check_not_nan(self)
         _check_count(self.max_iter, "max_iter")
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         n, d = X.shape
@@ -91,6 +93,7 @@ class ARDRegression(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y):
+        _check_not_nan(self)
         _check_count(self.max_iter, "max_iter")
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         n, d = X.shape
@@ -194,6 +197,7 @@ class _GLM(BaseEstimator, RegressorMixin):
         return loss, np.concatenate(grad)
 
     def fit(self, X, y, sample_weight=None):
+        _check_not_nan(self)
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
         p = self._power
         if np.isnan(p):
@@ -360,6 +364,7 @@ class _PathCV(BaseEstimator, RegressorMixin):
                            self.n_alphas)
 
     def fit(self, X, y):
+        _check_not_nan(self)
         if "max_iter" in self._get_param_names():    # RidgeCV has none
             _check_count(self.max_iter, "max_iter")
         from ..model_selection import _check_cv
@@ -444,6 +449,7 @@ class LogisticRegressionCV(BaseEstimator, ClassifierMixin):
         self.scoring = scoring
 
     def fit(self, X, y):
+        _check_not_nan(self)
         from . import LogisticRegression
         from ..model_selection import _check_cv, cross_val_score
         X, y = check_X_y(X, y, accept_sparse=True)
@@ -486,6 +492,7 @@ class OrthogonalMatchingPursuit(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y):
+        _check_not_nan(self)
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense",
                          multi_output=True)
         n, d = X.shape

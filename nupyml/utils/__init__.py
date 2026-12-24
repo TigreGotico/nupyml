@@ -58,6 +58,13 @@ def _check_count(value, name, minimum=1):
         raise ValueError(f"{name} must be a whole number of at least {minimum}, got {value!r}")
 
 
+def _check_not_nan(estimator):
+    """Raise ValueError if a float parameter of ``estimator`` is NaN."""
+    for name, value in estimator.get_params(deep=False).items():
+        if isinstance(value, (float, np.floating)) and np.isnan(value):
+            raise ValueError(f"{name} must be a number, got NaN")
+
+
 def check_array(X, dtype=np.float64, accept_sparse=False, ensure_2d=True,
                 allow_nd=False, copy=False, force_all_finite=True):
     """Input validation on an array-like.

@@ -5,7 +5,7 @@ import numpy as np
 import scipy.optimize
 
 from ..base import BaseEstimator, RegressorMixin, clone, check_is_fitted
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import _check_not_nan, check_X_y, check_array, check_random_state
 
 
 class HuberRegressor(BaseEstimator, RegressorMixin):
@@ -21,6 +21,7 @@ class HuberRegressor(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y, sample_weight=None):
+        _check_not_nan(self)
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         n, d = X.shape
         w = np.ones(n) if sample_weight is None \
@@ -81,6 +82,7 @@ class QuantileRegressor(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y, sample_weight=None):
+        _check_not_nan(self)
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         n, d = X.shape
         w = np.ones(n) if sample_weight is None \
@@ -147,6 +149,7 @@ class TheilSenRegressor(BaseEstimator, RegressorMixin):
         return x
 
     def fit(self, X, y):
+        _check_not_nan(self)
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         rng = check_random_state(self.random_state)
         n, d = X.shape
@@ -200,6 +203,7 @@ class RANSACRegressor(BaseEstimator, RegressorMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
+        _check_not_nan(self)
         from .import LinearRegression
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense", multi_output=True)
         rng = check_random_state(self.random_state)

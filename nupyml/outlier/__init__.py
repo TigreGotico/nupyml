@@ -43,7 +43,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, check_is_fitted
-from ..utils import _check_count, check_array, check_random_state
+from ..utils import _check_count, _check_not_nan, check_array, check_random_state
 
 
 class OutlierMixin:
@@ -246,6 +246,7 @@ class OneClassSVM(BaseEstimator, OutlierMixin):
         return _kernel_fn(self.kernel, self._gamma, self.degree, self.coef0)
 
     def fit(self, X, y=None):
+        _check_not_nan(self)
         from ..svm import _fill, _smo
         X = check_array(X)
         n = len(X)

@@ -54,8 +54,8 @@ import scipy.sparse as sp
 
 from ..base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import (_check_count, check_X_y, check_array, check_random_state,
-                     check_two_classes, softmax, sigmoid)
+from ..utils import (_check_count, _check_not_nan, check_X_y, check_array,
+                     check_random_state, check_two_classes, softmax, sigmoid)
 from ._ridge import solve_ridge
 from ._sgd import SGDClassifier, SGDRegressor, one_entry_per_cell
 
@@ -177,6 +177,7 @@ class Ridge(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y, sample_weight=None):
+        _check_not_nan(self)
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True,
                          multi_output=True)
         X_mean, y_mean = np.zeros(X.shape[1]), 0.0
@@ -242,6 +243,7 @@ class _CoordinateDescent(BaseEstimator, RegressorMixin):
         self.tol = tol
 
     def fit(self, X, y):
+        _check_not_nan(self)
         _check_count(self.max_iter, "max_iter")
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense",
                          multi_output=True)
@@ -432,6 +434,7 @@ class LogisticRegression(BaseEstimator, ClassifierMixin):
         self.l1_ratio = l1_ratio
 
     def fit(self, X, y, sample_weight=None):
+        _check_not_nan(self)
         if not 0 <= self.l1_ratio <= 1:
             raise ValueError(f"l1_ratio must be from 0 to 1, got {self.l1_ratio!r}")
         l2 = 1 - self.l1_ratio
@@ -593,6 +596,7 @@ class Perceptron(BaseEstimator, ClassifierMixin):
         self.n_iter_no_change = n_iter_no_change
 
     def fit(self, X, y):
+        _check_not_nan(self)
         _check_count(self.max_iter, "max_iter")
         X, y = check_X_y(X, y, accept_sparse=True)
         self._le = LabelEncoder().fit(y)

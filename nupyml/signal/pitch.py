@@ -41,7 +41,7 @@ def yin(x, sr=16000, fmin=50.0, fmax=500.0, frame_length=None, hop=None,
         raise ValueError("x must be one signal without NaN")
     if not 0 < fmin < fmax <= sr / 2:
         raise ValueError("0 < fmin < fmax <= sr / 2 is necessary")
-    if np.isnan(threshold):
+    if np.isnan(threshold).any():
         raise ValueError("threshold must be a number, got NaN")
     window = frame_length or int(round(0.025 * sr))
     hop = hop or max(1, window // 4)
