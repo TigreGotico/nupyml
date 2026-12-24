@@ -235,6 +235,7 @@ estimator hmm.MultinomialHMM
 estimator image.BagOfVisualWords
 estimator image.GaussianMixtureBackground
 estimator image.HOGDetector
+estimator image.LBPFaceRecognizer
 estimator image.MeanShiftSegmentation
 estimator image.MotionHistory
 estimator image.SingleGaussianBackground

@@ -65,7 +65,7 @@ def dtw_distance(a, b, window=None):
     """
     a, b, dist = _frames(a, b)
     n, m = len(a), len(b)
-    if window is not None and window < abs(n - m):
+    if window is not None and not window >= abs(n - m):
         raise ValueError(f"window={window} is smaller than the length difference "
                          f"{abs(n - m)}, so no warping path fits")
     D = np.full((n + 1, m + 1), np.inf)

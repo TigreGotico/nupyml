@@ -184,7 +184,7 @@ class LDAMLoss(Module):
     def __init__(self, class_counts, max_margin=0.5, scale=1.0, weight=None):
         super().__init__()
         counts = np.asarray(class_counts, float)
-        if (counts <= 0).any():
+        if not (counts > 0).all():
             raise ValueError("each class count must be positive")
         margins = counts ** -0.25
         self.margins = margins * (max_margin / margins.max())

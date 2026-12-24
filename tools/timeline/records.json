@@ -9782,6 +9782,44 @@
    "year": 2006
   }
  ],
+ "face description with local binary patterns application to face recognition|ahonen|2006": [
+  {
+   "authors": [
+    "T. Ahonen",
+    "A. Hadid",
+    "M. Pietikainen"
+   ],
+   "doi": "10.1109/tpami.2006.244",
+   "issue": "12",
+   "pages": "2037-2041",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Face Description with Local Binary Patterns: Application to Face Recognition",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Pattern Analysis and Machine Intelligence",
+   "via": "crossref",
+   "volume": "28",
+   "year": 2006
+  }
+ ],
+ "face recognition with local binary patterns|ahonen|2004": [
+  {
+   "authors": [
+    "Timo Ahonen",
+    "Abdenour Hadid",
+    "Matti Pietikäinen"
+   ],
+   "doi": "10.1007/978-3-540-24670-1_36",
+   "issue": "",
+   "pages": "469-481",
+   "publisher": "Springer Berlin Heidelberg",
+   "title": "Face Recognition with Local Binary Patterns",
+   "type": "book-chapter",
+   "venue": "Lecture Notes in Computer Science",
+   "via": "crossref",
+   "volume": "",
+   "year": 2004
+  }
+ ],
  "facenet a unified embedding for face recognition and clustering|schroff|2015": [
   {
    "arxiv": "1503.03832",

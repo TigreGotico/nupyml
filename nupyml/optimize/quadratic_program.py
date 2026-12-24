@@ -26,6 +26,8 @@ def quadratic_program(P, q, G=None, h=None, max_iter=100):
         return np.linalg.solve(P, -q)                # unconstrained
     G = np.asarray(G, float)
     h = np.asarray(h, float)
+    if not np.isfinite(G).all() or np.isnan(h).any():
+        raise ValueError("G must be finite and h must not contain NaN")
     x = np.zeros(n)
     if np.any(G @ x > h + 1e-9):
         raise ValueError("x=0 infeasible; provide a feasible start")

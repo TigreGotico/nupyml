@@ -29,6 +29,7 @@ from .active_contour import active_contour
 from .orb_descriptors import orb_descriptors
 from .match_descriptors import match_descriptors
 from .bag_of_visual_words import BagOfVisualWords
+from .lbp_faces import LBPFaceRecognizer
 from .seam_carving import seam_carving
 from .sift import sift
 from .horn_schunck import horn_schunck
@@ -79,7 +80,7 @@ __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "slic",
            "gaussian_pyramid", "laplacian_pyramid", "pyramid_reconstruct",
            "watershed", "active_contour", "orb_descriptors", "match_descriptors",
-           "BagOfVisualWords", "seam_carving",
+           "BagOfVisualWords", "LBPFaceRecognizer", "seam_carving",
            "sift", "horn_schunck", "felzenszwalb", "estimate_homography",
            "ransac_homography", "ViolaJones",
            "fast_corners", "blob_detection", "hough_circles",
