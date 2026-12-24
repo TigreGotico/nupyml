@@ -7,7 +7,7 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-3 classes and 46 functions. Read the docstring of each name for its parameters.
+Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |

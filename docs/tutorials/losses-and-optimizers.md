@@ -36,7 +36,7 @@ The target of a regression loss can be an array or a `Tensor`. A `Tensor` with `
 
 ## Loss families
 
-The `nn` package holds 66 classes whose names end in `Loss`, and several loss functions.
+The `nn` package holds classes whose names end in `Loss`, and several loss functions.
 
 | Purpose | Names |
 | :--- | :--- |
