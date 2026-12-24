@@ -61,6 +61,14 @@ TEXTS = [
 PROBABILITIES = [
     [0.20069, 0.79933], [0.87125, 0.12877], [0.21561, 0.78441],
     [0.65721, 0.34281], [0.62736, 0.37266], [0.0483, 0.95172]]
+# predict of fastText 0.9.3 after set_matrices(INPUT, OUTPUT), with the rows in
+# its own word order. A word of one or two letters fits whole, with both marks,
+# into one letter n-gram.
+SHORT_TEXTS = ['a', 'é o', 'ab cd', 'o dia é bom', 'sir a sir', '🙂', '日本']
+SHORT_PROBABILITIES = [
+    [0.411607, 0.588413], [0.619421, 0.380599], [0.583962, 0.416058],
+    [0.304216, 0.695804], [0.643169, 0.356851], [0.387136, 0.612884],
+    [0.108661, 0.891359]]
 
 
 def test_hash_matches_published_fnv1a_vectors():
@@ -87,6 +95,8 @@ def test_features_and_probabilities_match_fasttext():
     model.output_vectors_ = np.array(OUTPUT)
     model.classes_ = np.array(["en", "pt"])
     np.testing.assert_allclose(model.predict_proba(TEXTS), PROBABILITIES, atol=1e-4)
+    np.testing.assert_allclose(model.predict_proba(SHORT_TEXTS), SHORT_PROBABILITIES,
+                               atol=1e-4)
 
 
 def _loss(A, B, rows, target):
@@ -164,6 +174,31 @@ def test_seed_and_shuffle():
     np.testing.assert_array_equal(fit(1), fit(1))
     assert not np.array_equal(fit(1), fit(2))
     assert not np.array_equal(fit(1), fit(1, shuffle=False))
+
+
+def test_each_epoch_has_its_own_order():
+    """Two shuffled epochs equal one epoch, in the given order, over the
+    documents in the two orders that the generator gives after the start values."""
+    X = ["a b", "c d e", "a e", "f", "b c f", "d"]
+    y = [0, 1, 2, 0, 1, 2]
+    rng = np.random.RandomState(3)
+    rng.uniform(size=(7, 4))                    # the start values: 6 words and </s>
+    order = np.concatenate([rng.permutation(6), rng.permutation(6)])
+    assert not np.array_equal(order[:6], order[6:])
+    shuffled = FastTextClassifier(dim=4, epochs=2, lr=0.5, random_state=3).fit(X, y)
+    in_order = FastTextClassifier(dim=4, epochs=1, lr=0.5, shuffle=False, random_state=3) \
+        .fit([X[i] for i in order], [y[i] for i in order])
+    np.testing.assert_allclose(shuffled.input_vectors_, in_order.input_vectors_, atol=1e-12)
+    np.testing.assert_allclose(shuffled.output_vectors_, in_order.output_vectors_, atol=1e-12)
+
+
+def test_large_scores_give_finite_probabilities():
+    model = FastTextClassifier(dim=1).fit(["a"], [0])
+    model.classes_ = np.array([0, 1])
+    model.input_vectors_ = np.array([[1.0], [1.0]])     # the rows of </s> and a
+    model.output_vectors_ = np.array([[1000.0], [-1000.0]])
+    with np.errstate(over="raise", invalid="raise"):
+        np.testing.assert_array_equal(model.predict_proba(["a"]), [[1.0, 0.0]])
 
 
 def test_one_sample_one_class():

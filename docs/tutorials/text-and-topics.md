@@ -66,6 +66,23 @@ print(round(chrf("кот сидит на коврике", "кот сидел н�
 # 0.484
 ```
 
+## Classify short texts
+
+`FastTextClassifier` is the text classifier of fastText (Joulin et al., 2016). Use it for intent, language or topic labels. It averages the vectors of the features of a text and applies a softmax layer to the average. The letter n-grams (`min_n`, `max_n`) give a vector to a part of a word that training never saw. The word n-grams (`word_ngrams`) keep some of the word order.
+
+```python
+from nupyml.text import FastTextClassifier
+
+texts = ["turn on the light", "switch off the lamp", "play some music", "put on a song"]
+intents = ["light", "light", "music", "music"]
+clf = FastTextClassifier(dim=10, epochs=50, lr=0.5, min_n=3, max_n=5, random_state=0)
+clf.fit(texts, intents)
+print(clf.predict(["play a song", "lights on"]))
+# ['music' 'light']
+```
+
+It splits a string at white space and keeps case and punctuation, so prepare the text in the same way for `fit` and `predict`.
+
 ## Smoothed counts and phonetic keys
 
 `good_turing_smoothing` gives a part of the probability to the items that did not occur. `metaphone` gives an English sound key.
@@ -81,23 +98,6 @@ print(metaphone("knight"), metaphone("night"))
 ```
 
 `beam_search` returns the most probable sequence that it finds, which favours short output. `length_penalty` sets the `alpha` of the length normalisation of Wu et al. (2016). They use 0.2 in their experiments.
-
-## Classify short texts
-
-`FastTextClassifier` is the text classifier of fastText (Joulin et al., 2016). Use it for intent, language or topic labels when training must be fast. It averages the vectors of the features of a text and applies a softmax layer to the average. The letter n-grams (`min_n`, `max_n`) give a vector to a part of a word that training never saw. The word n-grams (`word_ngrams`) keep some of the word order.
-
-```python
-from nupyml.text import FastTextClassifier
-
-texts = ["turn on the light", "switch off the lamp", "play some music", "put on a song"]
-intents = ["light", "light", "music", "music"]
-clf = FastTextClassifier(dim=10, epochs=50, lr=0.5, min_n=3, max_n=5, random_state=0)
-clf.fit(texts, intents)
-print(clf.predict(["play a song", "lights on"]))
-# ['music' 'light']
-```
-
-It splits a string at white space and keeps case and punctuation, so prepare the text in the same way for `fit` and `predict`.
 
 The taggers are in `sequence`. See [Sequence labelling](../09-sequence-labelling.md).
 

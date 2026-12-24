@@ -40,30 +40,37 @@ def _split(X):
 
 
 class FastTextClassifier(BaseEstimator, ClassifierMixin):
-    """The fastText linear text classifier (Joulin, Grave, Bojanowski and Mikolov, 2016,
-    "Bag of Tricks for Efficient Text Classification").
+    """The fastText linear text classifier (Joulin et al., 2016).
 
-    The vectors of the words of a document, of its word n-grams and of the
-    letter n-grams of its words are averaged, and a softmax layer on the average
-    gives the class. Both layers learn by stochastic gradient descent with a
-    learning rate that falls linearly to zero. Use it for intent, language or
-    topic labels of short texts, when training must be fast and the model small.
+    The source is Joulin, Grave, Bojanowski and Mikolov (2016), "Bag of Tricks
+    for Efficient Text Classification". The vectors of the words of a document,
+    of its word n-grams and of the letter n-grams of its words are averaged, and
+    a softmax layer on the average gives the class. Both layers learn by
+    stochastic gradient descent with a learning rate that falls linearly to
+    zero. Use it for intent, language or topic labels of short texts.
 
     A document is a string, split at white space, or a list of words. No case is
     folded and no punctuation is removed. Word and letter n-grams have no
-    vocabulary: a hash puts each one into one of ``bucket`` rows. The letter
-    n-grams of ``<word>`` give a vector to a part of a word that training never
-    saw, which helps with spelling errors and with language identification. They
-    are off when ``max_n`` is 0, as in the fastText tool for classification. As
-    in that tool, each document ends with the word ``</s>``, which ``min_count``
-    never drops, so that an empty document has a prediction.
+    vocabulary: a hash puts each one into one of ``bucket`` rows. A model with
+    n-grams holds all ``bucket`` rows of ``dim`` numbers, 80 MB with the
+    defaults. The letter n-grams of ``<word>`` give a vector to a part of a word
+    that training never saw, which helps with spelling errors and with language
+    identification. The paper of the classifier does not have them. They are
+    those of Bojanowski, Grave, Joulin and Mikolov (2016), "Enriching Word
+    Vectors with Subword Information", which the fastText tool also gives to its
+    classifier. They are off when ``max_n`` is 0, as in that tool. As in that
+    tool, each document ends with the word ``</s>``, so that an empty document
+    has a prediction.
 
-    Differences from the source: the loss is the full softmax only (no
+    Differences from the paper: the loss is the full softmax only (no
     hierarchical softmax, so the cost of a step grows with the number of
-    classes); training uses one thread; the learning rate falls after each
-    document, not after a count of words; the documents are shuffled in each
-    epoch unless ``shuffle`` is False; and ``bucket`` is much smaller than the
-    default of the tool, to fit in memory.
+    classes), and training uses one thread. Differences from the tool: the
+    learning rate falls after each document, not after a count of words; the
+    documents are shuffled in each epoch unless ``shuffle`` is False; ``bucket``
+    is much smaller than the default of the tool, to fit in memory; a string is
+    split with ``str.split``, which also splits at Unicode spaces that the tool
+    keeps in a word; and ``min_count`` never drops ``</s>``, which the tool
+    drops when it has fewer documents than ``min_count``.
     """
 
     _estimator_tags = {"input": "text"}

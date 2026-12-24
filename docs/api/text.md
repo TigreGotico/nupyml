@@ -12,7 +12,7 @@ see: index.md
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
 | `AhoCorasick` | class | `(patterns=None)` | Match MANY patterns in one pass with an automaton (Aho & Corasick, 1975). |
-| `FastTextClassifier` | class | `(dim=100, epochs=5, lr=0.1, word_ngrams=1, min_n=0, max_n=0, bucket=100000, min_count=1, shuffle=True, random_state=None)` | The fastText linear text classifier (Joulin, Grave, Bojanowski and Mikolov, 2016, |
+| `FastTextClassifier` | class | `(dim=100, epochs=5, lr=0.1, word_ngrams=1, min_n=0, max_n=0, bucket=100000, min_count=1, shuffle=True, random_state=None)` | The fastText linear text classifier (Joulin et al., 2016). |
 | `KneserNeyLM` | class | `(discount=0.75)` | The n-gram smoothing that counts CONTEXTS, not occurrences (Kneser & Ney). |
 | `LanguageDetector` | class | `(n=3)` | Identify a language from CHARACTER n-grams (Cavnar & Trenkle, 1994). |
 | `LexRank` | class | `(threshold=0.1)` | TextRank with TF-IDF cosine and a threshold graph (Erkan & Radev, 2004). |
