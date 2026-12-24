@@ -31,6 +31,9 @@ def rows(model):
         return [WORDS[i % 4] for i in range(ROWS)]
     if kind == "panel":
         return np.random.RandomState(0).normal(size=(ROWS, 60))
+    if kind == "bags":
+        rng = np.random.RandomState(0)
+        return [rng.normal(size=(3, 4)) for _ in range(ROWS)]
     if kind == "images":
         return np.random.RandomState(0).normal(size=(ROWS, 16, 16))
     return data(model, 2)[0][:ROWS]
