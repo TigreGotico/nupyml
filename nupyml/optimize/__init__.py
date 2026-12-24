@@ -9,7 +9,7 @@
   ``particle_swarm`` -- when there is no gradient.
 * **Combinatorial**: ``greedy_set_cover``, few sets that hold every item.
 
-Only numpy is used.
+Only numpy and scipy are used.
 """
 from .linprog_simplex import linprog_simplex
 from .quadratic_program import quadratic_program
