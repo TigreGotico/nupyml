@@ -32,7 +32,7 @@ class _LinearInferenceMixin:
         self.cov_params_ = cov_beta
 
         ss_res = float(resid @ resid)
-        ss_tot = float(((y - y.mean()) ** 2).sum())
+        ss_tot = float(((y - y.mean()) ** 2).sum()) if np.ptp(y) else 0.0
         self.rsquared_ = 1 - ss_res / ss_tot if ss_tot > 0 else 0.0
         # adjusted R^2 penalises extra predictors, so it cannot be gamed by
         # adding noise features the way plain R^2 can
