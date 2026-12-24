@@ -1,16 +1,45 @@
 # Changelog
 
-## [4.5.0a3](https://github.com/TigreGotico/nupyml/tree/4.5.0a3) (2026-12-24)
+## [4.6.0a1](https://github.com/TigreGotico/nupyml/tree/4.6.0a1) (2026-12-24)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.2a5...4.5.0a3)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.4.0a1...4.6.0a1)
 
 **Merged pull requests:**
 
 - feat: 74 algorithms and 136 functions on NumPy and SciPy [\#162](https://github.com/TigreGotico/nupyml/pull/162) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: itemset limits, NaN labels in fairness metrics, and tests for review notes [\#161](https://github.com/TigreGotico/nupyml/pull/161) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.4.0a1](https://github.com/TigreGotico/nupyml/tree/4.4.0a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.3.1a1...4.4.0a1)
+
+**Merged pull requests:**
+
+- feat: linear classifiers for wide sparse text [\#105](https://github.com/TigreGotico/nupyml/pull/105) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.3.1a1](https://github.com/TigreGotico/nupyml/tree/4.3.1a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.3.0a1...4.3.1a1)
+
+**Merged pull requests:**
+
 - fix: keep factorization fits finite on unscaled data and large ratings [\#160](https://github.com/TigreGotico/nupyml/pull/160) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - chore: one command rebuilds the generated files [\#146](https://github.com/TigreGotico/nupyml/pull/146) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: linear classifiers for wide sparse text [\#105](https://github.com/TigreGotico/nupyml/pull/105) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.3.0a1](https://github.com/TigreGotico/nupyml/tree/4.3.0a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.3a2...4.3.0a1)
+
+## [4.2.3a2](https://github.com/TigreGotico/nupyml/tree/4.2.3a2) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.3a1...4.2.3a2)
+
+## [4.2.3a1](https://github.com/TigreGotico/nupyml/tree/4.2.3a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.2a5...4.2.3a1)
+
+**Merged pull requests:**
+
+- fix: itemset limits, NaN labels in fairness metrics, and tests for review notes [\#161](https://github.com/TigreGotico/nupyml/pull/161) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [4.2.2a5](https://github.com/TigreGotico/nupyml/tree/4.2.2a5) (2026-12-23)
 
