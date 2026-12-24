@@ -32,7 +32,8 @@ NO_FIT = {name for name, row in
           json.loads((Path(__file__).parent / "conformance_xfail.json").read_text()).items()
           if row["check"] == "check_fit_returns_self"}
 # Their rows are series, too short in ``data``: see OTHER_DATA.
-SERIES = {"tsclass.BOSS", "tsclass.ShapeletTransformClassifier"}
+SERIES = {"tsclass.BOSS", "tsclass.MiniRocketClassifier",
+          "tsclass.ShapeletTransformClassifier"}
 TEXT = {"text.GzipClassifier"}
 CLASSIFIERS = [(name, cls) for name, cls in all_estimators()
                if getattr(cls, "_estimator_type", None) == "classifier"
@@ -162,6 +163,7 @@ OTHER_DATA = [  # name, data, arguments of fit and predict, takes three classes
     ("naive_bayes.CategoricalNB", counts, (), (), True),
     ("nonparametric.GAMClassifier", table, (), (), False),
     ("tsclass.BOSS", lambda k: table(k, 30), (), (), True),
+    ("tsclass.MiniRocketClassifier", lambda k: table(k, 30), (), (), True),
     ("tsclass.ShapeletTransformClassifier", lambda k: table(k, 30), (), (), True),
     ("embed.LabelGuidedEmbeddings", records, (), (), True),
     ("text.GzipClassifier", texts, (), (), True),
