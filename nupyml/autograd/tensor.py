@@ -733,6 +733,21 @@ class Tensor:
                             {"size": size})
 
     @staticmethod
+    def causal_mask(x):
+        """1 where row ``t`` may see column ``s <= t``, for the ``x.shape[1]`` steps of ``x``."""
+        x = Tensor._wrap(x)
+        n = x.data.shape[1]
+        return Tensor._make(np.tril(np.ones((n, n), dtype=x.data.dtype)), (x,), None, "causal_mask", {})
+
+    @staticmethod
+    def first_rows(table, x):
+        """``table[:, :x.shape[1]]`` of an array; an exported graph reads the length from ``x``."""
+        x = Tensor._wrap(x)
+        n = x.data.shape[1]
+        return Tensor._make(table[:, :n].astype(x.data.dtype), (x,), None, "first_rows",
+                            {"table": table, "length": n})
+
+    @staticmethod
     def concatenate(tensors, axis=0):
         tensors = [Tensor._wrap(t) for t in tensors]
         sizes = [t.data.shape[axis] for t in tensors]
