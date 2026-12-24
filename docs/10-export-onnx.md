@@ -125,7 +125,7 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 # True
 ```
 
-`load_onnx` returns an `OnnxModule`. Its float weights are parameters under the names of the file, so an optimizer can train them. It reads the operators that the export of a module writes, `RNN`, `GRU`, `LSTM` and `Scan` of a recurrent layer too. A file with another operator raises `NotImplementedError` that names the operator. The file of a linear tagger has such operators (`Or`, for one), so `load_onnx` does not read it. The running statistics of batch normalisation are float initializers too, so they also load as parameters.
+`load_onnx` returns an `OnnxModule`. Its float weights are parameters under the names of the file, so an optimizer can train them. It reads the operators that the export of a module writes, `RNN`, `GRU`, `LSTM` and `Scan` of a recurrent layer too. A file with another operator, or with a form of an operator that it does not run, raises `NotImplementedError` that names the operator. A node whose inputs are all integers, booleans or strings runs with the evaluator of `onnx`, and has no gradient. The file of a linear tagger has such operators (`Or`, for one), so `load_onnx` does not read it. The running statistics of batch normalisation are float initializers too, so they also load as parameters.
 
 ## Sequence models
 
