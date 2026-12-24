@@ -11678,6 +11678,26 @@
    "year": 2020
   }
  ],
+ "gradient based learning applied to document recognition|lecun|1998": [
+  {
+   "authors": [
+    "Y. Lecun",
+    "L. Bottou",
+    "Y. Bengio",
+    "P. Haffner"
+   ],
+   "doi": "10.1109/5.726791",
+   "issue": "11",
+   "pages": "2278-2324",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Gradient-based learning applied to document recognition",
+   "type": "journal-article",
+   "venue": "Proceedings of the IEEE",
+   "via": "crossref",
+   "volume": "86",
+   "year": 1998
+  }
+ ],
  "gradient boosting neural networks grownet|badirli|2020": [
   {
    "arxiv": "2002.07971",
@@ -18355,6 +18375,47 @@
    "via": "crossref",
    "volume": "",
    "year": 1981
+  }
+ ],
+ "pcanet a simple deep learning baseline for image classification|chan|2014": [
+  {
+   "arxiv": "1404.3606",
+   "authors": [
+    "Tsung-Han Chan",
+    "Kui Jia",
+    "Shenghua Gao",
+    "Jiwen Lu",
+    "Zinan Zeng",
+    "Yi Ma"
+   ],
+   "journal_ref": "",
+   "title": "PCANet: A Simple Deep Learning Baseline for Image Classification?",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2014
+  }
+ ],
+ "pcanet a simple deep learning baseline for image classification|chan|2015": [
+  {
+   "authors": [
+    "Tsung-Han Chan",
+    "Kui Jia",
+    "Shenghua Gao",
+    "Jiwen Lu",
+    "Zinan Zeng",
+    "Yi Ma"
+   ],
+   "doi": "10.1109/tip.2015.2475625",
+   "issue": "12",
+   "pages": "5017-5032",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "PCANet: A Simple Deep Learning Baseline for Image Classification?",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Image Processing",
+   "via": "crossref",
+   "volume": "24",
+   "year": 2015
   }
  ],
  "peeking inside the black box visualizing statistical learning with plots of individual con|goldstein|2015": [

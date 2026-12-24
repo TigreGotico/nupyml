@@ -100,3 +100,17 @@ def test_knn_detector_scores_new_rows_with_the_number_of_the_training_rows(n):
 def test_a_graph_of_one_row_names_the_rows(fit):
     with pytest.raises(ValueError, match="at least 2 rows, got 1"):
         fit(table(1))
+
+
+def test_two_rows_are_a_graph():
+    X, joined = table(2), 1.0 - np.eye(2)
+    # each row is the only neighbour of the other, so the densities are equal
+    np.testing.assert_allclose(LocalOutlierFactor().fit(X).negative_outlier_factor_, [-1, -1])
+    np.testing.assert_array_equal(SpectralEmbedding().fit(X).affinity_matrix_, joined)
+    clusters = SpectralClustering(affinity="nearest_neighbors", n_clusters=2, n_neighbors=1)
+    np.testing.assert_array_equal(clusters.fit(X).affinity_matrix_, joined)
+    for cls in (LabelPropagation, LabelSpreading):
+        np.testing.assert_array_equal(cls(kernel="knn").fit(X, [0, 1]).transduction_, [0, 1])
+    for model in (TSNEBarnesHut(max_iter=2), UMAP(n_epochs=2)):
+        Y = model.fit_transform(X)
+        assert Y.shape == (2, 2) and np.isfinite(Y).all()

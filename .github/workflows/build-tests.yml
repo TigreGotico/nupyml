@@ -7,10 +7,11 @@ on:
     branches: [dev]
   workflow_dispatch:
 
-# A new push to a pull request cancels the runs of its older commits.
+# A new push to a pull request cancels the runs of its older commits. On dev a
+# run that has started ends, and only the newest commit waits behind it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:

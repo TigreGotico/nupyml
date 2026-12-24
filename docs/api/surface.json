@@ -572,6 +572,7 @@
    "MOSSETracker",
    "MeanShiftSegmentation",
    "MotionHistory",
+   "PCANet",
    "SingleGaussianBackground",
    "SortTracker",
    "ViolaJones"
@@ -1096,6 +1097,7 @@
    "LSTM",
    "LabelSmoothingCrossEntropy",
    "LayerNorm",
+   "LeNet5",
    "LeakyReLU",
    "Linear",
    "LinearAttention",

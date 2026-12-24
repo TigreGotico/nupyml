@@ -240,6 +240,7 @@ estimator image.LBPFaceRecognizer
 estimator image.MOSSETracker
 estimator image.MeanShiftSegmentation
 estimator image.MotionHistory
+estimator image.PCANet
 estimator image.SingleGaussianBackground
 estimator image.SortTracker
 estimator image.ViolaJones
@@ -687,6 +688,7 @@ module nn.LDAMLoss
 module nn.LSTM
 module nn.LabelSmoothingCrossEntropy
 module nn.LayerNorm
+module nn.LeNet5
 module nn.LeakyReLU
 module nn.Linear
 module nn.LinearAttention
