@@ -25,6 +25,37 @@ for model in (GaussianNB(), KNeighborsClassifier(n_neighbors=5)):
 # KNeighborsClassifier 0.9556
 ```
 
+## Rows with a wrong label
+
+Confident learning (Northcutt, Jiang and Chuang, 2021) finds rows of a labelled data set whose label is probably wrong. Use it to clean a data set before training. It needs the class probabilities of each row from a model that did not train on that row. The result is a list of rows to review, not a proof that a label is wrong.
+
+```python
+import numpy as np
+from nupyml.linear_model import LogisticRegression
+from nupyml.model_selection import StratifiedKFold
+from nupyml.semi_supervised import find_label_issues, label_quality_margin
+
+rng = np.random.default_rng(0)
+true = np.arange(90) % 3
+X = np.array([[0, 0], [8, 0], [0, 8]])[true] + rng.standard_normal((90, 2))
+y = true.copy()
+y[[4, 41, 77]] = (y[[4, 41, 77]] + 1) % 3
+
+proba = np.empty((90, 3))
+for train, test in StratifiedKFold(5).split(X, y):
+    proba[test] = LogisticRegression().fit(X[train], y[train]).predict_proba(X[test])
+
+print(np.flatnonzero(find_label_issues(y, proba)).tolist())
+worst_first = np.argsort(label_quality_margin(y, proba))
+print(worst_first[:3].tolist())
+# [4]
+# [4, 41, 77]
+```
+
+The default method is strict. A row counts only when the model gives another class at least the mean probability that the rows of that class get. Rows 41 and 77 do not reach that mean. `label_quality_margin` ranks all rows, so a review from the top of the list finds them.
+
+Column `k` of `proba` belongs to the k-th label in sorted order. `find_label_issues` takes a `method` argument with the five methods of the paper. `confident_joint` and `label_noise_joint` show which pairs of labels the data set mixes up.
+
 ## Classes
 
 | Package | Classes |
@@ -34,7 +65,7 @@ for model in (GaussianNB(), KNeighborsClassifier(n_neighbors=5)):
 | `gaussian_process` | `GaussianProcessRegressor`, `GaussianProcessClassifier` (Laplace), `SparseGaussianProcessRegressor`, `MultiOutputGaussianProcessRegressor`, `StudentTProcess`, `DeepKernelGP` |
 | Kernels | `RBF` (with ARD), `Matern`, `RationalQuadratic`, `ExpSineSquared`, `DotProduct`, `WhiteKernel`, `ConstantKernel`, `SpectralMixtureKernel`. Combine kernels with `+` and `*` |
 | `outlier` | `IsolationForest`, `LocalOutlierFactor`, `OneClassSVM`, `EllipticEnvelope` (minimum covariance determinant) |
-| `semi_supervised` | `LabelPropagation`, `LabelSpreading`, `SelfTrainingClassifier`, `CoTraining`, `TriTraining`, `PUClassifier` |
+| `semi_supervised` | `LabelPropagation`, `LabelSpreading`, `SelfTrainingClassifier`, `CoTraining`, `TriTraining`, `PUClassifier`, and the functions `confident_joint`, `label_noise_joint`, `label_quality_margin`, `find_label_issues` |
 | `calibration`, `isotonic` | `CalibratedClassifierCV` (sigmoid and isotonic), `TemperatureScaling`, `HistogramBinning`, `BetaCalibration`, `BBQCalibration`, `DirichletCalibration`, `conformal_risk_control`, `expected_calibration_error`, `IsotonicRegression` |
 | `multiclass` | `OneVsRestClassifier`, `OneVsOneClassifier`, `OutputCodeClassifier`, `MultiOutputClassifier`, `MultiOutputRegressor`, `ClassifierChain` |
 
