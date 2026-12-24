@@ -138,6 +138,7 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 | Class | Largest difference, float32 | Largest difference, float64 |
 | :--- | :--- | :--- |
 | `DeepSets` | 2.7e-06 | 3.6e-15 |
+| `LeNet5` | 2.4e-06 | no float64 kernel |
 | `TransformerEncoderLayer` | 1.4e-06 | 3.6e-15 |
 | `VisionTransformer` | 1.4e-06 | 3.1e-15 |
 | `TransformerDecoderLayer` | 1.3e-06 | 3.6e-15 |
@@ -190,7 +191,6 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 | `SqueezeExcitation` | 4.1e-08 | 1.1e-16 |
 | `Softmax` | 3.3e-08 | 1.1e-16 |
 | `KAN` | 2.7e-08 | 1.4e-16 |
-| `LeNet5` | 6.0e-11 | no float64 kernel |
 
 These classes raise an error:
 

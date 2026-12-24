@@ -8,6 +8,11 @@
    "float64": 3.552713678800501e-15
   },
   {
+   "class": "LeNet5",
+   "float32": 2.421481288816807e-06,
+   "float64": null
+  },
+  {
    "class": "TransformerEncoderLayer",
    "float32": 1.3794668545230593e-06,
    "float64": 3.552713678800501e-15
@@ -266,11 +271,6 @@
    "class": "KAN",
    "float32": 2.665356478581682e-08,
    "float64": 1.3877787807814457e-16
-  },
-  {
-   "class": "LeNet5",
-   "float32": 6.021703126844117e-11,
-   "float64": null
   }
  ],
  "refused": [

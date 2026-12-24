@@ -359,7 +359,7 @@
    "status": "exported"
   },
   "LeNet5": {
-   "max_diff_float32": 6.021703126844117e-11,
+   "max_diff_float32": 2.421481288816807e-06,
    "status": "exported"
   },
   "LeakyReLU": {
@@ -927,7 +927,7 @@
    "status": "exported"
   },
   "LeNet5": {
-   "max_diff_float32": 6.021703126844117e-11,
+   "max_diff_float32": 2.421481288816807e-06,
    "status": "exported"
   },
   "LeakyReLU": {
