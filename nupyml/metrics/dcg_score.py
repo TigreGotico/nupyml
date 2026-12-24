@@ -14,12 +14,12 @@ def _dcg_rows(y_true, y_score, k, ignore_ties):
     discounts = 1.0 / np.log2(np.arange(gains.shape[1]) + 2)
     if k is not None:
         discounts[k:] = 0.0
-    if ignore_ties:
-        return gains @ discounts
-    # each item of a group of equal scores gets the mean discount of the group
     ranked = np.take_along_axis(y_score, order, axis=1)
     first = np.ones(ranked.shape, dtype=bool)
     first[:, 1:] = ranked[:, 1:] != ranked[:, :-1]
+    if ignore_ties or first.all():
+        return gains @ discounts
+    # each item of a group of equal scores gets the mean discount of the group
     group = np.cumsum(first) - 1
     discounts = np.broadcast_to(discounts, gains.shape)
     shared = np.bincount(group, discounts.ravel()) / np.bincount(group)

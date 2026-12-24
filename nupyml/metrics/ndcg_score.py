@@ -21,6 +21,7 @@ def ndcg_score(y_true, y_score, k=None, ignore_ties=False):
     if (y_true < 0).any():
         raise ValueError("NDCG needs a relevance of 0 or more")
     ideal = _dcg_rows(y_true, y_true, k, True)
+    gain = np.minimum(gain, ideal)      # rounding can put a best order above 1
     return float(np.divide(gain, ideal, out=np.zeros_like(gain), where=ideal > 0).mean())
 
 

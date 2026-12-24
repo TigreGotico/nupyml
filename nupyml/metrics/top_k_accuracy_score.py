@@ -14,6 +14,8 @@ def top_k_accuracy_score(y_true, y_score, k=2, labels=None):
     """
     y_true = column_or_1d(y_true)
     y_score = np.asarray(y_score, dtype=np.float64)
+    if np.isnan(y_score).any():
+        raise ValueError("y_score contains NaN")
     if labels is None:
         labels = np.unique(y_true)
     labels = np.asarray(labels)

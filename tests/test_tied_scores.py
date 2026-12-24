@@ -69,6 +69,10 @@ def test_a_constant_score_gets_the_ndcg_of_a_random_order():
         assert ndcg_from_scores([1, 1, 1], relevance, 1) == pytest.approx(1 / 3)
 
 
+def test_scores_that_differ_in_the_last_bit_are_not_equal():
+    assert m.dcg_score([[0, 1]], [[1.0, 1.0 + 2 ** -52]], k=1) == 1.0
+
+
 def test_ignore_ties_keeps_the_order_of_the_columns():
     assert m.dcg_score([[3, 0, 5]], [[1, 1, 1]], k=1, ignore_ties=True) == 3.0
     assert m.ndcg_score([[3, 0, 5]], [[1, 1, 1]], k=1, ignore_ties=True) == 0.6
@@ -118,6 +122,21 @@ def test_top_k_accuracy_takes_the_last_of_equal_classes(levels, k, n_classes):
         score = rng.randint(0, levels, shape) / 10 if levels else rng.normal(size=shape)
         assert m.top_k_accuracy_score(y, score, k=k, labels=np.arange(n_classes)) == \
             pytest.approx(skm.top_k_accuracy_score(y, score, k=k, labels=np.arange(n_classes)))
+
+
+def test_top_k_accuracy_refuses_nan():
+    # a sort puts NaN after each number, so it would be the best class
+    with pytest.raises(ValueError, match="contains NaN"):
+        m.top_k_accuracy_score([0, 1], [[np.nan, 1.0], [0.0, 1.0]], k=1)
+
+
+def test_a_best_order_never_exceeds_one():
+    rng = np.random.RandomState(0)
+    for _ in range(300):
+        relevance = np.r_[1, rng.randint(0, 4, rng.randint(1, 40))].astype(float)
+        rank = np.argsort(np.argsort(-relevance, kind="stable"))
+        assert m.ndcg_score(relevance, -rank) == 1.0            # no equal scores
+        assert 1 - 1e-12 < m.ndcg_score(relevance, relevance) <= 1.0
 
 
 @pytest.mark.parametrize("ours,theirs", [
