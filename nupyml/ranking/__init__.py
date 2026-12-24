@@ -14,7 +14,11 @@ from .metrics import (dcg_at_k, ndcg_at_k, average_precision,
                       mean_average_precision, mean_reciprocal_rank,
                       hit_rate_at_k, ndcg_from_scores)
 from .learning_to_rank import RankNet, LambdaMART
+from .ratings import (bradley_terry, plackett_luce, elo_update, glicko_update,
+                      trueskill_update, rasch)
 
 __all__ = ["dcg_at_k", "ndcg_at_k", "average_precision",
            "mean_average_precision", "mean_reciprocal_rank", "hit_rate_at_k",
-           "ndcg_from_scores", "RankNet", "LambdaMART"]
+           "ndcg_from_scores", "RankNet", "LambdaMART",
+           "bradley_terry", "plackett_luce", "elo_update", "glicko_update",
+           "trueskill_update", "rasch"]

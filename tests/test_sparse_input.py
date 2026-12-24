@@ -32,7 +32,8 @@ PREDICT_METHODS = ("predict", "predict_proba", "predict_log_proba",
                    "decision_function")
 
 CLASSIFIERS = {"LogisticRegression", "LogisticRegressionCV", "SGDClassifier",
-               "RidgeClassifier", "Perceptron"}
+               "RidgeClassifier", "Perceptron", "NBSVMClassifier", "PassiveAggressiveClassifier",
+               "AROWClassifier", "SCWClassifier", "WinnowClassifier"}
 POSITIVE_TARGET = {"PoissonRegressor", "GammaRegressor", "TweedieRegressor"}
 MULTI_TARGET = {"MultiTaskLasso", "MultiTaskElasticNet"}
 COUNT_FEATURES = {"MultinomialNB", "ComplementNB", "BernoulliNB", "CategoricalNB"}
@@ -74,10 +75,15 @@ def fitted_arrays(model):
     """Every float array that ``fit`` learned (the names that end in ``_``)."""
     out = {}
     for name, value in vars(model).items():
-        if name.endswith("_") and not name.startswith("_"):
-            value = np.asarray(value)
-            if value.dtype.kind == "f":
-                out[name] = value
+        if not name.endswith("_") or name.startswith("_"):
+            continue
+        # a list may hold one array of its own size for each column
+        items = ({f"{name}[{i}]": item for i, item in enumerate(value) if item is not None}
+                 if isinstance(value, list) else {name: value})
+        for key, item in items.items():
+            item = np.asarray(item)
+            if item.dtype.kind == "f":
+                out[key] = item
     return out
 
 

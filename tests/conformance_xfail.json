@@ -1,8 +1,4 @@
 {
-  "calibration.HistogramBinning": {
-    "check": "check_fit_returns_self",
-    "error": "IndexError: too many indices for array: array is 1-dimensional, but 2 were indexed"
-  },
   "causal.CausalForest": {
     "check": "check_fit_returns_self",
     "error": "TypeError: CausalForest.fit() missing 1 required positional argument: 'treatment'"

@@ -83,11 +83,11 @@ print(MultinomialNB().fit(X, y).predict(X))
 
 | Fit | Sparse `X` |
 | :--- | :--- |
-| `LogisticRegression`, `LogisticRegressionCV`, `SGDClassifier`, `SGDRegressor`, `Perceptron`, `Ridge`, `RidgeClassifier`, `PoissonRegressor`, `GammaRegressor`, `TweedieRegressor`, `LinearSVR`, `MultinomialNB`, `ComplementNB`, `BernoulliNB` | Stays sparse. The fit uses only products with `X`. Use these models for wide text features. |
+| `LogisticRegression`, `LogisticRegressionCV`, `SGDClassifier`, `SGDRegressor`, `Perceptron`, `Ridge`, `RidgeClassifier`, `PoissonRegressor`, `GammaRegressor`, `TweedieRegressor`, `LinearSVR`, `MultinomialNB`, `ComplementNB`, `BernoulliNB`, `NBSVMClassifier`, `PassiveAggressiveClassifier`, `PassiveAggressiveRegressor`, `AROWClassifier`, `SCWClassifier`, `WinnowClassifier` | Stays sparse. The fit uses only products with `X` or its stored values. Use these models for wide text features. |
 | `HuberRegressor` | Becomes a dense copy. On data with features of different scales, a fit on sparse products does not agree with the dense fit. |
-| The other linear models, `GaussianNB`, `CategoricalNB` | Becomes a dense copy. The fit code is written for a dense array: it centres `X`, or reads its rows or columns. |
+| The other linear models, `GaussianNB`, `CategoricalNB`, `TreeAugmentedNB`, `AODE` | Becomes a dense copy. The fit code is written for a dense array: it centres `X`, or reads its rows or columns. |
 
-A prediction of a linear model is a product with `X`, so `X` stays sparse. `BayesianRidge`, `RANSACRegressor`, `GaussianNB` and `CategoricalNB` make a dense copy to predict. `BernoulliNB` makes a dense copy when `binarize` is below 0, because each zero then becomes 1. A sparse `X` that contains NaN or infinity raises the same `ValueError` as a dense `X`. A 1-D sparse array given to one of these models raises the same `ValueError` as a 1-D dense array.
+A prediction of a linear model is a product with `X`, so `X` stays sparse. `BayesianRidge`, `RANSACRegressor`, `GaussianNB`, `CategoricalNB`, `TreeAugmentedNB` and `AODE` make a dense copy to predict. `BernoulliNB` makes a dense copy when `binarize` is below 0, because each zero then becomes 1. A sparse `X` that contains NaN or infinity raises the same `ValueError` as a dense `X`. A 1-D sparse array given to one of these models raises the same `ValueError` as a 1-D dense array.
 
 `Ridge` and `RidgeClassifier` solve the smaller of the two ridge systems, one equation for each row or one for each column. A side of at most 1000 goes to a direct solver. For sparse data, a larger side goes to conjugate gradients, which stop at a relative residual of 1e-10. When the result is not exact enough, for example because the columns differ by many powers of ten, the two classes solve the system with one equation for each column directly. That system needs memory for the square of the number of columns, so they do this up to 10,000 columns. Above that, they give a `UserWarning`. A CSR matrix with more than a third of its cells filled takes about the memory of an array, and these two classes make it one.
 
@@ -210,6 +210,7 @@ The check makes its data from the tag `input` of the class, in `_estimator_tags`
 | `"table"` (default) | 2-D float array | class labels or a regression target |
 | `"text"` | list of strings | topic of each document |
 | `"tokens"` | list of word lists | topic of each document |
+| `"fields"` | list of dicts, each one from a field name to a word list | topic of each document |
 | `"records"` | list of dicts, each one a feature name to a number or a string | cluster of each dict |
 | `"ids"` | list of int id lists | topic of each list |
 | `"graph"` | square 0/1 adjacency matrix | type of each node, `"a"` or `"b"` |
@@ -219,6 +220,9 @@ The check makes its data from the tag `input` of the class, in `_estimator_tags`
 | `"demand"` | 1-D float array with zeros between the demands | none |
 | `"multiseries"` | `(n_times, n_series)` float array | none |
 | `"panel"` | one series in each row | class of each series |
+| `"triples"` | int array of `(head, relation, tail)` rows | none |
+| `"scores"` | 1-D float array in [0, 1] | labels 0 and 1 |
+| `"probabilities"` | float array of three columns, each row sums to 1 | label of each row, drawn from its probabilities |
 
 `fit` gets `y` by name when it has a parameter `y` after the first. It gets `y` as the second argument when the second parameter has another name and no default. A class with `fit(X, y=None)` gets `y` and can ignore it. For `"series"`, `"multiseries"` and `"demand"` the checks call `forecast(5)` on a class with a `forecast` method. A class of these kinds with no `forecast` method gets `predict(X)`, which must give one row for each value of `X`. For `"sequence"` they join the label arrays of all sentences into one array.
 
@@ -285,6 +289,39 @@ A `Pipeline` has `classes_`, `predict`, `predict_proba`, `decision_function` and
 
 A step with the value `"passthrough"` or `None` does nothing. The data goes to the next step unchanged.
 
+## Classifiers for little data, online learning and refusal
+
+`NBSVMClassifier` is a strong baseline for word counts with few examples. `PassiveAggressiveClassifier`, `AROWClassifier`, `SCWClassifier` and `WinnowClassifier` learn with `partial_fit` from CSR rows that stay sparse. `GzipClassifier` compares texts with a compressor and needs no features.
+
+The rejectors in `nupyml.anomaly` (`ChowRejector`, `MaxSoftmaxRejector`, `MahalanobisRejector`, `DeepKNNRejector`, `TrustScoreRejector` and `SelectiveRejector`) have one shape. A higher `score_samples` means that the input is more trustworthy, and `predict` returns 1 to accept an input and -1 to refuse it. Two other names in `nupyml.anomaly` go the opposite way: for `energy_score` and for the `decision_function` of each detector, such as `MahalanobisDetector` and `KNN`, a higher number means that the input is more unknown.
+
+```python
+import numpy as np
+from nupyml.anomaly import MahalanobisRejector
+from nupyml.linear_model import NBSVMClassifier, PassiveAggressiveClassifier
+from nupyml.text import GzipClassifier
+
+counts = np.array([[2, 0, 0], [1, 1, 0], [0, 0, 3], [0, 1, 1]])
+intents = ["light", "light", "music", "music"]
+print(NBSVMClassifier().fit(counts, intents).predict([[1, 0, 0], [0, 0, 1]]))
+online = PassiveAggressiveClassifier(C=1.0).partial_fit(counts, intents, classes=["light", "music"])
+print(online.predict([[1, 0, 0], [0, 0, 1]]))
+
+known = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [5.0, 5.0], [6.0, 5.0], [5.0, 6.0]])
+rejector = MahalanobisRejector().fit(known, [0, 0, 0, 1, 1, 1])
+print(rejector.predict([[0.3, 0.3], [20.0, -20.0]]))
+
+texts = ["turn on the light", "switch off the lamp", "play some music", "play the next song"]
+model = GzipClassifier(n_neighbors=1).fit(texts, intents)
+print(model.predict(["turn on the lamp", "play a song"]))
+# ['light' 'music']
+# ['light' 'music']
+# [ 1 -1]
+# ['light' 'music']
+```
+
+Between naive Bayes and QDA are `RegularizedDiscriminantAnalysis`, `TreeAugmentedNB` and `AODE`. `LVQClassifier` and `GLVQClassifier` keep a few prototypes for each class. `TreeAugmentedNB` and `AODE` take categorical input: a column of whole numbers holds category codes, and a column with other numbers is cut into `n_bins` bins of equal frequency. `CondensedNearestNeighbour` and `EditedNearestNeighbours` select training samples with `fit_resample`.
+
 ## Cross-validation, search and metrics
 
 | Task | Use |
@@ -293,7 +330,7 @@ A step with the value `"passthrough"` or `None` does nothing. The data goes to t
 | Score with folds | `cross_val_score`, `cross_val_predict` with `KFold`, `StratifiedKFold`, `GroupKFold` or `TimeSeriesSplit` |
 | Tune parameters | `GridSearchCV`, `RandomizedSearchCV`, `HalvingGridSearchCV`, `HyperbandSearchCV`, `BOHBSearchCV`, `TPESearchCV` |
 | Diagnose fit | `learning_curve`, `validation_curve`, `permutation_importance` |
-| Judge predictions | `nupyml.metrics`: functions for classification, regression, ranking and clustering |
+| Judge predictions | `nupyml.metrics`: functions for classification, regression, ranking, clustering, detection and agreement |
 
 `scoring` takes a string such as `"roc_auc"`. `get_scorer_names()` lists the strings.
 
@@ -306,7 +343,7 @@ A search never selects a candidate with a score of `nan`. It raises `ValueError`
 | Capability | Where it is available |
 | :--- | :--- |
 | `sample_weight` in `fit` | Examples: eight linear models, the decision trees, forests, extra-trees, bagging, `GradientBoostingRegressor`, `HistGradientBoosting*`, naive Bayes, `SVC`, `NuSVC`, `SVR`, `KMeans` |
-| `partial_fit` | Examples: `SGDClassifier`, `SGDRegressor`, four naive Bayes classes, `StandardScaler`, `MinMaxScaler`, `MiniBatchKMeans`, `IncrementalPCA`, `MondrianForest` |
+| `partial_fit` | Examples: `SGDClassifier`, `SGDRegressor`, the passive-aggressive models, `AROWClassifier`, `SCWClassifier`, `WinnowClassifier`, four naive Bayes classes, `StandardScaler`, `MinMaxScaler`, `MiniBatchKMeans`, `IncrementalPCA`, `MondrianForest` |
 | `warm_start` | Forests, extra-trees, `GradientBoostingRegressor`, `MLPClassifier`, `MLPRegressor` |
 
 Persistence: the classic estimators have no save and load methods. `nn.Module` has `save` and `load`. See [Neural networks](03-neural-networks.md).
