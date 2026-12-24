@@ -610,19 +610,91 @@ def test_load_refuses_a_pickled_array(path):
         nupyml.load(path)
 
 
-def test_load_warns_for_another_version_line(path):
-    nupyml.save(StandardScaler(), path)
+def saved_header(path, obj):
+    nupyml.save(obj, path)
     with np.load(path) as archive:
-        header = json.loads(archive["header"].tobytes().decode())
-    header["nupyml"] = "0.1.0"
-    write_header(path, header)
-    with pytest.warns(UserWarning, match="written by nupyml 0.1.0"):
+        return json.loads(archive["header"].tobytes().decode()), dict(archive)
+
+
+def rewrite(path, header, entries):
+    entries["header"] = np.frombuffer(json.dumps(header).encode(), dtype=np.uint8)
+    np.savez(path, **entries)
+
+
+def warnings_of_load(path):
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
         nupyml.load(path)
-    header["nupyml"] = nupyml.__version__.split(".")[0] + "." + nupyml.__version__.split(".")[1] + ".99"
-    write_header(path, header)
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        nupyml.load(path)
+    return [str(w.message) for w in caught if issubclass(w.category, UserWarning)]
+
+
+@pytest.mark.parametrize("installed, written", [
+    ("4.9.0a2", "3.9.0"), ("4.9.0a2", "4.8.5"), ("4.9.0a2", "4.9.0a1"),
+    ("4.9.0a2", "4.9.0a2"), ("4.9.0", "4.9.0a3"), ("4.10.0", "4.9.0"),
+    ("4.9.0a10", "4.9.0a9"), ("4.9.0rc1", "4.9.0b2")])
+def test_a_file_of_this_or_an_older_version_loads_silently(path, monkeypatch, installed, written):
+    header, entries = saved_header(path, StandardScaler())
+    header["nupyml"] = written
+    rewrite(path, header, entries)
+    monkeypatch.setattr("nupyml.persistence.VERSION_STR", installed)
+    assert warnings_of_load(path) == []
+
+
+@pytest.mark.parametrize("installed, written", [
+    ("4.9.0a2", "5.0.0a1"), ("4.9.0a2", "4.10.0a1"), ("4.9.0a2", "4.9.1a1"),
+    ("4.9.0a2", "4.9.0a3"), ("4.9.0a2", "4.9.0a10"), ("4.9.0a2", "4.9.0"),
+    ("4.9.0b1", "4.9.0rc1")])
+def test_a_file_of_a_newer_version_warns(path, monkeypatch, installed, written):
+    header, entries = saved_header(path, StandardScaler())
+    header["nupyml"] = written
+    rewrite(path, header, entries)
+    monkeypatch.setattr("nupyml.persistence.VERSION_STR", installed)
+    assert warnings_of_load(path) == [
+        f"the file was written by nupyml {written}, which is newer than this nupyml {installed}"]
+
+
+@pytest.mark.parametrize("written", ["banana", "4.9", "", "4.9.0x1", 4, None])
+def test_a_version_that_cannot_be_read_warns_and_loads(path, written):
+    header, entries = saved_header(path, StandardScaler())
+    header["nupyml"] = written
+    rewrite(path, header, entries)
+    assert warnings_of_load(path) == [
+        f"the file states a nupyml version that cannot be read: {written!r}"]
+
+
+def test_a_file_with_no_version_warns_and_loads(path):
+    header, entries = saved_header(path, StandardScaler())
+    del header["nupyml"]
+    rewrite(path, header, entries)
+    assert warnings_of_load(path) == [
+        "the file states a nupyml version that cannot be read: None"]
+
+
+def test_a_parameter_that_the_file_lacks_warns(path):
+    header, entries = saved_header(path, Pipeline([("scale", StandardScaler())]))
+    del header["objects"][1]["params"]["with_mean"]
+    rewrite(path, header, entries)
+    assert warnings_of_load(path) == [
+        "the file lacks the parameter 'with_mean' of preprocessing.StandardScaler, "
+        "so get_params and clone of the loaded model fail"]
+
+
+def test_a_class_default_covers_a_parameter_that_the_file_lacks(path, monkeypatch):
+    header, entries = saved_header(path, StandardScaler())
+    del header["objects"][0]["params"]["with_mean"]
+    rewrite(path, header, entries)
+    monkeypatch.setattr(StandardScaler, "with_mean", True, raising=False)
+    assert warnings_of_load(path) == []
+    assert nupyml.load(path).get_params()["with_mean"] is True
+
+
+def test_a_parameter_that_the_class_does_not_take_warns(path):
+    header, entries = saved_header(path, StandardScaler())
+    header["objects"][0]["params"]["with_median"] = True
+    rewrite(path, header, entries)
+    assert warnings_of_load(path) == [
+        "the file has the parameter 'with_median' of preprocessing.StandardScaler, "
+        "which this class does not take"]
 
 
 # ---- fitted values --------------------------------------------------------
@@ -756,6 +828,8 @@ def test_persistence_xfail_names_are_fittable_estimators():
     assert all("issue" in entry for entry in XFAIL.values())
 
 
+# a warning of load starts with "the file": a fresh file of each class gives none
+@pytest.mark.filterwarnings("error:the file:UserWarning")
 @pytest.mark.parametrize("name,cls", _cases())
 def test_registry_estimator_round_trip(name, cls):
     assert round_trip(name, cls) is None
