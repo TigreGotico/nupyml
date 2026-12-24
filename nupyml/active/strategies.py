@@ -5,12 +5,17 @@ returns the INDICES of the ``n_instances`` most informative points to label next
 """
 import numpy as np
 
-from ..utils import check_array, check_random_state
+from ..utils import _decision, check_array, check_random_state, softmax
 
 
 def _proba(model, X):
     if hasattr(model, "predict_proba"):
         return model.predict_proba(X)
+    if hasattr(model, "decision_function"):     # near the boundary is uncertain
+        d = _decision(model, X)
+        if d.ndim == 1:
+            d = np.column_stack([np.zeros(len(d)), d])
+        return softmax(d)
     # fall back to a hard one-hot if the model gives only labels
     pred = model.predict(X)
     classes = np.unique(pred)

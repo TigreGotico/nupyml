@@ -13,6 +13,8 @@ class HistogramBinning(BaseEstimator):
     beta. ``fit`` on scores + binary labels; ``transform`` maps new scores.
     """
 
+    _estimator_tags = {"input": "scores"}
+
     def __init__(self, n_bins=10):
         self.n_bins = n_bins
 
