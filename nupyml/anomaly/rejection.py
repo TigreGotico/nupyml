@@ -232,7 +232,8 @@ class TrustScoreRejector(_QuantileRejector):
     that another class is closer than the predicted one. As in the authors' code
     (github.com/google/TrustScore), 1e-12 is added to the distance below the
     line, so a row that lies on a training row has a large score and not an
-    infinite one. A row on training rows of both classes scores 1.
+    infinite one. A row on training rows of both classes scores 1. The constant
+    makes the score depend on the scale of the data below about 1e-10.
 
     ``fit`` sets the threshold from the training data, each sample without
     itself.

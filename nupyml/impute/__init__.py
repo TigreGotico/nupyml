@@ -105,7 +105,8 @@ class KNNImputer(BaseEstimator, TransformerMixin):
         self.missing_values = missing_values
 
     def fit(self, X, y=None):
-        _check_count(self.n_neighbors, "n_neighbors")
+        if self.n_neighbors is not None:
+            _check_count(self.n_neighbors, "n_neighbors")
         self._fit_X = _to_float_with_nan(X, self.missing_values)
         self._col_means = np.nanmean(self._fit_X, axis=0)
         return self
@@ -126,7 +127,8 @@ class KNNImputer(BaseEstimator, TransformerMixin):
         return d
 
     def transform(self, X):
-        _check_count(self.n_neighbors, "n_neighbors")
+        if self.n_neighbors is not None:
+            _check_count(self.n_neighbors, "n_neighbors")
         check_is_fitted(self, "_fit_X")
         X = _to_float_with_nan(X, self.missing_values)
         out = X.copy()

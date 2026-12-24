@@ -15,7 +15,8 @@ class CombinatorialBandit:
     """
 
     def __init__(self, n_arms, k, random_state=None):
-        _check_count(k, "k")
+        if k is not None:
+            _check_count(k, "k")
         self.n_arms = n_arms
         self.k = k
         self._rng = check_random_state(random_state)

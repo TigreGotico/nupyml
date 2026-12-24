@@ -9,16 +9,21 @@ from nupyml.anomaly import ABOD, KNN
 from nupyml.cluster import OPTICS, SpectralClustering
 from nupyml.embed import HNSW, IVFPQIndex
 from nupyml.ensemble import KNORA
+from nupyml.evolutionary import MOEAD
 from nupyml.feature_selection import mutual_info_classif, mutual_info_regression
+from nupyml.imbalance import BorderlineSMOTE
 from nupyml.impute import KNNImputer
-from nupyml.manifold import Isomap, LocallyLinearEmbedding, SpectralEmbedding, TSNEBarnesHut
+from nupyml.manifold import PHATE, Isomap, LocallyLinearEmbedding, SpectralEmbedding, TSNEBarnesHut
 from nupyml.multilabel import MLkNN
 from nupyml.naive_bayes import GaussianNB
 from nupyml.neighbors import KNNDensity, KNeighborsClassifier, KNeighborsRegressor, NearestNeighbors
 from nupyml.outlier import LocalOutlierFactor
 from nupyml.recommend import ItemBasedCF, UserBasedCF
-from nupyml.search import IVFIndex
-from nupyml.semi_supervised import LabelPropagation, LabelSpreading
+from nupyml.rl import CombinatorialBandit
+from nupyml.search import (IVFIndex, KLLSketch, MisraGries, SpaceSaving,
+                           WeightedReservoirSampler)
+from nupyml.semi_supervised import (CoTraining, LabelPropagation, LabelSpreading,
+                                    SelfTrainingClassifier)
 from nupyml.text import GzipClassifier
 from nupyml.tree import DecisionTreeClassifier
 from nupyml.tsclass import KNeighborsTimeSeriesClassifier
@@ -121,6 +126,60 @@ def test_a_size_set_after_the_fit_is_refused(name, k):
     use(model)
     with pytest.raises(ValueError, match=f"^{size} must be a whole number of at least 1"):
         use(model.set_params(**{size: k}))
+
+
+PARTLY = np.where(np.arange(40) < 20, y, -1)
+
+
+def _pareto(k):
+    two = lambda x: np.array([x[0] ** 2, (x[0] - 1) ** 2])
+    return MOEAD(two, 1, ([-1.0], [1.0]), pop_size=8, generations=3, n_neighbors=k, random_state=0).fit().objectives_
+
+
+# None sets no limit: the result is that of a size above each count in the data.
+NO_LIMIT = {
+    "HNSW ef": lambda k: HNSW(ef=k, random_state=0).fit(X).query(X[0]),
+    "IVFIndex n_probe": lambda k: IVFIndex(n_clusters=4, n_probe=k, random_state=0).fit(X).query(X[0], k=40),
+    "IVFPQIndex n_probe": lambda k: IVFPQIndex(n_cells=4, n_probe=k, n_subvectors=3, n_codes=4,
+                                               random_state=0).fit(X).query(X[0], k=40),
+    "KNORA k": lambda k: KNORA([GaussianNB(), DecisionTreeClassifier(max_depth=2)], k=k,
+                               random_state=0).fit(X, y).predict(X),
+    "KNNImputer n_neighbors": lambda k: KNNImputer(n_neighbors=k).fit(X).transform(
+        np.where(np.eye(40, 3) == 1, np.nan, X)),
+    "MOEAD n_neighbors": _pareto,
+    "CombinatorialBandit k": lambda k: CombinatorialBandit(3, k=k, random_state=0).select(),
+    "CoTraining top_k": lambda k: CoTraining(top_k=k, n_iter=2, random_state=0).fit(X, PARTLY).predict(X),
+    "SelfTraining k_best": lambda k: SelfTrainingClassifier(
+        GaussianNB(), criterion="k_best", k_best=k).fit(X, PARTLY).transduction_,
+    "UserBasedCF k": lambda k: UserBasedCF(k=k).fit(TRIPLES).predict(0, 0),
+    "ItemBasedCF k": lambda k: ItemBasedCF(k=k).fit(TRIPLES).predict(0, 0),
+}
+
+
+@pytest.mark.parametrize("name", NO_LIMIT)
+def test_a_size_of_none_sets_no_limit(name):
+    np.testing.assert_array_equal(NO_LIMIT[name](None), NO_LIMIT[name](10**6 if name != "MOEAD n_neighbors" else 8))
+
+
+def test_phate_takes_no_knn():
+    # without knn, PHATE takes one bandwidth for all rows
+    Y = PHATE(knn=None, t=2).fit_transform(X)
+    assert Y.shape == (40, 2) and np.isfinite(Y).all()
+
+
+@pytest.mark.parametrize("size", [2.5, float("nan")])
+@pytest.mark.parametrize("make", [KLLSketch, MisraGries, SpaceSaving, WeightedReservoirSampler])
+def test_a_sketch_refuses_a_size_that_is_not_a_whole_number(make, size):
+    with pytest.raises(ValueError, match="^k must be a whole number of at least"):
+        make(size)
+
+
+def test_borderline_smote_refuses_a_negative_count_among_rows_of_both_classes():
+    # each minority row has majority neighbours, so no plain SMOTE runs
+    rows = np.arange(20.0)[:, None]
+    labels = np.isin(np.arange(20), [2, 6, 10, 14]).astype(int)
+    with pytest.raises(ValueError, match="^k_neighbors must be a whole number of at least 1"):
+        BorderlineSMOTE(k_neighbors=-3).fit_resample(rows, labels)
 
 
 def test_a_kernel_without_neighbours_ignores_the_count():

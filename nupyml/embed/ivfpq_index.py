@@ -25,7 +25,8 @@ class IVFPQIndex(BaseEstimator):
         self.random_state = random_state
 
     def fit(self, X):
-        _check_count(self.n_probe, "n_probe")
+        if self.n_probe is not None:
+            _check_count(self.n_probe, "n_probe")
         from ..cluster import KMeans
         from ..search import ProductQuantizer
         X = check_array(X)
@@ -45,7 +46,8 @@ class IVFPQIndex(BaseEstimator):
     def query(self, q, k=5):
         if k is not None:
             _check_count(k, "k")
-        _check_count(self.n_probe, "n_probe")
+        if self.n_probe is not None:
+            _check_count(self.n_probe, "n_probe")
         q = np.asarray(q, float).ravel()
         cell_d = np.linalg.norm(self.centroids_ - q, axis=1)
         probe = np.argsort(cell_d)[:self.n_probe]         # nearest cells only

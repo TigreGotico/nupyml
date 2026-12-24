@@ -25,7 +25,8 @@ class CoTraining(BaseEstimator, ClassifierMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
-        _check_count(self.top_k, "top_k")
+        if self.top_k is not None:
+            _check_count(self.top_k, "top_k")
         from ..linear_model import LogisticRegression
         X = check_array(X)
         y = np.asarray(y).copy()

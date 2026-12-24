@@ -67,7 +67,8 @@ class UserBasedCF(BaseEstimator):
         self.k = k
 
     def fit(self, triples):
-        _check_count(self.k, "k")
+        if self.k is not None:
+            _check_count(self.k, "k")
         self.R_, self.M_ = _build_matrix(triples)
         counts = self.M_.sum(axis=1)
         counts[counts == 0] = 1
@@ -77,7 +78,8 @@ class UserBasedCF(BaseEstimator):
         return self
 
     def predict(self, user, item):
-        _check_count(self.k, "k")
+        if self.k is not None:
+            _check_count(self.k, "k")
         check_id(user, item)
         raters = np.where(self.M_[:, item])[0]
         if len(raters) == 0:
@@ -115,7 +117,8 @@ class ItemBasedCF(BaseEstimator):
         self.k = k
 
     def fit(self, triples):
-        _check_count(self.k, "k")
+        if self.k is not None:
+            _check_count(self.k, "k")
         self.R_, self.M_ = _build_matrix(triples)
         item_counts = self.M_.sum(axis=0)
         item_counts[item_counts == 0] = 1
@@ -126,7 +129,8 @@ class ItemBasedCF(BaseEstimator):
         return self
 
     def predict(self, user, item):
-        _check_count(self.k, "k")
+        if self.k is not None:
+            _check_count(self.k, "k")
         check_id(user, item)
         rated = np.where(self.M_[user])[0]
         if len(rated) == 0:

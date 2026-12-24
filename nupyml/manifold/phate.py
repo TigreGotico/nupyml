@@ -45,7 +45,8 @@ class PHATE(BaseEstimator, TransformerMixin):
         self.knn = knn
 
     def fit_transform(self, X, y=None):
-        _check_count(self.knn, "knn")
+        if self.knn is not None:
+            _check_count(self.knn, "knn")
         X = check_array(X)
         P = _diffusion_operator(X, knn_bandwidth=self.knn)
         Pt = np.linalg.matrix_power(P, self.t)        # diffuse t steps

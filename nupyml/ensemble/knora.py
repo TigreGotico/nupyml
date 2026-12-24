@@ -24,7 +24,8 @@ class KNORA(BaseEstimator, ClassifierMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
-        _check_count(self.k, "k")
+        if self.k is not None:
+            _check_count(self.k, "k")
         from ..model_selection import train_test_split
         X = check_array(X); y = np.asarray(y)
         self.classes_ = np.unique(y)
@@ -38,7 +39,8 @@ class KNORA(BaseEstimator, ClassifierMixin):
         return self
 
     def predict(self, X):
-        _check_count(self.k, "k")
+        if self.k is not None:
+            _check_count(self.k, "k")
         from scipy.spatial.distance import cdist
         X = check_array(X)
         D = cdist(X, self.Xval_)

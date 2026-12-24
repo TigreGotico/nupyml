@@ -179,7 +179,8 @@ class IVFIndex(BaseEstimator):
         self.random_state = random_state
 
     def fit(self, X):
-        _check_count(self.n_probe, "n_probe")
+        if self.n_probe is not None:
+            _check_count(self.n_probe, "n_probe")
         from ..cluster import KMeans
         X = check_array(X)
         self.X_ = X
@@ -196,7 +197,8 @@ class IVFIndex(BaseEstimator):
     def query(self, x, k=5):
         if k is not None:
             _check_count(k, "k")
-        _check_count(self.n_probe, "n_probe")
+        if self.n_probe is not None:
+            _check_count(self.n_probe, "n_probe")
         x = np.asarray(x, float).ravel()
         # find the n_probe nearest cells, then scan only their contents
         cdists = np.linalg.norm(self.centroids_ - x, axis=1)
