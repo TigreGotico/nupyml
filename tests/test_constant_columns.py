@@ -40,9 +40,22 @@ def test_standard_scaler_partial_fit_of_a_model_saved_without_the_record():
     np.testing.assert_allclose(scaler.scale_, [np.std([1.0, 3.0, 5.0, 5.0])])
 
 
-def test_power_transformer():
-    data = np.column_stack([np.full(50, 0.3), np.arange(50.0)])
-    model = PowerTransformer().fit(data)
-    value = model.transform([[0.3, 0.0]])[0, 0]
-    assert abs(value) < 1e-12
-    assert 0.1 < model.transform([[1.3, 0.0]])[0, 0] < 10
+def test_standard_scaler_partial_fit_takes_an_empty_first_chunk():
+    scaler = StandardScaler()
+    with np.errstate(invalid="ignore"):         # no rows, no mean
+        scaler.partial_fit(np.zeros((0, 2)))
+    scaler.partial_fit(X)
+    np.testing.assert_allclose(scaler.scale_, [1.0, 2.0])
+    np.testing.assert_allclose(scaler.transform(NEW), [[1.0, 0.0]], atol=1e-12)
+
+
+@pytest.mark.parametrize("method", ["yeo-johnson", "box-cox"])
+@pytest.mark.parametrize("value", [0.3, 1e6])
+def test_power_transformer(method, value):
+    """A constant column gets lambda 1, so its transform is linear."""
+    data = np.column_stack([np.full(50, value), np.arange(1.0, 51.0)])
+    model = PowerTransformer(method).fit(data)
+    unit = value if method == "box-cox" else 1.0
+    assert model.lambdas_[0] == 1.0
+    np.testing.assert_allclose(model.transform([[value, 1.0], [1.5 * value, 1.0]])[:, 0],
+                               [0.0, 0.5 * value / unit], rtol=1e-9, atol=1e-9)
