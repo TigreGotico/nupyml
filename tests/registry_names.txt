@@ -517,6 +517,7 @@ estimator text.KneserNeyLM
 estimator text.LangID
 estimator text.LanguageDetector
 estimator text.LexRank
+estimator text.ModifiedKneserNeyLM
 estimator text.PLSA
 estimator text.SpellCorrector
 estimator text.TextRank
