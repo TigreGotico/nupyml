@@ -7,7 +7,7 @@ import numpy as np
 
 from ..autograd import Tensor
 from ..nn import Linear, Module, Parameter, init
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 from .layers import normalize_adjacency
 
 
@@ -23,6 +23,7 @@ class SGC(Module):
     """
 
     def __init__(self, in_features, out_features, k=2, rng=None):
+        _check_count(k, "k", minimum=0)
         super().__init__()
         self.k = k
         self.linear = Linear(in_features, out_features, rng=rng)
@@ -48,6 +49,7 @@ class APPNP(Module):
     """
 
     def __init__(self, in_features, hidden, n_classes, k=10, alpha=0.1, rng=None):
+        _check_count(k, "k", minimum=0)
         super().__init__()
         rng = check_random_state(rng)
         self.k = k

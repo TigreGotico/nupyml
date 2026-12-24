@@ -101,7 +101,8 @@ def test_trust_score_on_a_line():
     # FirstColumn always says "hi", the first class in sorted order
     np.testing.assert_allclose(model.score_samples([[4.0], [8.0]]),
                                [2.0 / 6.0, 6.0 / 2.0])
-    assert model.score_samples([[11.0]])[0] == np.inf
+    # 11 lies on a row of "hi" and 9 from "lo": the authors' constant keeps it finite
+    np.testing.assert_allclose(model.score_samples([[11.0]]), [9.0 / 1e-12])
     # alpha removes the point in the thinnest region: 100 has radius 88
     trimmed = TrustScoreRejector(FirstColumn(), n_neighbors=2, alpha=0.25).fit(X, y)
     assert sorted(trimmed.class_sets_[0].ravel()) == [10.0, 11.0, 12.0]
@@ -217,3 +218,14 @@ def test_trust_score_of_a_point_that_two_classes_share_is_one():
     X = np.array([[0.0], [0.0], [5.0], [0.0], [0.0], [-5.0]])
     model = TrustScoreRejector(FirstColumn(), n_neighbors=1).fit(X, [0, 0, 0, 1, 1, 1])
     assert model.score_samples([[0.0]]) == [1.0]
+
+
+def test_trust_scores_of_the_training_rows_are_finite():
+    rng = np.random.RandomState(0)
+    y = np.arange(40) % 2
+    X = rng.normal(size=(40, 2)) + 3 * y[:, None]
+    X[1] = X[0]                                 # one point in both classes
+    model = TrustScoreRejector(reject_fraction=0.5).fit(X, y)
+    scores = model.score_samples(X)
+    assert np.isfinite(scores).all() and np.isfinite(model.threshold_)
+    assert scores[0] == 1.0

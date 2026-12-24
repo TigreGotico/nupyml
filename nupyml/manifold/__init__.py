@@ -136,6 +136,7 @@ class Isomap(BaseEstimator, TransformerMixin):
         self.n_neighbors = n_neighbors
 
     def fit_transform(self, X, y=None):
+        _check_count(self.n_neighbors, "n_neighbors")
         X = check_array(X)
         n = len(X)
         if self.n_neighbors >= n:
@@ -221,6 +222,7 @@ class LocallyLinearEmbedding(BaseEstimator):
         self.reg = reg
 
     def fit_transform(self, X, y=None):
+        _check_count(self.n_neighbors, "n_neighbors")
         X = check_array(X)
         n = len(X)
         if self.n_neighbors >= n:

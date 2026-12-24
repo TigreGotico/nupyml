@@ -29,7 +29,7 @@ import numpy as np
 import scipy.cluster.hierarchy as sch
 from scipy.spatial.distance import cdist, pdist
 from ..base import BaseEstimator, ClusterMixin
-from ..utils import check_array
+from ..utils import _check_count, check_array
 
 
 def _single_linkage(X, min_samples):
@@ -144,12 +144,15 @@ class HDBSCAN(BaseEstimator, ClusterMixin):
         self.min_samples = min_samples
 
     def fit(self, X, y=None):
+        if self.min_samples is not None:
+            _check_count(self.min_samples, "min_samples")
         X = check_array(X)
         if len(X) < 2:
             raise ValueError("HDBSCAN needs at least 2 samples")
         if self.min_cluster_size < 2:
             raise ValueError("min_cluster_size must be at least 2")
-        Z = _single_linkage(X, self.min_samples or self.min_cluster_size)
+        Z = _single_linkage(X, self.min_cluster_size if self.min_samples is None
+                            else self.min_samples)
         point_cluster, point_lambda, parent, birth, size = _condense(
             Z, self.min_cluster_size)
         cluster = _excess_of_mass(

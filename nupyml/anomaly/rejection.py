@@ -16,7 +16,7 @@ from scipy.stats import beta
 
 from ..base import BaseEstimator, check_is_fitted, clone
 from ..linear_model import LogisticRegression
-from ..utils import check_array, check_X_y, check_random_state
+from ..utils import _check_count, check_array, check_X_y, check_random_state
 
 
 class _Rejector(BaseEstimator):
@@ -200,6 +200,7 @@ class DeepKNNRejector(_QuantileRejector):
         return X / np.where(norm > 0, norm, 1.0)
 
     def fit(self, X, y=None):
+        _check_count(self.n_neighbors, "n_neighbors")
         X = self._features(X)
         if len(X) <= self.n_neighbors:
             raise ValueError(f"DeepKNNRejector needs more samples than n_neighbors = "
@@ -210,6 +211,7 @@ class DeepKNNRejector(_QuantileRejector):
         return self
 
     def score_samples(self, X):
+        _check_count(self.n_neighbors, "n_neighbors")
         check_is_fitted(self, "tree_data_")
         distance, _ = cKDTree(self.tree_data_).query(self._features(X),
                                                      k=[self.n_neighbors])
@@ -227,7 +229,11 @@ class TrustScoreRejector(_QuantileRejector):
     largest distance to the ``n_neighbors``-th neighbour in the class) is
     removed. The score is the distance to the nearest other class divided by the
     distance to the class that ``estimator`` predicts. A score below 1 means
-    that another class is closer than the predicted one.
+    that another class is closer than the predicted one. As in the authors' code
+    (github.com/google/TrustScore), 1e-12 is added to the distance below the
+    line, so a row that lies on a training row has a large score and not an
+    infinite one. A row on training rows of both classes scores 1. The constant
+    makes the score depend on the scale of the data below about 1e-10.
 
     ``fit`` sets the threshold from the training data, each sample without
     itself.
@@ -243,6 +249,7 @@ class TrustScoreRejector(_QuantileRejector):
         self.reject_fraction = reject_fraction
 
     def fit(self, X, y):
+        _check_count(self.n_neighbors, "n_neighbors")
         X, y = check_X_y(X, y)
         if not 0 <= self.alpha < 1:
             raise ValueError("alpha must be in [0, 1)")
@@ -278,8 +285,8 @@ class TrustScoreRejector(_QuantileRejector):
         own = distance[rows, predicted]
         distance[rows, predicted] = np.inf
         other = distance.min(axis=1)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            score = other / own
+        # the constant of the authors' code keeps a row at distance 0 finite
+        score = other / (own + 1e-12)
         score[(own == 0) & (other == 0)] = 1.0
         return score
 

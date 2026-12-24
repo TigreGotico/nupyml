@@ -8,7 +8,7 @@ grid of DIVERSE high-performers (MAP-Elites), or evolving network STRUCTURE
 """
 import numpy as np
 
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 
 
 class IslandModelGA:
@@ -102,6 +102,7 @@ class NoveltySearch:
         return np.mean(np.sort(d)[:self.k])
 
     def run(self):
+        _check_count(self.k, "k")
         rng = check_random_state(self.random_state)
         lo, hi = np.asarray(self.bounds[0], float), np.asarray(self.bounds[1], float)
         d = len(lo)

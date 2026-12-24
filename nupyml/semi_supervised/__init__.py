@@ -68,6 +68,8 @@ class _BaseLabelPropagation(BaseEstimator, ClassifierMixin):
         _check_count(self.max_iter, "max_iter")
         X = check_array(X)
         y = np.asarray(y)
+        if self.kernel == "knn":
+            _check_count(self.n_neighbors, "n_neighbors")
         labeled = y != -1
         self.classes_ = np.unique(y[labeled])
         k = len(self.classes_)
@@ -108,6 +110,7 @@ class _BaseLabelPropagation(BaseEstimator, ClassifierMixin):
         if self.kernel == "rbf":
             W = np.exp(-self.gamma * cdist(X, self._X_fit, "sqeuclidean"))
         else:
+            _check_count(self.n_neighbors, "n_neighbors")
             tree = cKDTree(self._X_fit)
             _, idx = tree.query(X, k=min(self.n_neighbors, len(self._X_fit)))
             idx = idx.reshape(len(X), -1)     # the tree gives a vector for k=1
@@ -163,6 +166,9 @@ class SelfTrainingClassifier(BaseEstimator, ClassifierMixin):
         self.max_iter = max_iter
 
     def fit(self, X, y):
+        if self.criterion == "k_best":
+            if self.k_best is not None:
+                _check_count(self.k_best, "k_best")
         _check_count(self.max_iter, "max_iter", minimum=0)
         X = _as_rows(X)
         y = np.asarray(y)

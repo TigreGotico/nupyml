@@ -37,7 +37,7 @@ import numpy as np
 import scipy.stats
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted, clone
-from ..utils import check_X_y, check_array, column_or_1d
+from ..utils import _check_count, check_X_y, check_array, column_or_1d
 
 
 # ---------------------------------------------------------------------------
@@ -153,12 +153,14 @@ def _mi_knn_cd(x, y_discrete, k=3):
 
 
 def mutual_info_classif(X, y, n_neighbors=3):
+    _check_count(n_neighbors, "n_neighbors")
     X, y = check_X_y(X, y)
     return np.array([_mi_knn_cd(X[:, j], y, k=n_neighbors)
                      for j in range(X.shape[1])])
 
 
 def mutual_info_regression(X, y, n_neighbors=3):
+    _check_count(n_neighbors, "n_neighbors")
     X, y = check_X_y(X, y, y_numeric=True)
     return np.array([_mi_knn_cc(X[:, j], y, k=n_neighbors)
                      for j in range(X.shape[1])])
@@ -215,6 +217,8 @@ class SelectKBest(_SelectorMixin, BaseEstimator):
         self.k = k
 
     def fit(self, X, y):
+        if self.k != "all":
+            _check_count(self.k, "k", minimum=0)
         self.n_features_in_ = np.asarray(X).shape[1]
         out = self.score_func(X, y)
         self.scores_, self.pvalues_ = out if isinstance(out, tuple) else (out, None)

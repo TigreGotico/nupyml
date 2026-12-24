@@ -8,6 +8,7 @@ predicts the next item from the running hidden state.
 import numpy as np
 
 from ..base import BaseEstimator
+from ..utils import _check_count
 from ..autograd import Tensor
 from .. import nn
 from ._ids import check_ids
@@ -81,6 +82,8 @@ class GRU4Rec(BaseEstimator):
         return self
 
     def recommend(self, session, k=5, exclude_seen=True):
+        if k is not None:
+            _check_count(k, "k", minimum=0)
         session = list(session)
         check_ids(session)
         logits = self._logits(session).data[-1]  # scores after the last item

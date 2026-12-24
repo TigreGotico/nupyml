@@ -161,6 +161,7 @@ class LocalOutlierFactor(BaseEstimator, OutlierMixin):
         return 1.0 / (reach.mean(axis=1) + 1e-10)
 
     def fit(self, X, y=None):
+        _check_count(self.n_neighbors, "n_neighbors")
         X = check_array(X)
         if len(X) < 2:
             raise ValueError(f"LocalOutlierFactor needs at least 2 rows, got {len(X)}")

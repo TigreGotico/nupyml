@@ -1,5 +1,7 @@
 """Wrap any optimizer: let it explore, then pull back toward a slow average."""
 
+from ..utils import _check_count
+
 
 class Lookahead:
     """Wrap any optimizer: let it explore, then pull back toward a slow average.
@@ -22,6 +24,7 @@ class Lookahead:
     """
 
     def __init__(self, base_optimizer, k=5, alpha=0.5):
+        _check_count(k, "k")
         self.base = base_optimizer
         self.k = k
         self.alpha = alpha

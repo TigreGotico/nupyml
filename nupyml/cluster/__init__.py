@@ -310,6 +310,7 @@ class DBSCAN(BaseEstimator, ClusterMixin):
         self.min_samples = min_samples
 
     def fit(self, X, y=None):
+        _check_count(self.min_samples, "min_samples")
         X = check_array(X)
         n = len(X)
         tree = cKDTree(X)
@@ -467,6 +468,8 @@ class SpectralClustering(BaseEstimator, ClusterMixin):
         self.random_state = random_state
 
     def fit(self, X, y=None):
+        if self.affinity == "nearest_neighbors":
+            _check_count(self.n_neighbors, "n_neighbors")
         X = check_array(X)
         n = len(X)
         if self.affinity == "rbf":

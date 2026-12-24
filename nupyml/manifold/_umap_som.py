@@ -8,7 +8,7 @@ import numpy as np
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class UMAP(BaseEstimator, TransformerMixin):
@@ -53,6 +53,7 @@ class UMAP(BaseEstimator, TransformerMixin):
         self.random_state = random_state
 
     def fit_transform(self, X, y=None):
+        _check_count(self.n_neighbors, "n_neighbors")
         X = check_array(X)
         if len(X) < 2:
             raise ValueError(f"UMAP needs at least 2 rows, got {len(X)}")

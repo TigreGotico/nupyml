@@ -8,7 +8,7 @@ low dimensions. This is the classic acceleration behind fast neighbour methods.
 import numpy as np
 
 from ..base import BaseEstimator, check_is_fitted
-from ..utils import check_array
+from ..utils import _check_count, check_array
 from ._extreme import repair
 
 
@@ -49,6 +49,7 @@ class KDTree(BaseEstimator):
 
     def query(self, X, k=1):
         """Return (distances, indices) of the ``k`` nearest training points."""
+        _check_count(k, "k")
         check_is_fitted(self, "tree_")
         X = check_array(X)
         dists = np.empty((len(X), k))

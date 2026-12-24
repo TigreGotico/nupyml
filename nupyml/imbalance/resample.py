@@ -7,7 +7,7 @@ transforming in place, because resampling changes the number of rows.
 import numpy as np
 
 from ..base import BaseEstimator
-from ..utils import check_X_y, check_random_state
+from ..utils import _check_count, check_X_y, check_random_state
 
 
 def _minority_majority(y):
@@ -109,6 +109,7 @@ class SMOTE(BaseEstimator):
         return np.argsort(d, axis=1)[:, :k]
 
     def fit_resample(self, X, y):
+        _check_count(self.k_neighbors, "k_neighbors")
         X, y = check_X_y(X, y)
         rng = check_random_state(self.random_state)
         minority, majority, counts = _minority_majority(y)
@@ -145,6 +146,7 @@ class BorderlineSMOTE(SMOTE):
     """
 
     def fit_resample(self, X, y):
+        _check_count(self.k_neighbors, "k_neighbors")
         from scipy.spatial.distance import cdist
         X, y = check_X_y(X, y)
         rng = check_random_state(self.random_state)
@@ -200,6 +202,7 @@ class ADASYN(BaseEstimator):
         self.random_state = random_state
 
     def fit_resample(self, X, y):
+        _check_count(self.k_neighbors, "k_neighbors")
         from scipy.spatial.distance import cdist
         X, y = check_X_y(X, y)
         rng = check_random_state(self.random_state)
@@ -292,6 +295,7 @@ class NearMiss(BaseEstimator):
         self.n_neighbors = n_neighbors
 
     def fit_resample(self, X, y):
+        _check_count(self.n_neighbors, "n_neighbors")
         from scipy.spatial.distance import cdist
         X, y = check_X_y(X, y)
         minority, majority, counts = _minority_majority(y)

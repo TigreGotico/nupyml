@@ -6,7 +6,7 @@ Mahalanobis distance that respects the labels", each with a different objective.
 import numpy as np
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import _check_count, check_X_y, check_array, check_random_state
 
 
 class ITML(BaseEstimator, TransformerMixin):
@@ -114,6 +114,7 @@ class LFDA(BaseEstimator, TransformerMixin):
         self.n_neighbors = n_neighbors
 
     def fit(self, X, y):
+        _check_count(self.n_neighbors, "n_neighbors")
         from scipy.spatial.distance import cdist
         X, y = check_X_y(X, y)
         n, d = X.shape

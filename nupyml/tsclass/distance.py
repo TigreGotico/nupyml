@@ -9,7 +9,7 @@ Euclidean distance completely lacks.
 import numpy as np
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
-from ..utils import check_array, check_consistent_length, column_or_1d
+from ..utils import _check_count, check_array, check_consistent_length, column_or_1d
 from ..preprocessing import LabelEncoder
 
 
@@ -41,6 +41,7 @@ class KNeighborsTimeSeriesClassifier(BaseEstimator, ClassifierMixin):
         raise ValueError(f"unknown metric {self.metric!r}")
 
     def fit(self, X, y):
+        _check_count(self.n_neighbors, "n_neighbors")
         X = check_array(X, allow_nd=True)
         y = column_or_1d(y)
         check_consistent_length(X, y)
@@ -51,6 +52,7 @@ class KNeighborsTimeSeriesClassifier(BaseEstimator, ClassifierMixin):
         return self
 
     def predict(self, X):
+        _check_count(self.n_neighbors, "n_neighbors")
         check_is_fitted(self, "X_")
         X = check_array(X, allow_nd=True)
         preds = np.empty(len(X), dtype=int)
