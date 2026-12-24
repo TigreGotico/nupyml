@@ -12,7 +12,7 @@ from nupyml.patterns.rulegrowth import rulegrowth
 from nupyml.patterns.rules import apriori, association_rules, eclat, fpgrowth
 
 # (min_support, the number of rows of 4 that a pattern then needs)
-THRESHOLDS = [(0, 1), (1e-12, 1), (0.25, 1), (0.5, 2), (0.75, 3), (1.0, 4)]
+THRESHOLDS = [(0, 1), (1e-12, 1), (0.25, 1), (0.3, 2), (0.5, 2), (0.75, 3), (1.0, 4)]
 
 
 def random_rows(seed):

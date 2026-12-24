@@ -31,6 +31,9 @@ def apriori(transactions, min_support=0.1):
     the transactions per level -- which is exactly what ``fpgrowth`` improves on.
 
     Returns ``{frozenset: support}`` for every frequent itemset.
+
+    A ``min_support`` of 0 gives each itemset that occurs. Their number can grow
+    exponentially with the length of a transaction.
     """
     tx = _support_counts(transactions)
     n = len(tx)
@@ -100,6 +103,9 @@ def fpgrowth(transactions, min_support=0.1):
     to build the tree) instead of one per level. On dense data it is far faster.
 
     Returns ``{frozenset: support}``.
+
+    A ``min_support`` of 0 gives each itemset that occurs. Their number can grow
+    exponentially with the length of a transaction.
     """
     tx = _support_counts(transactions)
     n = len(tx)
@@ -213,6 +219,9 @@ def eclat(transactions, min_support=0.1):
     precisely because it reframes what "counting support" even means.
 
     Zaki (2000). Returns ``{frozenset: support}``.
+
+    A ``min_support`` of 0 gives each itemset that occurs. Their number can grow
+    exponentially with the length of a transaction.
     """
     tx = _support_counts(transactions)
     n = len(tx)

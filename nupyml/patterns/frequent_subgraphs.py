@@ -87,6 +87,7 @@ def frequent_subgraphs(graphs, min_support=0.5, max_edges=3):
     Each graph is undirected, without loops: ``(node_labels, [(u, v, edge_label), ...])``.
     An occurrence can have more edges between its nodes than the pattern. Returns
     ``(pattern, support)`` pairs, where the support is a number of graphs.
+    A ``min_support`` of 0 gives each pattern of up to ``max_edges`` edges that occurs.
     """
     n = len(graphs)
     min_rows = min_count(min_support, n)
