@@ -126,10 +126,18 @@ def test_branch_on_data_raises():
         to_onnx(BranchOnData(), x)
 
 
-def test_unrolled_recurrence_with_dynamic_sequence_raises():
+class Loop(nn.Module):
+    def forward(self, x):
+        total = x[:, 0, :]
+        for t in range(1, x.shape[1]):
+            total = total.tanh() + x[:, t, :]
+        return total
+
+
+def test_unrolled_loop_with_dynamic_sequence_raises():
     x = np.random.default_rng(1).standard_normal((3, 4, 5))
     with pytest.raises(ValueError, match=r"graph structure depends on the input.*'seq'"):
-        to_onnx(nn.RNN(5, 6, rng=0), x, dynamic_axes={"input_0": {0: "batch", 1: "seq"}})
+        to_onnx(Loop(), x, dynamic_axes={"input_0": {0: "batch", 1: "seq"}})
 
 
 def test_unknown_keywords_of_a_module_export_raise():

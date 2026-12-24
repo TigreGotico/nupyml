@@ -551,7 +551,7 @@
    "status": "exported"
   },
   "RNN": {
-   "max_diff_float32": 1.8298611204059512e-07,
+   "max_diff_float32": 2.973442979337104e-07,
    "max_diff_float64": 2.220446049250313e-16,
    "status": "exported"
   },
@@ -1006,7 +1006,7 @@
    "status": "exported"
   },
   "RNN": {
-   "max_diff_float32": 1.8298611204059512e-07,
+   "max_diff_float32": 2.973442979337104e-07,
    "max_diff_float64": 2.220446049250313e-16,
    "status": "exported"
   },
