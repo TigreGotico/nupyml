@@ -110,6 +110,7 @@ class _BaseLabelPropagation(BaseEstimator, ClassifierMixin):
         else:
             tree = cKDTree(self._X_fit)
             _, idx = tree.query(X, k=min(self.n_neighbors, len(self._X_fit)))
+            idx = idx.reshape(len(X), -1)     # the tree gives a vector for k=1
             W = np.zeros((len(X), len(self._X_fit)))
             rows = np.repeat(np.arange(len(X)), idx.shape[1])
             W[rows, idx.ravel()] = 1.0
