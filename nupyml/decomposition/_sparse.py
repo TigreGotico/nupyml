@@ -4,7 +4,7 @@ import scipy.sparse as sp
 import scipy.special
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 from ..utils._sparse import canonical_csr, row_blocks
 
 
@@ -44,6 +44,7 @@ class SparsePCA(BaseEstimator, TransformerMixin):
         self.random_state = random_state
 
     def fit(self, X, y=None):
+        _check_count(self.max_iter, "max_iter", minimum=0)
         X = check_array(X)
         rng = check_random_state(self.random_state)
         self.mean_ = X.mean(axis=0)
@@ -54,6 +55,8 @@ class SparsePCA(BaseEstimator, TransformerMixin):
         code = U[:, :k] * S[:k]
         D = Vt[:k]
         prev = np.inf
+        # max_iter=0 keeps the dense PCA start
+        it, err = -1, np.linalg.norm(Xc - code @ D)
         for it in range(self.max_iter):
             # dictionary step with an L1 penalty, then code step (ridge)
             D = _lasso_cd(Xc.T, code.T, self.alpha, max_iter=20).T
@@ -91,6 +94,7 @@ class DictionaryLearning(BaseEstimator, TransformerMixin):
         self.random_state = random_state
 
     def fit(self, X, y=None):
+        _check_count(self.max_iter, "max_iter")
         X = check_array(X)
         rng = check_random_state(self.random_state)
         n, d = X.shape
@@ -159,6 +163,7 @@ class MiniBatchNMF(BaseEstimator, TransformerMixin):
         self.random_state = random_state
 
     def fit(self, X, y=None):
+        _check_count(self.max_iter, "max_iter")
         X = check_array(X)
         if (X < 0).any():
             raise ValueError("MiniBatchNMF input must be non-negative")
@@ -300,6 +305,7 @@ class LatentDirichletAllocation(BaseEstimator, TransformerMixin):
         return words, (normalised(X, theta, beta[place]).T @ theta).T
 
     def fit(self, X, y=None):
+        _check_count(self.max_iter, "max_iter")
         X = check_array(X, accept_sparse=True)
         if sp.issparse(X):
             X = canonical_csr(X)

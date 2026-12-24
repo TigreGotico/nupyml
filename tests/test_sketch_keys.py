@@ -102,6 +102,7 @@ def test_a_sketch_saved_by_dev_answers_as_before():
     assert np.array_equal(distinct.registers, registers)
 
 
+@pytest.mark.filterwarnings("error::UserWarning")
 def test_a_minhash_index_saved_by_dev_finds_its_sets():
     index = nupyml.load(DATA / "minhash_lsh_dev.npz")
     rng = np.random.RandomState(0)

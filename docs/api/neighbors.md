@@ -12,6 +12,7 @@ Read the docstring of each name for its parameters.
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
 | `GLVQClassifier` | class | `(prototypes_per_class=1, beta=2.0, max_iter=200, random_state=None)` | Generalised learning vector quantisation (Sato and Yamada, 1996). |
+| `HyperdimensionalClassifier` | class | `(n_components=10000, n_levels=21, random_state=None)` | Sum long random vectors into one vector per class (Rahimi et al., 2016). |
 | `KDTree` | class | `(leaf_size=16)` | K-dimensional tree for exact k-nearest-neighbour search. |
 | `KNNDensity` | class | `(k=10)` | Density estimate from the distance to the k-th nearest neighbour. |
 | `KNeighborsClassifier` | class | `(n_neighbors=5, weights='uniform', metric='euclidean')` | Classify by majority vote among the k nearest training points. |

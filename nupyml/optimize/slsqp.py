@@ -2,6 +2,29 @@
 import numpy as np
 
 
+def _independent(J, c, x, tol):
+    """A matrix ``R`` such that ``R J`` has independent rows and ``R J d = -R c`` has the
+    solutions of ``J d = -c``, or None when the rows of ``J`` are independent already.
+
+    The rank does not depend on the length of each row. It raises ``RuntimeError`` when
+    no ``d`` brings each plane within ``tol``, plus rounding, of its place."""
+    length = np.linalg.norm(J, axis=1)
+    length = np.where(length > 0, length, 1)
+    unit = J / length[:, None]
+    rank = np.linalg.matrix_rank(unit)
+    if rank == len(J):
+        return None
+    basis = np.linalg.svd(unit)[0][:, :rank]
+    gap = c / length
+    # The rounding error of c grows with the variables of its row, and that of the
+    # projection with the gap. A large variable of another row gives no slack.
+    slack = max(tol, 1e-13) + 1e-13 * (np.abs(unit) @ np.abs(x) + np.abs(gap).max())
+    if (np.abs(gap - basis @ (basis.T @ gap)) > slack).any():
+        raise RuntimeError("the gradients of the constraints are not independent here, and "
+                           "no step meets all the constraints; they may contradict each other")
+    return basis.T / length
+
+
 def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
     """Solve an equality-constrained problem by a sequence of QPs (Kraft, 1988).
 
@@ -28,8 +51,9 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
     it, with no error.
 
     It raises ``RuntimeError`` when ``max_iter`` steps do not get there, or when no step
-    exists: the constraints contradict each other, their gradients are not independent,
-    or ``f`` has no lower bound.
+    exists: the constraints contradict each other, their gradients are not independent
+    at a point where no step meets all of them, or ``f`` has no lower bound. A constraint
+    that follows from the others, such as the sum of two of them, is allowed.
 
     The damping and the penalty rule are those of Powell, 1978, A fast algorithm for
     nonlinearly constrained optimization calculations, doi:10.1007/BFb0067703, as in
@@ -44,19 +68,26 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
     penalty = 0.0
     g, c, J = grad(x), np.atleast_1d(eq_constraint(x)), np.atleast_2d(eq_jac(x))
     for _ in range(max_iter):
-        m = len(c)
-        # KKT system for min 0.5 d'B d + g'd  s.t.  J d = -c
-        KKT = np.block([[B, J.T], [J, np.zeros((m, m))]])
+        # For one singular system, np.linalg.solve raises with one BLAS kernel and
+        # returns inf, NaN or huge numbers with another. So first combine the
+        # constraints into independent ones.
+        R, A, b = None, J, c
+        if len(c) and np.isfinite(J).all() and np.isfinite(c).all():
+            R = _independent(J, c, x, tol)
+            if R is not None:
+                A, b = R @ J, R @ c
+        # KKT system for min 0.5 d'B d + g'd  s.t.  A d = -b
+        KKT = np.block([[B, A.T], [A, np.zeros((len(b), len(b)))]])
         try:
-            sol = np.linalg.solve(KKT, np.concatenate([-g, -c]))
+            sol = np.linalg.solve(KKT, np.concatenate([-g, -b]))
         except np.linalg.LinAlgError:
-            raise RuntimeError("the gradients of the constraints are not independent here; "
-                               "the constraints may contradict each other, or f has "
-                               "no lower bound") from None
-        if not np.isfinite(sol).all():
+            sol = None
+        if sol is None or not np.isfinite(sol).all():
             raise RuntimeError("the steps grew without limit; the constraints may "
                                "contradict each other, or f has no lower bound")
         d, lam = sol[:n], sol[n:]
+        if R is not None:
+            lam = R.T @ lam                               # one for each constraint
         length = np.linalg.norm(d)
         # A step that is only small beside a large x can come from a wrong B, so the
         # gradient of the Lagrangian must be small beside that of f too.

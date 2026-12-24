@@ -86,9 +86,11 @@ estimator decomposition.TruncatedSVD
 estimator discriminant.LinearDiscriminantAnalysis
 estimator discriminant.QuadraticDiscriminantAnalysis
 estimator discriminant.RegularizedDiscriminantAnalysis
+estimator discriminant.StreamingLinearDiscriminantAnalysis
 estimator drift.ADWIN
 estimator drift.DDM
 estimator drift.EDDM
+estimator drift.FOCuS
 estimator drift.KSWIN
 estimator drift.PageHinkley
 estimator dummy.DummyClassifier
@@ -233,6 +235,9 @@ estimator hmm.HiddenSemiMarkovModel
 estimator hmm.MultinomialHMM
 estimator image.BagOfVisualWords
 estimator image.GaussianMixtureBackground
+estimator image.HOGDetector
+estimator image.LBPFaceRecognizer
+estimator image.MOSSETracker
 estimator image.MeanShiftSegmentation
 estimator image.MotionHistory
 estimator image.SingleGaussianBackground
@@ -293,6 +298,7 @@ estimator kernel_approximation.RBFSampler
 estimator kernel_approximation.SkewedChi2Sampler
 estimator linear_model.ARDRegression
 estimator linear_model.AROWClassifier
+estimator linear_model.AnalyticIncrementalClassifier
 estimator linear_model.BayesianRidge
 estimator linear_model.ElasticNet
 estimator linear_model.ElasticNetCV
@@ -371,6 +377,7 @@ estimator naive_bayes.GaussianNB
 estimator naive_bayes.MultinomialNB
 estimator naive_bayes.TreeAugmentedNB
 estimator neighbors.GLVQClassifier
+estimator neighbors.HyperdimensionalClassifier
 estimator neighbors.KDTree
 estimator neighbors.KNNDensity
 estimator neighbors.KNeighborsClassifier
@@ -476,7 +483,9 @@ estimator sequence.HashedLinearTagger
 estimator sequence.LinearChainCRF
 estimator sequence.MEMM
 estimator sequence.SPRING
+estimator sequence.StochasticEditDistance
 estimator sequence.StructuredPerceptron
+estimator sequence.TriangularChainCRF
 estimator signal.KalmanEchoCanceller
 estimator signal.MCRANoiseTracker
 estimator signal.MultidelayEchoCanceller
@@ -487,11 +496,13 @@ estimator signal.Resampler
 estimator signal.SOSFilter
 estimator signal.StatisticalVAD
 estimator signal.UnbiasedMMSENoiseTracker
+estimator stats.BettingConfidenceSequence
 estimator stats.GLM
 estimator stats.Logit
 estimator stats.OLS
 estimator stats.Poisson
 estimator stats.Probit
+estimator stats.SPRT
 estimator stats.WLS
 estimator streaming.FTRLProximal
 estimator streaming.Hedge
@@ -510,6 +521,7 @@ estimator svm.NuSVC
 estimator svm.NuSVR
 estimator svm.SVC
 estimator svm.SVR
+estimator text.FastTextClassifier
 estimator text.GzipClassifier
 estimator text.HeLI
 estimator text.KneserNeyLM
@@ -521,6 +533,7 @@ estimator text.PLSA
 estimator text.SpellCorrector
 estimator text.TextRank
 estimator text.UnigramTokenizer
+estimator text.YarowskyDecisionList
 estimator timeseries.ARIMA
 estimator timeseries.ARMA
 estimator timeseries.AutoETS
@@ -686,6 +699,8 @@ module nn.MSLELoss
 module nn.MarginRankingLoss
 module nn.MaskedAutoEncoder
 module nn.MaskedLinear
+module nn.MatryoshkaEncoder
+module nn.MatryoshkaLoss
 module nn.MaxPool2d
 module nn.Maxout
 module nn.Mish

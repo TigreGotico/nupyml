@@ -155,12 +155,14 @@ def lsuv(layers_weights, forward_fn, X, tol=0.1, max_iter=10, rng=None):
                 if len(outputs) != len(layers_weights):
                     raise ValueError(f"forward_fn returned {len(outputs)} outputs for "
                                      f"{len(layers_weights)} weights")
-                variance = np.var(Tensor._wrap(outputs[i]).data)
+                output = Tensor._wrap(outputs[i]).data
+                variance = np.var(output)
                 if not np.isfinite(variance):
                     raise ValueError(f"the output of layer {i} is not finite on this batch")
                 if abs(variance - 1.0) < tol:
                     break
-                if variance == 0:
+                # the variance of a constant output can be a rounding residue
+                if variance == 0 or np.ptp(output) == 0:
                     raise ValueError(f"the output of layer {i} is constant on this batch, "
                                      "so no scale gives it unit variance")
                 w.data /= np.sqrt(variance)

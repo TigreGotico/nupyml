@@ -14,10 +14,12 @@ import numpy as np
 
 from ..base import BaseEstimator
 from ..utils import check_random_state
+from ._ids import check_id, check_ids
 
 
 def _build_matrix(triples):
     triples = [(int(u), int(i), float(r)) for u, i, r in triples]
+    check_ids([t[:2] for t in triples])
     n_users = max(u for u, _, _ in triples) + 1
     n_items = max(i for _, i, _ in triples) + 1
     R = np.zeros((n_users, n_items))
@@ -34,6 +36,12 @@ def _cosine_sim(A):
     norm[norm == 0] = 1.0
     An = A / norm
     return An @ An.T
+
+
+def _centre(R, M, means):
+    """Subtract each row's mean from its ratings; a flat row becomes exact zeros."""
+    flat = np.where(M, R, -np.inf).max(axis=1) == np.where(M, R, np.inf).min(axis=1)
+    return (R - means[:, None]) * (M & ~flat[:, None])
 
 
 class UserBasedCF(BaseEstimator):
@@ -63,12 +71,12 @@ class UserBasedCF(BaseEstimator):
         counts = self.M_.sum(axis=1)
         counts[counts == 0] = 1
         self.user_means_ = (self.R_ * self.M_).sum(axis=1) / counts
-        centred = (self.R_ - self.user_means_[:, None]) * self.M_
-        self.sim_ = _cosine_sim(centred)
+        self.sim_ = _cosine_sim(_centre(self.R_, self.M_, self.user_means_))
         np.fill_diagonal(self.sim_, 0.0)       # a user is not their own neighbour
         return self
 
     def predict(self, user, item):
+        check_id(user, item)
         raters = np.where(self.M_[:, item])[0]
         if len(raters) == 0:
             return float(self.user_means_[user])
@@ -109,12 +117,13 @@ class ItemBasedCF(BaseEstimator):
         item_counts = self.M_.sum(axis=0)
         item_counts[item_counts == 0] = 1
         self.item_means_ = (self.R_ * self.M_).sum(axis=0) / item_counts
-        centred = ((self.R_ - self.item_means_[None, :]) * self.M_).T   # items x users
-        self.sim_ = _cosine_sim(centred)
+        # items x users
+        self.sim_ = _cosine_sim(_centre(self.R_.T, self.M_.T, self.item_means_))
         np.fill_diagonal(self.sim_, 0.0)
         return self
 
     def predict(self, user, item):
+        check_id(user, item)
         rated = np.where(self.M_[user])[0]
         if len(rated) == 0:
             return float(self.item_means_[item])
@@ -181,12 +190,16 @@ class SLIM(BaseEstimator):
         return self
 
     def predict(self, user, item):
+        check_id(user, item)
         return float(self.R_[user] @ self.W_[:, item])
 
     def recommend(self, user, n=10, exclude=None):
+        check_ids(user)
         scores = self.R_[user] @ self.W_
         if exclude is not None:
-            scores[list(exclude)] = -np.inf
+            exclude = list(exclude)
+            check_ids(exclude)
+            scores[exclude] = -np.inf
         return np.argsort(scores)[::-1][:n]
 
 

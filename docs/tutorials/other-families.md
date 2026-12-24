@@ -27,13 +27,13 @@ print(x.round(3), round(float(fx), 6))
 | `timeseries` | `KalmanFilter`, `ExtendedKalmanFilter`, `UnscentedKalmanFilter`, `ParticleFilter`, `ARIMA`, `SARIMA`, `VECM`, `DynamicFactorModel`, `HoltWinters`, `STL`, `Croston`, `CrostonSBA`, `CrostonTSB`, `Theta`, `SSA`, `sax`, `GARCH`, `VAR`, `AutoETS`, `ProphetForecaster`, `MSTL`, `TBATS`, `BayesianStructuralTimeSeries`, `KalmanEM`, `reconcile_forecasts` (MinT), `NBeats`, `DeepAR`, `KShape`, `SPOT`, `BayesianVAR` |
 | `tsclass` | `Rocket`, `MiniRocket`, `BOSS`, `ShapeletTransform`, `KNeighborsTimeSeriesClassifier`, `matrix_profile` with `motif` and `discord` |
 | `sequence` | `dtw_distance`, `dtw_path`, `SPRING` (a template in a stream), edit distances, and the taggers of [Sequence labelling](../09-sequence-labelling.md) |
-| `causal` | `InversePropensityWeighting`, `DoublyRobust`, `InstrumentalVariables`, `DoubleML`, `TLearner`, `XLearner`, `RLearner`, `CausalForest`, `RegressionDiscontinuity`, `SyntheticControl`, `difference_in_differences`, `notears_linear` |
-| `explain` | `KernelSHAP`, `TreeSHAP`, `LIME`, `partial_dependence`, `ice`, `integrated_gradients`, `accumulated_local_effects`, `h_statistic`, `Anchors`, `counterfactual`, `surrogate_tree`, `ExplainableBoostingClassifier` |
+| `causal` | `InversePropensityWeighting`, `DoublyRobust`, `InstrumentalVariables`, `DoubleML`, `TLearner`, `XLearner`, `RLearner`, `CausalForest`, `RegressionDiscontinuity`, `SyntheticControl`, `difference_in_differences`, `notears_linear`, `self_normalized_ips`, `switch_estimator` |
+| `explain` | `KernelSHAP`, `TreeSHAP`, `LIME`, `partial_dependence`, `ice`, `integrated_gradients`, `accumulated_local_effects`, `h_statistic`, `Anchors`, `counterfactual`, `surrogate_tree`, `ExplainableBoostingClassifier`, `knn_shapley` |
 | `fairness` | Group metrics (demographic parity, equal opportunity, equalised odds, predictive parity), `Reweighing`, `CorrelationRemover`, `ExponentiatedGradientReduction`, `ThresholdOptimizer` |
 | `rl` | Bandits (`EpsilonGreedy`, `UCB1`, `ThompsonSampling`, `LinUCB`, `EXP3`), tabular RL (`QLearning`, `SARSA`), `DQN`, `PPO`, `DDPG`, `TD3`, `SAC`, `MCTS`, `DynaQ` |
 | `evolutionary` | `CMAES`, `EvolutionStrategy`, `DifferentialEvolution`, `SHADE`, `ParticleSwarm`, `GeneticProgram`, `CartesianGP`, `SymbolicRegressor`, `NSGA2`, `SPEA2`, `MOEAD`, `NEAT`, `MAPElites`, `NoveltySearch`, `IslandModelGA`, `AntColonyOptimization`, `HarmonySearch`, `MemeticAlgorithm`, `UMDA`, `CompactGA`, `GreyWolfOptimizer` |
 | `optimize` | `linprog_simplex`, `quadratic_program`, `conjugate_gradient`, `fista`, `admm_lasso`, `nelder_mead`, `lbfgs`, `levenberg_marquardt`, `frank_wolfe`, `powell`, `cross_entropy_method`, `trust_region_newton_cg`, `interior_point_qp`, `slsqp`, `augmented_lagrangian`, `spsa`, `svrg`, `saga`, `mirror_descent`, `owlqn`, `proximal_newton`, `basin_hopping`, `simulated_annealing`, `particle_swarm`, `greedy_set_cover` |
-| `signal` | `dwt`, `idwt`, `wavelet_denoise`, `stft`, `istft`, `spectrogram`, `mel_spectrogram`, `mfcc`, `emd`, `find_peaks`, `envelope`, `zero_crossing_rate`. Speech: `delta`, `shifted_delta_cepstra`, `cmvn`, `PCEN`, `levinson_durbin`, `lpc`, `lpc_to_cepstrum`, `real_cepstrum`, `lpc_to_lsf`, `lsf_to_lpc`, `preemphasis`, `rasta_filter`, `plp`, `detect_endpoints`, `StatisticalVAD`, `yin`. Filters and rates: `butterworth`, `sos_filter`, `SOSFilter`, `filtfilt_sos`, `kaiser_fir`, `resample_poly`, `Resampler`. Echo and noise: `NLMSEchoCanceller`, `MultidelayEchoCanceller`, `KalmanEchoCanceller`, `UnbiasedMMSENoiseTracker`, `MCRANoiseTracker`, `log_mmse_gain`, `OMLSAEnhancer` |
+| `signal` | `dwt`, `idwt`, `wavelet_denoise`, `stft`, `istft`, `spectrogram`, `mel_spectrogram`, `mfcc`, `emd`, `find_peaks`, `envelope`, `zero_crossing_rate`, `permutation_entropy`. Speech: `delta`, `shifted_delta_cepstra`, `cmvn`, `PCEN`, `levinson_durbin`, `lpc`, `lpc_to_cepstrum`, `real_cepstrum`, `lpc_to_lsf`, `lsf_to_lpc`, `preemphasis`, `rasta_filter`, `plp`, `detect_endpoints`, `StatisticalVAD`, `yin`. Filters and rates: `butterworth`, `sos_filter`, `SOSFilter`, `filtfilt_sos`, `kaiser_fir`, `resample_poly`, `Resampler`. Echo and noise: `NLMSEchoCanceller`, `MultidelayEchoCanceller`, `KalmanEchoCanceller`, `UnbiasedMMSENoiseTracker`, `MCRANoiseTracker`, `log_mmse_gain`, `OMLSAEnhancer` |
 | `tensor`, `matrix` | `cp_decomposition`, `tucker_decomposition`, `tensor_train`, `non_negative_cp`, `RobustPCA`, `SoftImpute`, `singular_value_threshold` |
 | `ordinal`, `nonparametric` | `OrdinalLogistic`, `OrdinalRidge`, `GAM`, `LOESS`, `MARS`, `RuleFit`, `KernelRidge`, `NadarayaWatson`, `ConditionalKDE`, `SplineTransformer` |
 | `search`, `streaming`, `patterns` | `LSHForest`, `IVFIndex`, `ProductQuantizer`, `BloomFilter`, `CountMinSketch`, `HyperLogLog`, `TDigest`, `FTRLProximal`, `Hedge`, `HoeffdingTree`, `OnlineCovariance`, `OnlineQuantile`, `apriori`, `fpgrowth`, `eclat`, `prefixspan`, `gsp`, `high_utility_itemsets`, `frequent_subgraphs`, `rulegrowth` |
@@ -136,6 +136,34 @@ print(sketch.top(2))
 # [('a', 4), ('b', 2)]
 ```
 
+## Value of a policy from logs
+
+A log has, for each round, the action that the logging policy chose, the probability of that choice and the reward. These two functions estimate the mean reward that a different policy would get, so you can test a dialogue rule before a user sees it. See [`causal`](../api/causal.md).
+
+`self_normalized_ips` weights each logged reward by the target probability divided by the logging probability, and divides by the sum of the weights. `switch_estimator` uses the weights only up to a threshold `tau`. Above it, a reward model that you supply takes their place. With `tau=None` the function picks the threshold, and then needs `max_reward`.
+
+```python
+import numpy as np
+from nupyml.causal import self_normalized_ips, switch_estimator
+
+rng = np.random.default_rng(0)
+n = 4000
+context = rng.integers(2, size=n)
+logging = np.full((n, 2), 0.5)                 # the old rule chooses at random
+actions = rng.integers(2, size=n)
+rewards = (rng.random(n) < np.where(actions == context, 0.8, 0.2)).astype(float)
+target = np.eye(2)[context]                    # the new rule: action = context
+
+logged = logging[np.arange(n), actions]
+print(round(self_normalized_ips(rewards, logged, target[np.arange(n), actions]), 2))
+value, tau = switch_estimator(rewards, actions, logging, target, max_reward=1.0)
+print(round(value, 2), tau)
+# 0.79
+# 0.81 2.0
+```
+
+The logging policy must give a positive probability to each action that the target policy can choose. Both estimates trust the logged probabilities, so record them when you make the choice.
+
 ## Sequential rules
 
 `rulegrowth` finds rules of the form "after A and B comes C" in many ordered logs, for example one log for each day. The order inside each side of a rule is free. All items of the left side come before all items of the right side. `support` is the fraction of the logs where the rule holds. `confidence` is the fraction of the logs with the left side where the rule holds. An element of a log is one event, or a set of events at the same time.
@@ -152,6 +180,22 @@ for r in rules:
 ```
 
 The number of rules can grow exponentially when `min_support` is low and the logs are long. Set `max_antecedent` and `max_consequent`, or raise `min_support`.
+
+## Values of training rows
+
+`knn_shapley` gives each training row its exact Shapley value for a k-nearest-neighbour classifier. It needs held-out rows with labels that you trust, and it sorts the training rows one time for each of them. A row with a low or negative value frequently has a wrong label. Look at such rows before you remove them.
+
+```python
+import numpy as np
+from nupyml.explain import knn_shapley
+
+X = np.array([[0.0], [0.1], [0.2], [5.0], [5.1], [5.2]])
+y = np.array(["on", "off", "on", "off", "off", "off"])  # the second label is wrong
+X_held = np.array([[0.05], [0.11], [0.19]])
+values = knn_shapley(X, y, X_held, np.array(["on", "on", "on"]), n_neighbors=2)
+print(values.argmin(), bool(values[1] < 0), round(float(values.sum()), 3))
+# 1 True 0.5
+```
 
 ## How the solvers and planners end
 
