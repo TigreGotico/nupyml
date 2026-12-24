@@ -2,7 +2,7 @@
 import numpy as np
 
 from ..base import BaseEstimator, check_is_fitted
-from ..utils import check_array
+from ..utils import _check_count, check_array
 
 
 class EmpiricalCovariance(BaseEstimator):
@@ -234,6 +234,7 @@ class MinCovDet(BaseEstimator):
         self.random_state = random_state
 
     def fit(self, X, y=None):
+        _check_count(self.n_trials, "n_trials")
         from ..utils import check_random_state
         X = check_array(X)
         rng = check_random_state(self.random_state)

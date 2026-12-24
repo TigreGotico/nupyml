@@ -64,6 +64,18 @@ def test_dynamic_sequence_axis_of_transformer():
         assert np.abs(got - want).max() < 1e-4
 
 
+@pytest.mark.parametrize("name", ["AttentionMILPooling", "AttentionMILPooling gated"])
+def test_dynamic_bag_length_of_attention_mil_pooling(name):
+    row = next(r for r in ROWS if r.name == name)
+    model, proto = M.export(row, np.float32)
+    rng = np.random.default_rng(5)
+    for bags, instances in ((2, 9), (4, 1)):
+        x = rng.standard_normal((bags, instances, 3))
+        got, want = _ort(proto, (x,)), _outputs(model, (x,))
+        assert [g.shape for g in got] == [w.shape for w in want] == [(bags, 3), (bags, instances)]
+        assert max(np.abs(g - w).max() for g, w in zip(got, want)) < 1e-4
+
+
 def test_dynamic_sequence_axis_of_embedding():
     row = next(r for r in ROWS if r.name == "EmbeddingLinear")
     model, proto = M.export(row, np.float32)

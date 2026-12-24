@@ -34,7 +34,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, ClassifierMixin, clone, check_is_fitted
-from ..utils import _as_rows, check_X_y, check_array
+from ..utils import _as_rows, _check_count, check_X_y, check_array
 
 
 class _BaseLabelPropagation(BaseEstimator, ClassifierMixin):
@@ -63,6 +63,7 @@ class _BaseLabelPropagation(BaseEstimator, ClassifierMixin):
         raise ValueError(f"Unknown kernel: {self.kernel!r}")
 
     def fit(self, X, y):
+        _check_count(self.max_iter, "max_iter")
         X = check_array(X)
         y = np.asarray(y)
         labeled = y != -1
@@ -159,12 +160,14 @@ class SelfTrainingClassifier(BaseEstimator, ClassifierMixin):
         self.max_iter = max_iter
 
     def fit(self, X, y):
+        _check_count(self.max_iter, "max_iter", minimum=0)
         X = _as_rows(X)
         y = np.asarray(y)
         has_label = y != -1
         self.classes_ = np.unique(y[has_label])
         transduction = y.copy()
         self.labeled_iter_ = np.where(has_label, 0, -1)
+        it = 0
         for it in range(1, self.max_iter + 1):
             if has_label.all():
                 break
@@ -202,6 +205,10 @@ class SelfTrainingClassifier(BaseEstimator, ClassifierMixin):
 from .co_training import CoTraining
 from .tri_training import TriTraining
 from .pu_classifier import PUClassifier
+from .confident_learning import (
+    confident_joint, label_noise_joint, label_quality_margin, find_label_issues,
+)
 
 __all__ = ["LabelPropagation", "LabelSpreading", "SelfTrainingClassifier",
-           "CoTraining", "TriTraining", "PUClassifier"]
+           "CoTraining", "TriTraining", "PUClassifier", "confident_joint",
+           "label_noise_joint", "label_quality_margin", "find_label_issues"]

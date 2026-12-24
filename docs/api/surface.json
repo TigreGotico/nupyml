@@ -79,7 +79,11 @@
   ],
   "function_names": [
    "conformal_risk_control",
-   "expected_calibration_error"
+   "expected_calibration_error",
+   "learn_then_test",
+   "rcps_threshold",
+   "risk_p_value",
+   "risk_upper_bound"
   ]
  },
  "causal": {
@@ -100,6 +104,8 @@
    "difference_in_differences",
    "notears_linear",
    "propensity_score",
+   "self_normalized_ips",
+   "switch_estimator",
    "uplift_score"
   ]
  },
@@ -213,7 +219,8 @@
   "class_names": [
    "LinearDiscriminantAnalysis",
    "QuadraticDiscriminantAnalysis",
-   "RegularizedDiscriminantAnalysis"
+   "RegularizedDiscriminantAnalysis",
+   "StreamingLinearDiscriminantAnalysis"
   ],
   "function_names": []
  },
@@ -222,6 +229,7 @@
    "ADWIN",
    "DDM",
    "EDDM",
+   "FOCuS",
    "KSWIN",
    "PageHinkley"
   ],
@@ -402,6 +410,7 @@
    "h_statistic",
    "ice",
    "integrated_gradients",
+   "knn_shapley",
    "partial_dependence",
    "permutation_importance",
    "surrogate_tree"
@@ -558,6 +567,9 @@
   "class_names": [
    "BagOfVisualWords",
    "GaussianMixtureBackground",
+   "HOGDetector",
+   "LBPFaceRecognizer",
+   "MOSSETracker",
    "MeanShiftSegmentation",
    "MotionHistory",
    "SingleGaussianBackground",
@@ -574,6 +586,7 @@
    "blob_detection",
    "block_matching",
    "block_mean_hash",
+   "border_following",
    "bradley_threshold",
    "canny",
    "chamfer_distance_transform",
@@ -743,6 +756,7 @@
   "class_names": [
    "ARDRegression",
    "AROWClassifier",
+   "AnalyticIncrementalClassifier",
    "BayesianRidge",
    "ElasticNet",
    "ElasticNetCV",
@@ -955,6 +969,7 @@
  "neighbors": {
   "class_names": [
    "GLVQClassifier",
+   "HyperdimensionalClassifier",
    "KDTree",
    "KNNDensity",
    "KNeighborsClassifier",
@@ -986,6 +1001,8 @@
    "ApproxNDCGLoss",
    "ArcFaceLoss",
    "AsymmetricLoss",
+   "AttentionMILClassifier",
+   "AttentionMILPooling",
    "AutoEncoder",
    "AvgPool2d",
    "BCELoss",
@@ -1038,6 +1055,8 @@
    "EnergyBasedModel",
    "EvidentialLoss",
    "ExponentialLR",
+   "FastGRNN",
+   "FastGRNNCell",
    "FiLM",
    "Flatten",
    "FocalLoss",
@@ -1098,6 +1117,8 @@
    "MaskedAutoEncoder",
    "MaskedLinear",
    "MaskingAugment",
+   "MatryoshkaEncoder",
+   "MatryoshkaLoss",
    "MaxPool2d",
    "Maxout",
    "Mish",
@@ -1274,6 +1295,7 @@
    "douglas_rachford",
    "fista",
    "frank_wolfe",
+   "greedy_set_cover",
    "interior_point_qp",
    "lasso_fista",
    "lbfgs",
@@ -1325,7 +1347,8 @@
    "frequent_subgraphs",
    "gsp",
    "high_utility_itemsets",
-   "prefixspan"
+   "prefixspan",
+   "rulegrowth"
   ]
  },
  "persistence": {
@@ -1503,7 +1526,12 @@
    "SelfTrainingClassifier",
    "TriTraining"
   ],
-  "function_names": []
+  "function_names": [
+   "confident_joint",
+   "find_label_issues",
+   "label_noise_joint",
+   "label_quality_margin"
+  ]
  },
  "sequence": {
   "class_names": [
@@ -1513,7 +1541,9 @@
    "LinearChainCRF",
    "MEMM",
    "SPRING",
-   "StructuredPerceptron"
+   "StochasticEditDistance",
+   "StructuredPerceptron",
+   "TriangularChainCRF"
   ],
   "function_names": [
    "damerau_levenshtein",
@@ -1551,6 +1581,7 @@
    "envelope",
    "filtfilt_sos",
    "find_peaks",
+   "hyperbolic_location",
    "idwt",
    "istft",
    "kaiser_fir",
@@ -1562,6 +1593,7 @@
    "lsf_to_lpc",
    "mel_spectrogram",
    "mfcc",
+   "permutation_entropy",
    "plp",
    "preemphasis",
    "rasta_filter",
@@ -1578,11 +1610,13 @@
  },
  "stats": {
   "class_names": [
+   "BettingConfidenceSequence",
    "GLM",
    "Logit",
    "OLS",
    "Poisson",
    "Probit",
+   "SPRT",
    "WLS"
   ],
   "function_names": [
@@ -1676,16 +1710,21 @@
  "text": {
   "class_names": [
    "AhoCorasick",
+   "FastTextClassifier",
    "GzipClassifier",
    "HeLI",
    "KneserNeyLM",
    "LangID",
    "LanguageDetector",
+   "LevenshteinAutomaton",
+   "LevenshteinDictionary",
    "LexRank",
+   "ModifiedKneserNeyLM",
    "PLSA",
    "SpellCorrector",
    "TextRank",
-   "UnigramTokenizer"
+   "UnigramTokenizer",
+   "YarowskyDecisionList"
   ],
   "function_names": [
    "beam_search",

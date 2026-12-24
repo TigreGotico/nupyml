@@ -10,7 +10,7 @@ import numpy as np
 from ..autograd import Tensor
 from ..autograd import functional as F
 from ..nn import Sequential, Linear, ReLU, Adam
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 
 
 def _mlp(n_in, n_out, hidden, rng):
@@ -146,6 +146,7 @@ class PPO:
         return out
 
     def update(self, states, actions, rewards, dones, last_state=None):
+        _check_count(self.epochs, "epochs")
         s = np.asarray(states, float)
         a = np.asarray(actions)
         after = 0.0 if last_state is None else self.critic(

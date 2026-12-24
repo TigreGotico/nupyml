@@ -172,6 +172,8 @@ class Hedge(BaseEstimator):
 
     def update(self, expert_losses):
         """Down-weight each expert by the exponential of its loss."""
+        if not hasattr(self, "weights_"):
+            self.reset()
         losses = np.asarray(expert_losses, float)
         self.cumulative_loss_ += losses
         # multiplicative weights: the good experts keep their mass, the bad ones

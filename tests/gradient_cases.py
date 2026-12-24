@@ -115,6 +115,11 @@ CASES = {
         x, h, lengths=[3, 2], reverse=True)),
     "nn.GRU": case(SEQUENCE),
     "nn.GRU/lengths": case(SEQUENCE, call=lambda m, x: m(x, lengths=[3, 2])),
+    "nn.FastGRNN": case(SEQUENCE),
+    "nn.FastGRNN/lengths and h0": case(SEQUENCE, Y[:2], call=lambda m, x, h: m(
+        x, h, lengths=[3, 2], reverse=True)),
+    "nn.FastGRNN/low rank": case(SEQUENCE, model=lambda: nn.FastGRNN(4, 4, 2, 3, rng=0)),
+    "nn.FastGRNNCell": case(X, Y),
     "nn.LSTM": case(SEQUENCE),
     "nn.LSTM/lengths": case(SEQUENCE, call=lambda m, x: m(x, lengths=[3, 2])),
     "nn.Bidirectional": case(SEQUENCE),
@@ -139,7 +144,12 @@ CASES = {
     "nn.MixtureDensityNetwork": case(X),
     "nn.MixtureDensityNetwork/nll": case(X, Fixed(normal(5)), call=method("nll")),
     "nn.SiameseNetwork": case(X, Y, model=lambda: nn.SiameseNetwork(nn.Linear(4, 3, rng=0))),
+    "nn.MatryoshkaLoss": case(X, Y, model=lambda: nn.MatryoshkaLoss(nn.InfoNCELoss(), [2, 4])),
+    "nn.MatryoshkaEncoder": case(X, model=lambda: nn.MatryoshkaEncoder(nn.Linear(4, 4, rng=0), 2)),
     "nn.DeepSets": case(SEQUENCE),
+    "nn.AttentionMILPooling": case(SEQUENCE),
+    "nn.AttentionMILPooling/mask": case(SEQUENCE, call=lambda m, x: m(
+        x, mask=np.array([[True, True, False], [False, True, False]]))),
     "nn.SetTransformer": case(SEQUENCE),
     "nn.PointNet": case(SEQUENCE),
     "nn.PointerNetwork": case(Fixed(normal(4)), Fixed([2, 0, 3, 1]), call=lambda m, *x: F.softmax(

@@ -1,7 +1,7 @@
 """Generate programs from a GRAMMAR via an integer genotype (O'Neill & Ryan)."""
 import numpy as np
 from ..base import BaseEstimator
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 
 
 class GrammaticalEvolution(BaseEstimator):
@@ -42,6 +42,7 @@ class GrammaticalEvolution(BaseEstimator):
         return "".join(out)
 
     def fit(self):
+        _check_count(self.generations, "generations")
         rng = check_random_state(self.random_state)
         pop = rng.randint(0, 256, (self.pop_size, self.genome_length))
         best, best_fit = None, -np.inf

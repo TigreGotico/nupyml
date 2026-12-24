@@ -5,7 +5,7 @@ import scipy.special
 from scipy.special import betaln, digamma, gammaln, logsumexp
 
 from ..base import BaseEstimator, ClusterMixin, DensityMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class BayesianGaussianMixture(BaseEstimator, DensityMixin, ClusterMixin):
@@ -157,11 +157,16 @@ class BayesianGaussianMixture(BaseEstimator, DensityMixin, ClusterMixin):
                      - 0.5 * d * np.sum(np.log(self.mean_precision_)))
 
     def fit(self, X, y=None):
+        _check_count(self.max_iter, "max_iter", minimum=0)
         X = check_array(X)
         rng = check_random_state(self.random_state)
         self._init_priors(X)
         resp = self._init_params(X, rng)
-        prev = -np.inf
+        prev, it = -np.inf, -1
+        if self.max_iter == 0:      # the posterior of the start is the model
+            self._m_step(X, resp)
+            resp, log_resp, _ = self._e_step(X)
+            bound = self._lower_bound(log_resp)
         for it in range(self.max_iter):
             self._m_step(X, resp)
             resp, log_resp, _ = self._e_step(X)

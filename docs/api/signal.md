@@ -30,6 +30,7 @@ Read the docstring of each name for its parameters.
 | `envelope` | function | `(x)` | Amplitude envelope via the analytic signal (\|Hilbert transform\|). |
 | `filtfilt_sos` | function | `(sos, x, padlen=None)` | Zero-phase filtering: run the sections forward, then backward. |
 | `find_peaks` | function | `(x, height=None, distance=1)` | Indices of local maxima, optionally above ``height`` and ``distance`` apart. |
+| `hyperbolic_location` | function | `(sensors, delays, speed=343.0, covariance=None)` | Position of a source from its delays between sensors. |
 | `idwt` | function | `(coeffs, wavelet='db2')` | Invert :func:`dwt`. |
 | `istft` | function | `(S, frame_length=256, hop=None, window='hann')` | Invert :func:`stft` by weighted overlap-add (Griffin and Lim, 1984). |
 | `kaiser_fir` | function | `(cutoff, width, attenuation=60.0, btype='lowpass', fs=2.0)` | Linear-phase FIR filter by the windowed-sinc method with a Kaiser window |
@@ -41,6 +42,7 @@ Read the docstring of each name for its parameters.
 | `lsf_to_lpc` | function | `(lsf)` | The polynomial ``A(z)`` of increasing line spectral frequencies, the |
 | `mel_spectrogram` | function | `(x, sr=16000, frame_length=256, hop=None, n_filters=26)` | Spectrogram warped onto the mel scale -- frequency as the ear hears it. |
 | `mfcc` | function | `(x, sr=16000, frame_length=256, hop=None, n_filters=26, n_coeffs=13)` | Mel-Frequency Cepstral Coefficients -- the classic speech feature. |
+| `permutation_entropy` | function | `(x, order=3, delay=1, normalize=False)` | Permutation entropy of a series, in bits (Bandt and Pompe, 2002). |
 | `plp` | function | `(x, sr=16000, frame_length=256, hop=None, order=5, n_coeffs=None, rasta=False)` | Perceptual linear prediction cepstra (Hermansky, 1990, "Perceptual linear |
 | `preemphasis` | function | `(x, coef=0.97)` | First difference ``y[n] = x[n] - coef x[n-1]``, with ``y[0] = x[0]`` |
 | `rasta_filter` | function | `(X, pole=0.98)` | Band-pass each log band over time (Hermansky and Morgan, 1994, "RASTA |

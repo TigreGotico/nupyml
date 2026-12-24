@@ -51,7 +51,7 @@ from scipy.spatial.distance import cdist
 from scipy.stats import norm
 
 from ..base import BaseEstimator, RegressorMixin, check_is_fitted
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import _check_count, check_X_y, check_array, check_random_state
 
 
 class GaussianProcessRegressor(BaseEstimator, RegressorMixin):
@@ -171,6 +171,7 @@ class BayesianOptimization(BaseEstimator):
         raise ValueError(f"Unknown acquisition: {self.acquisition!r}")
 
     def run(self):
+        _check_count(self.n_init, "n_init")
         rng = check_random_state(self.random_state)
         sign = -1.0 if self.maximize else 1.0
         lo, hi = self.bounds[:, 0], self.bounds[:, 1]

@@ -36,7 +36,7 @@ print(out.shape, len(list(model.parameters())))
 | Weight normalisation | `WeightNorm`, `SpectralNorm`, which wrap a `Linear` or `Conv2d` layer |
 | Activation and gating | `ReLU`, `LeakyReLU`, `GELU`, `SiLU`, `Mish`, `ELU`, `SELU`, `Softplus`, `Tanh`, `Sigmoid`, `Softmax`, `GLU`, `SwiGLU`, `PReLU`, `Maxout`, `GumbelSoftmax`, `gumbel_softmax`, `FiLM` |
 | Regularisation | `Dropout`, `StochasticDepth` |
-| Sequence | `Embedding`, `RNN`, `GRU`, `LSTM`, `Bidirectional`, `CRF`, `SequenceTagger` |
+| Sequence | `Embedding`, `RNN`, `GRU`, `LSTM`, `FastGRNN`, `FastGRNNCell`, `Bidirectional`, `CRF`, `SequenceTagger` |
 | Attention | `MultiHeadAttention`, `TransformerEncoderLayer`, `TransformerDecoderLayer`, `PositionalEncoding`, `RotaryPositionalEmbedding`, `ALiBi`, `LinearAttention`, `RelativePositionAttention` |
 | Containers | `Module`, `Sequential`, `ModuleList`, `ReZero` |
 
@@ -68,7 +68,7 @@ Attention is a soft dictionary lookup. Each position emits a query, a key and a 
 | Group | Classes |
 | :--- | :--- |
 | Images | `LeNet5`, `VisionTransformer` |
-| Sets and graphs | `DeepSets`, `SetTransformer`, `GIN`, `GATv2`, `GraphTransformer`, `PointNet`, `VGAE` |
+| Sets and graphs | `DeepSets`, `SetTransformer`, `AttentionMILPooling`, `GIN`, `GATv2`, `GraphTransformer`, `PointNet`, `VGAE` |
 | Sequence models | `TemporalConvNet` (dilated causal), `WaveNet` (gated, dilated, causal), `StateSpaceModel` (linear recurrence with learned real decays), `PointerNetwork`, `EchoStateNetwork`, `CausalLanguageModel`, `Bidirectional` |
 | Building blocks | `ResidualBlock`, `HighwayNetwork`, `SqueezeExcitation`, `HyperNetwork`, `SpatialTransformer`, `CapsuleLayer` (dynamic routing), `KAN`, `NeuralODE`, `MixtureDensityNetwork`, `SiameseNetwork`, `DeepBeliefNetwork`, `BernoulliRBM`, `NeuralTuringMachine`, `DifferentiableNeuralComputer`, `ModernHopfieldNetwork`, `ConditionalNeuralProcess`, `EnergyBasedModel` |
 
@@ -105,6 +105,31 @@ print(accuracy > 0.85)
 ```
 
 The output layer is a dense layer. The paper uses distances to fixed codes of the characters.
+
+## Multiple instance learning
+
+A label can belong to a set of rows when no single row has a label. An example is a clip that holds a wake word at an unknown time. The set is a bag. The multiple instance assumption says that a bag is positive when one or more of its rows are positive.
+
+`AttentionMILPooling` gives one weight to each row of a bag and returns the weighted mean. The weights come from a small network, so training selects the rows that matter. `AttentionMILClassifier` puts an instance network in front of the pooling and one logistic unit behind it. `fit` takes a list of bags of any length and one label for each bag.
+
+```python
+import numpy as np
+from nupyml import nn
+
+rng = np.random.RandomState(0)
+y = np.arange(60) % 2
+X = [rng.normal(size=(rng.randint(3, 8), 2)) for _ in range(60)]
+for bag, label in zip(X, y):
+    bag[0, 0] += 4 * label  # one row of each positive bag holds the event
+
+model = nn.AttentionMILClassifier(learning_rate=0.02, random_state=0).fit(X, y)
+print(model.score(X, y) > 0.9)
+print(int(np.argmax(model.attention_weights(X)[1])))
+# True
+# 0
+```
+
+The weights of one bag sum to 1. They rank the rows of that bag and are not probabilities of a row label. Read them only for a bag that the model finds positive.
 
 ## Generative and self-supervised models
 
