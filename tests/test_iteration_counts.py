@@ -122,7 +122,7 @@ def test_the_check_refuses(value):
         _check_count(value, "max_iter")
 
 
-@pytest.mark.parametrize("value", [1, np.int64(3), np.uint8(2), 100.0])
+@pytest.mark.parametrize("value", [1, np.int64(3), np.uint8(2), 100.0, np.array(2)])
 def test_the_check_accepts(value):
     _check_count(value, "max_iter")
 

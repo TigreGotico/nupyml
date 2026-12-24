@@ -52,8 +52,9 @@ def check_random_state(seed):
 
 def _check_count(value, name, minimum=1):
     """Raise ValueError unless ``value`` is a whole number of at least ``minimum``."""
-    # NaN and infinity fail ``value % 1 == 0``
-    if not (isinstance(value, numbers.Real) and value % 1 == 0 and value >= minimum):
+    # a 0-d array is read as its scalar; NaN and infinity fail ``number % 1 == 0``
+    number = np.asarray(value).item() if np.ndim(value) == 0 else value
+    if not (isinstance(number, numbers.Real) and number % 1 == 0 and number >= minimum):
         raise ValueError(f"{name} must be a whole number of at least {minimum}, got {value!r}")
 
 
