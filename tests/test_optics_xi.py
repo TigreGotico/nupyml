@@ -1,4 +1,6 @@
 """The xi and DBSCAN cuts of OPTICS."""
+import warnings
+
 import numpy as np
 import pytest
 from sklearn import cluster as skc
@@ -30,15 +32,28 @@ def test_the_xi_cut_is_that_of_scikit_learn_on_the_same_plot(min_samples, params
         np.testing.assert_array_equal(ours.cluster_hierarchy_, clusters.reshape(-1, 2))
 
 
-def test_a_whole_fit_is_that_of_scikit_learn_without_ties():
-    # with 2 samples, the reachability of two points is equal only by their distance
-    for seed in range(20):
+def same_fit(X, **params):
+    ours, theirs = OPTICS(**params).fit(X), skc.OPTICS(**params).fit(X)
+    np.testing.assert_array_equal(ours.ordering_, theirs.ordering_)
+    np.testing.assert_allclose(ours.core_distances_, theirs.core_distances_, atol=1e-12)
+    np.testing.assert_allclose(ours.reachability_, theirs.reachability_, atol=1e-12)
+    np.testing.assert_array_equal(ours.predecessor_, theirs.predecessor_)
+    np.testing.assert_array_equal(ours.labels_, theirs.labels_)
+    np.testing.assert_array_equal(ours.cluster_hierarchy_, theirs.cluster_hierarchy_)
+
+
+@pytest.mark.parametrize("max_eps", [np.inf, 1.5])
+@pytest.mark.parametrize("min_samples", [2, 5, 10])
+def test_a_whole_fit_is_that_of_scikit_learn(min_samples, max_eps):
+    for seed in range(10):
+        same_fit(table(seed), min_samples=min_samples, max_eps=max_eps)
+
+
+def test_ties_of_equal_rows_go_to_the_lowest_row():
+    for seed in range(10):
         X = table(seed)
-        ours, theirs = OPTICS(min_samples=2).fit(X), skc.OPTICS(min_samples=2).fit(X)
-        np.testing.assert_array_equal(ours.ordering_, theirs.ordering_)
-        np.testing.assert_array_equal(ours.predecessor_, theirs.predecessor_)
-        np.testing.assert_array_equal(ours.labels_, theirs.labels_)
-        np.testing.assert_array_equal(ours.cluster_hierarchy_, theirs.cluster_hierarchy_)
+        same_fit(np.repeat(X[::3], 3, axis=0))
+        same_fit(np.vstack([X, X[:10]]))
 
 
 def test_the_dbscan_cut_is_that_of_scikit_learn_on_the_same_plot():
@@ -71,4 +86,22 @@ def test_rows_that_are_equal_and_too_few_rows_give_labels():
     {"eps": 2.0, "max_eps": 1.0}])
 def test_a_wrong_parameter_is_a_ValueError(params):
     with pytest.raises(ValueError, match=next(iter(params))):
+        OPTICS(**params).fit(table(0))
+
+
+@pytest.mark.parametrize("params, named", [
+    ({"eps": 1.0}, 'cluster_method="dbscan"'),
+    ({"cluster_method": "dbscan", "xi": 0.1}, "xi: no effect"),
+    ({"cluster_method": "dbscan", "min_cluster_size": 5}, "min_cluster_size: no effect"),
+    ({"cluster_method": "dbscan", "predecessor_correction": False},
+     "predecessor_correction: no effect")])
+def test_a_parameter_of_the_other_cut_warns(params, named):
+    with pytest.warns(UserWarning, match=named):
+        OPTICS(**params).fit(table(0))
+
+
+@pytest.mark.parametrize("params", [{}, {"cluster_method": "dbscan", "eps": 1.0}])
+def test_the_parameters_of_the_cut_in_use_do_not_warn(params):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
         OPTICS(**params).fit(table(0))

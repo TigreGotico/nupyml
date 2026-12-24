@@ -1,8 +1,20 @@
 """Ordering points to identify the clustering structure."""
+import heapq
+import warnings
+
 import numpy as np
 from scipy.spatial import cKDTree
 from ..base import BaseEstimator, ClusterMixin, TransformerMixin, check_is_fitted
 from ..utils import check_array, check_random_state
+
+
+# as scikit-learn: distances that differ only by rounding are equal
+_DECIMALS = np.finfo(np.float64).precision
+
+
+def _distances(rows, point):
+    """One formula for core and pair distances, so that equal ones are equal in bits."""
+    return np.sqrt(((rows - point) ** 2).sum(axis=-1))
 
 
 def _steep_area(steep, opposite, start, min_samples):
@@ -87,18 +99,21 @@ class OPTICS(BaseEstimator, ClusterMixin):
 
     Ankerst, Breunig, Kriegel and Sander (1999). The core distance of a point is the
     distance to its ``min_samples``-th neighbour, itself counted. The ordering takes
-    next the point that is nearest, by reachability, to the points that it holds.
+    next the point that is nearest, by reachability, to the points that it holds, and
+    among equals the one of the lowest row, as scikit-learn does.
 
     With ``cluster_method="xi"``, a cluster lies between a steep fall and a steep
     rise of the reachability: a step by a factor of at least ``1 / (1 - xi)``. A
     cluster has at least ``min_cluster_size`` points, and clusters can lie inside one
     another. ``labels_`` takes the smallest ones. ``predecessor_correction`` removes
     from the end of a cluster the points that no point of the cluster reached.
-    ``eps`` has no effect.
+    ``eps`` has no effect there, and a ``UserWarning`` says so.
 
     With ``cluster_method="dbscan"``, the labels are those of DBSCAN at radius
     ``eps``, border points aside. With ``eps=None``, the radius is the 90th
-    percentile of the finite reachabilities.
+    percentile of the finite reachabilities. ``xi``, ``min_cluster_size`` and
+    ``predecessor_correction`` have no effect there; a ``UserWarning`` says so for a
+    value that is not the default.
 
     ``min_cluster_size`` is a number of points, or a float up to 1 for a fraction of
     the rows, and defaults to ``min_samples``.
@@ -139,48 +154,68 @@ class OPTICS(BaseEstimator, ClusterMixin):
         if self.eps is not None and self.eps > self.max_eps:
             raise ValueError(f"eps = {self.eps} must not be above max_eps = {self.max_eps}")
 
+    def _warn_unused(self):
+        """A parameter of the other cut has no effect; only a value not the default shows."""
+        if self.cluster_method == "xi" and self.eps is not None:
+            warnings.warn('eps has no effect with cluster_method="xi"; '
+                          'set cluster_method="dbscan" to cut at eps',
+                          UserWarning, stacklevel=3)
+        if self.cluster_method == "dbscan":
+            unused = [name for name, given in (
+                ("xi", self.xi != 0.05),
+                ("min_cluster_size", self.min_cluster_size is not None),
+                ("predecessor_correction", not self.predecessor_correction)) if given]
+            if unused:
+                warnings.warn(f'{", ".join(unused)}: no effect with cluster_method='
+                              f'"dbscan"; set cluster_method="xi"',
+                              UserWarning, stacklevel=3)
+
     def fit(self, X, y=None):
         X = check_array(X)
         self._check_cut()
+        self._warn_unused()
         n = len(X)
         tree = cKDTree(X)
         k = min(self.min_samples, n)
-        core_dist, _ = tree.query(X, k=k)
-        core_distances = core_dist[:, -1] if k > 1 else np.zeros(n)
+        core_distances = np.zeros(n)
+        if k > 1:
+            _, near = tree.query(X, k=k)
+            core_distances = _distances(X[near], X[:, None]).max(axis=1)
+        core_distances = np.around(core_distances, _DECIMALS)
         core_distances[core_distances > self.max_eps] = np.inf
 
         reachability = np.full(n, np.inf)
         predecessor = np.full(n, -1)
         processed = np.zeros(n, dtype=bool)
-        ordering = []
-        for start in range(n):
-            if processed[start]:
+        ordering = np.empty(n, dtype=int)
+        heap, unreached = [], 0         # (reachability, row), and the lowest row left
+        for position in range(n):
+            while heap and processed[heap[0][1]]:
+                heapq.heappop(heap)
+            if heap:
+                i = heapq.heappop(heap)[1]
+            else:                       # no row left has a finite reachability
+                while processed[unreached]:
+                    unreached += 1
+                i = unreached
+            processed[i] = True
+            ordering[position] = i
+            if not np.isfinite(core_distances[i]):
                 continue
-            # expand the cluster order from this seed
-            seeds = [start]
-            while seeds:
-                # pick the unprocessed point with the smallest reachability
-                seeds = [s for s in seeds if not processed[s]]
-                if not seeds:
-                    break
-                i = min(seeds, key=lambda s: reachability[s])
-                seeds.remove(i)
-                processed[i] = True
-                ordering.append(i)
-                if not np.isfinite(core_distances[i]):
-                    continue
-                neighbors = tree.query_ball_point(X[i], min(self.max_eps, 1e12))
-                for j in neighbors:
-                    if processed[j]:
-                        continue
-                    new_reach = max(core_distances[i],
-                                    np.linalg.norm(X[i] - X[j]))
-                    if new_reach < reachability[j]:
-                        reachability[j] = new_reach
-                        predecessor[j] = i
-                    if j not in seeds:
-                        seeds.append(j)
-        self.ordering_ = np.asarray(ordering)
+            if np.isinf(self.max_eps):
+                near = np.flatnonzero(~processed)
+            else:
+                near = np.asarray(tree.query_ball_point(X[i], self.max_eps), dtype=int)
+                near = near[~processed[near]]
+            new = np.maximum(_distances(X[near], X[i]), core_distances[i])
+            new = np.around(new, _DECIMALS)
+            better = new < reachability[near]
+            near, new = near[better], new[better]
+            reachability[near] = new
+            predecessor[near] = i
+            for entry in zip(new.tolist(), near.tolist()):
+                heapq.heappush(heap, entry)
+        self.ordering_ = ordering
         self.reachability_ = reachability
         self.core_distances_ = core_distances
         self.predecessor_ = predecessor
