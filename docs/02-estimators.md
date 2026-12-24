@@ -165,13 +165,13 @@ print(model.predict(words.transform(["is the light on", "what time is it"])))
 # ['light' 'time']
 ```
 
-`learning_rate` of `SGDClassifier` is `"optimal"` by default. The step starts large and becomes smaller, and `alpha` alone sets it. `"invscaling"` and `"constant"` use `eta0`. These three make one step for each row of a batch. A number makes one step on the mean gradient of the batch, which is smaller. The default of `SGDRegressor` is the number 0.01.
+`learning_rate` of `SGDClassifier` is `"optimal"` by default. The step starts large and becomes smaller, and `alpha` alone sets it. In `fit`, a batch of `"optimal"` has at most an eighth of the rows, so a small set gets smaller batches than `batch_size`. `"invscaling"` and `"constant"` use `eta0`. These three make one step for each row of a batch. A number makes one step on the mean gradient of the batch, which is smaller. The default of `SGDRegressor` is the number 0.01.
 
 With `"optimal"`, `"invscaling"` or `"constant"`, `fit` divides the step by 5 when `n_iter_no_change` epochs in sequence did not lower the best loss by `tol * max(1, best loss)`. After four divisions, the next time ends the fit. With a number, the step stays the same, and the fit stops at the first epoch that changes the loss by less than `tol * max(1, loss)`.
 
 `partial_fit` sees each chunk once and cannot compare losses. It limits an `"optimal"` step to a size that does not jump over the minimum of the batch. The step sizes continue from the rows that the model has seen, which are in `t_`. After `fit`, `partial_fit` continues with the last, small step, so new chunks change the model only a little. For a stream, use `partial_fit` from the start.
 
-No step is the best one for all data. The default fits the training rows closely, as scikit-learn does. `learning_rate=0.01` stops earlier, and on dense data it often predicts better. For many classes, or many columns with few informative ones, a `fit` with the default loses 0.03 to 0.09 of accuracy against it. The number 0.01 is too small for text and for a small data set such as iris. Compare the two on your data.
+No step is the best one for all data. The default fits the training rows closely, as scikit-learn does. `learning_rate=0.01` stops earlier, and on dense data it often predicts better. For many classes, or many columns with few informative ones, a `fit` with the default loses 0.03 to 0.09 of accuracy against it. The number 0.01 is too small for text and for iris. On other small scaled sets it is often the better one: with 32 rows of digits, the default loses 0.04 to 0.08. Compare the two on your data.
 
 One pass of `partial_fit` also has cases where `learning_rate=0.01` is better:
 

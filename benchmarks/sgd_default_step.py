@@ -1,14 +1,15 @@
 """The default step of SGDClassifier, against ``learning_rate=0.01``.
 
-Usage: PYTHONPATH=. python benchmarks/sgd_default_step.py [fit] [stream]
+Usage: PYTHONPATH=. python benchmarks/sgd_default_step.py [fit] [few] [stream]
 
 Each number is the change of the accuracy against ``learning_rate=0.01`` (a
 constant step on the mean gradient), with the standard error of the paired
 difference. A pair has the same rows. Each of the 8 seeds makes the data again
 (iris, wine, breast_cancer and digits are fixed) and draws a random half of the
 rows for the fit. "Scaled" uses the mean and the deviation of that half. ``fit``
-is a complete fit. ``stream`` is one pass of ``partial_fit``. The script prints
-two Markdown tables and writes no file.
+is a complete fit, and ``few`` is a complete fit on 32 or 33 rows. ``stream`` is
+one pass of ``partial_fit``. The script prints three Markdown tables and writes
+no file.
 
 A fit of raw wine or breast_cancer with the log loss and the step 0.01 depends on
 the last bit of ``X``, so those two rows change between machines.
@@ -65,10 +66,18 @@ STREAMS = {**{name: (data, True) for name, data in NOISY.items()},
            "text, 4000 x 2000, 30 classes": (text, False)}
 
 
-def halves(data, scaled, seed):
+FEW = {**{f"{name}, {'scaled' if scaled else 'not scaled'}": (SIX[name], scaled)
+          for scaled in (True, False)
+          for name in ("wine", "breast_cancer", "digits", "1000 x 20")},
+       "text, 30 classes": (text, False)}
+
+
+def split(data, scaled, seed, rows=None):
+    """``rows`` rows for the fit (half of them by default), and the others."""
     X, y = data(seed)
     order = np.random.default_rng(1000 + seed).permutation(len(y))
-    fit, test = order[:len(y) // 2], order[len(y) // 2:]
+    rows = rows or len(y) // 2
+    fit, test = order[:rows], order[rows:]
     A, B = X[fit], X[test]
     if scaled:
         scaler = StandardScaler().fit(A)
@@ -83,11 +92,11 @@ def models(loss, seed):
             SklearnSGD(loss=theirs, random_state=seed)]
 
 
-def accuracies(data, scaled, loss, chunk=None, by_class=False):
+def accuracies(data, scaled, loss, chunk=None, by_class=False, rows=None):
     """One row for each seed: learning_rate=0.01, the default, scikit-learn."""
     out = []
     for seed in range(SEEDS):
-        X, y, X_test, y_test = halves(data, scaled, seed)
+        X, y, X_test, y_test = split(data, scaled, seed, rows)
         if by_class:
             order = np.argsort(y, kind="stable")
             X, y = X[order], y[order]
@@ -128,6 +137,13 @@ def fit_rows():
                      for loss in ("hinge", "log")}
 
 
+def few_rows():
+    for name, (data, scaled) in FEW.items():
+        for rows in (32, 33):
+            yield f"{name}, {rows} rows", {
+                loss: accuracies(data, scaled, loss, rows=rows) for loss in ("hinge", "log")}
+
+
 def stream_rows():
     for name, (data, scaled) in STREAMS.items():
         for chunk in (1, 10, 100):
@@ -142,8 +158,10 @@ def stream_rows():
 if __name__ == "__main__":
     warnings.simplefilter("ignore")
     np.seterr(all="ignore")
-    parts = sys.argv[1:] or ["fit", "stream"]
+    parts = sys.argv[1:] or ["fit", "few", "stream"]
     if "fit" in parts:
         table(fit_rows())
+    if "few" in parts:
+        table(few_rows())
     if "stream" in parts:
         table(stream_rows())

@@ -414,6 +414,60 @@ def test_the_default_sgd_is_accurate_on_each_kind_of_data(text, name, floor, los
     assert np.mean(scores) > floor, scores
 
 
+@pytest.mark.parametrize("loss", ["hinge", "log"])
+@pytest.mark.parametrize("load, floor", [(datasets.load_digits, 0.55), (datasets.load_breast_cancer, 0.8)])
+def test_default_sgd_learns_from_a_single_batch_of_raw_rows(load, floor, loss):
+    X, y = load(return_X_y=True)
+    scores = []
+    for seed in range(8):
+        order = np.random.RandomState(seed).permutation(len(y))
+        fit, test = order[:32], order[32:]
+        model = lm.SGDClassifier(loss=loss, random_state=seed).fit(X[fit], y[fit])
+        scores.append(model.score(X[test], y[test]))
+    assert np.mean(scores) > floor, scores
+
+
+@pytest.fixture
+def batch_sizes(monkeypatch):
+    """The batch size of each pass over the rows."""
+    seen = []
+    batches = _sgd._batches
+
+    def record(X, batch_size):
+        seen.append(batch_size)
+        return batches(X, batch_size)
+
+    monkeypatch.setattr(_sgd, "_batches", record)
+    return seen
+
+
+@pytest.mark.parametrize("n, size, used", [
+    (2, 32, 1), (15, 32, 1), (16, 32, 2), (32, 32, 4), (63, 32, 7), (64, 32, 8), (255, 32, 31),
+    (256, 32, 32), (400, 32, 32), (64, 64, 8), (64, 8, 8), (64, 5, 5), (64, 1, 1)])
+def test_an_optimal_batch_of_fit_has_at_most_an_eighth_of_the_rows(n, size, used, batch_sizes):
+    X, y = np.random.RandomState(0).randn(n, 3), np.arange(n) % 2
+    options = dict(batch_size=size, max_iter=2, random_state=0)
+    lm.SGDClassifier(**options).fit(X, y)
+    assert set(batch_sizes) == {used}
+    batch_sizes.clear()
+    lm.SGDClassifier(**options).partial_fit(X, y, classes=[0, 1])
+    for schedule in ("constant", "invscaling", 0.01):
+        lm.SGDClassifier(learning_rate=schedule, **options).fit(X, y)
+    lm.SGDRegressor(learning_rate="optimal", **options).fit(X, y)
+    assert set(batch_sizes) == {size}
+
+
+@pytest.mark.parametrize("loss", SLOPES)
+@pytest.mark.parametrize("n", range(2, 9))
+def test_default_sgd_fits_one_row_of_each_class(n, loss):
+    X = 10 * np.eye(n) + np.arange(n)       # row i has its largest value in column i
+    labels = np.array(list("abcdefgh"))[:n]
+    dense = lm.SGDClassifier(loss=loss, random_state=0).fit(X, labels)
+    np.testing.assert_array_equal(dense.predict(X), labels)
+    sparse = lm.SGDClassifier(loss=loss, random_state=0).fit(sp.csr_array(X), labels)
+    np.testing.assert_allclose(sparse.coef_, dense.coef_, rtol=1e-6, atol=1e-9)
+
+
 @pytest.mark.parametrize("loss", SLOPES)
 def test_a_stream_is_accurate_on_noisy_labels_and_on_text(text, loss):
     for problems, size, floor in (([noisy_labels(seed) for seed in range(3)], 10, 0.75),

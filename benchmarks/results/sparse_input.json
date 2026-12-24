@@ -1430,7 +1430,7 @@
       "scaled": false,
       "fitted": 0.0,
       "labels_changed": 0,
-      "proba": 4.440892098500626e-16,
+      "proba": 6.977751709769109e-14,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
@@ -1442,7 +1442,7 @@
       "scaled": true,
       "fitted": 0.0,
       "labels_changed": 0,
-      "proba": 1.7763568394002505e-15,
+      "proba": 2.220446049250313e-16,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."
@@ -1466,7 +1466,7 @@
       "scaled": true,
       "fitted": 0.0,
       "labels_changed": 0,
-      "proba": 3.3881317890172014e-19,
+      "proba": 2.991085094991748e-21,
       "warnings": [
         "DeprecationWarning: coo_matrix is being replaced by coo_array.",
         "DeprecationWarning: csr_matrix is being replaced by csr_array."

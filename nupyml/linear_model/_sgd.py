@@ -217,10 +217,15 @@ class _SGD(BaseEstimator):
         weights = self._start(np.zeros((d, T.shape[1])), np.zeros(T.shape[1]))
         intercept_rate = self._intercept_rate(X)
         scheduled = isinstance(self.learning_rate, str)
+        batch_size = self.batch_size
+        if self.learning_rate == "optimal" and loss is not _squared:
+            # An epoch of one or two large steps jumps over the minimum each time. The
+            # squared loss has a limit on the step instead.
+            batch_size = min(batch_size, max(1, n // 8))
         best, previous, stale, cuts = np.inf, np.inf, 0, 0
         for epoch in range(self.max_iter):
             order = rng.permutation(n)
-            value = self._pass(X[order], T[order], weights, loss, epoch * n, self.batch_size,
+            value = self._pass(X[order], T[order], weights, loss, epoch * n, batch_size,
                                intercept_rate, cut=_STEP_CUTS[cuts]) / n
             if self.tol is None:
                 continue
@@ -328,7 +333,9 @@ class SGDClassifier(_SGD, ClassifierMixin):
       for ``modified_huber`` and 1 for the others. scikit-learn takes 1 for
       ``modified_huber`` too, so its first step is 4 times larger. A batch uses
       the step of its last row, and it moves the intercept by at most
-      ``1 / (16 * alpha)`` when no slope is above 1.
+      ``1 / (16 * alpha)`` when no slope is above 1. In ``fit``, a batch has at
+      most an eighth of the rows: with fewer than ``8 * batch_size`` rows, the
+      batches are smaller than ``batch_size``.
     * ``"invscaling"``: ``eta0 / (t + 1)^power_t``, for a slower decrease.
     * ``"constant"``: ``eta0``, for a stream whose distribution moves.
     * a number: one step of this size on the MEAN gradient of the batch. The
@@ -339,6 +346,13 @@ class SGDClassifier(_SGD, ClassifierMixin):
     the loss stops falling. A large step crosses the space fast and then jumps
     around the minimum; on noisy labels these jumps cost accuracy. The smaller
     steps settle. No single step size does both.
+
+    On scaled dense data, compare the default with ``learning_rate=0.01``. That
+    small step stops earlier, and it often predicts better. In
+    ``benchmarks/sgd_default_step.py`` the default loses up to 0.08 of accuracy
+    against it for few rows, for many classes, or for many columns with few
+    informative ones, and up to 0.09 when such columns are not scaled. The number
+    0.01 is too small for text.
 
     ``partial_fit`` sees each chunk once, so it has no loss to compare. There an
     "optimal" step is at most the inverse of the curvature of its batch, which
@@ -476,8 +490,9 @@ class SGDRegressor(_SGD, RegressorMixin):
     The loss of a row is half its squared error. ``learning_rate``, ``penalty``
     and the stop rule are those of ``SGDClassifier``, and the default step is
     the number 0.01. With a schedule, a step is never larger than the size at
-    which the loss of its batch could grow. With a number there is no such
-    limit, and ``fit`` raises a ``ValueError`` when the weights diverge.
+    which the loss of its batch could grow, and ``fit`` uses ``batch_size`` as it
+    is. With a number there is no such limit, and ``fit`` raises a ``ValueError``
+    when the weights diverge.
 
     Scale the features first. Use this class for a stream (``partial_fit``) or
     for very many rows; ``Ridge`` gives the exact optimum when the data fits in
