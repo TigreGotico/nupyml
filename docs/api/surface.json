@@ -104,6 +104,8 @@
    "difference_in_differences",
    "notears_linear",
    "propensity_score",
+   "self_normalized_ips",
+   "switch_estimator",
    "uplift_score"
   ]
  },
