@@ -51,7 +51,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist, pdist, squareform
 
 from ..base import BaseEstimator, TransformerMixin
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 from .tsne_barnes_hut import TSNEBarnesHut, _descend
 
 
@@ -136,6 +136,7 @@ class Isomap(BaseEstimator, TransformerMixin):
         self.n_neighbors = n_neighbors
 
     def fit_transform(self, X, y=None):
+        _check_count(self.n_neighbors, "n_neighbors")
         X = check_array(X)
         n = len(X)
         tree = cKDTree(X)
@@ -217,6 +218,7 @@ class LocallyLinearEmbedding(BaseEstimator):
         self.reg = reg
 
     def fit_transform(self, X, y=None):
+        _check_count(self.n_neighbors, "n_neighbors")
         X = check_array(X)
         n = len(X)
         k = self.n_neighbors

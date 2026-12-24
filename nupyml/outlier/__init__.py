@@ -43,7 +43,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class OutlierMixin:
@@ -161,6 +161,7 @@ class LocalOutlierFactor(BaseEstimator, OutlierMixin):
         return 1.0 / (reach.mean(axis=1) + 1e-10)
 
     def fit(self, X, y=None):
+        _check_count(self.n_neighbors, "n_neighbors")
         X = check_array(X)
         self._fit_X = X
         n = len(X)

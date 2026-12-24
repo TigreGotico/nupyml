@@ -16,7 +16,7 @@ from scipy.stats import beta
 
 from ..base import BaseEstimator, check_is_fitted, clone
 from ..linear_model import LogisticRegression
-from ..utils import check_array, check_X_y, check_random_state
+from ..utils import _check_count, check_array, check_X_y, check_random_state
 
 
 class _Rejector(BaseEstimator):
@@ -200,6 +200,7 @@ class DeepKNNRejector(_QuantileRejector):
         return X / np.where(norm > 0, norm, 1.0)
 
     def fit(self, X, y=None):
+        _check_count(self.n_neighbors, "n_neighbors")
         X = self._features(X)
         if len(X) <= self.n_neighbors:
             raise ValueError("DeepKNNRejector needs more samples than n_neighbors")
@@ -209,6 +210,7 @@ class DeepKNNRejector(_QuantileRejector):
         return self
 
     def score_samples(self, X):
+        _check_count(self.n_neighbors, "n_neighbors")
         check_is_fitted(self, "tree_data_")
         distance, _ = cKDTree(self.tree_data_).query(self._features(X),
                                                      k=[self.n_neighbors])
@@ -242,6 +244,7 @@ class TrustScoreRejector(_QuantileRejector):
         self.reject_fraction = reject_fraction
 
     def fit(self, X, y):
+        _check_count(self.n_neighbors, "n_neighbors")
         X, y = check_X_y(X, y)
         if not 0 <= self.alpha < 1:
             raise ValueError("alpha must be in [0, 1)")

@@ -2,7 +2,7 @@
 import numpy as np
 from scipy.spatial import cKDTree
 from ..base import BaseEstimator, ClusterMixin, TransformerMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class OPTICS(BaseEstimator, ClusterMixin):
@@ -17,6 +17,7 @@ class OPTICS(BaseEstimator, ClusterMixin):
         self.eps = eps
 
     def fit(self, X, y=None):
+        _check_count(self.min_samples, "min_samples")
         X = check_array(X)
         n = len(X)
         tree = cKDTree(X)

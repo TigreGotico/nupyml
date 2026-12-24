@@ -39,7 +39,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, ClusterMixin, TransformerMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 def _kmeans_plusplus(X, k, rng):
@@ -456,6 +456,8 @@ class SpectralClustering(BaseEstimator, ClusterMixin):
         self.random_state = random_state
 
     def fit(self, X, y=None):
+        if self.affinity == "nearest_neighbors":
+            _check_count(self.n_neighbors, "n_neighbors")
         X = check_array(X)
         n = len(X)
         if self.affinity == "rbf":
