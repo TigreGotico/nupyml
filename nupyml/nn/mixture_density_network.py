@@ -1,6 +1,7 @@
 """Predict a DISTRIBUTION over the target, not a point (Bishop, 1994)."""
 import numpy as np
 from ..autograd import Tensor
+from ..autograd.tensor import _array
 from ..autograd import functional as F
 from ..utils import check_random_state
 from .module import Module
@@ -44,7 +45,7 @@ class MixtureDensityNetwork(Module):
 
     def nll(self, x, y):
         pi, mu, sigma = self.forward(x)
-        y = np.asarray(y, float).reshape(-1, 1)
+        y = _array(y).reshape(-1, 1)
         # log N(y | mu_k, sigma_k) for every component
         z = (Tensor(y) - mu) / sigma
         log_comp = (-0.5 * z * z - sigma.log()

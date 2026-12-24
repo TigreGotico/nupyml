@@ -7,11 +7,11 @@ verify: PYTHONPATH=. python docs/api/generate.py --check
 see: index.md
 -->
 
-16 classes and 1 functions. Read the docstring of each name for its parameters.
+Read the docstring of each name for its parameters.
 
 | Name | Kind | Signature | Summary |
 | :--- | :--- | :--- | :--- |
-| `BARTRegressor` | class | `(n_trees=50, n_draws=200, burn_in=100, max_depth=3, leaf_shrink=2.0, random_state=None)` | Bayesian Additive Regression Trees: a sum of trees, kept deliberately weak. |
+| `BARTRegressor` | class | `(n_trees=50, n_draws=200, burn_in=100, max_depth=3, leaf_shrink=2.0, random_state=None)` | A simplified BART: a sum of weak trees, redrawn many times. |
 | `ConditionalKDE` | class | `(bandwidth_x=1.0, bandwidth_y=0.5)` | Nadaraya-Watson kernel estimate of the conditional density ``p(y \| x)``. |
 | `GAM` | class | `(n_knots=8, lam=1.0, max_iter=50, tol=1e-05)` | Additive model fitted by backfitting. |
 | `GAMClassifier` | class | `(n_knots=8, lam=1.0, max_iter=25, tol=1e-05)` | A GAM for binary classification, by backfitting on the logit scale. |

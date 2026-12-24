@@ -1,5 +1,5 @@
 """PrefixSpan: sequential pattern mining by prefix-projected database growth."""
-import math
+from ._support import min_count
 
 
 def prefixspan(sequences, min_support=0.5, max_length=None):
@@ -15,7 +15,7 @@ def prefixspan(sequences, min_support=0.5, max_length=None):
     containing the pattern as a (not necessarily contiguous) subsequence.
     """
     n = len(sequences)
-    min_count = math.ceil(min_support * n)
+    min_rows = min_count(min_support, n)
     results = []
 
     def project(prefix, projected):
@@ -30,7 +30,7 @@ def prefixspan(sequences, min_support=0.5, max_length=None):
                     seen.add(it)
         for it, newproj in counts.items():
             support = len({si for si, _ in newproj})
-            if support >= min_count:
+            if support >= min_rows:
                 pattern = prefix + [it]
                 results.append((tuple(pattern), support))
                 if max_length is None or len(pattern) < max_length:

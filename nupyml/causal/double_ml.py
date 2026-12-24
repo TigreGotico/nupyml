@@ -1,4 +1,4 @@
-"""Double / debiased machine learning for the average treatment effect"""
+"""Double / debiased machine learning for a treatment effect"""
 import numbers
 
 import numpy as np
@@ -7,7 +7,7 @@ from ..utils import check_array
 
 
 class DoubleML(BaseEstimator):
-    """Double / debiased machine learning for the average treatment effect
+    """Double / debiased machine learning for a treatment effect
     (Chernozhukov et al., 2018).
 
     THE ORTHOGONALISATION
@@ -19,7 +19,16 @@ class DoubleML(BaseEstimator):
     RESIDUALS of ``T``. Partialling both sides out (Frisch-Waugh-Lovell) makes the
     estimate ORTHOGONAL to small nuisance errors, so ML-grade confounder models are
     safe to use. CROSS-FITTING (predict each fold from the others) removes the
-    remaining overfitting bias. ``effect_`` is the estimated ATE. ``cv`` is a
+    remaining overfitting bias.
+
+    WHAT ``effect_`` ESTIMATES
+    --------------------------
+    The model is partially linear, ``y = effect * T + g(X) + noise``. When the
+    effect is the same for all, ``effect_`` is the average treatment effect. When
+    it differs with ``X``, ``effect_`` is the average weighted by the variance of
+    ``T`` given ``X``: rows whose treatment is hard to predict count most, and for
+    a binary ``T`` the weight is ``p(X) * (1 - p(X))``. For the unweighted average
+    of a binary treatment use ``DoublyRobust``. ``cv`` is a
     number of folds, a splitter or (train, test) index pairs whose test parts are
     a partition of the rows.
     """
