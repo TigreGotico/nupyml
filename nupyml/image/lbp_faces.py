@@ -95,7 +95,7 @@ class LBPFaceRecognizer(ClassifierMixin, BaseEstimator):
             raise ValueError(f"n_points must be an int from 2 to 16, got {self.n_points!r}")
         if not (isinstance(self.radius, numbers.Integral) and self.radius >= 1):
             raise ValueError(f"radius must be a positive int, got {self.radius!r}")
-        if len(self.grid) != 2 or not all(
+        if np.shape(self.grid) != (2,) or not all(
                 isinstance(n, numbers.Integral) and n >= 1 for n in self.grid):
             raise ValueError(f"grid must be two positive ints, got {self.grid!r}")
         if any(side - 2 * self.radius < n
@@ -103,6 +103,16 @@ class LBPFaceRecognizer(ClassifierMixin, BaseEstimator):
             raise ValueError(f"Images of shape {images.shape[1:]} are too small for "
                              f"radius {self.radius} and grid {self.grid}")
         return images
+
+    def _region_weights(self):
+        if self.weights is None:
+            return np.ones(self.grid)
+        weights = np.asarray(self.weights, dtype=float)
+        if weights.shape != tuple(self.grid) or not np.all(
+                np.isfinite(weights) & (weights >= 0)) or not weights.any():
+            raise ValueError(f"weights must have shape {tuple(self.grid)}, be "
+                             "finite and not negative, and not all zero")
+        return weights
 
     def _histograms(self, images):
         table = _uniform_table(self.n_points)
@@ -124,19 +134,22 @@ class LBPFaceRecognizer(ClassifierMixin, BaseEstimator):
 
     def _gallery(self, images, y):
         images = self._check_images(images)
+        self._region_weights()
         y = column_or_1d(y)
         if len(y) != len(images):
             raise ValueError("Found input variables with inconsistent numbers of "
                              f"samples: [{len(images)}, {len(y)}]")
+        if y.dtype.kind == "f" and np.isnan(y).any():
+            raise ValueError("y holds NaN")
         return images, y
 
     def fit(self, images, y):
         """Store the histograms of ``images`` under the names ``y``."""
         images, y = self._gallery(images, y)
+        self.classes_ = np.unique(y)          # first: it refuses names it cannot sort
         self.image_shape_ = images.shape[1:]
         self.histograms_ = self._histograms(images)
         self.labels_ = y.copy()
-        self.classes_ = np.unique(y)
         return self
 
     def partial_fit(self, images, y):
@@ -145,9 +158,12 @@ class LBPFaceRecognizer(ClassifierMixin, BaseEstimator):
             return self.fit(images, y)
         images, y = self._gallery(images, y)
         self._check_size(images)
+        labels = np.concatenate([self.labels_, y])
+        if labels.dtype.kind == "U" and not self.labels_.dtype.kind == y.dtype.kind == "U":
+            raise ValueError("The gallery cannot hold numbers and strings as names")
+        self.classes_ = np.unique(labels)
         self.histograms_ = np.concatenate([self.histograms_, self._histograms(images)])
-        self.labels_ = np.concatenate([self.labels_, y])
-        self.classes_ = np.unique(self.labels_)
+        self.labels_ = labels
         return self
 
     def _check_size(self, images):
@@ -170,15 +186,7 @@ class LBPFaceRecognizer(ClassifierMixin, BaseEstimator):
         """
         queries = self.transform(images)
         gallery = self.histograms_.reshape(len(self.histograms_), -1)
-        if self.weights is None:
-            weights = np.ones(self.grid)
-        else:
-            weights = np.asarray(self.weights, dtype=float)
-            if weights.shape != tuple(self.grid) or not np.all(
-                    np.isfinite(weights) & (weights >= 0)) or not weights.any():
-                raise ValueError(f"weights must have shape {tuple(self.grid)}, be "
-                                 "finite and not negative, and not all zero")
-        per_bin = np.repeat(weights.ravel(), self.histograms_.shape[-1])
+        per_bin = np.repeat(self._region_weights().ravel(), self.histograms_.shape[-1])
         out = np.empty((len(queries), len(gallery)))
         for k, query in enumerate(queries):
             total = query + gallery

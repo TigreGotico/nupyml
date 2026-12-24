@@ -29,6 +29,7 @@ from .active_contour import active_contour
 from .orb_descriptors import orb_descriptors
 from .match_descriptors import match_descriptors
 from .bag_of_visual_words import BagOfVisualWords
+from .lbp_faces import LBPFaceRecognizer
 from .seam_carving import seam_carving
 from .sift import sift
 from .horn_schunck import horn_schunck
@@ -48,7 +49,6 @@ from .total_variation import total_variation_denoise
 from .anisotropic_diffusion import anisotropic_diffusion
 from .graph_cut import graph_cut_segmentation
 from .hu_moments import hu_moments
-from .lbp_faces import LBPFaceRecognizer
 
 __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "graycomatrix", "haralick_features", "gabor_kernel", "gabor_features",
@@ -59,11 +59,10 @@ __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "slic",
            "gaussian_pyramid", "laplacian_pyramid", "pyramid_reconstruct",
            "watershed", "active_contour", "orb_descriptors", "match_descriptors",
-           "BagOfVisualWords", "seam_carving",
+           "BagOfVisualWords", "LBPFaceRecognizer", "seam_carving",
            "sift", "horn_schunck", "felzenszwalb", "estimate_homography",
            "ransac_homography", "ViolaJones",
            "fast_corners", "blob_detection", "hough_circles",
            "fundamental_matrix", "ransac_fundamental", "MeanShiftSegmentation",
            "bilateral_filter", "non_local_means", "total_variation_denoise",
-           "anisotropic_diffusion", "graph_cut_segmentation", "hu_moments",
-           "LBPFaceRecognizer"]
+           "anisotropic_diffusion", "graph_cut_segmentation", "hu_moments"]

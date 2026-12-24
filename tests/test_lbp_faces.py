@@ -147,7 +147,7 @@ def test_bad_images(images, match):
 
 @pytest.mark.parametrize("params", [
     {"n_points": 1}, {"n_points": 17}, {"radius": 0}, {"radius": 1.5},
-    {"grid": (0, 3)}, {"grid": (3,)},
+    {"grid": (0, 3)}, {"grid": (3,)}, {"grid": 7},
 ])
 def test_bad_parameters(params):
     with pytest.raises(ValueError, match=next(iter(params))):
@@ -157,7 +157,9 @@ def test_bad_parameters(params):
 @pytest.mark.parametrize("weights", [np.ones((3, 3)), -np.ones((7, 7)),
                                      np.zeros((7, 7)), np.full((7, 7), np.nan)])
 def test_bad_weights(weights):
-    model = LBPFaceRecognizer(weights=weights).fit(_noise(2), [0, 1])
+    with pytest.raises(ValueError, match="weights"):
+        LBPFaceRecognizer(weights=weights).fit(_noise(2), [0, 1])
+    model = LBPFaceRecognizer().fit(_noise(2), [0, 1]).set_params(weights=weights)
     with pytest.raises(ValueError, match="weights"):
         model.predict(_noise(2))
 
@@ -170,6 +172,42 @@ def test_wrong_number_of_names_and_another_image_size():
         model.predict(_noise(1, 26, 32))
     with pytest.raises(ValueError, match="Expected images of shape"):
         model.partial_fit(_noise(1, 26, 32), [2])
+
+
+def test_a_refused_face_leaves_the_gallery_as_it_was():
+    X = _noise(4)
+    unsorted = np.array([None, "a"], dtype=object)
+    model = LBPFaceRecognizer()
+    with pytest.raises(TypeError):
+        model.fit(X[:2], unsorted)
+    assert not hasattr(model, "histograms_")
+    model.fit(X[:2], np.array(["a", "b"], dtype=object))
+    with pytest.raises(TypeError):
+        model.partial_fit(X[2:], unsorted)
+    assert len(model.histograms_) == len(model.labels_) == 2
+
+
+def test_names_that_would_change_are_refused():
+    X = _noise(4)
+    with pytest.raises(ValueError, match="NaN"):
+        LBPFaceRecognizer().fit(X, [0, np.nan, 1, 2])
+    for first, second in (([1, 2], ["ana", "bo"]), (["ana", "bo"], [1, 2])):
+        model = LBPFaceRecognizer().fit(X[:2], first)
+        with pytest.raises(ValueError, match="numbers and strings"):
+            model.partial_fit(X[2:], second)
+        assert model.predict(X[:2]).tolist() == first
+
+
+def test_the_gallery_keeps_its_own_copy_of_the_names():
+    y = np.array(["ana", "bo"])
+    model = LBPFaceRecognizer().fit(_noise(2), y)
+    y[:] = "x"
+    assert model.predict(_noise(2)).tolist() == ["ana", "bo"]
+
+
+def test_the_smallest_image_has_one_label_in_each_region():
+    model = LBPFaceRecognizer().fit(_noise(1, 11, 11), [0])
+    np.testing.assert_array_equal(model.histograms_.sum(axis=-1), 1)
 
 
 def test_contract_clone_and_save(tmp_path):

@@ -45,13 +45,21 @@ print(ii[-1, -1], img.sum())
 | :--- | :--- |
 | Corners and edges | `harris_corners`, `fast_corners`, `corner_peaks`, `canny`, `non_max_suppression`, `chamfer_distance_transform` |
 | Keypoints | `sift`, `orb_descriptors`, `match_descriptors`, `blob_detection`, `BagOfVisualWords`, `match_template` |
+| Face recognition | `LBPFaceRecognizer` |
 | Motion | `lucas_kanade`, `horn_schunck` |
 | Segmentation | `slic`, `felzenszwalb`, `MeanShiftSegmentation`, `watershed`, `active_contour`, `graph_cut_segmentation` |
 | Pyramids and resizing | `gaussian_pyramid`, `laplacian_pyramid`, `pyramid_reconstruct`, `seam_carving` |
 | Denoising | `bilateral_filter`, `non_local_means`, `total_variation_denoise`, `anisotropic_diffusion` |
 | Geometry | `estimate_homography`, `ransac_homography`, `fundamental_matrix`, `ransac_fundamental` |
 | Detection | `ViolaJones` |
-| Face recognition | `LBPFaceRecognizer` |
+
+## Notes on filters and segmentation
+
+- The denoisers read no pixel from outside the image. `anisotropic_diffusion` keeps the mean of the image.
+- `total_variation_denoise` minimises `0.5 * ||u - f||^2 + weight * TV(u)`. This is the energy of `denoise_tv_chambolle` in scikit-image. More iterations bring the result closer to the minimum. Keep `step` below 0.25.
+- `slic` takes grey and colour images, and each label is one connected region. `compactness` is in the units of the image. The default of 0.1 fits an image in [0, 1]. For CIELAB or 0 to 255, pass 10.
+- `watershed` divides a flat area between the markers by distance.
+- A positive `balloon` force makes the curve of `active_contour` grow. A negative force makes it shrink.
 
 ## Faces from LBP histograms
 
@@ -71,14 +79,6 @@ print(model.distances(again).argmin(axis=1).tolist())
 # ['ana', 'bo']
 # [0, 1]
 ```
-
-## Notes on filters and segmentation
-
-- The denoisers read no pixel from outside the image. `anisotropic_diffusion` keeps the mean of the image.
-- `total_variation_denoise` minimises `0.5 * ||u - f||^2 + weight * TV(u)`. This is the energy of `denoise_tv_chambolle` in scikit-image. More iterations bring the result closer to the minimum. Keep `step` below 0.25.
-- `slic` takes grey and colour images, and each label is one connected region. `compactness` is in the units of the image. The default of 0.1 fits an image in [0, 1]. For CIELAB or 0 to 255, pass 10.
-- `watershed` divides a flat area between the markers by distance.
-- A positive `balloon` force makes the curve of `active_contour` grow. A negative force makes it shrink.
 
 ---
 [← Encoders and feature engineering](encoders.md) · [Home](../index.md) · [Imbalanced data and recommenders →](imbalance-and-recommenders.md)
