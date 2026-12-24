@@ -58,13 +58,13 @@ class _BruteForce:
                 continue
             size = squared_norms(q)[:, None] + self.sq_norms
             D = size - 2.0 * products
-            # the subtraction leaves only rounding for rows that are almost equal
-            near, x = np.nonzero(D < 1e-3 * size)
+            # the subtraction leaves only rounding for rows that are almost equal,
+            # and nothing when a square overflowed
+            near, x = np.nonzero((D < 1e-3 * size) | ~np.isfinite(size))
             longest = np.diff(q.indptr).max() + np.diff(self.X.indptr).max()
             for part in row_blocks(len(near), longest):
                 difference = q[near[part]] - self.X[x[part]]
                 D[near[part], x[part]] = squared_norms(difference)
-            D[np.isnan(D)] = np.inf     # both terms overflowed
             yield rows, D
 
     def query(self, Q, k):

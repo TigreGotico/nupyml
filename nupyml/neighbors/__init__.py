@@ -66,6 +66,13 @@ def _query_blocks(index, X):
     return [X]
 
 
+def _largest_value(index):
+    """The largest absolute value of the training data; a KD-tree stores its box."""
+    if isinstance(index, cKDTree):
+        return max(largest(index.mins), largest(index.maxes))
+    return largest(index.X)
+
+
 def _k_nearest(index, X, k):
     if k > index.n:
         raise ValueError(f"Expected n_neighbors <= n_samples_fit, but "
@@ -199,7 +206,7 @@ class NearestNeighbors(BaseEstimator):
         r = radius or self.radius
         Xq = self._X if X is None else check_array(X, accept_sparse=True)
         if self.metric == "euclidean" and (not SMALL < r < LARGE or largest(Xq) > LARGE
-                                           or largest(self._X) > LARGE):
+                                           or _largest_value(self._tree) > LARGE):
             return [np.flatnonzero(distances(self._X, Xq[[i]]) <= r)
                     for i in range(Xq.shape[0])]
         return [np.asarray(i, dtype=int) for part in _query_blocks(self._tree, Xq)

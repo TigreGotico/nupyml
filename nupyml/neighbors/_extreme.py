@@ -7,7 +7,7 @@ result shows that the squares failed.
 import numpy as np
 import scipy.sparse as sp
 
-from ..utils._sparse import squared_norms
+from ..utils._sparse import row_blocks, squared_norms
 
 SMALL, LARGE = 1e-150, 1e150    # outside, a square loses precision or overflows
 
@@ -15,11 +15,6 @@ SMALL, LARGE = 1e-150, 1e150    # outside, a square loses precision or overflows
 def largest(X):
     """The largest absolute value of a dense or a sparse ``X``."""
     return np.abs(X.data if sp.issparse(X) else X).max(initial=0.0)
-
-
-def extreme(X):
-    value = largest(X)
-    return value > LARGE or 0 < value < SMALL
 
 
 def _row_largest(X):
@@ -33,6 +28,12 @@ def _divide_rows(X, by):
         return X / by[:, None]
     return sp.csr_array((X.data / np.repeat(by, np.diff(X.indptr)), X.indices, X.indptr),
                         shape=X.shape)
+
+
+def extreme_rows(X):
+    """Mark each row whose largest absolute value is too large or too small to square."""
+    top = _row_largest(X)
+    return (top > LARGE) | ((0 < top) & (top < SMALL))
 
 
 def safe_rows(X):
@@ -57,9 +58,10 @@ def distances(data, q):
     else:
         difference = data - (q.toarray() if sp.issparse(q) else q)
     top = _row_largest(difference)
-    unit = np.where((top > 0) & np.isfinite(top), top, 1.0)
-    with np.errstate(invalid="ignore"):
-        d = top * np.sqrt(squared_norms(_divide_rows(difference, unit)))
+    # a power of two changes no digit, so equal distances stay equal
+    unit = np.ldexp(1.0, np.frexp(np.where(np.isfinite(top), top, 1.0))[1] - 1)
+    with np.errstate(invalid="ignore", over="ignore"):
+        d = unit * np.sqrt(squared_norms(_divide_rows(difference, unit)))
     d[np.isinf(top)] = np.inf
     return d
 
@@ -71,8 +73,10 @@ def repair(data, Q, dist, idx):
     if len(row):        # a small distance is right only between equal rows
         if sp.issparse(data):
             Q = sp.csr_array(Q)
-        differs = (data[idx[row, col]] != Q[row]).sum(axis=1) > 0
-        bad[row[np.asarray(differs).ravel()]] = True
+        for part in row_blocks(len(row), data.shape[1]):
+            r = row[part]
+            differs = (data[idx[r, col[part]]] != Q[r]).sum(axis=1) > 0
+            bad[r[np.asarray(differs).ravel()]] = True
     for i in np.flatnonzero(bad):
         d = distances(data, Q[[i]])
         order = np.argsort(d, kind="stable")[:dist.shape[1]]

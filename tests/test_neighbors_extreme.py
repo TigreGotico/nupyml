@@ -109,3 +109,40 @@ def test_small_rows_that_differ_next_to_equal_rows():
 def test_classes_that_differ_by_a_large_value():
     model = nb.KNeighborsClassifier(n_neighbors=1).fit([[0.0], [2.9e200]], [0, 1])
     assert model.predict([[3e200]]) == [1]
+
+
+def test_sparse_rows_whose_squares_overflow_next_to_rows_that_do_not():
+    """The square of 1.35e154 is infinite and the square of 1.3e154 is not."""
+    train, query = sp.csr_array([[0.0], [1.35e154]]), sp.csr_array([[1.3e154]])
+    dist, idx = nb.NearestNeighbors(1).fit(train).kneighbors(query)
+    assert idx == [[1]]
+    np.testing.assert_allclose(dist, [[5e152]])
+
+
+def test_shrinkage_of_usual_columns_beside_a_column_of_large_values():
+    large = rng.randn(40, 1) * 1e200
+    want = nb.NearestCentroid(shrink_threshold=0.5).fit(X, y).centroids_
+    for to_input in INPUTS:
+        table = to_input(np.hstack([X, large]))
+        got = nb.NearestCentroid(shrink_threshold=0.5).fit(table, y).centroids_
+        np.testing.assert_allclose(got[:, :3], want)
+
+
+@pytest.mark.parametrize("to_input", INPUTS)
+def test_nearest_centroid_of_a_small_row_does_not_depend_on_the_other_rows(to_input):
+    model = nb.NearestCentroid().fit([[1e-200], [2e-200], [5.0]], [0, 1, 2])
+    assert model.predict(to_input(np.array([[1.9e-200], [1.0]])))[0] == 1
+
+
+def test_nearest_centroid_of_small_values_beside_a_usual_column():
+    model = nb.NearestCentroid().fit([[5.0, 1e-200], [5.0, 2e-200]], [0, 1])
+    assert model.predict([[5.0, 1.9e-200]]) == [1]
+
+
+@pytest.mark.parametrize("to_input", INPUTS)
+def test_equal_distances_stay_equal(to_input):
+    """Rows of whole numbers at the same distance keep the order of the training data."""
+    grid = np.array(np.meshgrid(*[np.arange(-7.0, 8.0)] * 3)).reshape(3, -1).T
+    order = np.argsort((grid ** 2).sum(axis=1), kind="stable")[:1419]       # radius 7
+    model = nb.NearestNeighbors(1419).fit(to_input(grid * 2.0 ** 665))
+    np.testing.assert_array_equal(model.kneighbors(to_input(np.zeros((1, 3))))[1][0], order)

@@ -7,7 +7,7 @@ from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
 from ..utils import check_X_y, check_array
 from ..utils._sparse import canonical_csr, row_blocks, squared_norms, used_columns
-from ._extreme import LARGE, SMALL, distances, extreme, largest, safe_rows
+from ._extreme import LARGE, SMALL, distances, extreme_rows, largest, repair, safe_rows
 
 # The size of each centroid that a metric needs beside the products with it.
 SPARSE_METRICS = {
@@ -89,10 +89,13 @@ class NearestCentroid(BaseEstimator, ClassifierMixin):
         """Shrink each centroid toward the global one, thresholding small
         deviations to zero -- nearest shrunken centroids."""
         n = X.shape[0]
-        value = largest(X)
-        unit = np.ldexp(1.0, -np.frexp(value)[1]) if value > LARGE else 1.0
-        if unit != 1.0:         # the squares of the spread would overflow
-            X = X * unit
+        unit = 1.0
+        if largest(X) > LARGE:  # the squares of the spread of a column would overflow
+            top = abs(X).max(axis=0)
+            top = top.toarray().ravel() if sp.issparse(X) else top
+            unit = np.where(top > LARGE, np.ldexp(1.0, -np.frexp(top)[1]), 1.0)
+            X = (sp.csr_array((X.data * unit[X.indices], X.indices, X.indptr), shape=X.shape)
+                 if sp.issparse(X) else X * unit)
         if sp.issparse(X):
             overall = X.sum(axis=0) / n
             # each stored value, and then the zeros of each column
@@ -119,18 +122,26 @@ class NearestCentroid(BaseEstimator, ClassifierMixin):
             self._check_sparse_metric()
             X = canonical_csr(X)
         centroids = self.centroids_
-        if self.metric in ("euclidean", "cosine") and (extreme(X) or extreme(centroids)):
-            if self.metric == "euclidean":
-                d = [distances(centroids, X[[i]]) for i in range(X.shape[0])]
-                return self.classes_[np.argmin(d, axis=1)]
+        large = largest(centroids) > LARGE
+        if self.metric == "cosine" and (large or extreme_rows(X).any()
+                                        or extreme_rows(centroids).any()):
             X, centroids = safe_rows(X), safe_rows(centroids)
             X = X.toarray() if sp.issparse(X) else X
-        elif sp.issparse(X):
-            return self.classes_[self._nearest_sparse(X)]
+        if sp.issparse(X):
+            nearest = self._nearest_sparse(X)
+            if self.metric == "euclidean":
+                for i in np.flatnonzero(extreme_rows(X) | large):
+                    nearest[i] = np.argmin(distances(centroids, X[[i]]))
+            return self.classes_[nearest]
         d = cdist(X, centroids, metric=self.metric)
         if self.metric == "cosine":
             d[np.isnan(d)] = 1.0        # a row of zeros has no direction
-        return self.classes_[np.argmin(d, axis=1)]
+        nearest = np.argmin(d, axis=1)
+        if self.metric == "euclidean":
+            nearest = nearest[:, None]
+            repair(centroids, X, np.take_along_axis(d, nearest, axis=1), nearest)
+            nearest = nearest.ravel()
+        return self.classes_[nearest]
 
     def _nearest_sparse(self, X):
         """The nearest centroid, from the stored values of ``X`` only.
