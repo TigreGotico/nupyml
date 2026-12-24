@@ -21245,6 +21245,43 @@
    "year": 2004
   }
  ],
+ "simple online and realtime tracking|bewley|2016": [
+  {
+   "arxiv": "1602.00763",
+   "authors": [
+    "Alex Bewley",
+    "Zongyuan Ge",
+    "Lionel Ott",
+    "Fabio Ramos",
+    "Ben Upcroft"
+   ],
+   "journal_ref": "",
+   "title": "Simple Online and Realtime Tracking",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2016
+  },
+  {
+   "authors": [
+    "Alex Bewley",
+    "Zongyuan Ge",
+    "Lionel Ott",
+    "Fabio Ramos",
+    "Ben Upcroft"
+   ],
+   "doi": "10.1109/icip.2016.7533003",
+   "issue": "",
+   "pages": "3464-3468",
+   "publisher": "IEEE",
+   "title": "Simple online and realtime tracking",
+   "type": "proceedings-article",
+   "venue": "2016 IEEE International Conference on Image Processing (ICIP)",
+   "via": "crossref",
+   "volume": "",
+   "year": 2016
+  }
+ ],
  "simple statistical gradient following algorithms for connectionist reinforcement learning|williams|1992": [
   {
    "authors": [

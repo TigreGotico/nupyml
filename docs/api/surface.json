@@ -573,6 +573,7 @@
    "MeanShiftSegmentation",
    "MotionHistory",
    "SingleGaussianBackground",
+   "SortTracker",
    "ViolaJones"
   ],
   "function_names": [

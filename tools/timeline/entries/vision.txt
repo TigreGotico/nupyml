@@ -50,6 +50,7 @@ image.slic | SLIC superpixels | 2010 | Achanta; Shaji; Smith; Lucchi; Fua; Süss
 + 2012 | Achanta; Shaji; Smith; Lucchi; Fua; Süsstrunk | SLIC Superpixels Compared to State-of-the-Art Superpixel Methods | 
 image.watershed | Watershed | 1994 | Meyer | Topographic distance and watershed lines | Watershed (image processing) |  | Floods the image like a landscape until the waters meet at the borders. |
 + 1979 | Beucher, Serge; Lantuéjoul, Christian | Use of Watersheds in Contour Detection | 
+image.SortTracker | SORT multi-object tracker | 2016 | Bewley; Ge; Ott; Ramos; Upcroft | Simple online and realtime tracking | | arxiv:1602.00763 doi:10.1109/ICIP.2016.7533003 | Follows many boxes from frame to frame and gives each object a number. |
 image.otsu_threshold multi_otsu_thresholds | Otsu's method | 1979 | Otsu | A threshold selection method from gray-level histograms | Otsu's method | doi:10.1109/tsmc.1979.4310076 | Splits dark from bright at the level that separates the two groups best. |
 image.triangle_threshold | Triangle threshold | 1977 | Zack; Rogers; Latt | Automatic measurement of sister chromatid exchange frequency | Thresholding (image processing) | doi:10.1177/25.7.70454 | Finds a small bright or dark part beside one large mode. |
 image.intermeans_threshold | Iterative intermeans threshold | 1978 | Ridler; Calvard | Picture thresholding using an iterative selection method | Thresholding (image processing) | doi:10.1109/tsmc.1978.4310039 | Moves the limit until it lies midway between the two group means. |

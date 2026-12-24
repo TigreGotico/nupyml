@@ -241,6 +241,7 @@ estimator image.MOSSETracker
 estimator image.MeanShiftSegmentation
 estimator image.MotionHistory
 estimator image.SingleGaussianBackground
+estimator image.SortTracker
 estimator image.ViolaJones
 estimator imbalance.ADASYN
 estimator imbalance.BalancedRandomForest

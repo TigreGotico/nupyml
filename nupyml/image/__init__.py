@@ -71,6 +71,7 @@ from .quality import (variance_of_laplacian, tenengrad, structural_similarity,
 from .border_following import border_following
 from .hog_detector import HOGDetector
 from .mosse import MOSSETracker
+from .sort_tracker import SortTracker
 
 __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "graycomatrix", "haralick_features", "gabor_kernel", "gabor_features",
@@ -108,4 +109,5 @@ __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "gradient_magnitude_similarity",
            "border_following",
            "HOGDetector",
-           "MOSSETracker"]
+           "MOSSETracker",
+           "SortTracker"]
