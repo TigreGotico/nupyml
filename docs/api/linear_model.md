@@ -13,6 +13,7 @@ Read the docstring of each name for its parameters.
 | :--- | :--- | :--- | :--- |
 | `ARDRegression` | class | `(max_iter=300, tol=0.001, alpha_1=1e-06, alpha_2=1e-06, lambda_1=1e-06, lambda_2=1e-06, threshold_lambda=10000.0, fit_intercept=True)` | Automatic relevance determination: a per-feature prior precision, so |
 | `AROWClassifier` | class | `(r=1.0, fit_intercept=True, max_iter=10, shuffle=True, random_state=None)` | Adaptive regularisation of weights, diagonal form (Crammer et al., 2009). |
+| `AnalyticIncrementalClassifier` | class | `(alpha=1.0, n_expanded=None, random_state=None)` | Ridge classifier that adds classes without a second pass over old data. |
 | `BayesianRidge` | class | `(max_iter=300, tol=0.001, alpha_1=1e-06, alpha_2=1e-06, lambda_1=1e-06, lambda_2=1e-06, fit_intercept=True)` | Ridge with alpha/lambda learned by evidence maximization. |
 | `ElasticNet` | class | `(alpha=1.0, l1_ratio=0.5, fit_intercept=True, max_iter=1000, tol=0.0001)` | Both penalties at once: ``alpha * (l1_ratio*\|\|w\|\|_1 + (1-l1_ratio)/2*\|\|w\|\|^2)``. |
 | `ElasticNetCV` | class | `(l1_ratio=0.5, alphas=None, n_alphas=20, fit_intercept=True, cv=5, max_iter=1000, tol=0.0001)` |  |

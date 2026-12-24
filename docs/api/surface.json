@@ -79,7 +79,11 @@
   ],
   "function_names": [
    "conformal_risk_control",
-   "expected_calibration_error"
+   "expected_calibration_error",
+   "learn_then_test",
+   "rcps_threshold",
+   "risk_p_value",
+   "risk_upper_bound"
   ]
  },
  "causal": {
@@ -100,6 +104,8 @@
    "difference_in_differences",
    "notears_linear",
    "propensity_score",
+   "self_normalized_ips",
+   "switch_estimator",
    "uplift_score"
   ]
  },
@@ -213,7 +219,8 @@
   "class_names": [
    "LinearDiscriminantAnalysis",
    "QuadraticDiscriminantAnalysis",
-   "RegularizedDiscriminantAnalysis"
+   "RegularizedDiscriminantAnalysis",
+   "StreamingLinearDiscriminantAnalysis"
   ],
   "function_names": []
  },
@@ -403,6 +410,7 @@
    "h_statistic",
    "ice",
    "integrated_gradients",
+   "knn_shapley",
    "partial_dependence",
    "permutation_importance",
    "surrogate_tree"
@@ -559,6 +567,8 @@
   "class_names": [
    "BagOfVisualWords",
    "GaussianMixtureBackground",
+   "HOGDetector",
+   "LBPFaceRecognizer",
    "MeanShiftSegmentation",
    "MotionHistory",
    "SingleGaussianBackground",
@@ -575,6 +585,7 @@
    "blob_detection",
    "block_matching",
    "block_mean_hash",
+   "border_following",
    "bradley_threshold",
    "canny",
    "chamfer_distance_transform",
@@ -744,6 +755,7 @@
   "class_names": [
    "ARDRegression",
    "AROWClassifier",
+   "AnalyticIncrementalClassifier",
    "BayesianRidge",
    "ElasticNet",
    "ElasticNetCV",
@@ -956,6 +968,7 @@
  "neighbors": {
   "class_names": [
    "GLVQClassifier",
+   "HyperdimensionalClassifier",
    "KDTree",
    "KNNDensity",
    "KNeighborsClassifier",
@@ -1100,6 +1113,8 @@
    "MaskedAutoEncoder",
    "MaskedLinear",
    "MaskingAugment",
+   "MatryoshkaEncoder",
+   "MatryoshkaLoss",
    "MaxPool2d",
    "Maxout",
    "Mish",
@@ -1522,7 +1537,8 @@
    "LinearChainCRF",
    "MEMM",
    "SPRING",
-   "StructuredPerceptron"
+   "StructuredPerceptron",
+   "TriangularChainCRF"
   ],
   "function_names": [
    "damerau_levenshtein",
@@ -1572,6 +1588,7 @@
    "lsf_to_lpc",
    "mel_spectrogram",
    "mfcc",
+   "permutation_entropy",
    "plp",
    "preemphasis",
    "rasta_filter",
@@ -1588,11 +1605,13 @@
  },
  "stats": {
   "class_names": [
+   "BettingConfidenceSequence",
    "GLM",
    "Logit",
    "OLS",
    "Poisson",
    "Probit",
+   "SPRT",
    "WLS"
   ],
   "function_names": [
@@ -1698,7 +1717,8 @@
    "PLSA",
    "SpellCorrector",
    "TextRank",
-   "UnigramTokenizer"
+   "UnigramTokenizer",
+   "YarowskyDecisionList"
   ],
   "function_names": [
    "beam_search",

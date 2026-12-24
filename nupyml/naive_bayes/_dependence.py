@@ -209,7 +209,7 @@ class AODE(_CategoricalModel):
         self.max_categories = max_categories
 
     def fit(self, X, y):
-        if self.alpha <= 0:
+        if not self.alpha > 0:
             raise ValueError("alpha must be positive")
         codes, y_idx = self._fit_codes(X, y)
         n, d = codes.shape

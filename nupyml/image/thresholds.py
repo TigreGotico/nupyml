@@ -214,7 +214,7 @@ def _local(image, window):
     image = _check(image)
     if image.ndim != 2:
         raise ValueError("a local threshold needs a 2-D image")
-    if window < 1 or window % 2 == 0:
+    if not window >= 1 or window % 2 == 0:
         raise ValueError(f"window must be a positive odd number; got {window}")
     return image
 
