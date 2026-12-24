@@ -12,7 +12,7 @@ import warnings
 import numpy as np
 
 from ..base import BaseEstimator
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class MeanFieldVI(BaseEstimator):
@@ -125,6 +125,7 @@ class SequentialMonteCarlo(BaseEstimator):
         self.random_state = random_state
 
     def fit(self, X=None, y=None):
+        _check_count(self.n_steps, "n_steps")
         rng = check_random_state(self.random_state)
         n = self.n_particles
 

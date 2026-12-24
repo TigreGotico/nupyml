@@ -1,7 +1,7 @@
 """Build tours from a shared PHEROMONE trail (Dorigo, 1992)."""
 import numpy as np
 from ..base import BaseEstimator
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 
 
 class AntColonyOptimization(BaseEstimator):
@@ -26,6 +26,7 @@ class AntColonyOptimization(BaseEstimator):
         self.random_state = random_state
 
     def fit(self, distances):
+        _check_count(self.iterations, "iterations")
         D = np.asarray(distances, float)
         n = len(D)
         rng = check_random_state(self.random_state)

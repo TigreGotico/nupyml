@@ -391,3 +391,9 @@ def test_factorization_machine_regresses():
     from nupyml.metrics import r2_score
     pred = fm.predict(sx.transform(Xte)) * ys
     assert r2_score(yte, pred) > 0.7
+
+
+def test_hedge_takes_losses_before_the_first_prediction():
+    hedge = Hedge(n_experts=2, learning_rate=1.0).update([1.0, 0.0])
+    weights = np.exp([-1.0, 0.0])
+    np.testing.assert_allclose(hedge.weights_, weights / weights.sum())

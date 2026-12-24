@@ -25,6 +25,8 @@ Read the docstring of each name for its parameters.
 | `difference_in_differences` | function | `(y_control_pre, y_control_post, y_treated_pre, y_treated_post)` | The DiD estimator: subtract the control group's TREND from the treated's. |
 | `notears_linear` | function | `(X, lambda1=0.1, max_iter=100, h_tol=1e-08, rho_max=1e+16)` | NOTEARS: learn a causal DAG by CONTINUOUS optimization (Zheng et al., 2018). |
 | `propensity_score` | function | `(X, treatment, model=None)` | P(treated \| covariates): each subject's probability of getting treatment. |
+| `self_normalized_ips` | function | `(rewards, logged_propensity, target_propensity)` | Value of a target policy, as a weighted mean of the logged rewards. |
+| `switch_estimator` | function | `(rewards, actions, logging_policy, target_policy, reward_predictions=None, tau=None, max_reward=None, doubly_robust=False)` | SWITCH: importance weights where they are small, a reward model elsewhere. |
 | `uplift_score` | function | `(model_treated, model_control, X)` | Per-subject uplift: how much the treatment changes THIS person's outcome. |
 
 ---

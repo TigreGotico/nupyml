@@ -3,7 +3,7 @@ import warnings
 import numpy as np
 from scipy.spatial.distance import cdist, pdist, squareform
 from ..base import BaseEstimator, ClusterMixin, TransformerMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class AffinityPropagation(BaseEstimator, ClusterMixin):
@@ -17,6 +17,7 @@ class AffinityPropagation(BaseEstimator, ClusterMixin):
         self.preference = preference
 
     def fit(self, X, y=None):
+        _check_count(self.max_iter, "max_iter")
         X = check_array(X)
         n = len(X)
         S = -cdist(X, X, "sqeuclidean")

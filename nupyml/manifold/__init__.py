@@ -177,6 +177,7 @@ class MDS(BaseEstimator):
         self.random_state = random_state
 
     def fit_transform(self, X, y=None):
+        _check_count(self.max_iter, "max_iter")
         X = check_array(X)
         n = len(X)
         D = squareform(pdist(X))

@@ -32,6 +32,8 @@ groups:
 * ``DoublyRobust`` -- combine an outcome model AND a propensity model so that if
   EITHER is right, the estimate is unbiased. Two shots at correctness.
 * ``propensity_score`` and matching utilities underlie both.
+* ``self_normalized_ips`` and ``switch_estimator`` -- value a new decision
+  policy from the logs of an old one, with the logging probabilities.
 
 THE ASSUMPTION YOU CANNOT ESCAPE
 --------------------------------
@@ -53,9 +55,11 @@ from .notears_linear import notears_linear
 from .causal_forest import CausalForest
 from .regression_discontinuity import RegressionDiscontinuity
 from .r_learner import RLearner
+from .off_policy import self_normalized_ips, switch_estimator
 
 __all__ = ["InversePropensityWeighting", "DoublyRobust", "propensity_score",
            "PropensityMatching", "uplift_score",
            "InstrumentalVariables", "DoubleML", "TLearner", "XLearner",
            "difference_in_differences", "SyntheticControl", "notears_linear",
-           "CausalForest", "RegressionDiscontinuity", "RLearner"]
+           "CausalForest", "RegressionDiscontinuity", "RLearner",
+           "self_normalized_ips", "switch_estimator"]
