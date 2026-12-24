@@ -138,6 +138,9 @@ class Isomap(BaseEstimator, TransformerMixin):
     def fit_transform(self, X, y=None):
         X = check_array(X)
         n = len(X)
+        if self.n_neighbors >= n:
+            raise ValueError(f"Expected n_neighbors < n_samples_fit, but n_neighbors = "
+                             f"{self.n_neighbors}, n_samples_fit = {n}")
         tree = cKDTree(X)
         dist, idx = tree.query(X, k=self.n_neighbors + 1)
         graph = sp.lil_array((n, n))
@@ -219,6 +222,9 @@ class LocallyLinearEmbedding(BaseEstimator):
     def fit_transform(self, X, y=None):
         X = check_array(X)
         n = len(X)
+        if self.n_neighbors >= n:
+            raise ValueError(f"Expected n_neighbors < n_samples_fit, but n_neighbors = "
+                             f"{self.n_neighbors}, n_samples_fit = {n}")
         k = self.n_neighbors
         tree = cKDTree(X)
         _, idx = tree.query(X, k=k + 1)
