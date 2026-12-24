@@ -204,7 +204,9 @@ def trueskill_update(team_a, team_b, score_a, beta=25 / 6, tau=25 / 300,
     a, b = np.array(team_a, dtype=float), np.array(team_b, dtype=float)
     size = len(a) + len(b)
     draw = score_a == 0.5
-    if draw and draw_probability <= 0:
+    if not draw_probability >= 0:
+        raise ValueError(f"draw_probability must be 0 or more, got {draw_probability!r}")
+    if draw and draw_probability == 0:
         raise ValueError("a draw needs draw_probability > 0")
     var_a, var_b = a[:, 1] ** 2 + tau ** 2, b[:, 1] ** 2 + tau ** 2
     total = var_a.sum() + var_b.sum() + size * beta ** 2

@@ -27,7 +27,7 @@ def quadratic_program(P, q, G=None, h=None, max_iter=100):
     G = np.asarray(G, float)
     h = np.asarray(h, float)
     x = np.zeros(n)
-    if np.any(G @ x > h + 1e-9):
+    if not np.all(G @ x <= h + 1e-9):
         raise ValueError("x=0 infeasible; provide a feasible start")
     working = [i for i in range(len(h)) if abs(G[i] @ x - h[i]) < 1e-9]
     for _ in range(max_iter):

@@ -93,6 +93,8 @@ class IsotonicRegression(BaseEstimator, RegressorMixin, TransformerMixin):
     def predict(self, X):
         check_is_fitted(self, "X_thresholds_")
         X = column_or_1d(X).astype(np.float64)
+        if np.isnan(X).any():
+            raise ValueError("X contains NaN")
         if self.out_of_bounds == "raise" and (
                 (X < self.X_min_).any() or (X > self.X_max_).any()):
             raise ValueError("X contains values outside the training range")
