@@ -50,26 +50,35 @@ def build():
     areas = []
     for name, (subs, summary) in AREAS.items():
         areas.append({"area": name, "subpackages": subs, "summary": summary,
-                      "classes": sum(surface[s]["classes"] for s in subs),
-                      "functions": sum(surface[s]["functions"] for s in subs)})
+                      "classes": sum(len(surface[s]["class_names"]) for s in subs),
+                      "functions": sum(len(surface[s]["function_names"]) for s in subs)})
     areas.sort(key=lambda a: (-a["classes"], a["area"]))
     return {"subpackages": len(surface), "classes": sum(a["classes"] for a in areas), "areas": areas}
 
 
+def read_data():
+    return json.loads((ROOT / "docs" / "img" / "library_map.json").read_text(encoding="utf-8"))
+
+
 def rows(data):
-    return [f"| {a['area']} | {', '.join('`' + s + '`' for s in a['subpackages'])} | {a['classes']} | {a['summary']}. |"
-            for a in data["areas"]]
+    """Table rows in the order of ``AREAS``, with no counts: a new class changes no row."""
+    order = list(AREAS)
+    return [f"| {a['area']} | {', '.join('`' + s + '`' for s in a['subpackages'])} | {a['summary']}. |"
+            for a in sorted(data["areas"], key=lambda a: order.index(a["area"]))]
+
+
+def tables(data):
+    return {"| Area | Subpackages | What it holds |": rows(data)}
 
 
 def alt(data):
     def extreme(rank, count):
         names = [a["area"] for a in data["areas"] if a["classes"] == count]
-        return f"{' and '.join(names)} {'has' if len(names) == 1 else 'have'} the {rank} at {count}"
+        return f"{' and '.join(names)} {'has' if len(names) == 1 else 'have'} the {rank}"
 
     counts = [a["classes"] for a in data["areas"]]
     return (f"Public classes by library area: {extreme('most', max(counts))}, "
             f"and {extreme('fewest', min(counts))}. "
-            f"The library has {data['classes']} public classes in {data['subpackages']} modules. "
             f"Bars add the public functions of each area.")
 
 

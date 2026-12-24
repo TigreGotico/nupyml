@@ -97,5 +97,8 @@ def read_helpers():
         if line.strip():
             reason, names = line.split(" | ")
             for name in split_names(names):
+                if name in helpers:
+                    raise ValueError(f"helpers.txt: {name} is listed twice; run tools/regenerate.py, "
+                                     "which joins two lines of one reason")
                 helpers[name] = reason
     return helpers

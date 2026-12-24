@@ -102,7 +102,7 @@
    ],
    "summary": "Neighbours, naive Bayes, multi-class and multi-label wrappers, calibration, resampling, active and few-shot learning",
    "classes": 48,
-   "functions": 12
+   "functions": 8
   },
   {
    "area": "Trees and ensembles",
