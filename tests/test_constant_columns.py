@@ -120,3 +120,19 @@ def test_lime_accepts_a_boolean_background():
 
 def test_jarque_bera_of_an_empty_sample_is_nan():
     assert np.isnan(jarque_bera([])).all()
+
+
+def test_r2_looks_at_the_rows_with_a_weight_only():
+    y = np.r_[np.full(7, 0.1), 5.0]
+    weights = np.r_[np.ones(7), 0.0]
+    assert r2_score(y, y * 1.01, sample_weight=weights) == 0.0
+
+
+def test_explained_variance_ignores_a_constant_error():
+    # the variance of seven times 0.1 is not 0, but the error is constant
+    assert explained_variance_score(np.full(7, 0.1), np.zeros(7)) == 1.0
+
+
+def test_explained_variance_of_no_rows_is_nan():
+    with pytest.warns(RuntimeWarning):
+        assert np.isnan(explained_variance_score([], []))
