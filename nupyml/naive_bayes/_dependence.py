@@ -18,6 +18,8 @@ class _CategoricalModel(BaseEstimator, ClassifierMixin):
     def _fit_codes(self, X, y):
         """Codes of each column, and the classes. Returns ``(codes, y_idx)``."""
         X, y = check_X_y(X, y, accept_sparse="dense")
+        if len(X) == 0:
+            raise ValueError("X has no rows")
         if self.n_bins < 2:
             raise ValueError("n_bins must be at least 2")
         self.classes_, y_idx = np.unique(y, return_inverse=True)

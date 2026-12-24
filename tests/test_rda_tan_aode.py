@@ -221,3 +221,9 @@ def test_smoothing_must_be_positive():
     for smoothing in (0, -1):
         with pytest.raises(ValueError, match="smoothing"):
             TreeAugmentedNB(smoothing=smoothing).fit(X, y)
+
+
+@pytest.mark.parametrize("cls", [RegularizedDiscriminantAnalysis, TreeAugmentedNB, AODE])
+def test_fit_refuses_no_rows(cls):
+    with pytest.raises(ValueError, match="X has no rows"):
+        cls().fit(np.empty((0, 3)), np.empty(0, dtype=int))

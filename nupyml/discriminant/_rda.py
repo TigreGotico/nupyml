@@ -25,6 +25,8 @@ class RegularizedDiscriminantAnalysis(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y):
         X, y = check_X_y(X, y)
+        if len(X) == 0:
+            raise ValueError("X has no rows")
         lam, gamma = self.pooling, self.shrinkage
         if not (0 <= lam <= 1 and 0 <= gamma <= 1):
             raise ValueError("pooling and shrinkage must be in [0, 1]")
