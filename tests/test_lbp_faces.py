@@ -178,11 +178,11 @@ def test_a_refused_face_leaves_the_gallery_as_it_was():
     X = _noise(4)
     unsorted = np.array([None, "a"], dtype=object)
     model = LBPFaceRecognizer()
-    with pytest.raises(TypeError):
+    with pytest.raises(ValueError, match="missing value: None"):
         model.fit(X[:2], unsorted)
     assert not hasattr(model, "histograms_")
     model.fit(X[:2], np.array(["a", "b"], dtype=object))
-    with pytest.raises(TypeError):
+    with pytest.raises(ValueError, match="missing value: None"):
         model.partial_fit(X[2:], unsorted)
     assert len(model.histograms_) == len(model.labels_) == 2
 

@@ -37,7 +37,7 @@ import numpy as np
 import scipy.stats
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted, clone
-from ..utils import check_X_y, check_array, column_or_1d
+from ..utils import check_X_y, check_array, check_labels, column_or_1d
 
 
 # ---------------------------------------------------------------------------
@@ -382,7 +382,7 @@ class SequentialFeatureSelector(_SelectorMixin, BaseEstimator):
 
     def fit(self, X, y):
         from ..model_selection import cross_val_score, _check_cv
-        X = check_array(X)
+        X, y = check_array(X), check_labels(y)
         n_features = X.shape[1]
         is_clf = getattr(self.estimator, "_estimator_type", None) == "classifier"
         cv = _check_cv(self.cv, y, classifier=is_clf)      # a generator is read once

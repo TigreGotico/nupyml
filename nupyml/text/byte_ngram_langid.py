@@ -7,6 +7,7 @@ from scipy.special import xlogy
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
 from ..naive_bayes import MultinomialNB
+from ..utils import check_labels
 from ..utils._index32 import narrow_indices
 
 
@@ -67,7 +68,7 @@ class LangID(BaseEstimator, ClassifierMixin):
         self.alpha = alpha
 
     def fit(self, X, y, domains=None):
-        texts, y = list(X), np.asarray(y)
+        texts, y = list(X), check_labels(y)
         if len(texts) != len(y) or (domains is not None and len(domains) != len(y)):
             raise ValueError("texts, labels and domains must have the same length")
         if not any(len(text) for text in texts):
