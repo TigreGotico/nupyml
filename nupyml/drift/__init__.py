@@ -29,9 +29,12 @@ THE METHODS
 * ``KSWIN`` -- compare a recent window against an older one with the
   Kolmogorov-Smirnov test; distribution-free, so it catches changes in SHAPE, not
   just the mean.
+* ``FOCuS`` -- the cumulative-sum test for every size of change at once, exact
+  and cheap; no window and no change size to set.
 
 Gama et al., "A survey on concept drift adaptation" (2014).
 """
 from .detectors import ADWIN, DDM, EDDM, PageHinkley, KSWIN
+from .focus import FOCuS
 
-__all__ = ["ADWIN", "DDM", "EDDM", "PageHinkley", "KSWIN"]
+__all__ = ["ADWIN", "DDM", "EDDM", "PageHinkley", "KSWIN", "FOCuS"]

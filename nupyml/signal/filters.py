@@ -16,8 +16,8 @@ def _band(cutoff, btype, fs):
         raise ValueError(f"btype is lowpass, highpass or bandpass, not {btype!r}")
     edges = np.atleast_1d(np.asarray(cutoff, float)) / (fs / 2)
     count = 2 if btype == "bandpass" else 1
-    if edges.shape != (count,) or edges[0] <= 0 or edges[-1] >= 1 \
-            or (count == 2 and edges[0] >= edges[1]):
+    if edges.shape != (count,) \
+            or not (np.diff(np.r_[0.0, edges, 1.0]) > 0).all():
         raise ValueError(f"a {btype} filter takes {count} cutoff(s), in order, "
                          "between 0 and fs / 2")
     return edges

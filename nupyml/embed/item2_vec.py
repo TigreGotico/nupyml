@@ -18,6 +18,9 @@ class Item2Vec(BaseEstimator):
     neighbours in the embedding are "bought together" recommendations -- learned
     from co-occurrence alone, no ratings. ``most_similar`` returns the nearest
     items.
+
+    An item that is in no pair, because it is never in a basket with another item,
+    has a zero vector.
     """
 
     _estimator_tags = {"input": "ids"}
@@ -41,6 +44,8 @@ class Item2Vec(BaseEstimator):
         neg_p = freq ** 0.75; neg_p /= neg_p.sum()
         pairs = [(self.idx_[a], self.idx_[c]) for b in baskets
                  for a in b for c in b if a != c]
+        # no vector for an item in no pair: training never reads or writes it
+        self.W_[np.setdiff1d(np.arange(n), [t for t, _ in pairs])] = 0.0
         for _ in range(self.epochs):
             rng.shuffle(pairs)
             for t, c in pairs:

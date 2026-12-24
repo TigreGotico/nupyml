@@ -108,7 +108,8 @@ def test_rocket_classifier_gives_the_one_class():
 OTHER_DATA = {
     "embed.LabelGuidedEmbeddings", "fairness.ExponentiatedGradientReduction",
     "fairness.ThresholdOptimizer", "multiclass.ClassifierChain",
-    "multiclass.MultiOutputClassifier", "text.GzipClassifier", "tsclass.BOSS", "tsclass.ShapeletTransformClassifier",
+    "multiclass.MultiOutputClassifier", "text.GzipClassifier",
+    "text.YarowskyDecisionList", "tsclass.BOSS", "tsclass.ShapeletTransformClassifier",
 }
 CLASSIFIERS = [
     pytest.param(cls, ARGUMENTS.get(name, {}), id=name)
@@ -141,6 +142,7 @@ OTHER_CALLS = {
     "multiclass.ClassifierChain": (X, (), (), 2),
     "multiclass.MultiOutputClassifier": (X, (), (), 2),
     "text.GzipClassifier": (["play a song", "stop"] * 10, (), (), 1),
+    "text.YarowskyDecisionList": (["play a song", "stop"] * 10, (), (), 1),
     "tsclass.BOSS": (SERIES, (), (), 1),
     "tsclass.ShapeletTransformClassifier": (SERIES, (), (), 1),
 }

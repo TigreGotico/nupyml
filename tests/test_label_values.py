@@ -33,7 +33,7 @@ NO_FIT = {name for name, row in
           if row["check"] == "check_fit_returns_self"}
 # Their rows are series, too short in ``data``: see OTHER_DATA.
 SERIES = {"tsclass.BOSS", "tsclass.ShapeletTransformClassifier"}
-TEXT = {"text.GzipClassifier"}
+TEXT = {"text.GzipClassifier", "text.YarowskyDecisionList"}
 CLASSIFIERS = [(name, cls) for name, cls in all_estimators()
                if getattr(cls, "_estimator_type", None) == "classifier"
                and name not in NO_FIT | SERIES | TEXT]
@@ -165,6 +165,7 @@ OTHER_DATA = [  # name, data, arguments of fit and predict, takes three classes
     ("tsclass.ShapeletTransformClassifier", lambda k: table(k, 30), (), (), True),
     ("embed.LabelGuidedEmbeddings", records, (), (), True),
     ("text.GzipClassifier", texts, (), (), True),
+    ("text.YarowskyDecisionList", texts, (), (), True),
     ("fairness.ExponentiatedGradientReduction", table, (SENSITIVE,), (), False),
     ("fairness.ThresholdOptimizer", table, (SENSITIVE,), (SENSITIVE,), False),
 ]
