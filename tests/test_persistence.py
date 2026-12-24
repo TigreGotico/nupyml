@@ -679,6 +679,24 @@ def test_a_parameter_that_the_file_lacks_warns(path):
         "so get_params and clone of the loaded model fail"]
 
 
+def test_a_parameter_warning_shows_once_for_a_file_and_names_the_line_of_the_caller(path):
+    X, y = blobs()
+    header, entries = saved_header(path, RandomForestClassifier(n_estimators=5, random_state=0)
+                                   .fit(X, y))
+    trees = [o for o in header["objects"]
+             if o.get("__estimator__") == "tree.DecisionTreeClassifier"]
+    assert len(trees) == 5
+    for tree in trees:
+        del tree["params"]["max_depth"]
+    rewrite(path, header, entries)
+    with pytest.warns(UserWarning) as caught:
+        nupyml.load(path)
+    assert [str(w.message) for w in caught] == [
+        "the file lacks the parameter 'max_depth' of tree.DecisionTreeClassifier, "
+        "so get_params and clone of the loaded model fail"]
+    assert caught[0].filename == __file__
+
+
 def test_a_class_default_covers_a_parameter_that_the_file_lacks(path, monkeypatch):
     header, entries = saved_header(path, StandardScaler())
     del header["objects"][0]["params"]["with_mean"]

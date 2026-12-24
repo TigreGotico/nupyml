@@ -114,7 +114,7 @@ An entry of `objects` is `{"__estimator__": name, "params": {...}, "state": {...
 
 ## Files from another version
 
-A file that an older nupyml wrote loads with no warning when it shows no problem. The version number alone is not a problem: most classes do not change between versions. So a library can ship a model file, and its users see no warning after they upgrade nupyml.
+A file that an older nupyml wrote loads with no warning when it shows no problem. The version number alone is not a problem: most classes do not change between versions. So a library can ship a model file, and its users see no warning after they upgrade nupyml. Such a library needs, as its minimum, the nupyml version that wrote the file.
 
 `load` gives a `UserWarning` in these cases:
 
@@ -125,7 +125,7 @@ A file that an older nupyml wrote loads with no warning when it shows no problem
 | The file lacks a constructor parameter of the class of an estimator. `get_params` and `clone` of the loaded model then fail | Fit and save the model again |
 | The file has a constructor parameter that the class does not take | Fit and save the model again |
 
-A parameter warning names the class and the parameter. A class that gives a default for an older file, as a class attribute with the name of the parameter, gives no warning.
+A parameter warning names the class and the parameter. It shows one time for each file, also when the file holds many estimators of the class. A class that gives a default for an older file, as a class attribute with the name of the parameter, gives no warning.
 
 A class that was removed, or that moved to another subpackage, raises `ValueError`.
 

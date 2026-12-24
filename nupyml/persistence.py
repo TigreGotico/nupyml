@@ -534,6 +534,7 @@ def load(path):
                           f"this nupyml {VERSION_STR}", UserWarning, stacklevel=2)
         reader = _Reader(header, archive)
         reader.build_objects()
-        for message in reader.misfits():
+        # a forest holds many estimators of one class: each message once for the file
+        for message in dict.fromkeys(reader.misfits()):
             warnings.warn(message, UserWarning, stacklevel=2)
         return reader.node(header["root"])
