@@ -107,9 +107,11 @@ def test_rocket_classifier_gives_the_one_class():
 # These need other data than a feature matrix and a label vector.
 OTHER_DATA = {
     "embed.LabelGuidedEmbeddings", "fairness.ExponentiatedGradientReduction",
-    "fairness.ThresholdOptimizer", "multiclass.ClassifierChain",
-    "multiclass.MultiOutputClassifier", "nn.AttentionMILClassifier", "tsclass.BOSS",
-    "tsclass.ShapeletTransformClassifier",
+    "fairness.ThresholdOptimizer", "image.HOGDetector", "image.LBPFaceRecognizer",
+    "multiclass.ClassifierChain", "multiclass.MultiOutputClassifier", "nn.AttentionMILClassifier",
+    "text.GzipClassifier",
+    "text.FastTextClassifier",
+    "text.YarowskyDecisionList", "tsclass.BOSS", "tsclass.ShapeletTransformClassifier",
 }
 CLASSIFIERS = [
     pytest.param(cls, ARGUMENTS.get(name, {}), id=name)
@@ -133,6 +135,8 @@ def test_each_classifier_raises_or_gives_the_one_class(cls, arguments):
 
 S = np.arange(20) % 2                               # the sensitive group of each row
 SERIES = np.random.default_rng(1).standard_normal((20, 40))
+FACES = np.random.default_rng(2).standard_normal((20, 12, 12))
+IMAGES = np.random.default_rng(1).standard_normal((20, 16, 16))
 RECORDS = [{"a": str(i % 3), "b": str(i % 2)} for i in range(20)]
 BAGS = [row[None] for row in X]
 # name: data, more arguments of fit, more arguments of predict, targets for each row
@@ -140,8 +144,13 @@ OTHER_CALLS = {
     "embed.LabelGuidedEmbeddings": (RECORDS, (), (), 1),
     "fairness.ExponentiatedGradientReduction": (X, (S,), (), 1),
     "fairness.ThresholdOptimizer": (X, (S,), (S,), 1),
+    "image.LBPFaceRecognizer": (FACES, (), (), 1),
     "multiclass.ClassifierChain": (X, (), (), 2),
     "multiclass.MultiOutputClassifier": (X, (), (), 2),
+    "text.GzipClassifier": (["play a song", "stop"] * 10, (), (), 1),
+    "text.FastTextClassifier": (["play a song", "stop"] * 10, (), (), 1),
+    "image.HOGDetector": (IMAGES, (), (), 1),
+    "text.YarowskyDecisionList": (["play a song", "stop"] * 10, (), (), 1),
     "nn.AttentionMILClassifier": (BAGS, (), (), 1),
     "tsclass.BOSS": (SERIES, (), (), 1),
     "tsclass.ShapeletTransformClassifier": (SERIES, (), (), 1),

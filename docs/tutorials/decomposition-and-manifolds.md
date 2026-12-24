@@ -36,7 +36,7 @@ print(pca.transform(X).shape)
 
 PCA components are uncorrelated. That constrains only second-order statistics. Independence is stronger. For two people who talk at the same time, PCA gives the two loudest orthogonal directions and ICA gives the two voices.
 
-With signs allowed, one component can cancel another. Forbid negative values and the only way to build data is to add pieces. NMF on faces gives noses and eyebrows where PCA gives whole-face templates. The problem is then not convex, so the initialisation matters.
+With signs allowed, one component can cancel another. Forbid negative values and the only way to build data is to add pieces. NMF on faces gives noses and eyebrows where PCA gives whole-face templates. The problem is then not convex, so the initialisation matters. `NMF(init="nndsvd")` starts from the SVD of the data, not from random numbers. Its start has exact zeros, and the updates keep them. The factors are sparser, and the error can stay above the error of a random start.
 
 Kernel PCA is PCA in a feature space that is never built. PCA depends only on inner products, so replacing them with `k(x, x')` gives PCA in the kernel's space.
 
@@ -52,6 +52,8 @@ PCA has three routes to the same eigenvectors: `full`, `covariance_eigh` and `ra
 | `covariance` | `EmpiricalCovariance`, `ShrunkCovariance`, `LedoitWolf`, `OAS`, `GraphicalLasso`, `MinCovDet` |
 
 `IncrementalPCA` has `partial_fit`.
+
+A sparse solver and a randomized solver start from random vectors. `TruncatedSVD`, `PCA` and `PCAReconstructionDetector` take `random_state` for them: with an integer, two fits of the same data give equal results. `TruncatedSVD` has one limit, for a sparse matrix with a repeated singular value. `SpectralClustering` finds its eigenvectors with a dense solver, which has no random start. Its `random_state` seeds the k-means step.
 
 `TSNE` and `TSNEBarnesHut` descend with momentum and one gain per coordinate. The default `learning_rate="auto"` is `max(n / early_exaggeration / 4, 50)`, as in scikit-learn. The embedding depends on the last bits of floating-point arithmetic. A different CPU can give different coordinates from the same `random_state`.
 

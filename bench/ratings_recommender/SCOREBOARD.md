@@ -6,8 +6,8 @@
 
 | Rank | Submission | Score | Runtime (s) |
 |-----:|------------|------:|------------:|
-| 1 | `baseline_matrix_factorization` | 0.5572 | 2.14 |
-| 2 | `baseline_svdpp` | 0.5647 | 4.02 |
+| 1 | `baseline_matrix_factorization` | 0.5774 | 2.14 |
+| 2 | `baseline_svdpp` | 0.5959 | 4.02 |
 | 3 | `reference_item_cf` | 1.4532 | 0.58 |
 | 4 | `reference_global_mean` | 1.9856 | 0.18 |
 

@@ -1,21 +1,11 @@
 {
  "limit": 0.0001,
- "classes": 166,
+ "classes": 182,
  "exported": [
   {
-   "class": "MixtureDensityNetwork",
-   "float32": 2.5027258772070127e-06,
-   "float64": 7.105427357601002e-15
-  },
-  {
-   "class": "SwiGLU",
-   "float32": 2.2358914151254794e-06,
-   "float64": 4.440892098500626e-16
-  },
-  {
    "class": "DeepSets",
-   "float32": 1.70269171029247e-06,
-   "float64": 4.440892098500626e-15
+   "float32": 2.747364240107686e-06,
+   "float64": 3.552713678800501e-15
   },
   {
    "class": "TransformerEncoderLayer",
@@ -29,8 +19,8 @@
   },
   {
    "class": "TransformerDecoderLayer",
-   "float32": 1.2110452742852829e-06,
-   "float64": 1.7763568394002505e-15
+   "float32": 1.2734689187610115e-06,
+   "float64": 3.552713678800501e-15
   },
   {
    "class": "Discriminator",
@@ -38,14 +28,14 @@
    "float64": 5.218369902859621e-10
   },
   {
+   "class": "SwiGLU",
+   "float32": 6.705753787805691e-07,
+   "float64": 8.881784197001252e-16
+  },
+  {
    "class": "SiameseNetwork",
    "float32": 6.504703495835429e-07,
    "float64": 0.0
-  },
-  {
-   "class": "ResidualBlock",
-   "float32": 5.547795978166903e-07,
-   "float64": 4.440892098500626e-16
   },
   {
    "class": "VAE",
@@ -58,9 +48,24 @@
    "float64": 8.881784197001252e-16
   },
   {
+   "class": "HyperNetwork",
+   "float32": 4.968922784343022e-07,
+   "float64": 4.440892098500626e-16
+  },
+  {
+   "class": "ResidualBlock",
+   "float32": 4.1514437398859627e-07,
+   "float64": 9.992007221626409e-16
+  },
+  {
    "class": "MADE",
    "float32": 3.789663027831125e-07,
    "float64": 0.0
+  },
+  {
+   "class": "MixtureDensityNetwork",
+   "float32": 3.4128378612052757e-07,
+   "float64": 4.440892098500626e-16
   },
   {
    "class": "PointNet",
@@ -68,9 +73,9 @@
    "float64": 0.0
   },
   {
-   "class": "HighwayNetwork",
-   "float32": 2.8430321918904156e-07,
-   "float64": 5.551115123125783e-16
+   "class": "LinearAttention",
+   "float32": 3.052549371052038e-07,
+   "float64": 4.440892098500626e-16
   },
   {
    "class": "StochasticDepth",
@@ -85,11 +90,6 @@
   {
    "class": "InstanceNorm",
    "float32": 2.4208098725608806e-07,
-   "float64": 4.440892098500626e-16
-  },
-  {
-   "class": "HyperNetwork",
-   "float32": 2.1832029251100948e-07,
    "float64": 4.440892098500626e-16
   },
   {
@@ -123,9 +123,9 @@
    "float64": 0.0
   },
   {
-   "class": "LinearAttention",
-   "float32": 1.6655699530687684e-07,
-   "float64": 4.440892098500626e-16
+   "class": "HighwayNetwork",
+   "float32": 1.5164240196874346e-07,
+   "float64": 2.220446049250313e-16
   },
   {
    "class": "Linear",
@@ -146,6 +146,11 @@
    "class": "RMSNorm",
    "float32": 1.0514122905647127e-07,
    "float64": 2.220446049250313e-16
+  },
+  {
+   "class": "FastGRNN",
+   "float32": 1.0450338822076688e-07,
+   "float64": 1.1102230246251565e-16
   },
   {
    "class": "SequenceTagger",
@@ -208,6 +213,11 @@
    "float64": 2.220446049250313e-16
   },
   {
+   "class": "FastGRNNCell",
+   "float32": 6.282144360270081e-08,
+   "float64": 2.7755575615628914e-17
+  },
+  {
    "class": "Sigmoid",
    "float32": 5.771805511312067e-08,
    "float64": 1.1102230246251565e-16
@@ -228,6 +238,11 @@
    "float64": 0.0
   },
   {
+   "class": "MatryoshkaEncoder",
+   "float32": 4.6968262473745526e-08,
+   "float64": 0.0
+  },
+  {
    "class": "LSTM",
    "float32": 4.552576128580288e-08,
    "float64": 2.220446049250313e-16
@@ -239,8 +254,8 @@
   },
   {
    "class": "SqueezeExcitation",
-   "float32": 4.419085780638099e-08,
-   "float64": 2.220446049250313e-16
+   "float32": 4.140629550342112e-08,
+   "float64": 1.1102230246251565e-16
   },
   {
    "class": "Softmax",
@@ -279,6 +294,6 @@
    "reason": "operation concatenate in CausalConv1d uses a value computed from the input outside the tape"
   }
  ],
- "untested": 110,
- "untested_losses": 66
+ "untested": 123,
+ "untested_losses": 71
 }

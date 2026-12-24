@@ -31,6 +31,7 @@ TABLE = {
     "Conv2d": lambda s: nn.Conv2d(2, 3, 3, rng=rs(s)),
     "LSTM": lambda s: nn.LSTM(3, 4, rng=rs(s)),
     "GRU": lambda s: nn.GRU(3, 4, rng=rs(s)),
+    "FastGRNN": lambda s: nn.FastGRNN(3, 4, w_rank=2, rng=rs(s)),
     "MultiHeadAttention": lambda s: nn.MultiHeadAttention(8, 2, rng=rs(s)),
     "TransformerEncoderLayer": lambda s: nn.TransformerEncoderLayer(8, 2, rng=rs(s)),
     "Sequential": lambda s: Sequential(nn.Linear(3, 4, rng=rs(s)), nn.ReLU(), nn.Linear(4, 2, rng=rs(s + 1))),

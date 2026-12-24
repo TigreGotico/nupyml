@@ -13,6 +13,8 @@ THE PIECES
 * ``layers.py``    -- Linear, Conv2d, normalization, dropout, embeddings.
 * ``recurrent.py`` -- RNN, GRU, LSTM, and the vanishing-gradient problem gates
   exist to solve.
+* ``fast_grnn.py`` -- FastGRNN, one gate on shared weights, for very small
+  models.
 * ``crf.py``, ``sequence_tagger.py`` -- a CRF as a layer, and the BiLSTM-CRF
   tagger built on it.
 * ``attention.py`` -- attention and transformer blocks.
@@ -72,6 +74,7 @@ from .metric_losses import (
     InfoNCELoss, CosFaceLoss, ArcFaceLoss, CenterLoss,
 )
 from .ctc import CTCLoss, ctc_greedy_decode
+from .ctc_beam_search import CTCBeamSearch
 from .class_balanced_loss import ClassBalancedLoss
 from .balanced_softmax_loss import BalancedSoftmaxLoss
 from .poly_loss import PolyLoss
@@ -95,6 +98,7 @@ from .transformer_decoder_layer import TransformerDecoderLayer
 from .causal_language_model import CausalLanguageModel
 from .mixture_density_network import MixtureDensityNetwork
 from .siamese_network import SiameseNetwork
+from .matryoshka import MatryoshkaLoss, MatryoshkaEncoder
 from ._self_sup_extra import BarlowTwins, BYOL
 from ._compression import (magnitude_prune, quantize_weights,
                            low_rank_approximation, KnowledgeDistillation)
@@ -180,6 +184,10 @@ from .pointnet import PointNet
 from .energy_based_model import EnergyBasedModel
 from .simsiam import SimSiam
 from .vgae import VGAE
+from .gates import (PReLU, Maxout, gumbel_softmax, GumbelSoftmax, FiLM, ReZero,
+                    ScaleNorm, WeightNorm, SpectralNorm)
+from .ranking_losses import GE2ELoss, WARPLoss, PermutationInvariantLoss, LDAMLoss
+from .wsabie import WSABIEClassifier
 from .autoencoder import (
     AutoEncoder, DenoisingAutoEncoder, SparseAutoEncoder, VAE, ConditionalVAE,
     VAELoss, kl_divergence_normal,
@@ -212,6 +220,7 @@ from .lookahead import Lookahead
 from .positional import RotaryPositionalEmbedding, ALiBi
 from .regularization import mixup, cutmix, StochasticDepth, drop_path
 from .recurrent import RNN, GRU, LSTM
+from .fast_grnn import FastGRNNCell, FastGRNN
 from .attention import (
     scaled_dot_product_attention, MultiHeadAttention, causal_mask,
     TransformerEncoderLayer, PositionalEncoding,
@@ -222,6 +231,7 @@ from .attention_mil import AttentionMILPooling, AttentionMILClassifier
 from . import init
 
 __all__ = [
+    "CTCBeamSearch",
     "Parameter", "Module", "Sequential", "ModuleList",
     "Linear", "ReLU", "LeakyReLU", "GELU", "Tanh", "Sigmoid", "Softmax",
     "Flatten", "Dropout", "Embedding", "Conv2d", "MaxPool2d", "AvgPool2d",
@@ -260,6 +270,7 @@ __all__ = [
     "ExponentialLR", "PolynomialLR", "CyclicalLR", "OneCycleLR",
     "ResidualBlock", "TransformerDecoderLayer", "CausalLanguageModel",
     "MixtureDensityNetwork", "SiameseNetwork",
+    "MatryoshkaLoss", "MatryoshkaEncoder",
     "BarlowTwins", "BYOL",
     "magnitude_prune", "quantize_weights", "low_rank_approximation",
     "KnowledgeDistillation",
@@ -290,5 +301,9 @@ __all__ = [
     "SoftTripleLoss", "ActiveContourLoss", "ApproxNDCGLoss", "LogitAdjustmentLoss",
     "MMCELoss",
     "ConditionalNeuralProcess", "PointNet", "EnergyBasedModel", "SimSiam", "VGAE",
+    "PReLU", "Maxout", "gumbel_softmax", "GumbelSoftmax", "FiLM", "ReZero",
+    "ScaleNorm", "WeightNorm", "SpectralNorm",
+    "GE2ELoss", "WARPLoss", "PermutationInvariantLoss", "LDAMLoss", "WSABIEClassifier",
+    "FastGRNNCell", "FastGRNN",
     "AttentionMILPooling", "AttentionMILClassifier",
 ]

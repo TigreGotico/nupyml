@@ -29,6 +29,7 @@ from .active_contour import active_contour
 from .orb_descriptors import orb_descriptors
 from .match_descriptors import match_descriptors
 from .bag_of_visual_words import BagOfVisualWords
+from .lbp_faces import LBPFaceRecognizer
 from .seam_carving import seam_carving
 from .sift import sift
 from .horn_schunck import horn_schunck
@@ -48,6 +49,27 @@ from .total_variation import total_variation_denoise
 from .anisotropic_diffusion import anisotropic_diffusion
 from .graph_cut import graph_cut_segmentation
 from .hu_moments import hu_moments
+from .thresholds import (otsu_threshold, multi_otsu_thresholds, triangle_threshold,
+                         intermeans_threshold, max_entropy_threshold,
+                         minimum_error_threshold, yen_threshold, niblack_threshold,
+                         sauvola_threshold, wolf_jolion_threshold,
+                         bernsen_threshold, bradley_threshold)
+from .grey_morphology import (running_minimum, grey_erosion, grey_dilation,
+                              grey_opening, grey_closing, white_tophat,
+                              black_tophat, hit_or_miss, reconstruction,
+                              area_opening)
+from .color import (rgb_to_gray, gray_to_rgb, rgb_to_hsv, hsv_to_rgb,
+                    rgb_to_ycbcr, ycbcr_to_rgb, rgb_to_lab, lab_to_rgb)
+from .hashes import (average_hash, difference_hash, perceptual_hash,
+                     block_mean_hash, hamming_distance)
+from .motion import (SingleGaussianBackground, GaussianMixtureBackground,
+                     MotionHistory, block_matching)
+from .contrast import equalize_histogram, clahe, gamma_correction
+from .quality import (variance_of_laplacian, tenengrad, structural_similarity,
+                      multiscale_structural_similarity, universal_quality_index,
+                      gradient_magnitude_similarity)
+from .border_following import border_following
+from .hog_detector import HOGDetector
 
 __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "graycomatrix", "haralick_features", "gabor_kernel", "gabor_features",
@@ -58,10 +80,30 @@ __all__ = ["histogram_of_oriented_gradients", "local_binary_pattern",
            "slic",
            "gaussian_pyramid", "laplacian_pyramid", "pyramid_reconstruct",
            "watershed", "active_contour", "orb_descriptors", "match_descriptors",
-           "BagOfVisualWords", "seam_carving",
+           "BagOfVisualWords", "LBPFaceRecognizer", "seam_carving",
            "sift", "horn_schunck", "felzenszwalb", "estimate_homography",
            "ransac_homography", "ViolaJones",
            "fast_corners", "blob_detection", "hough_circles",
            "fundamental_matrix", "ransac_fundamental", "MeanShiftSegmentation",
            "bilateral_filter", "non_local_means", "total_variation_denoise",
-           "anisotropic_diffusion", "graph_cut_segmentation", "hu_moments"]
+           "anisotropic_diffusion", "graph_cut_segmentation", "hu_moments",
+           "otsu_threshold", "multi_otsu_thresholds", "triangle_threshold",
+           "intermeans_threshold", "max_entropy_threshold",
+           "minimum_error_threshold", "yen_threshold", "niblack_threshold",
+           "sauvola_threshold", "wolf_jolion_threshold", "bernsen_threshold",
+           "bradley_threshold",
+           "running_minimum", "grey_erosion", "grey_dilation", "grey_opening",
+           "grey_closing", "white_tophat", "black_tophat", "hit_or_miss",
+           "reconstruction", "area_opening",
+           "rgb_to_gray", "gray_to_rgb", "rgb_to_hsv", "hsv_to_rgb",
+           "rgb_to_ycbcr", "ycbcr_to_rgb", "rgb_to_lab", "lab_to_rgb",
+           "average_hash", "difference_hash", "perceptual_hash",
+           "block_mean_hash", "hamming_distance",
+           "SingleGaussianBackground", "GaussianMixtureBackground",
+           "MotionHistory", "block_matching",
+           "equalize_histogram", "clahe", "gamma_correction",
+           "variance_of_laplacian", "tenengrad", "structural_similarity",
+           "multiscale_structural_similarity", "universal_quality_index",
+           "gradient_magnitude_similarity",
+           "border_following",
+           "HOGDetector"]

@@ -127,6 +127,8 @@ ROWS = [
     Row("RNN", lambda: nn.RNN(5, 7, rng=0), floats(4, 5), BATCH),
     Row("GRU", lambda: nn.GRU(4, 5, rng=0), floats(3, 4), BATCH),
     Row("LSTM", lambda: nn.LSTM(4, 5, rng=0), floats(3, 4), BATCH),
+    Row("FastGRNN", lambda: nn.FastGRNN(4, 5, rng=0), floats(3, 4), BATCH),
+    Row("FastGRNNCell", lambda: nn.FastGRNNCell(4, 5, rng=0), floats(4), BATCH),
     Row("Bidirectional", lambda: nn.Bidirectional(3, 4, rng=0), floats(5, 3), BATCH),
     Row("SequenceTagger", lambda: nn.SequenceTagger(
         11, 3, embed_dim=4, hidden_size=5, num_chars=9, char_dim=4, char_filters=6, rng=0),
@@ -196,6 +198,8 @@ ROWS = [
         nn.Linear(5, 6, rng=0), nn.ReLU(), nn.Linear(6, 4, rng=1))),
         lambda rng, n: (rng.standard_normal((n, 5)), rng.standard_normal((n, 5))),
         {"input_0": {0: "batch"}, "input_1": {0: "batch"}}),
+    Row("MatryoshkaEncoder", lambda: nn.MatryoshkaEncoder(nn.Linear(5, 8, rng=0), 4),
+        floats(5), BATCH),
     Row("SimSiamEncode", lambda: Method(nn.SimSiam(in_dim=4, hidden=8, proj_dim=4, rng=0), "encode"),
         floats(4), BATCH),
     Row("Sequential", lambda: nn.Sequential(nn.Linear(3, 3, rng=0), nn.Tanh()), floats(3), BATCH),

@@ -1,7 +1,7 @@
 # Statistics and inference
 <!-- agent-hint
-covers: the stats package (regression with inference, diagnostics) and the inference package (MCMC, variational methods, conformal prediction)
-source: nupyml/stats/regression.py, nupyml/stats/diagnostics.py, nupyml/inference/
+covers: the stats package (regression with inference, diagnostics, hypothesis tests, p-value adjustment, model comparison) and the inference package (MCMC, variational methods, conformal prediction), and risk control
+source: nupyml/stats/, nupyml/inference/, nupyml/calibration/
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
 see: index.md
@@ -72,6 +72,91 @@ The tests that tell whether the assumptions of a regression hold.
 
 The tests compare these functions with closed-form values and with `scipy.stats`, not with statsmodels.
 
+### Which test for which question
+
+Each test returns `(statistic, p_value)`, except where the table says otherwise.
+
+| Question | Test |
+| :--- | :--- |
+| Do paired measurements differ, without a normal assumption? | `wilcoxon(x, y)` |
+| Do two independent groups differ? | `mann_whitney_u(x, y)` |
+| Do several independent groups differ? | `kruskal_wallis(a, b, c)` |
+| Do k models differ over n data sets? | `friedman(table)`, then `nemenyi(table)` for the pairs. `nemenyi` returns the mean ranks and a k x k table of p-values |
+| Do k models differ in right and wrong answers on the same items? | `cochran_q(table)` |
+| Do groups have the same variance? | `levene(a, b)`, with `center="median"` for skewed data. `bartlett(a, b)` for normal data only |
+| Are the rows and columns of a 2x2 table independent? | `fisher_exact(table)` |
+| Is a sample normal? | `anderson_darling(x)` for the tails, `lilliefors(x)` for the Kolmogorov-Smirnov distance |
+| Do two classifiers have the same error rate on one test set? | `mcnemar(y, pred_a, pred_b)` |
+| Do two systems differ on a metric such as F1 or BLEU? | `approximate_randomisation_test(y, pred_a, pred_b, metric)`. `paired_bootstrap_interval` returns the difference and its interval |
+| Do two learning algorithms differ on one data set? | `five_by_two_cv(model_a, model_b, X, y)` |
+| Do two ROC areas on the same items differ? | `delong_test(y, score_a, score_b)` |
+
+Rank tests give tied values the mean of their ranks. The exact p-values count all arrangements of those ranks, so they are exact with ties too. `method="auto"` selects the exact law for small samples. Each docstring states the limit, the tie correction and the continuity correction.
+
+### Many tests at once
+
+Each function takes an array of p-values and returns the adjusted values in the same order.
+
+| Function | Controls |
+| :--- | :--- |
+| `holm` | The chance of one false positive, under any dependence. `bonferroni` does the same with less power |
+| `hochberg` | The same, with more power, for independent or positively dependent tests |
+| `benjamini_hochberg` | The share of false positives among the rejections, for independent or positively dependent tests |
+| `benjamini_yekutieli` | The same share under any dependence |
+
+```python
+from nupyml.stats import friedman, holm, mcnemar, nemenyi, wilcoxon
+
+# accuracy of three models on eight data sets
+scores = np.array([[.81, .79, .70], [.92, .90, .85], [.77, .78, .69], [.88, .84, .80],
+                   [.69, .66, .61], [.95, .93, .94], [.73, .70, .68], [.84, .80, .76]])
+print(np.round(friedman(scores), 4))
+ranks, p = nemenyi(scores)
+print(ranks)
+print(p.round(3))
+pairs = [wilcoxon(scores[:, a], scores[:, b])[1] for a, b in ((0, 1), (0, 2), (1, 2))]
+print(holm(pairs).round(4))
+
+y = np.ones(40, int)
+a, b = y.copy(), y.copy()
+a[:3], b[3:15] = 0, 0
+print(np.round(mcnemar(y, a, b), 4))
+# [1.225e+01 2.200e-03]
+# [2.875 2.    1.125]
+# [[1.    0.187 0.001]
+#  [0.187 1.    0.187]
+#  [0.001 0.187 1.   ]]
+# [0.0312 0.0234 0.0312]
+# [3.     0.0352]
+```
+
+### Tests and intervals for a stream
+
+A p-value or an interval of a fixed sample size is not valid if you look at the data many times and stop when you like the result. These two classes stay valid. Each takes one value or a 1-D array with `update`, and `fit` is `reset` then `update`.
+
+| Class | Gives |
+| :--- | :--- |
+| `SPRT(alpha, beta)` | Wald's test between two simple hypotheses. It takes log-likelihood ratios and stops with `decision_` 1 or 0 when the running sum reaches a limit |
+| `BettingConfidenceSequence(alpha)` | An interval for the mean of values in [0, 1] that holds at all numbers of observations together with probability `1 - alpha` |
+
+```python
+import numpy as np
+from nupyml.stats import SPRT, BettingConfidenceSequence
+
+rng = np.random.RandomState(0)
+clicks = (rng.rand(500) < 0.7).astype(float)
+
+# H0: the rate is 0.5. H1: the rate is 0.7.
+llr = np.where(clicks == 1, np.log(0.7 / 0.5), np.log(0.3 / 0.5))
+test = SPRT(alpha=0.05, beta=0.05).update(llr)
+print(test.decision_, test.n_)
+
+cs = BettingConfidenceSequence(alpha=0.05).update(clicks)
+print(round(cs.lower_, 3), round(cs.upper_, 3))
+# 1 45
+# 0.644 0.793
+```
+
 ## inference: Bayesian and distribution-free uncertainty
 
 ### Sampling and approximate inference
@@ -115,6 +200,39 @@ The first two forms use random numbers, so a second `predict_set` call can give 
 The coverage needs enough calibration rows: at least `coverage / (1 - coverage)`, which is 9 rows for 90%, 19 for 95% and 99 for 99%. With fewer rows no finite interval has the promised coverage. `ConformalRegressor` and `ConformalizedQuantileRegression` then return `(-inf, inf)`, and `ConformalClassifier` returns the set of all classes. `MondrianConformalRegressor` applies this rule in each group, so a small or unknown group gets an infinite interval.
 
 `JackknifePlus` calibrates on all rows. With `cv = n` it is the jackknife+, and with K folds it is CV+. For each training row, it takes the prediction of the model that did not see this row, and subtracts or adds the residual of the row. The bounds are the ranks `floor(alpha (n + 1))` and `ceil((1 - alpha)(n + 1))` of these values. The proven coverage is `1 - 2 alpha` for the jackknife+ and `1 - 2 alpha - sqrt(2 / n)` for CV+ with equal folds (Barber et al., 2021). In practice it is close to `1 - alpha`.
+
+### Risk control
+
+Risk control chooses a threshold so that an error rate stays at or below a limit `alpha`. The statement holds with probability `1 - delta` over the draw of the calibration data. Give each calibration item a loss in [0, 1] at each value of the parameter. The calibration items must be independent draws from the distribution of the later data.
+
+| Function in `nupyml.calibration` | Gives |
+| :--- | :--- |
+| `rcps_threshold` | The smallest parameter that keeps the limit, for a loss that never rises with the parameter |
+| `learn_then_test` | All the parameters that keep the limit, for a loss in any order |
+| `risk_upper_bound` | An upper bound on the mean of a bounded loss |
+| `risk_p_value` | A p-value for the statement that the risk is above `alpha` |
+
+`conformal_risk_control` gives a weaker guarantee: the expected loss is at most `alpha` on average over the draw of the calibration data. The threshold from one calibration set can have a risk above `alpha`. Use `rcps_threshold` when the threshold that you deploy must keep the limit, with probability `1 - delta`.
+
+A wake word detector shows the use. The loss is 1 when the detector misses a wake word. The parameter is `1 - threshold`, so that a larger value misses less.
+
+```python
+import numpy as np
+from nupyml.calibration import rcps_threshold, learn_then_test
+
+scores = np.random.default_rng(0).beta(8, 2, size=2000)      # scores of true wake words
+lambdas = np.linspace(0, 1, 101)
+missed = (scores[:, None] < 1 - lambdas[None, :]).astype(float)
+
+lam = rcps_threshold(missed, lambdas, alpha=0.05, delta=0.1, method="binomial")
+print(round(1 - lam, 2), missed[:, lambdas == lam].mean())
+certified = learn_then_test(missed, alpha=0.05, delta=0.1, method="binomial")
+print(len(certified), round(1 - lambdas[certified[0]], 2))
+# 0.54 0.036
+# 54 0.53
+```
+
+Use `method="binomial"` for a loss that is 0 or 1. The default of `rcps_threshold`, `"wsr"`, is for other bounded losses. It reads the items in their order, so do not sort them by loss. The Bonferroni correction of `learn_then_test` becomes stricter as the grid becomes larger. `correction="fixed_sequence"` avoids most of that cost when you know which parameters are the most likely to pass. The limit is on the mean loss. It is not a limit for each group of speakers.
 
 ---
 [← Contributing](07-contributing.md) · [Home](index.md) · [Sequence labelling →](09-sequence-labelling.md)

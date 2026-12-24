@@ -8,6 +8,13 @@ import numpy as np
 
 from ..base import BaseEstimator
 from ..utils import check_random_state
+from ._ids import check_id, check_ids
+
+
+def _check_finite(model, *parameters):
+    if not all(np.all(np.isfinite(p)) for p in parameters):
+        raise ValueError(f"{type(model).__name__} diverged: its parameters are not finite. "
+                         "Scale the data or lower learning_rate.")
 
 
 class MatrixFactorization(BaseEstimator):
@@ -37,6 +44,21 @@ class MatrixFactorization(BaseEstimator):
     Regularisation (``reg``) shrinks the factors toward zero, without which a model
     with enough factors simply memorises the observed ratings and predicts noise
     for everything else.
+
+    THE STEP
+    --------
+    Each rating moves its two biases and its two vectors by
+    ``step * (err * J - reg * theta)``. ``J`` is the gradient of the prediction:
+    1 for each bias, ``q[i]`` for ``p[u]`` and ``p[u]`` for ``q[i]``. The step is
+    ``learning_rate / (1 + learning_rate * (reg + |J|^2))`` and not the constant
+    ``learning_rate`` of Koren, Bell and Volinsky (2009); refer to
+    ``FactorizationMachine``. Ratings from 0 to 1000 fit without scaling. With
+    much larger ratings the fit can be worse than the mean rating, so scale
+    them. A rating that is NaN or infinite, and a fit that ends with parameters
+    that are not finite, raise ``ValueError``.
+
+    A user or an item with no rating has no factors: the prediction is the global
+    mean plus the bias of the known one.
     """
 
     def __init__(self, n_factors=10, learning_rate=0.01, reg=0.1, n_epochs=50,
@@ -50,14 +72,21 @@ class MatrixFactorization(BaseEstimator):
     def fit(self, triples):
         rng = check_random_state(self.random_state)
         triples = [(int(u), int(i), float(r)) for u, i, r in triples]
+        check_ids([t[:2] for t in triples])
         n_users = max(u for u, _, _ in triples) + 1
         n_items = max(i for _, i, _ in triples) + 1
 
-        self.global_mean_ = np.mean([r for _, _, r in triples])
+        ratings = np.array([r for _, _, r in triples])
+        if not np.isfinite(ratings).all():
+            raise ValueError("a rating is NaN or infinite")
+        self.global_mean_ = np.mean(ratings)
         # small random factors; zero would make every gradient identical and the
         # factors could never differentiate from each other
         self.P_ = rng.normal(0, 0.1, size=(n_users, self.n_factors))
         self.Q_ = rng.normal(0, 0.1, size=(n_items, self.n_factors))
+        # no factor for an id with no rating: its prediction holds the known parts
+        self.P_[np.setdiff1d(np.arange(n_users), [u for u, _, _ in triples])] = 0.0
+        self.Q_[np.setdiff1d(np.arange(n_items), [i for _, i, _ in triples])] = 0.0
         self.user_bias_ = np.zeros(n_users)
         self.item_bias_ = np.zeros(n_items)
         self.history_ = []
@@ -67,30 +96,37 @@ class MatrixFactorization(BaseEstimator):
             rng.shuffle(triples)
             sse = 0.0
             for u, i, r in triples:         # ONLY observed cells
-                pred = (self.global_mean_ + self.user_bias_[u]
-                        + self.item_bias_[i] + self.P_[u] @ self.Q_[i])
-                err = r - pred
+                pu, qi = self.P_[u], self.Q_[i]         # views: the updates write to P_ and Q_
+                bu, bi = self.user_bias_[u], self.item_bias_[i]
+                err = r - (self.global_mean_ + bu + bi + pu @ qi)
                 sse += err ** 2
                 # gradient step on this one rating, biases and factors together
-                self.user_bias_[u] += lr * (err - reg * self.user_bias_[u])
-                self.item_bias_[i] += lr * (err - reg * self.item_bias_[i])
-                pu = self.P_[u].copy()
-                self.P_[u] += lr * (err * self.Q_[i] - reg * self.P_[u])
-                self.Q_[i] += lr * (err * pu - reg * self.Q_[i])
+                # the implicit step; refer to FactorizationMachine
+                step = lr / (1.0 + lr * (reg + 2.0 + pu @ pu + qi @ qi))
+                self.user_bias_[u] = bu + step * (err - reg * bu)
+                self.item_bias_[i] = bi + step * (err - reg * bi)
+                move = step * (err * qi - reg * pu)
+                qi += step * (err * pu - reg * qi)
+                pu += move
             self.history_.append(np.sqrt(sse / len(triples)))
+        _check_finite(self, self.user_bias_, self.item_bias_, self.P_, self.Q_)
         return self
 
     def predict(self, user, item):
+        check_id(user, item)
         pred = (self.global_mean_ + self.user_bias_[user]
                 + self.item_bias_[item] + self.P_[user] @ self.Q_[item])
         return float(pred)
 
     def recommend(self, user, n=10, exclude=None):
         """Top-``n`` items for a user by predicted rating."""
+        check_ids(user)
         scores = self.global_mean_ + self.user_bias_[user] + self.item_bias_ \
             + self.Q_ @ self.P_[user]
         if exclude is not None:
-            scores[list(exclude)] = -np.inf
+            exclude = list(exclude)
+            check_ids(exclude)
+            scores[exclude] = -np.inf
         return np.argsort(scores)[::-1][:n]
 
 
@@ -116,6 +152,8 @@ class ALS(BaseEstimator):
 
     This version handles explicit ratings on a dense-ish matrix for clarity; the
     implicit-feedback weighting is the standard extension.
+
+    A user or an item with no rating has no factors: each prediction with it is 0.
     """
 
     def __init__(self, n_factors=10, reg=0.1, n_iter=20, random_state=None):
@@ -127,6 +165,7 @@ class ALS(BaseEstimator):
     def fit(self, triples):
         rng = check_random_state(self.random_state)
         triples = [(int(u), int(i), float(r)) for u, i, r in triples]
+        check_ids([t[:2] for t in triples])
         n_users = max(u for u, _, _ in triples) + 1
         n_items = max(i for _, i, _ in triples) + 1
 
@@ -139,6 +178,9 @@ class ALS(BaseEstimator):
 
         self.P_ = rng.normal(0, 0.1, size=(n_users, self.n_factors))
         self.Q_ = rng.normal(0, 0.1, size=(n_items, self.n_factors))
+        # no factor for an id with no rating: the solves below never visit it
+        self.P_[~M.any(axis=1)] = 0.0
+        self.Q_[~M.any(axis=0)] = 0.0
         eye = self.reg * np.eye(self.n_factors)
         self.history_ = []
 
@@ -163,6 +205,7 @@ class ALS(BaseEstimator):
         return self
 
     def predict(self, user, item):
+        check_id(user, item)
         return float(self.P_[user] @ self.Q_[item])
 
 
@@ -195,6 +238,15 @@ class BPR(BaseEstimator):
     positive-only problem tractable, and is why BPR scales to huge implicit
     datasets.
 
+    A user with no interaction has no factors: each score is 0, and the order
+    that ``recommend`` gives does not depend on the seed. An item with no
+    interaction starts at zero and only the negative samples move it. With no
+    such sample its score stays 0.
+
+    A user that chose every item has no negative, so ``fit`` does not train on
+    it and it has no factors. If each user is such a user, ``fit`` raises
+    ``ValueError``.
+
     Rendle et al. (2009).
     """
 
@@ -210,6 +262,7 @@ class BPR(BaseEstimator):
         """``interactions`` is a list of ``(user, item)`` positive pairs."""
         rng = check_random_state(self.random_state)
         pairs = [(int(u), int(i)) for u, i in interactions]
+        check_ids(pairs)
         n_users = max(u for u, _ in pairs) + 1
         n_items = max(i for _, i in pairs) + 1
 
@@ -217,9 +270,18 @@ class BPR(BaseEstimator):
         self.user_items_ = {}
         for u, i in pairs:
             self.user_items_.setdefault(u, set()).add(i)
+        # a triple needs an item that the user did not choose (Rendle et al., D_S),
+        # so a user with every item gives none
+        pairs = [(u, i) for u, i in pairs if len(self.user_items_[u]) < n_items]
+        if not pairs:
+            raise ValueError("BPR needs a user that did not choose every item")
 
         self.P_ = rng.normal(0, 0.1, size=(n_users, self.n_factors))
         self.Q_ = rng.normal(0, 0.1, size=(n_items, self.n_factors))
+        # a user with no pair is never trained; an item with no pair is trained only
+        # when it is drawn as a negative
+        self.P_[np.setdiff1d(np.arange(n_users), [u for u, _ in pairs])] = 0.0
+        self.Q_[np.setdiff1d(np.arange(n_items), [i for _, i in pairs])] = 0.0
         lr, reg = self.learning_rate, self.reg
 
         for _ in range(self.n_epochs):
@@ -240,9 +302,11 @@ class BPR(BaseEstimator):
         return self
 
     def score(self, user, item):
+        check_id(user, item)
         return float(self.P_[user] @ self.Q_[item])
 
     def recommend(self, user, n=10):
+        check_ids(user)
         scores = self.Q_ @ self.P_[user]
         # never recommend what the user already has -- the standard filter
         for i in self.user_items_.get(user, ()):
@@ -278,11 +342,30 @@ class FactorizationMachine(BaseEstimator):
     reduces exactly to biased matrix factorization -- which is why it is the
     bridge from recommendation to general sparse prediction.
 
+    THE STEP
+    --------
+    One sample moves the parameters ``theta`` along the gradient ``J`` of the
+    prediction, by ``err * J``. The factor terms make ``J`` grow with the square
+    of the features, so a fixed step overshoots on data that is not scaled. The
+    step is therefore ``learning_rate / (1 + learning_rate * (reg + c * |J|^2))``,
+    for the loss and for the L2 term, so that the divisor does not change the
+    balance between the two. For the squared error, ``c`` is 1. Without L2 this
+    is the implicit step of Toulis and Airoldi (2017, normal linear model) for
+    the prediction linearised at the current ``theta``. The logistic loss has no
+    closed form of that step. There ``c`` is 1/4, the largest slope of the
+    sigmoid, and the step is never longer than the implicit one. A fit that ends
+    with parameters that are not finite raises ``ValueError``.
+
     With ``task="classification"`` the target takes two labels of any kind, or
     numbers from 0 to 1: the probability of class 1. The columns of
     ``predict_proba`` follow ``classes_``.
 
-    Rendle (2010).
+    A feature that is zero in each training row, such as the one-hot column of an
+    id with no rating, has no factors. It does not change a prediction.
+
+    Rendle (2010). Toulis and Airoldi (2017), "Asymptotic and finite-sample
+    properties of estimators based on stochastic gradients", Annals of
+    Statistics 45(4).
     """
 
     def __init__(self, n_factors=8, learning_rate=0.01, reg=0.01, n_epochs=50,
@@ -293,6 +376,10 @@ class FactorizationMachine(BaseEstimator):
         self.n_epochs = n_epochs
         self.task = task
         self.random_state = random_state
+
+    @property
+    def _estimator_tags(self):
+        return {"binary_only": self.task == "classification"}
 
     def _predict_raw(self, x):
         linear = self.w0_ + self.w_ @ x
@@ -305,8 +392,13 @@ class FactorizationMachine(BaseEstimator):
     def fit(self, X, y):
         from ..utils import check_X_y, _binary_classes
         X, y = check_X_y(X, y, y_numeric=(self.task == "regression"))
+        self.__dict__.pop("classes_", None)
+        curvature = 1.0
         if self.task == "classification":
+            curvature = 0.25
             found = np.unique(y)
+            if found.dtype.kind == "f" and np.isnan(found).any():
+                raise ValueError("y holds NaN")
             # numbers from 0 to 1 are the probability of class 1
             if found.dtype.kind in "biuf" and 0 <= found[0] and found[-1] <= 1:
                 self.classes_ = found if np.array_equal(found, [0, 1]) else np.array([0, 1])
@@ -318,8 +410,12 @@ class FactorizationMachine(BaseEstimator):
         self.w0_ = 0.0
         self.w_ = np.zeros(d)
         self.V_ = rng.normal(0, 0.1, size=(d, self.n_factors))
+        # no factor for a column with no data: no gradient ever reaches it
+        self.V_[~X.any(axis=0)] = 0.0
         lr, reg = self.learning_rate, self.reg
         y = np.asarray(y, float)
+        if not np.isfinite(y).all():
+            raise ValueError("y holds NaN or infinity")
 
         for _ in range(self.n_epochs):
             order = rng.permutation(n)
@@ -331,13 +427,13 @@ class FactorizationMachine(BaseEstimator):
                     err = p - y[idx]
                 else:
                     err = pred - y[idx]
-                self.w0_ -= lr * err
-                self.w_ -= lr * (err * x + reg * self.w_)
-                # the factor gradient uses the precomputed vx term
-                vx = self.V_.T @ x
-                for f in range(self.n_factors):
-                    grad = x * (vx[f] - self.V_[:, f] * x)
-                    self.V_[:, f] -= lr * (err * grad + reg * self.V_[:, f])
+                # the gradient of the prediction: 1 for w0, x for w, G for V
+                G = x[:, None] * (self.V_.T @ x - self.V_ * x[:, None])
+                step = lr / (1.0 + lr * (reg + curvature * (1.0 + x @ x + np.sum(G * G))))
+                self.w0_ -= step * err
+                self.w_ -= step * (err * x + reg * self.w_)
+                self.V_ -= step * (err * G + reg * self.V_)
+        _check_finite(self, self.w0_, self.w_, self.V_)
         return self
 
     def predict(self, X):
@@ -350,7 +446,14 @@ class FactorizationMachine(BaseEstimator):
             return labels[(raw > 0).astype(int)]
         return raw
 
-    def predict_proba(self, X):
+    @property
+    def predict_proba(self):
+        """``predict_proba(X)``; only with ``task="classification"``."""
+        if self.task != "classification":
+            raise AttributeError("predict_proba needs task='classification'")
+        return self._class_probabilities
+
+    def _class_probabilities(self, X):
         from ..utils import check_array
         X = check_array(X)
         raw = np.array([self._predict_raw(x) for x in X])
@@ -376,6 +479,14 @@ class SVDpp(BaseEstimator):
     same scale. Feeding the rated-item SET back into the user representation is
     what won SVD++ its edge on the Netflix Prize over plain SVD.
 
+    The step is that of ``MatrixFactorization``, and not the constant step of
+    the paper. ``J`` is 1 for each bias, ``q[i]`` for ``p[u]``, ``p_eff(u)`` for
+    ``q[i]`` and ``|N(u)|^{-1/2} * q[i]`` for each ``y_j``. The same limits and
+    errors apply.
+
+    A user or an item with no rating has no factors: the prediction is the global
+    mean plus the bias of the known one.
+
     Koren (2008).
     """
 
@@ -390,6 +501,7 @@ class SVDpp(BaseEstimator):
     def fit(self, triples):
         rng = check_random_state(self.random_state)
         triples = [(int(u), int(i), float(r)) for u, i, r in triples]
+        check_ids([t[:2] for t in triples])
         n_users = max(u for u, _, _ in triples) + 1
         n_items = max(i for _, i, _ in triples) + 1
 
@@ -397,11 +509,17 @@ class SVDpp(BaseEstimator):
         self.N_ = [[] for _ in range(n_users)]
         for u, i, _ in triples:
             self.N_[u].append(i)
-        self.N_ = [np.array(sorted(set(items))) for items in self.N_]
+        self.N_ = [np.array(sorted(set(items)), dtype=int) for items in self.N_]
 
-        self.global_mean_ = np.mean([r for _, _, r in triples])
+        ratings = np.array([r for _, _, r in triples])
+        if not np.isfinite(ratings).all():
+            raise ValueError("a rating is NaN or infinite")
+        self.global_mean_ = np.mean(ratings)
         self.P_ = rng.normal(0, 0.1, size=(n_users, self.n_factors))
         self.Q_ = rng.normal(0, 0.1, size=(n_items, self.n_factors))
+        # no factor for an id with no rating: its prediction holds the known parts
+        self.P_[np.setdiff1d(np.arange(n_users), [u for u, _, _ in triples])] = 0.0
+        self.Q_[np.setdiff1d(np.arange(n_items), [i for _, i, _ in triples])] = 0.0
         self.Y_ = rng.normal(0, 0.1, size=(n_items, self.n_factors))
         self.user_bias_ = np.zeros(n_users)
         self.item_bias_ = np.zeros(n_items)
@@ -414,20 +532,21 @@ class SVDpp(BaseEstimator):
             for u, i, r in triples:
                 Nu = self.N_[u]
                 sqrt_n = 1.0 / np.sqrt(len(Nu)) if len(Nu) else 0.0
-                implicit = sqrt_n * self.Y_[Nu].sum(axis=0)
-                p_eff = self.P_[u] + implicit
-                pred = (self.global_mean_ + self.user_bias_[u]
-                        + self.item_bias_[i] + p_eff @ self.Q_[i])
-                err = r - pred
+                pu, qi, y = self.P_[u], self.Q_[i], self.Y_[Nu]     # pu and qi are views
+                bu, bi = self.user_bias_[u], self.item_bias_[i]
+                p_eff = pu + sqrt_n * y.sum(axis=0)
+                err = r - (self.global_mean_ + bu + bi + p_eff @ qi)
                 sse += err ** 2
-                self.user_bias_[u] += lr * (err - reg * self.user_bias_[u])
-                self.item_bias_[i] += lr * (err - reg * self.item_bias_[i])
-                qi = self.Q_[i].copy()
-                self.P_[u] += lr * (err * qi - reg * self.P_[u])
-                self.Q_[i] += lr * (err * p_eff - reg * qi)
-                # push the error back onto the implicit item vectors
-                self.Y_[Nu] += lr * (err * sqrt_n * qi - reg * self.Y_[Nu])
+                # the implicit step; |gradient for Y|^2 is |qi|^2, as for P
+                step = lr / (1.0 + lr * (reg + 2.0 + p_eff @ p_eff + 2.0 * qi @ qi))
+                self.user_bias_[u] = bu + step * (err - reg * bu)
+                self.item_bias_[i] = bi + step * (err - reg * bi)
+                # push the error back onto the implicit item vectors; qi moves last
+                self.Y_[Nu] = y + step * (err * sqrt_n * qi - reg * y)
+                pu += step * (err * qi - reg * pu)
+                qi += step * (err * p_eff - reg * qi)
             self.history_.append(np.sqrt(sse / len(triples)))
+        _check_finite(self, self.user_bias_, self.item_bias_, self.P_, self.Q_, self.Y_)
         return self
 
     def _p_eff(self, user):
@@ -436,6 +555,7 @@ class SVDpp(BaseEstimator):
         return self.P_[user] + sqrt_n * self.Y_[Nu].sum(axis=0)
 
     def predict(self, user, item):
+        check_id(user, item)
         pred = (self.global_mean_ + self.user_bias_[user]
                 + self.item_bias_[item] + self._p_eff(user) @ self.Q_[item])
         return float(pred)

@@ -194,6 +194,10 @@ class _GLM(BaseEstimator, RegressorMixin):
     def fit(self, X, y, sample_weight=None):
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
         p = self._power
+        if np.isnan(p):
+            raise ValueError("power must be a number, got NaN")
+        if not np.isfinite(y).all():
+            raise ValueError("y contains NaN or infinity")
         # the Tweedie family's support depends on the power: normal (p=0)
         # spans the reals, Poisson/compound-Poisson need y >= 0, and gamma
         # and beyond need y > 0

@@ -30,6 +30,9 @@ THE METHODS
 * ``KernelSHAP`` -- attribute a prediction to its features via Shapley values
   from cooperative game theory -- the UNIQUE attribution satisfying a set of
   fairness axioms. The rigorous answer, at a computational price.
+* ``knn_shapley`` -- the Shapley value of each TRAINING ROW, not of each
+  feature, for a k-nearest-neighbour classifier. It finds rows with a wrong
+  label.
 * ``integrated_gradients`` -- for differentiable models, attribute by integrating
   the gradient along a path from a baseline. What deep-learning saliency should
   have been.
@@ -48,9 +51,11 @@ from .glassbox import (ExplainableBoostingRegressor,
 from .effects import accumulated_local_effects, h_statistic
 from .local import surrogate_tree, Anchors, counterfactual
 from ._treeshap import TreeSHAP
+from .valuation import knn_shapley
 
 __all__ = ["permutation_importance", "partial_dependence", "ice", "LIME",
            "KernelSHAP", "integrated_gradients",
            "ExplainableBoostingRegressor", "ExplainableBoostingClassifier",
            "accumulated_local_effects", "h_statistic",
-           "surrogate_tree", "Anchors", "counterfactual", "TreeSHAP"]
+           "surrogate_tree", "Anchors", "counterfactual", "TreeSHAP",
+           "knn_shapley"]

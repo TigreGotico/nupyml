@@ -7,6 +7,7 @@ grid (a 2-D float array) into a vector that is stable under the nuisance the
 descriptor is designed to ignore.
 """
 import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view
 
 
 def _as_gray(image):
@@ -39,37 +40,41 @@ def histogram_of_oriented_gradients(image, orientations=9, pixels_per_cell=(8, 8
 
     Returns a 1-D feature vector.
     """
-    image = _as_gray(image)
+    return _hog(_as_gray(image)[None], orientations, pixels_per_cell,
+                cells_per_block)[0]
+
+
+def _hog(images, orientations, pixels_per_cell, cells_per_block):
+    """The HOG vector of each image of a ``(n, height, width)`` stack."""
     # gradients (simple centred differences)
-    gy, gx = np.gradient(image)
+    gy, gx = np.gradient(images, axis=(1, 2))
     magnitude = np.hypot(gx, gy)
     # orientation in [0, 180) -- unsigned, since an edge and its reverse are the
     # same edge for shape purposes
     orientation = (np.rad2deg(np.arctan2(gy, gx)) % 180)
+    bins = np.minimum((orientation // (180.0 / orientations)).astype(int),
+                      orientations - 1)
 
+    n, height, width = images.shape
     cy, cx = pixels_per_cell
-    n_cells_y = image.shape[0] // cy
-    n_cells_x = image.shape[1] // cx
-    cell_hist = np.zeros((n_cells_y, n_cells_x, orientations))
-    bin_width = 180.0 / orientations
-    for i in range(n_cells_y):
-        for j in range(n_cells_x):
-            mag = magnitude[i * cy:(i + 1) * cy, j * cx:(j + 1) * cx]
-            ori = orientation[i * cy:(i + 1) * cy, j * cx:(j + 1) * cx]
-            b = np.minimum((ori // bin_width).astype(int), orientations - 1)
-            # magnitude-weighted vote into the orientation bin
-            for k in range(orientations):
-                cell_hist[i, j, k] = mag[b == k].sum()
+    rows, cols = height // cy, width // cx
+    # (n, cell row, pixel row, cell column, pixel column)
+    cells = (n, rows, cy, cols, cx)
+    magnitude = magnitude[:, :rows * cy, :cols * cx].reshape(cells)
+    bins = bins[:, :rows * cy, :cols * cx].reshape(cells)
+    # magnitude-weighted vote into the orientation bin
+    cell_hist = np.stack([np.where(bins == k, magnitude, 0.0).sum(axis=(2, 4))
+                          for k in range(orientations)], axis=-1)
 
     by, bx = cells_per_block
-    blocks = []
-    for i in range(n_cells_y - by + 1):
-        for j in range(n_cells_x - bx + 1):
-            block = cell_hist[i:i + by, j:j + bx, :].ravel()
-            # L2 block normalisation -> contrast/illumination invariance
-            block = block / np.sqrt((block ** 2).sum() + 1e-10)
-            blocks.append(block)
-    return np.concatenate(blocks) if blocks else cell_hist.ravel()
+    if rows < by or cols < bx:
+        return cell_hist.reshape(n, -1)
+    # (n, block row, block column, cell row, cell column, orientation)
+    blocks = sliding_window_view(cell_hist, (by, bx), axis=(1, 2))
+    blocks = blocks.transpose(0, 1, 2, 4, 5, 3)
+    # L2 block normalisation -> contrast/illumination invariance
+    norm = np.sqrt((blocks ** 2).sum(axis=(3, 4, 5), keepdims=True) + 1e-10)
+    return (blocks / norm).reshape(n, -1)
 
 
 def local_binary_pattern(image, n_points=8, radius=1):

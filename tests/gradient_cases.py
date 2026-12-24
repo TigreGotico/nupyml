@@ -60,10 +60,12 @@ BITS = Fixed((normal(5, 4) > 0).astype(float))
 BIT_ROW = Fixed(np.array([1.0, 0, 1, 1, 0, 0]))
 GRAPH = Fixed(np.array([[0, 1, 1, 0, 0], [1, 0, 1, 0, 0], [1, 1, 0, 1, 0], [0, 0, 1, 0, 1],
                         [0, 0, 0, 1, 0]], float))
+RELATIONS = Fixed(np.stack([GRAPH.value, np.tril(GRAPH.value), np.triu(GRAPH.value), np.eye(5)]))
 BOXES = np.array([[0.1, 0.2, 2.0, 1.7], [1.0, 1.1, 3.2, 2.9], [0.3, 0.1, 1.4, 2.2]])
 OTHER_BOXES = BOXES + 0.3 * _r.uniform(-1, 1, size=(3, 4))
 MASK = Fixed((GRAPH.value + np.eye(5))[:3, :3] > 0)
 COUNTS = [50, 20, 5, 9]
+EMBEDDINGS, OTHER_SEQUENCE = np.random.RandomState(8).normal(size=(2, 2, 3, 4))
 
 
 def _loss(cls, *inputs, **options):
@@ -94,12 +96,30 @@ CASES = {
         nn.ReLU, nn.LeakyReLU, nn.GELU, nn.Tanh, nn.Sigmoid, nn.Softmax, nn.SiLU, nn.Mish,
         nn.ELU, nn.SELU, nn.Softplus, nn.GLU)},
     "nn.SwiGLU": case(X),
+    "nn.PReLU": case(X, model=nn.PReLU),
+    "nn.PReLU/one slope for each channel": case(X, model=lambda: nn.PReLU(4)),
+    "nn.Maxout": case(X),
+    "nn.GumbelSoftmax": case(X),
+    "nn.GumbelSoftmax/hard": case(X, model=lambda: nn.GumbelSoftmax(hard=True, rng=0), by_design={
+        "input 0": "straight-through estimator"}),
+    "nn.FiLM": case(X, Y),
+    "nn.ReZero": case(X, model=lambda: nn.ReZero(nn.Linear(4, 4, rng=0))),
+    "nn.ScaleNorm": case(X, model=lambda: nn.ScaleNorm(4)),
+    "nn.WeightNorm": case(X, model=lambda: nn.WeightNorm(nn.Linear(4, 3, rng=0))),
+    "nn.WeightNorm/convolution": case(MAPS, model=lambda: nn.WeightNorm(nn.Conv2d(4, 2, 3, rng=0))),
+    # the power iteration of a training call moves the singular vectors with the weight
+    "nn.SpectralNorm": case(X, model=lambda: nn.SpectralNorm(nn.Linear(4, 3, rng=0), rng=0).eval()),
     # recurrent layers and attention
     "nn.RNN": case(SEQUENCE),
     "nn.RNN/lengths and h0": case(SEQUENCE, normal(2, 4), call=lambda m, x, h: m(
         x, h, lengths=[3, 2], reverse=True)),
     "nn.GRU": case(SEQUENCE),
     "nn.GRU/lengths": case(SEQUENCE, call=lambda m, x: m(x, lengths=[3, 2])),
+    "nn.FastGRNN": case(SEQUENCE),
+    "nn.FastGRNN/lengths and h0": case(SEQUENCE, Y[:2], call=lambda m, x, h: m(
+        x, h, lengths=[3, 2], reverse=True)),
+    "nn.FastGRNN/low rank": case(SEQUENCE, model=lambda: nn.FastGRNN(4, 4, 2, 3, rng=0)),
+    "nn.FastGRNNCell": case(X, Y),
     "nn.LSTM": case(SEQUENCE),
     "nn.LSTM/lengths": case(SEQUENCE, call=lambda m, x: m(x, lengths=[3, 2])),
     "nn.Bidirectional": case(SEQUENCE),
@@ -124,6 +144,8 @@ CASES = {
     "nn.MixtureDensityNetwork": case(X),
     "nn.MixtureDensityNetwork/nll": case(X, Fixed(normal(5)), call=method("nll")),
     "nn.SiameseNetwork": case(X, Y, model=lambda: nn.SiameseNetwork(nn.Linear(4, 3, rng=0))),
+    "nn.MatryoshkaLoss": case(X, Y, model=lambda: nn.MatryoshkaLoss(nn.InfoNCELoss(), [2, 4])),
+    "nn.MatryoshkaEncoder": case(X, model=lambda: nn.MatryoshkaEncoder(nn.Linear(4, 4, rng=0), 2)),
     "nn.DeepSets": case(SEQUENCE),
     "nn.AttentionMILPooling": case(SEQUENCE),
     "nn.AttentionMILPooling/mask": case(SEQUENCE, call=lambda m, x: m(
@@ -164,6 +186,11 @@ CASES = {
     "gnn.GATLayer": case(X, GRAPH),
     "gnn.GraphSAGE": case(X, GRAPH),
     "gnn.GraphSAGELayer": case(X, GRAPH),
+    "gnn.SGC": case(X, GRAPH),
+    "gnn.APPNP": case(X, GRAPH),
+    "gnn.ChebConv": case(X, GRAPH),
+    "gnn.RGCNLayer": case(X, RELATIONS),
+    "gnn.RGCNLayer/no bases": case(X, RELATIONS, model=lambda: gnn.RGCNLayer(4, 3, 4, rng=0)),
     "nn.GATv2": case(X, GRAPH),
     "nn.GIN": case(X, GRAPH),
     "nn.GIN/graph embedding": case(X, GRAPH, call=method("graph_embedding")),
@@ -239,6 +266,9 @@ CASES = {
     "nn.AsymmetricLoss": _loss(nn.AsymmetricLoss, X, BITS),
     "nn.EvidentialLoss": _loss(nn.EvidentialLoss, X, LABELS, n_classes=4),
     "nn.MMCELoss": _loss(nn.MMCELoss, X, LABELS),
+    "nn.LDAMLoss": _loss(nn.LDAMLoss, X, LABELS, class_counts=COUNTS),
+    "nn.LDAMLoss/weights": _loss(nn.LDAMLoss, X, LABELS, class_counts=COUNTS, scale=5.0,
+                                 weight=[1, 2, 4, 3]),
     "nn.CTCLoss": case(X[:, None], Fixed([[1, 2]]), call=lambda m, x, y: m(F.log_softmax(x), y),
                        model=nn.CTCLoss),
     # regression losses
@@ -286,6 +316,11 @@ CASES = {
     "nn.CenterLoss": case(X, LABELS),
     "nn.ProxyAnchorLoss": case(X, LABELS),
     "nn.SoftTripleLoss": case(X, LABELS),
+    "nn.GE2ELoss": case(EMBEDDINGS, model=nn.GE2ELoss),
+    "nn.GE2ELoss/contrast": case(EMBEDDINGS, model=lambda: nn.GE2ELoss("contrast")),
+    "nn.WARPLoss": _loss(nn.WARPLoss, X, LABELS, rng=0),
+    "nn.WARPLoss/several labels": _loss(nn.WARPLoss, X, BITS, rng=0),
+    "nn.PermutationInvariantLoss": _loss(nn.PermutationInvariantLoss, SEQUENCE, OTHER_SEQUENCE),
     "nn.RankNetLoss": _loss(nn.RankNetLoss, V, W, BIT_ROW),
     "nn.ListNetLoss": _loss(nn.ListNetLoss, V, Fixed(W)),
     "nn.ListMLELoss": _loss(nn.ListMLELoss, V, Fixed(W)),
@@ -306,6 +341,7 @@ CASES = {
     "nn.drop_path": function(nn.drop_path, X, Fixed(0.5), Fixed(True), rng=1),
     "nn.scaled_dot_product_attention": function(
         lambda *x: nn.scaled_dot_product_attention(*x), X, Y, Z),
+    "nn.gumbel_softmax": function(nn.gumbel_softmax, X, tau=0.5, rng=1),
     "nn.soft_dtw": function(nn.soft_dtw, V, W[:4]),
     "nn.lovasz_hinge": function(nn.lovasz_hinge, V, BIT_ROW),
     "nn.crps_ensemble": function(nn.crps_ensemble, X, Fixed(Y[:, 0])),
@@ -338,7 +374,8 @@ NOT_FINITE_WHEN_LARGE = {
 
 # Models whose fixed input is a graph or a table of indices, which stay arrays.
 ARRAYS_ONLY = {
-    "gnn.GCN", "nn.GIN", "nn.GraphTransformer", "nn.VGAE", "nn.CRF", "nn.SequenceTagger",
+    "gnn.GCN", "gnn.SGC", "gnn.APPNP", "gnn.ChebConv", "gnn.RGCNLayer", "nn.GIN",
+    "nn.GraphTransformer", "nn.VGAE", "nn.CRF", "nn.SequenceTagger",
     "nn.CausalLanguageModel", "nn.ConditionalVAE", "nn.Embedding", "nn.NoisePredictor",
 }
 

@@ -186,7 +186,9 @@ def bocpd(signal, hazard=1 / 100, mu0=0.0, kappa0=1.0, alpha0=1.0, beta0=1.0,
     """
     x = np.asarray(signal, float)
     n = len(x)
-    if prune and prune >= hazard:
+    if not 0 <= hazard <= 1:
+        raise ValueError(f"hazard must be in [0, 1], got {hazard!r}")
+    if prune and not prune < hazard:
         raise ValueError("prune must be below hazard")
     R = np.array([1.0])              # R[i] = P(run length = length[i])
     length = np.array([0])
