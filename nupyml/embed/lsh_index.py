@@ -1,7 +1,7 @@
 """Find near neighbours WITHOUT comparing to everything (Indyk & Motwani, 1998)."""
 import numpy as np
 from ..base import BaseEstimator
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class LSHIndex(BaseEstimator):
@@ -45,6 +45,7 @@ class LSHIndex(BaseEstimator):
         return np.fromiter(cand, int) if cand else np.arange(len(self.X_))
 
     def query(self, q, k=5):
+        _check_count(k, "k")
         q = np.asarray(q, float).ravel()
         cand = self._candidates(q)
         sub = self.X_[cand]

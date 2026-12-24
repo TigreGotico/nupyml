@@ -310,6 +310,7 @@ class DBSCAN(BaseEstimator, ClusterMixin):
         self.min_samples = min_samples
 
     def fit(self, X, y=None):
+        _check_count(self.min_samples, "min_samples")
         X = check_array(X)
         n = len(X)
         tree = cKDTree(X)

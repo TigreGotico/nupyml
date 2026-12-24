@@ -1,5 +1,7 @@
 """Generalized ESD test: iteratively remove the most extreme score while a"""
 import numpy as np
+
+from ..utils import _check_count
 from .feature_bagging_detector import FeatureBaggingDetector
 from .half_space_trees import HalfSpaceTrees
 from .loda import LODA
@@ -16,7 +18,9 @@ def threshold_gesd(scores, alpha=0.05, max_outliers=None):
     from scipy import stats
     scores = np.asarray(scores, float)
     n = len(scores)
-    max_outliers = max_outliers or max(1, n // 10)
+    if max_outliers is None:
+        max_outliers = max(1, n // 10)
+    _check_count(max_outliers, "max_outliers")
     mask = np.zeros(n, dtype=bool)
     idx = np.arange(n)
     active = list(idx)

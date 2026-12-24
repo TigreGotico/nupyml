@@ -33,6 +33,7 @@ Robertson & Zaragoza (2009).
 import numpy as np
 
 from ..base import BaseEstimator
+from ..utils import _check_count
 
 
 class BM25(BaseEstimator):
@@ -87,8 +88,10 @@ class BM25(BaseEstimator):
 
     def rank(self, query, top_n=None):
         """Document indices sorted by relevance, most relevant first."""
+        if top_n is not None:
+            _check_count(top_n, "top_n")
         order = np.argsort(self.score(query))[::-1]
-        return order[:top_n] if top_n else order
+        return order if top_n is None else order[:top_n]
 
 
 __all__ = ["BM25"]

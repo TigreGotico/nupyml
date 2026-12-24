@@ -162,6 +162,8 @@ class SelfTrainingClassifier(BaseEstimator, ClassifierMixin):
         self.max_iter = max_iter
 
     def fit(self, X, y):
+        if self.criterion == "k_best":
+            _check_count(self.k_best, "k_best")
         _check_count(self.max_iter, "max_iter", minimum=0)
         X = _as_rows(X)
         y = np.asarray(y)

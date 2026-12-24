@@ -9,7 +9,7 @@ from scipy import stats
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator
-from ..utils import check_array
+from ..utils import _check_count, check_array
 
 
 class _Detector(BaseEstimator):
@@ -189,12 +189,14 @@ class KNN(_Detector):
         self.contamination = contamination
 
     def fit(self, X):
+        _check_count(self.n_neighbors, "n_neighbors")
         X = check_array(X)
         self.X_train_ = X
         self._set_threshold(self.decision_function(X, _train=True))
         return self
 
     def decision_function(self, X, _train=False):
+        _check_count(self.n_neighbors, "n_neighbors")
         X = check_array(X)
         d = cdist(X, self.X_train_)
         if _train:
@@ -290,12 +292,14 @@ class ABOD(_Detector):
         self.contamination = contamination
 
     def fit(self, X):
+        _check_count(self.n_neighbors, "n_neighbors")
         X = check_array(X)
         self.X_train_ = X
         self._set_threshold(self.decision_function(X, _train=True))
         return self
 
     def decision_function(self, X, _train=False):
+        _check_count(self.n_neighbors, "n_neighbors")
         X = check_array(X)
         Xt = self.X_train_
         d = cdist(X, Xt)

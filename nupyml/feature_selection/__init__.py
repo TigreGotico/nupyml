@@ -217,6 +217,8 @@ class SelectKBest(_SelectorMixin, BaseEstimator):
         self.k = k
 
     def fit(self, X, y):
+        if self.k != "all":
+            _check_count(self.k, "k", minimum=0)
         self.n_features_in_ = np.asarray(X).shape[1]
         out = self.score_func(X, y)
         self.scores_, self.pvalues_ = out if isinstance(out, tuple) else (out, None)

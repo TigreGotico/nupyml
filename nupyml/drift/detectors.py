@@ -9,6 +9,7 @@ import numpy as np
 from scipy import stats
 
 from ..base import BaseEstimator
+from ..utils import _check_count
 
 
 class ADWIN(BaseEstimator):
@@ -110,6 +111,7 @@ class DDM(BaseEstimator):
         return self
 
     def update(self, error):
+        _check_count(self.min_samples, "min_samples", minimum=0)
         self.n += 1
         # running error rate and its binomial standard deviation
         self.p += (error - self.p) / self.n

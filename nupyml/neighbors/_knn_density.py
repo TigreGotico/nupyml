@@ -7,7 +7,7 @@ where it is dense -- so it follows varying density better than a fixed kernel.
 import numpy as np
 
 from ..base import BaseEstimator, check_is_fitted
-from ..utils import check_array
+from ..utils import _check_count, check_array
 
 
 class KNNDensity(BaseEstimator):
@@ -31,6 +31,7 @@ class KNNDensity(BaseEstimator):
         self.k = k
 
     def fit(self, X, y=None):
+        _check_count(self.k, "k")
         self.data_ = check_array(X)
         self.d_ = self.data_.shape[1]
         return self
@@ -40,6 +41,7 @@ class KNNDensity(BaseEstimator):
         return pi ** (self.d_ / 2) / gamma(self.d_ / 2 + 1)
 
     def score_samples(self, X):
+        _check_count(self.k, "k")
         check_is_fitted(self, "data_")
         X = check_array(X)
         from scipy.spatial.distance import cdist

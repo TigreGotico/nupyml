@@ -43,7 +43,7 @@ Koza (1992).
 import numpy as np
 
 from ..base import BaseEstimator, RegressorMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 def _protected_div(a, b):
@@ -229,6 +229,7 @@ class GeneticProgram:
         return raw + self.parsimony_coefficient * tree.size()
 
     def run(self, fitness_fn):
+        _check_count(self.tournament_k, "tournament_k")
         rng = check_random_state(self.random_state)
         pop = self._init_population(rng)
 
@@ -313,6 +314,7 @@ class SymbolicRegressor(BaseEstimator, RegressorMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
+        _check_count(self.tournament_k, "tournament_k")
         X = check_array(X)
         y = np.asarray(y, dtype=np.float64).ravel()
         self.n_features_in_ = X.shape[1]

@@ -12,7 +12,7 @@ from ..autograd import Tensor
 from ..autograd import functional as F
 from ..nn import Linear
 from ..base import BaseEstimator
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class _Embedder:
@@ -70,6 +70,7 @@ class PrototypicalNetwork(BaseEstimator):
         return -(q2 - 2.0 * cross + p2)
 
     def fit(self, X, y):
+        _check_count(self.k_shot, "k_shot")
         X = check_array(X); y = np.asarray(y)
         rng = check_random_state(self.random_state)
         classes = np.unique(y)
@@ -126,6 +127,7 @@ class MatchingNetwork(BaseEstimator):
         return (probs + 1e-9).log()
 
     def fit(self, X, y):
+        _check_count(self.k_shot, "k_shot")
         X = check_array(X); y = np.asarray(y)
         rng = check_random_state(self.random_state)
         classes = np.unique(y)

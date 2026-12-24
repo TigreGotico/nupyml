@@ -4,7 +4,7 @@ import numpy as np
 from ..base import BaseEstimator, clone, check_is_fitted
 from ..linear_model import LogisticRegression
 from ..multiclass import _chain_feature
-from ..utils import _as_rows, check_array, check_random_state
+from ..utils import _check_count, _as_rows, check_array, check_random_state
 
 
 def _default(base):
@@ -244,6 +244,7 @@ class MLkNN(BaseEstimator):
         self.smoothing = smoothing
 
     def fit(self, X, Y):
+        _check_count(self.k, "k")
         from scipy.spatial.distance import cdist
         X, Y = check_array(X), check_array(Y)
         self.X_ = X

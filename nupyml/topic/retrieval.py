@@ -11,6 +11,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from ..base import BaseEstimator, check_is_fitted
+from ..utils import _check_count
 
 
 def _count_matrix(documents, vocabulary):
@@ -40,6 +41,8 @@ def _weights(query):
 class _Ranker(BaseEstimator):
     def rank(self, query, top_n=None):
         """Document indices, the best first. Equal scores keep the document order."""
+        if top_n is not None:
+            _check_count(top_n, "top_n", minimum=0)
         return np.argsort(-self.score(query), kind="stable")[:top_n]
 
 

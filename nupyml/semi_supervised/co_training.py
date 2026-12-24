@@ -1,7 +1,7 @@
 """Two classifiers on two feature VIEWS teach each other (Blum & Mitchell, 1998)."""
 import numpy as np
 from ..base import BaseEstimator, ClassifierMixin, clone, check_is_fitted
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import _check_count, check_X_y, check_array, check_random_state
 
 
 class CoTraining(BaseEstimator, ClassifierMixin):
@@ -25,6 +25,7 @@ class CoTraining(BaseEstimator, ClassifierMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
+        _check_count(self.top_k, "top_k")
         from ..linear_model import LogisticRegression
         X = check_array(X)
         y = np.asarray(y).copy()

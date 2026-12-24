@@ -1,7 +1,7 @@
 """Pick the competent classifiers for EACH query (Ko et al., 2008)."""
 import numpy as np
 from ..base import (BaseEstimator, ClassifierMixin, RegressorMixin, clone)
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class KNORA(BaseEstimator, ClassifierMixin):
@@ -24,6 +24,7 @@ class KNORA(BaseEstimator, ClassifierMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
+        _check_count(self.k, "k")
         from ..model_selection import train_test_split
         X = check_array(X); y = np.asarray(y)
         self.classes_ = np.unique(y)
@@ -37,6 +38,7 @@ class KNORA(BaseEstimator, ClassifierMixin):
         return self
 
     def predict(self, X):
+        _check_count(self.k, "k")
         from scipy.spatial.distance import cdist
         X = check_array(X)
         D = cdist(X, self.Xval_)
