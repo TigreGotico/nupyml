@@ -1,8 +1,4 @@
 {
-  "calibration.HistogramBinning": {
-    "check": "check_fit_returns_self",
-    "error": "IndexError: too many indices for array: array is 1-dimensional, but 2 were indexed"
-  },
   "causal.CausalForest": {
     "check": "check_fit_returns_self",
     "error": "TypeError: CausalForest.fit() missing 1 required positional argument: 'treatment'"
@@ -410,10 +406,6 @@
   "recommend.DeepFM": {
     "check": "check_fit_returns_self",
     "error": "ValueError: too many values to unpack (expected 3)"
-  },
-  "recommend.FactorizationMachine": {
-    "check": "check_predict_proba_is_a_distribution",
-    "error": "AssertionError: FactorizationMachine: predict_proba rows must sum to 1"
   },
   "recommend.ItemBasedCF": {
     "check": "check_fit_returns_self",
