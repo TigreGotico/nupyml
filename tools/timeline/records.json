@@ -9823,6 +9823,23 @@
    "year": 1995
   }
  ],
+ "fast online changepoint detection via functional pruning cusum statistics|romano|2021": [
+  {
+   "arxiv": "2110.08205",
+   "authors": [
+    "Gaetano Romano",
+    "Idris Eckley",
+    "Paul Fearnhead",
+    "Guillem Rigaill"
+   ],
+   "journal_ref": "Journal of Machine Learning Research, 2023",
+   "title": "Fast Online Changepoint Detection via Functional Pruning CUSUM statistics",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2021
+  }
+ ],
  "fast string correction with levenshtein automata|schulz|2001": [
   {
    "authors": [

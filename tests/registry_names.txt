@@ -89,6 +89,7 @@ estimator discriminant.RegularizedDiscriminantAnalysis
 estimator drift.ADWIN
 estimator drift.DDM
 estimator drift.EDDM
+estimator drift.FOCuS
 estimator drift.KSWIN
 estimator drift.PageHinkley
 estimator dummy.DummyClassifier
