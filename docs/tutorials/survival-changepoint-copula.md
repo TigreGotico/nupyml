@@ -1,6 +1,6 @@
 # Survival, change points and copulas
 <!-- agent-hint
-covers: the survival, changepoint and copula packages
+covers: the survival, changepoint and copula packages, with control charts
 source: nupyml/survival/, nupyml/changepoint/, nupyml/copula/
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
@@ -36,7 +36,24 @@ print(km.predict(np.array([3.0, 5.0, 7.0])).round(3))
 
 ## Change points
 
-`pelt` (exact, by pruning), `binary_segmentation`, `cusum` and `bocpd` (Bayesian online, by a run-length posterior).
+`pelt` (exact, by pruning), `binary_segmentation`, `cusum` and `bocpd` (Bayesian online, by a run-length posterior). A change index is the first sample of the new regime.
+
+| Function | Use it for |
+| :--- | :--- |
+| `shewhart_chart` | A large, sudden departure from the normal level |
+| `ewma_chart` | A small shift of the mean that stays |
+| `wild_binary_segmentation` | Several changes of the mean, also short ones that cancel over the whole signal |
+| `e_divisive` | A change of any kind of distribution, in one or more dimensions |
+| `bic_speaker_change` | A change of speaker in a sequence of feature frames |
+
+```python
+from nupyml.changepoint import wild_binary_segmentation
+
+signal = np.repeat([0.0, 4.0, 1.0], [40, 20, 40])
+signal += np.random.RandomState(0).normal(scale=0.3, size=100)
+print(wild_binary_segmentation(signal, random_state=0))
+# [40, 60]
+```
 
 ## Copulas
 

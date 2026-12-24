@@ -12,7 +12,8 @@
 save() writes the data to <stem>.json, then calls draw once for each theme.
 A figure check compares the JSON with a fresh read, because the PNG bytes move
 between matplotlib versions. With DOCS_FIGURES_DATA_ONLY set, only the JSON is
-written, and matplotlib is not needed. Embed the figure with:
+written, and matplotlib is not needed. The PNG holds the SHA-256 of the data
+file, so tools/regenerate.py knows when to draw it again. Embed the figure with:
 
     ![<the main result, in words>](img/per-by-language.png)
 
@@ -22,8 +23,10 @@ The categorical order is fixed: series 1 takes theme["series"][0], and so on.
 Fold a ninth series into "Other". Colours come from the reference palette of the
 dataviz skill; the steps are validated for colour-vision deficiency.
 """
+import hashlib
 import json
 import os
+from pathlib import Path
 
 LIGHT = {
     "surface": "#ffffff", "text": "#191919", "muted": "#666666", "grid": "#e6e6e6",
@@ -57,6 +60,7 @@ def save(stem, draw, data, width=7.0, height=3.6, dpi=150):
         handle.write("\n")
     if os.environ.get("DOCS_FIGURES_DATA_ONLY"):
         return
+    digest = hashlib.sha256(Path(f"{stem}.json").read_bytes()).hexdigest()
     import matplotlib
 
     matplotlib.use("Agg")
@@ -65,5 +69,5 @@ def save(stem, draw, data, width=7.0, height=3.6, dpi=150):
     with plt.rc_context(style(LIGHT)):
         fig = plt.figure(figsize=(width, height), layout="constrained")
         draw(fig, LIGHT, data)
-        fig.savefig(f"{stem}.png", dpi=dpi, metadata={"Software": None})
+        fig.savefig(f"{stem}.png", dpi=dpi, metadata={"Software": None, "Data": digest})
         plt.close(fig)
