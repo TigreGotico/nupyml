@@ -7,8 +7,9 @@
 * **Iterative linear**: ``conjugate_gradient`` for SPD systems.
 * **Derivative-free**: ``nelder_mead``, ``simulated_annealing``,
   ``particle_swarm`` -- when there is no gradient.
+* **Combinatorial**: ``greedy_set_cover``, few sets that hold every item.
 
-Only numpy is used.
+Only numpy and scipy are used.
 """
 from .linprog_simplex import linprog_simplex
 from .quadratic_program import quadratic_program
@@ -41,6 +42,7 @@ from .subgradient_method import subgradient_method
 from .pattern_search import pattern_search
 from .douglas_rachford import douglas_rachford
 from .chambolle_pock import chambolle_pock
+from .set_cover import greedy_set_cover
 
 __all__ = ["linprog_simplex", "quadratic_program", "conjugate_gradient",
            "fista", "soft_threshold", "lasso_fista", "admm_lasso",
@@ -52,4 +54,4 @@ __all__ = ["linprog_simplex", "quadratic_program", "conjugate_gradient",
            "slsqp", "augmented_lagrangian", "svrg", "saga", "mirror_descent",
            "proximal_newton",
            "nonlinear_conjugate_gradient", "subgradient_method", "pattern_search",
-           "douglas_rachford", "chambolle_pock"]
+           "douglas_rachford", "chambolle_pock", "greedy_set_cover"]

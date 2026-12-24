@@ -1038,6 +1038,8 @@
    "EnergyBasedModel",
    "EvidentialLoss",
    "ExponentialLR",
+   "FastGRNN",
+   "FastGRNNCell",
    "FiLM",
    "Flatten",
    "FocalLoss",
@@ -1273,6 +1275,7 @@
    "douglas_rachford",
    "fista",
    "frank_wolfe",
+   "greedy_set_cover",
    "interior_point_qp",
    "lasso_fista",
    "lbfgs",
@@ -1503,7 +1506,12 @@
    "SelfTrainingClassifier",
    "TriTraining"
   ],
-  "function_names": []
+  "function_names": [
+   "confident_joint",
+   "find_label_issues",
+   "label_noise_joint",
+   "label_quality_margin"
+  ]
  },
  "sequence": {
   "class_names": [
@@ -1551,6 +1559,7 @@
    "envelope",
    "filtfilt_sos",
    "find_peaks",
+   "hyperbolic_location",
    "idwt",
    "istft",
    "kaiser_fir",
@@ -1681,6 +1690,8 @@
    "KneserNeyLM",
    "LangID",
    "LanguageDetector",
+   "LevenshteinAutomaton",
+   "LevenshteinDictionary",
    "LexRank",
    "PLSA",
    "SpellCorrector",

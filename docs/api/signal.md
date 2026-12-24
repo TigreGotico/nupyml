@@ -30,6 +30,7 @@ Read the docstring of each name for its parameters.
 | `envelope` | function | `(x)` | Amplitude envelope via the analytic signal (\|Hilbert transform\|). |
 | `filtfilt_sos` | function | `(sos, x, padlen=None)` | Zero-phase filtering: run the sections forward, then backward. |
 | `find_peaks` | function | `(x, height=None, distance=1)` | Indices of local maxima, optionally above ``height`` and ``distance`` apart. |
+| `hyperbolic_location` | function | `(sensors, delays, speed=343.0, covariance=None)` | Position of a source from its delays between sensors. |
 | `idwt` | function | `(coeffs, wavelet='db2')` | Invert :func:`dwt`. |
 | `istft` | function | `(S, frame_length=256, hop=None, window='hann')` | Invert :func:`stft` by weighted overlap-add (Griffin and Lim, 1984). |
 | `kaiser_fir` | function | `(cutoff, width, attenuation=60.0, btype='lowpass', fs=2.0)` | Linear-phase FIR filter by the windowed-sinc method with a Kaiser window |
