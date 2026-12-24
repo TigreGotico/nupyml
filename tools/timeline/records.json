@@ -6981,6 +6981,37 @@
    "year": 2003
   }
  ],
+ "decision lists for lexical ambiguity resolution|yarowsky|1994": [
+  {
+   "acl": "P94-1013",
+   "authors": [
+    "David Yarowsky"
+   ],
+   "doi": "10.3115/981732.981745",
+   "pages": "88-95",
+   "publisher": "Association for Computational Linguistics",
+   "title": "DECISION LISTS FOR LEXICAL AMBIGUITY RESOLUTION: Application to Accent Restoration in Spanish and French",
+   "type": "proceedings-article",
+   "venue": "32nd Annual Meeting of the Association for Computational Linguistics",
+   "via": "acl",
+   "year": 1994
+  },
+  {
+   "authors": [
+    "David Yarowsky"
+   ],
+   "doi": "10.3115/981732.981745",
+   "issue": "",
+   "pages": "88-95",
+   "publisher": "Association for Computational Linguistics",
+   "title": "Decision lists for lexical ambiguity resolution: application to accent restoration in Spanish and French",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 32nd annual meeting on Association for Computational Linguistics -",
+   "via": "crossref",
+   "volume": "",
+   "year": 1994
+  }
+ ],
  "decoupled weight decay regularization|loshchilov|2017": [
   {
    "arxiv": "1711.05101",
@@ -13568,6 +13599,23 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2018
+  }
+ ],
+ "learning decision lists|rivest|1987": [
+  {
+   "authors": [
+    "Ronald L. Rivest"
+   ],
+   "doi": "10.1007/bf00058680",
+   "issue": "3",
+   "pages": "229-246",
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Learning decision lists",
+   "type": "journal-article",
+   "venue": "Machine Learning",
+   "via": "crossref",
+   "volume": "2",
+   "year": 1987
   }
  ],
  "learning from delayed rewards|watkins|1989": [

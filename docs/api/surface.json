@@ -1700,7 +1700,8 @@
    "PLSA",
    "SpellCorrector",
    "TextRank",
-   "UnigramTokenizer"
+   "UnigramTokenizer",
+   "YarowskyDecisionList"
   ],
   "function_names": [
    "beam_search",
