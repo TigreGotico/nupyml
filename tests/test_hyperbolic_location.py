@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 from scipy.optimize import least_squares
 
+from nupyml.optimize import levenberg_marquardt
 from nupyml.signal import hyperbolic_location
 
 # Ten sensors in the plane; sensor 0 is not at the origin.
@@ -174,6 +175,47 @@ def test_centre_lines_of_a_rectangle_have_no_answer(source):
         with pytest.raises(ValueError, match="do not fix"):
             hyperbolic_location(
                 sensors, range_differences(sensors, source), speed=1.0)
+
+
+@pytest.mark.parametrize("unit", [1e-13, 1e-3, 1e3, 1e6])
+def test_the_unit_of_length_has_no_effect_on_the_rank_test(unit):
+    turn = np.array([[0.8, -0.6], [0.6, 0.8]])
+    sensors = unit * ROOM @ turn.T
+    for source in [[1.0, 2.0], [3.0, 0.5]]:
+        source = unit * turn @ source
+        np.testing.assert_allclose(
+            hyperbolic_location(
+                sensors, range_differences(sensors, source), speed=1.0),
+            source, atol=1e-9 * unit)
+    for source in [[2.0, 0.7], [0.9, 1.5]]:
+        with pytest.raises(ValueError, match="do not fix"):
+            hyperbolic_location(sensors, range_differences(
+                sensors, unit * turn @ source), speed=1.0)
+
+
+@pytest.mark.parametrize("source", [[2.0, 0.75], [1.0, 1.5]])
+def test_refinement_repairs_the_result_on_a_centre_line(source):
+    rng = np.random.default_rng(10)
+    root = np.linalg.cholesky(np.eye(3) + 1)
+    raw, refined = [], []
+    for _ in range(100):
+        differences = noisy(ROOM, source, 1e-3, rng)
+        start = hyperbolic_location(ROOM, differences, speed=1.0)
+
+        def residuals(u):
+            return np.linalg.solve(
+                root, range_differences(ROOM, u) - differences)
+
+        def jacobian(u):
+            units = u - ROOM
+            units /= np.linalg.norm(units, axis=1)[:, None]
+            return np.linalg.solve(root, units[1:] - units[0])
+
+        raw.append(np.linalg.norm(start - source))
+        refined.append(np.linalg.norm(
+            levenberg_marquardt(residuals, jacobian, start) - source))
+    assert np.max(raw) > 1.0
+    assert np.max(refined) < 0.01
 
 
 def test_a_fifth_sensor_gives_the_centre_lines_an_answer():

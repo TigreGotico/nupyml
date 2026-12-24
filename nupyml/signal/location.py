@@ -14,8 +14,10 @@ def hyperbolic_location(sensors, delays, speed=343.0, covariance=None):
     3-D). The method finds the point that agrees with all of them by weighted
     least squares, with no start value and no iteration. Use it to place a
     voice from the delays between microphones. For small delay errors it is
-    close to the maximum-likelihood position; for large errors, refine its
-    result with ``nupyml.optimize.levenberg_marquardt``.
+    close to the maximum-likelihood position, except near the source positions
+    where stage 1 has no answer (see below): there, even a very small delay
+    error can give a large position error. Near them, and for large errors,
+    refine the result with ``nupyml.optimize.levenberg_marquardt``.
 
     Stage 1 solves linear equations in the position and in the range to sensor
     0 as if they were not related. Stage 2 applies their relation,
@@ -40,8 +42,8 @@ def hyperbolic_location(sensors, delays, speed=343.0, covariance=None):
     delay error gives a large position error and no exception: in a room of
     4 m by 3 m with a sensor in each corner and range errors of 1 cm, the
     error is some metres on a centre line and still some times the
-    Cramer-Rao bound at 0.25 m from it. Each added sensor makes these positions fewer, so use
-    more than ``d + 2`` sensors when you can.
+    Cramer-Rao bound at 0.25 m from it. Each added sensor makes these
+    positions fewer, so use more than ``d + 2`` sensors when you can.
 
     Parameters
     ----------
