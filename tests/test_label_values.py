@@ -31,12 +31,13 @@ NO_FRACTIONS = {"streaming.FTRLProximal", "streaming.HoeffdingTree",
 NO_FIT = {name for name, row in
           json.loads((Path(__file__).parent / "conformance_xfail.json").read_text()).items()
           if row["check"] == "check_fit_returns_self"}
-# Their rows are series, too short in ``data``: see OTHER_DATA.
-SERIES = {"tsclass.BOSS", "tsclass.ShapeletTransformClassifier"}
-TEXT = {"text.GzipClassifier"}
+# Their rows are images, or series that are too short in ``data``: see OTHER_DATA.
+OTHER_ROWS = {"image.HOGDetector", "image.LBPFaceRecognizer", "tsclass.BOSS",
+              "tsclass.ShapeletTransformClassifier"}
+TEXT = {"text.GzipClassifier", "text.YarowskyDecisionList"}
 CLASSIFIERS = [(name, cls) for name, cls in all_estimators()
                if getattr(cls, "_estimator_type", None) == "classifier"
-               and name not in NO_FIT | SERIES | TEXT]
+               and name not in NO_FIT | OTHER_ROWS | TEXT]
 
 
 def make(name, cls):
@@ -157,14 +158,33 @@ def texts(k):
     return [" ".join(f"{name}={value}" for name, value in row.items()) for row in rows], y
 
 
+def images(k):
+    """Noise windows; the class of a row is the column of its bright bar."""
+    _, y = table(k)
+    X = np.random.default_rng(0).normal(0, 0.1, (len(y), 16, 16))
+    for i, c in enumerate(y):
+        X[i, :, 5 * c:5 * c + 4] += 1.0
+    return X, y
+
+
+def faces(k):
+    """Pictures of ``k`` patterns with noise."""
+    _, y = table(k)
+    rng = np.random.default_rng(0)
+    return rng.random((k, 12, 12))[y] + rng.normal(0, 0.2, (90, 12, 12)), y
+
+
 SENSITIVE = np.arange(90) % 2
 OTHER_DATA = [  # name, data, arguments of fit and predict, takes three classes
     ("naive_bayes.CategoricalNB", counts, (), (), True),
     ("nonparametric.GAMClassifier", table, (), (), False),
+    ("image.LBPFaceRecognizer", faces, (), (), True),
     ("tsclass.BOSS", lambda k: table(k, 30), (), (), True),
     ("tsclass.ShapeletTransformClassifier", lambda k: table(k, 30), (), (), True),
     ("embed.LabelGuidedEmbeddings", records, (), (), True),
     ("text.GzipClassifier", texts, (), (), True),
+    ("image.HOGDetector", images, (), (), False),
+    ("text.YarowskyDecisionList", texts, (), (), True),
     ("fairness.ExponentiatedGradientReduction", table, (SENSITIVE,), (), False),
     ("fairness.ThresholdOptimizer", table, (SENSITIVE,), (SENSITIVE,), False),
 ]

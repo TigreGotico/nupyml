@@ -51,6 +51,7 @@ from .heli import HeLI
 from .number_words import number_to_words, words_to_number
 from .compression import GzipClassifier, normalized_compression_distance
 from .levenshtein_automaton import LevenshteinAutomaton, LevenshteinDictionary
+from .decision_list import YarowskyDecisionList
 
 __all__ = ["KneserNeyLM", "ModifiedKneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "UnigramTokenizer", "beam_search", "word_movers_distance",
@@ -68,4 +69,5 @@ __all__ = ["KneserNeyLM", "ModifiedKneserNeyLM", "TextRank", "LexRank", "rake_ke
            "number_to_words", "words_to_number",
            "GzipClassifier", "normalized_compression_distance",
            "ipa_segments", "phone_distance", "phonetic_distance", "nearest_names",
-           "LevenshteinAutomaton", "LevenshteinDictionary"]
+           "LevenshteinAutomaton", "LevenshteinDictionary",
+           "YarowskyDecisionList"]
