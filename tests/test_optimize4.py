@@ -149,6 +149,31 @@ def test_slsqp_passes_a_point_where_one_gradient_almost_vanishes():
         assert np.allclose(x, [root, *circle], atol=1e-5)
 
 
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+def test_slsqp_does_not_stop_where_the_gradient_is_large():
+    """From this start the model of the curvature and the multipliers can grow without
+    limit. The steps are then short, far from an optimum."""
+    r = np.random.RandomState(2889)
+    n, m = r.randint(2, 9), 2
+    r.randint(1, min(n, 4)), r.randn(n, n)
+    goal, feasible, A = 2 * r.randn(n), r.randn(n), r.randn(m, n)
+    C = r.randn(m, n) * (r.rand(m) < 0.6)[:, None]
+    start = feasible + 0.7 * r.randn(n)
+    b = A @ feasible + C @ feasible ** 2
+    grad = lambda x: 4 * (x - goal) ** 3 + 0.2 * x
+    for seed in range(60):
+        w = 10 ** np.random.RandomState(seed).uniform(-2, 2, m)
+        try:
+            x = slsqp(lambda x: np.sum((x - goal) ** 4) + 0.1 * x @ x, grad, start,
+                      lambda x: w * (A @ x + C @ x ** 2 - b),
+                      lambda x: w[:, None] * (A + 2 * C * x))
+        except RuntimeError:
+            continue
+        J = A + 2 * C * x
+        left = grad(x) + J.T @ np.linalg.lstsq(J.T, -grad(x), rcond=None)[0]
+        assert np.abs(left).max() < 1e-4 * np.abs(grad(x)).max()
+
+
 @pytest.mark.parametrize("row, value", [
     ([1, 2, -8], 5.4e9), ([-5, 8, 4], 2.7e9), ([1, 4, 9], 5.82e9),
 ])

@@ -67,7 +67,7 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
     x = np.asarray(x0, float).copy()
     n = len(x)
     B = np.eye(n)
-    penalty = 0.0
+    penalty, steepest, restarted = 0.0, 0.0, False
     g, c, J = grad(x), np.atleast_1d(eq_constraint(x)), np.atleast_2d(eq_jac(x))
     for _ in range(max_iter):
         # For one singular system, np.linalg.solve raises with one BLAS kernel and
@@ -96,6 +96,11 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
         left, steep = np.abs(g + J.T @ lam).max(), np.abs(g).max()
         settled = left < tol * steep and np.all(np.abs(d) < tol * (1 + np.abs(x)))
         rounding = left < 1e-5 * steep and length < 2e-15 * np.linalg.norm(x)
+        steepest = max(steepest, steep)
+        if length < tol and left > 1e-5 * steepest and not restarted:
+            # The gradient is not small, so the step is short because B is far too large.
+            B, restarted = np.eye(n), True
+            continue
         if length < tol or settled or rounding:
             break
         size = np.abs(lam)
