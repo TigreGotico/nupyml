@@ -1,0 +1,157 @@
+"""A shift of all data by a constant changes no prediction and no probability."""
+from fractions import Fraction
+import math
+from pathlib import Path
+
+import numpy as np
+import pytest
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis as SklearnLDA
+
+import nupyml
+from nupyml.discriminant import (LinearDiscriminantAnalysis, QuadraticDiscriminantAnalysis,
+                                 RegularizedDiscriminantAnalysis)
+
+OFFSETS = [1e3, 1e6, 1e9, 1000000.1, 1e9 + 0.1]
+
+
+def data():
+    rng = np.random.RandomState(0)
+    y = np.repeat([0, 1], [7, 9])
+    X = rng.randn(16, 2) + y[:, None]
+    return X, y, rng.randn(5, 2) + 0.5
+
+
+def solve_exactly(A, b):
+    """Gauss-Jordan elimination; ``A`` is positive definite, so no pivot is 0."""
+    rows = [row + [v] for row, v in zip(A, b)]
+    n = len(rows)
+    for i in range(n):
+        for k in range(n):
+            if k != i:
+                factor = rows[k][i] / rows[i][i]
+                rows[k] = [a - factor * c for a, c in zip(rows[k], rows[i])]
+    return [rows[i][n] / rows[i][i] for i in range(n)]
+
+
+def exact_probabilities(X, y, T, reg=1e-6):
+    """LDA with two classes in exact arithmetic."""
+    X = [[Fraction(float(v)) for v in row] for row in X]
+    d = len(X[0])
+    means, scatter = [], [[Fraction(0)] * d for _ in range(d)]
+    for c in (0, 1):
+        rows = [row for row, label in zip(X, y) if label == c]
+        means.append([sum(col) / len(rows) for col in zip(*rows)])
+        for row in rows:
+            e = [a - m for a, m in zip(row, means[c])]
+            scatter = [[scatter[i][j] + e[i] * e[j] for j in range(d)] for i in range(d)]
+    cov = [[scatter[i][j] / (len(X) - 2) + (Fraction(reg) if i == j else 0)
+            for j in range(d)] for i in range(d)]
+    w = solve_exactly(cov, [b - a for a, b in zip(*means)])
+    middle = sum((a + b) * v for a, b, v in zip(*means, w)) / 2
+    prior = math.log(sum(y == 1) / sum(y == 0))
+    gap = [float(sum(Fraction(float(t)) * v for t, v in zip(row, w)) - middle) + prior
+           for row in T]
+    second = 1 / (1 + np.exp(-np.array(gap)))
+    return np.column_stack([1 - second, second])
+
+
+@pytest.mark.parametrize("offset", [0.0] + OFFSETS)
+def test_lda_equals_exact_arithmetic_on_shifted_columns(offset):
+    X, y, T = data()
+    X, T = X + offset, T + offset
+    model = LinearDiscriminantAnalysis().fit(X, y)
+    np.testing.assert_allclose(model.predict_proba(T), exact_probabilities(X, y, T),
+                               rtol=0, atol=1e-12)
+
+
+@pytest.mark.parametrize("offset", [1.0] + OFFSETS)
+@pytest.mark.parametrize("apart", [0.0, 1.0], ids=["at the constant", "off the constant"])
+def test_lda_equals_exact_arithmetic_with_a_constant_column(offset, apart):
+    X, y, T = data()
+    X = np.column_stack([X, np.full(len(X), offset)])
+    T = np.column_stack([T, np.full(len(T), offset + apart)])
+    model = LinearDiscriminantAnalysis().fit(X, y)
+    np.testing.assert_allclose(model.predict_proba(T), exact_probabilities(X, y, T),
+                               rtol=0, atol=1e-12)
+
+
+@pytest.mark.parametrize("n_classes", [2, 3])
+def test_lda_scores_equal_scikit_learn(n_classes):
+    rng = np.random.RandomState(1)
+    y = np.arange(30) % n_classes
+    X = rng.randn(30, 3) + y[:, None]
+    T = rng.randn(6, 3)
+    model = LinearDiscriminantAnalysis(reg=0).fit(X, y)
+    # svd is the solver of sklearn that works about the mean. It divides the
+    # scatter by n and nupyml by n - k; the classes have equal priors
+    reference = SklearnLDA(solver="svd").fit(X, y)
+    ratio = (30 - n_classes) / 30
+    prior = 0.0 if n_classes == 2 else math.log(1 / 3)
+    coef, intercept = model.coef_, model.intercept_
+    scores = model.decision_function(T)
+    assert scores.shape == (6, n_classes) and coef.shape == (n_classes, 3)
+    if n_classes == 2:      # sklearn keeps only the difference of the two classes
+        coef, intercept = coef[1:] - coef[:1], intercept[1:] - intercept[:1]
+        scores = scores[:, 1] - scores[:, 0]
+    np.testing.assert_allclose(coef, ratio * reference.coef_, rtol=1e-10)
+    np.testing.assert_allclose(intercept, ratio * (reference.intercept_ - prior) + prior,
+                               rtol=1e-10)
+    np.testing.assert_allclose(scores,
+                               ratio * (reference.decision_function(T) - prior) + prior,
+                               rtol=1e-10)
+
+
+@pytest.mark.parametrize("offset", [0.0] + OFFSETS)
+def test_lda_scores_are_those_of_coef_and_intercept(offset):
+    X, y, T = data()
+    model = LinearDiscriminantAnalysis().fit(X + offset, y)
+    T = T + offset
+    # the product and the intercept are about ``offset`` and cancel
+    np.testing.assert_allclose(model.decision_function(T),
+                               T @ model.coef_.T + model.intercept_,
+                               rtol=0, atol=1e-12 + 1e-14 * offset)
+
+
+def test_a_model_saved_by_an_older_lda_predicts_as_before():
+    """The file holds ``coef_`` about 0. The values are those of the code that wrote it."""
+    model = nupyml.load(Path(__file__).parent / "data" / "lda_dev.npz")
+    T = np.array([[2.0, 2.0], [3.0, 4.0], [1.0, 5.0]])
+    np.testing.assert_allclose(model.predict_proba(T), [
+        [9.99585266e-01, 4.14721327e-04, 1.25501655e-08],
+        [2.38135975e-03, 9.97411730e-01, 2.06910404e-04],
+        [5.50700913e-05, 1.24424028e-05, 9.99932488e-01]], rtol=1e-8)
+    np.testing.assert_allclose(model.decision_function(T), [
+        [3.28370339, -4.50378556, -14.90941378],
+        [7.48369751, 13.52118952, 5.04055645],
+        [6.08369947, 4.59620293, 15.89053575]], rtol=1e-8)
+    np.testing.assert_allclose(model.transform(T), [
+        [1.33702685, -0.42575955], [-0.85982, 0.04949993], [-0.44285008, 2.23447783]],
+        rtol=1e-6)
+
+
+@pytest.mark.parametrize("offset", OFFSETS)
+@pytest.mark.parametrize("model", [
+    LinearDiscriminantAnalysis(shrinkage=0.3),
+    LinearDiscriminantAnalysis(shrinkage="auto"),
+    QuadraticDiscriminantAnalysis(),
+    RegularizedDiscriminantAnalysis(),
+], ids=["LDA-shrunk", "LDA-auto", "QDA", "RDA"])
+def test_a_shift_changes_no_probability(model, offset):
+    X, y, T = data()
+    X, T = X + offset, T + offset
+    shifted = model.fit(X, y).predict_proba(T)
+    # X - offset holds the values that the shifted data holds, with no new rounding
+    plain = model.fit(X - offset, y).predict_proba(T - offset)
+    # a mean near 1e9 is held to 6e-8
+    np.testing.assert_allclose(shifted, plain, rtol=0, atol=1e-6 if offset > 1e8 else 1e-9)
+
+
+@pytest.mark.parametrize("offset", OFFSETS)
+def test_qda_gives_a_constant_column_no_weight(offset):
+    X, y, T = data()
+    plain = QuadraticDiscriminantAnalysis().fit(np.column_stack([X, np.zeros(16)]), y)
+    model = QuadraticDiscriminantAnalysis().fit(np.column_stack([X, np.full(16, offset)]), y)
+    apart = (offset + 1.0) - offset
+    np.testing.assert_allclose(
+        model.predict_proba(np.column_stack([T, np.full(5, offset + 1.0)])),
+        plain.predict_proba(np.column_stack([T, np.full(5, apart)])), rtol=0, atol=1e-9)

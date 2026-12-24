@@ -46,6 +46,11 @@ def _shrunk_covariance(X, shrinkage):
     return ShrunkCovariance(shrinkage=shrinkage).fit(X).covariance_
 
 
+def _mean(X):
+    """The column means. The mean of equal values is that value, not a rounding of it."""
+    return np.clip(X.mean(axis=0), X.min(axis=0), X.max(axis=0))
+
+
 class LinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin,
                                  TransformerMixin):
     """One Gaussian for each class, with one covariance for all classes.
@@ -58,9 +63,14 @@ class LinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin,
     priors. With ``None``, it is the pooled covariance of the samples.
 
     ``reg`` is added to the diagonal in all cases.
+
+    ``coef_`` and ``intercept_`` are those of the scores about the mean of X:
+    ``coef_`` is ``(means_ - mean) @ inverse(covariance_)``. The scores are
+    computed from ``X - mean``, so a shift of all data changes no probability.
     """
 
     shrinkage = None        # a saved model can lack it
+    _centred_intercept = None   # a saved model can lack it
 
     def __init__(self, n_components=None, reg=1e-6, shrinkage=None):
         self.n_components = n_components
@@ -75,12 +85,17 @@ class LinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin,
         k = len(self.classes_)
         n, d = X.shape
         self.priors_ = np.bincount(y_idx, minlength=k) / n
-        self.means_ = np.array([X[y_idx == c].mean(axis=0) for c in range(k)])
+        # all sums are on data centred at one point: a shift of the data then
+        # changes nothing, and a constant column is exactly 0
+        origin = _mean(X)
+        X = X - origin
+        means = np.array([X[y_idx == c].mean(axis=0) for c in range(k)])
+        self.means_ = means + origin
         Sw = np.zeros((d, d))
         if self.shrinkage is None:
             # pooled within-class covariance
             for c in range(k):
-                diff = X[y_idx == c] - self.means_[c]
+                diff = X[y_idx == c] - means[c]
                 Sw += diff.T @ diff
             Sw /= n - k
         else:
@@ -90,26 +105,31 @@ class LinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin,
         Sw += self.reg * np.eye(d)
         self.covariance_ = Sw
         Sw_inv = np.linalg.inv(Sw)
-        self.coef_ = self.means_ @ Sw_inv
-        self.intercept_ = (-0.5 * np.einsum("cd,dc->c", self.coef_, self.means_.T)
-                           + np.log(self.priors_))
+        # the linear scores about the mean of X, as in scikit-learn. Between
+        # classes they differ from the scores about 0 by one term for each row
+        self.coef_ = means @ Sw_inv
+        centred = np.log(self.priors_) - 0.5 * np.einsum("cd,cd->c", self.coef_, means)
+        self.intercept_ = centred - self.coef_ @ origin
+        self._centred_intercept = centred
         # transform directions: eigenvectors of Sw^-1 Sb
         overall = X.mean(axis=0)
         Sb = np.zeros((d, d))
         for c in range(k):
-            diff = (self.means_[c] - overall)[:, None]
+            diff = (means[c] - overall)[:, None]
             Sb += self.priors_[c] * (diff @ diff.T)
         vals, vecs = np.linalg.eig(Sw_inv @ Sb)
         order = np.argsort(-vals.real)
         n_comp = self.n_components or min(k - 1, d)
         self.scalings_ = np.ascontiguousarray(vecs[:, order[:n_comp]].real)
-        self._overall_mean = overall
+        self._overall_mean = origin
         return self
 
     def decision_function(self, X):
         check_is_fitted(self, "coef_")
-        scores = check_array(X) @ self.coef_.T + self.intercept_
-        return scores
+        X = check_array(X)
+        if self._centred_intercept is None:        # a saved model can lack it
+            return X @ self.coef_.T + self.intercept_
+        return (X - self._overall_mean) @ self.coef_.T + self._centred_intercept
 
     def predict(self, X):
         return self.classes_[np.argmax(self.decision_function(X), axis=1)]
@@ -135,12 +155,15 @@ class QuadraticDiscriminantAnalysis(BaseEstimator, ClassifierMixin):
         k = len(self.classes_)
         n, d = X.shape
         self.priors_ = np.bincount(y_idx, minlength=k) / n
-        self.means_ = np.array([X[y_idx == c].mean(axis=0) for c in range(k)])
+        self.means_ = np.array([_mean(X[y_idx == c]) for c in range(k)])
         self.covariances_ = []
         for c in range(k):
             Xc = X[y_idx == c]
-            cov = np.cov(Xc.T, bias=False) if len(Xc) > 1 else np.eye(d)
-            cov = np.atleast_2d(cov) + self.reg_param * np.eye(d)
+            # np.cov takes its own mean, whose rounding gives a constant column
+            # a variance
+            diff = Xc - self.means_[c]
+            cov = diff.T @ diff / (len(Xc) - 1) if len(Xc) > 1 else np.eye(d)
+            cov = cov + self.reg_param * np.eye(d)
             self.covariances_.append(cov)
         return self
 
