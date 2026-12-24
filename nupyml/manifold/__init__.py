@@ -143,11 +143,11 @@ class Isomap(BaseEstimator, TransformerMixin):
                              f"{self.n_neighbors}, n_samples_fit = {n}")
         tree = cKDTree(X)
         dist, idx = tree.query(X, k=self.n_neighbors + 1)
-        graph = sp.lil_array((n, n))
-        for i in range(n):
-            for d, j in zip(dist[i, 1:], idx[i, 1:]):
-                graph[i, j] = d
-        geodesic = sp.csgraph.shortest_path(graph.tocsr(), directed=False)
+        rows = np.repeat(np.arange(n), self.n_neighbors)
+        # an edge between equal rows has length 0 and must stay in the graph
+        graph = sp.csr_array((dist[:, 1:].ravel(), (rows, idx[:, 1:].ravel())),
+                             shape=(n, n))
+        geodesic = sp.csgraph.shortest_path(graph, directed=False)
         if np.isinf(geodesic).any():
             raise ValueError("Isomap graph is not connected; increase n_neighbors")
         # classical MDS on geodesic distances
