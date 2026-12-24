@@ -493,11 +493,13 @@ estimator signal.Resampler
 estimator signal.SOSFilter
 estimator signal.StatisticalVAD
 estimator signal.UnbiasedMMSENoiseTracker
+estimator stats.BettingConfidenceSequence
 estimator stats.GLM
 estimator stats.Logit
 estimator stats.OLS
 estimator stats.Poisson
 estimator stats.Probit
+estimator stats.SPRT
 estimator stats.WLS
 estimator streaming.FTRLProximal
 estimator streaming.Hedge

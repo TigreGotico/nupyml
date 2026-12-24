@@ -223,6 +223,7 @@ def get_tags(estimator):
     * ``"frames"``: the sentences of ``"sequence"``; the target of each one is
       an ``(intent, slot labels)`` pair.
     * ``"series"``: one series, a 1-D float array in time order.
+    * ``"unit_series"``: one series with values in [0, 1].
     * ``"demand"``: one series with zeros between the demands.
     * ``"multiseries"``: several series, a ``(n_times, n_series)`` array.
     * ``"panel"``: one series for each row, a ``(n_series, n_times)`` array.

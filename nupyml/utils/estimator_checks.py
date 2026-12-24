@@ -143,6 +143,8 @@ def _make_data(estimator):
         return X, [(int(s[0, 0] % 2), y) for s, y in zip(X, labels)]
     if kind == "series":
         return _series(), None
+    if kind == "unit_series":
+        return np.random.RandomState(0).beta(2, 5, 120), None
     if kind == "demand":
         series = _series()
         series[np.arange(len(series)) % 3 != 0] = 0.0
