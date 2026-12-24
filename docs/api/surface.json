@@ -1325,7 +1325,8 @@
    "frequent_subgraphs",
    "gsp",
    "high_utility_itemsets",
-   "prefixspan"
+   "prefixspan",
+   "rulegrowth"
   ]
  },
  "persistence": {
