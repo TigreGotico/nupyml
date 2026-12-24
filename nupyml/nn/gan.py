@@ -108,7 +108,8 @@ class Generator(Module):
         self._rng = rng
 
     def sample_latent(self, n):
-        return Tensor(self._rng.normal(size=(n, self.latent_dim)))
+        return Tensor(self._rng.normal(size=(n, self.latent_dim)),
+                      dtype=self.parameters()[0].dtype)
 
     def forward(self, z):
         return self.net(Tensor._wrap(z))
@@ -117,7 +118,7 @@ class Generator(Module):
         was_training = self.training
         self.eval()
         rng = check_random_state(rng if rng is not None else self._rng)
-        z = Tensor(rng.normal(size=(n, self.latent_dim)))
+        z = Tensor(rng.normal(size=(n, self.latent_dim)), dtype=self.parameters()[0].dtype)
         out = self.forward(z).data
         self.train(was_training)
         return out
@@ -166,13 +167,13 @@ class GANLoss(Module):
         self._bce = BCEWithLogitsLoss()
 
     def discriminator_loss(self, real_logits, fake_logits):
-        real = self._bce(real_logits, np.ones(real_logits.shape))
-        fake = self._bce(fake_logits, np.zeros(fake_logits.shape))
+        real = self._bce(real_logits, np.ones(real_logits.shape, real_logits.dtype))
+        fake = self._bce(fake_logits, np.zeros(fake_logits.shape, fake_logits.dtype))
         return real + fake
 
     def generator_loss(self, fake_logits):
         # minimise log(1 - D(fake)) -- the saturating form
-        return -self._bce(fake_logits, np.zeros(fake_logits.shape))
+        return -self._bce(fake_logits, np.zeros(fake_logits.shape, fake_logits.dtype))
 
 
 class NonSaturatingGANLoss(GANLoss):
@@ -192,7 +193,7 @@ class NonSaturatingGANLoss(GANLoss):
     """
 
     def generator_loss(self, fake_logits):
-        return self._bce(fake_logits, np.ones(fake_logits.shape))
+        return self._bce(fake_logits, np.ones(fake_logits.shape, fake_logits.dtype))
 
 
 class WGANLoss(Module):

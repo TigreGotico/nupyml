@@ -1,5 +1,5 @@
 """GSP: generalised sequential-pattern mining, Apriori-style over sequences."""
-import math
+from ._support import min_count
 
 
 def _is_subsequence(pattern, sequence):
@@ -20,13 +20,13 @@ def gsp(sequences, min_support=0.5, max_length=None):
     ``sequences`` is a list of item lists; support is the fraction containing the pattern.
     """
     n = len(sequences)
-    min_count = math.ceil(min_support * n)
+    min_rows = min_count(min_support, n)
 
     def support(pat):
         return sum(_is_subsequence(pat, s) for s in sequences)
 
     items = sorted({it for s in sequences for it in s})
-    frequent = [(it,) for it in items if support((it,)) >= min_count]
+    frequent = [(it,) for it in items if support((it,)) >= min_rows]
     results = [(p, support(p)) for p in frequent]
     k = 1
     while frequent and (max_length is None or k < max_length):
@@ -38,7 +38,7 @@ def gsp(sequences, min_support=0.5, max_length=None):
         frequent = []
         for c in candidates:
             sc = support(c)
-            if sc >= min_count:
+            if sc >= min_rows:
                 frequent.append(c); results.append((c, sc))
         k += 1
     return sorted(results, key=lambda r: (-r[1], len(r[0])))

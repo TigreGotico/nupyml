@@ -1,6 +1,6 @@
 {
  "subpackages": 78,
- "classes": 819,
+ "classes": 820,
  "areas": [
   {
    "area": "Neural networks",
@@ -74,6 +74,20 @@
    "functions": 40
   },
   {
+   "area": "Data preparation",
+   "subpackages": [
+    "preprocessing",
+    "feature_extraction",
+    "impute",
+    "feature_selection",
+    "encoders",
+    "datasets"
+   ],
+   "summary": "Scalers, encoders, vectorisers, imputers, feature selectors and data sets",
+   "classes": 48,
+   "functions": 19
+  },
+  {
    "area": "Other supervised learning",
    "subpackages": [
     "neighbors",
@@ -87,22 +101,8 @@
     "meta"
    ],
    "summary": "Neighbours, naive Bayes, multi-class and multi-label wrappers, calibration, resampling, active and few-shot learning",
-   "classes": 49,
-   "functions": 8
-  },
-  {
-   "area": "Data preparation",
-   "subpackages": [
-    "preprocessing",
-    "feature_extraction",
-    "impute",
-    "feature_selection",
-    "encoders",
-    "datasets"
-   ],
-   "summary": "Scalers, encoders, vectorisers, imputers, feature selectors and data sets",
    "classes": 48,
-   "functions": 19
+   "functions": 8
   },
   {
    "area": "Trees and ensembles",
@@ -123,8 +123,8 @@
     "signal"
    ],
    "summary": "Forecasting, series classification, sequence taggers, sequence distances and signal transforms",
-   "classes": 44,
-   "functions": 31
+   "classes": 45,
+   "functions": 33
   },
   {
    "area": "Text and embeddings",
@@ -211,9 +211,9 @@
    "subpackages": [
     "export"
    ],
-   "summary": "ONNX files for modules, taggers and estimators, and the int16 weight table of a tagger",
-   "classes": 3,
-   "functions": 10
+   "summary": "ONNX files for modules, taggers and estimators, the int16 weight table of a tagger and the NLTK converter",
+   "classes": 4,
+   "functions": 12
   },
   {
    "area": "Vision",
