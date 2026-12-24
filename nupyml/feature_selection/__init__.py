@@ -381,12 +381,13 @@ class SequentialFeatureSelector(_SelectorMixin, BaseEstimator):
         self.scoring = scoring
 
     def fit(self, X, y):
-        from ..model_selection import cross_val_score, _check_cv
+        from ..model_selection import cross_val_score, _check_cv, _folds_of_mixed
         X = check_array(X)
         y = check_labels(y, unlabeled=-1)      # the estimator can take unlabelled rows
         n_features = X.shape[1]
         is_clf = getattr(self.estimator, "_estimator_type", None) == "classifier"
         cv = _check_cv(self.cv, y, classifier=is_clf)      # a generator is read once
+        cv = _folds_of_mixed(cv, X, y)
         target = self.n_features_to_select or n_features // 2
         if self.direction == "forward":
             selected = np.zeros(n_features, dtype=bool)

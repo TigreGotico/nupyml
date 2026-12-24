@@ -184,12 +184,12 @@ def test_selectors_and_searches_refuse_two_kinds():
             model.fit(X, BAD["number in a list of text"])
 
 
-def _searches(estimator, grid):
+def _searches(estimator, grid, folds=None):
     from nupyml.evolutionary import GAFeatureSelector, GASearchCV
     from nupyml.feature_selection import SequentialFeatureSelector
     from nupyml.model_selection import KFold
 
-    folds = KFold(3)
+    folds = folds or KFold(3)
     return (SequentialFeatureSelector(estimator, n_features_to_select=2, cv=folds),
             GAFeatureSelector(estimator, cv=folds, population_size=4, n_generations=1,
                               random_state=0),
@@ -197,16 +197,28 @@ def _searches(estimator, grid):
                        random_state=0))
 
 
+def _shuffled():
+    from sklearn.model_selection import StratifiedShuffleSplit as Foreign
+    from nupyml.model_selection import StratifiedShuffleSplit
+
+    return [Foreign(2, random_state=0), StratifiedShuffleSplit(2, random_state=0)]
+
+
+@pytest.mark.parametrize("folds", [None, 3, *_shuffled()],
+                         ids=["KFold", "stratified", "sklearn", "shuffle"])
 @pytest.mark.parametrize("form", [list, objects])
-def test_selectors_and_searches_take_unlabelled_rows_beside_text(form):
+def test_selectors_and_searches_take_unlabelled_rows_beside_text(form, folds):
     from nupyml.semi_supervised import SelfTrainingClassifier
     from nupyml.tree import DecisionTreeClassifier
 
     X = np.random.RandomState(0).normal(size=(ROWS, 4))
     y = [-1 if i % 4 == 0 else "ab"[int(row[0] > 0)] for i, row in enumerate(X)]
     for model in _searches(SelfTrainingClassifier(DecisionTreeClassifier()),
-                           {"max_iter": [1, 3]}):
+                           {"max_iter": [1, 3]}, folds):
         model.fit(X, form(y))
+    for model in _searches(DecisionTreeClassifier(), {"max_depth": [1, 3]}, folds):
+        with pytest.raises(ValueError, match="y mixes number and text values"):
+            model.fit(X, form(y))
 
 
 def test_selectors_and_searches_take_outputs_of_two_kinds():
@@ -218,9 +230,11 @@ def test_selectors_and_searches_take_outputs_of_two_kinds():
     grid = {"estimator": [DecisionTreeClassifier(), DecisionTreeClassifier(max_depth=1)]}
     for model in _searches(MultiOutputClassifier(DecisionTreeClassifier()), grid):
         model.fit(X, y)
+        model.fit(X, y.tolist())
     y[3, 1] = "a"
-    with pytest.raises(ValueError, match="^y mixes number and text values"):
-        check_labels(y)
+    for bad in (y, y.tolist()):
+        with pytest.raises(ValueError, match="^y mixes number and text values"):
+            check_labels(bad)
 
 
 @pytest.mark.parametrize("name", ["semi_supervised.CoTraining", "semi_supervised.LabelSpreading"])

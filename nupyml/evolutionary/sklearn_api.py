@@ -19,7 +19,7 @@ convention change happens here, at the boundary, and nowhere else.
 import numpy as np
 
 from ..base import BaseEstimator, TransformerMixin, clone, check_is_fitted
-from ..model_selection import cross_val_score, KFold, _check_cv
+from ..model_selection import cross_val_score, KFold, _check_cv, _folds_of_mixed
 from ..model_selection._scoring import check_scoring
 from ..model_selection._search import _BaseSearchCV
 from ..utils import _as_rows, check_array, check_labels, check_random_state
@@ -74,6 +74,7 @@ class GAFeatureSelector(BaseEstimator, TransformerMixin):
         rng = check_random_state(self.random_state)
         is_clf = getattr(self.estimator, "_estimator_type", None) == "classifier"
         cv = _check_cv(self.cv, y, classifier=is_clf)      # a generator is read once
+        cv = _folds_of_mixed(cv, X, y)
 
         def objective(mask):
             mask = np.asarray(mask, dtype=bool)
@@ -193,7 +194,7 @@ class GASearchCV(_BaseSearchCV):
         y = check_labels(y, unlabeled=-1)      # the estimator can take unlabelled rows
         rng = check_random_state(self.random_state)
         check_scoring(self.scoring)
-        cv = self._cv(y)
+        cv = _folds_of_mixed(self._cv(y), X, y)
         seen = {}
         last_error = None
         results = {"params": [], "mean_test_score": [], "std_test_score": []}

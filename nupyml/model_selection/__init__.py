@@ -189,6 +189,22 @@ def _check_cv(cv, y=None, classifier=False):
     return cv if hasattr(cv, "split") else _Pairs(cv)
 
 
+def _folds_of_mixed(cv, X, y):
+    """``cv``, or its folds from numbered labels when the labels of ``y`` do not sort.
+
+    Text beside the -1 of an unlabelled row does not sort, and a splitter that
+    stratifies sorts the labels.
+    """
+    if y.ndim == 1 and y.dtype == object:
+        try:
+            np.unique(y)
+        except TypeError:
+            codes = {}
+            numbers = np.array([codes.setdefault(v, len(codes)) for v in y.tolist()])
+            return _Pairs(list(cv.split(X, numbers)))
+    return cv
+
+
 def _partition_folds(cv, X, y):
     """The folds of ``cv``, whose test parts must hold each row exactly once.
 
