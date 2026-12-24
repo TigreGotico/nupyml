@@ -224,3 +224,15 @@ def test_a_shift_changes_no_transformed_row(offset):
     # the sign of an eigenvector is free
     np.testing.assert_allclose(np.abs(shifted), np.abs(plain), rtol=0,
                                atol=1e-6 if offset > 1e8 else 1e-9)
+
+
+@pytest.mark.parametrize("low, high", [(0.125, 0.325), (0.1, 0.3), (0.1, 0.8), (0.2, 0.7)])
+def test_auto_shrinkage_of_a_column_that_is_constant_in_each_class(low, high):
+    # the column is not constant in X, only in each class
+    X, y, T = data()
+    X = np.column_stack([X, np.where(y == 0, low, high)])
+    T = np.column_stack([T, np.full(len(T), (3 * high + low) / 4)])
+    model = LinearDiscriminantAnalysis(shrinkage="auto", reg=0).fit(X, y)
+    reference = SklearnLDA(solver="lsqr", shrinkage="auto").fit(X, y)
+    np.testing.assert_allclose(model.predict_proba(T), reference.predict_proba(T),
+                               rtol=0, atol=1e-12)
