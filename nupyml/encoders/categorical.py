@@ -7,7 +7,7 @@ shrinking toward a prior to bound the leak that raw target-encoding has.
 import numpy as np
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
-from ..utils import check_array
+from ..utils import check_array, _binary_classes
 
 
 def _as_2d(X):
@@ -36,7 +36,12 @@ class WOEEncoder(BaseEstimator, TransformerMixin):
     (and the monotone, regulator-friendly transform) is why it is the standard
     encoding in credit and fraud scorecards. Smoothing keeps a rare category from
     producing an infinite log-odds.
+
+    ``y`` takes two labels of any kind, or only 0 and 1. The event is the second
+    label in sorted order, or 1.
     """
+
+    _estimator_tags = {"binary_only": True}
 
     def __init__(self, smoothing=0.5):
         self.smoothing = smoothing
@@ -44,15 +49,16 @@ class WOEEncoder(BaseEstimator, TransformerMixin):
     def fit(self, X, y):
         X = _as_2d(X)
         y = np.asarray(y)
+        event = y == _binary_classes(y)[1]
         self.maps_ = []
         for j in range(X.shape[1]):
-            n_pos = max((y == 1).sum(), 1)
-            n_neg = max((y == 0).sum(), 1)
+            n_pos = max(event.sum(), 1)
+            n_neg = max((~event).sum(), 1)
             m = {}
             for cat in np.unique(X[:, j]):
                 mask = X[:, j] == cat
-                pos = (y[mask] == 1).sum() + self.smoothing
-                neg = (y[mask] == 0).sum() + self.smoothing
+                pos = event[mask].sum() + self.smoothing
+                neg = (~event[mask]).sum() + self.smoothing
                 # log of the within-category odds relative to the base rate
                 m[cat] = np.log((pos / n_pos) / (neg / n_neg))
             self.maps_.append(m)

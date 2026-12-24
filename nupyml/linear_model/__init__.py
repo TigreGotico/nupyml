@@ -56,12 +56,22 @@ from ..base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitt
 from ..preprocessing import LabelEncoder
 from ..utils import (check_X_y, check_array, check_random_state, check_two_classes,
                      softmax, sigmoid)
+from ._ridge import solve_ridge
+from ._sgd import SGDClassifier, SGDRegressor, one_entry_per_cell
 
 
 def _add_intercept_stats(X, y):
     X_mean = np.asarray(X.mean(axis=0)).ravel()
     y_mean = y.mean(axis=0)
     return X_mean, y_mean
+
+
+def _weighted_means(X, y, sample_weight):
+    """The means of the columns of X, dense or sparse, and of y."""
+    if sample_weight is None:
+        return _add_intercept_stats(X, y)
+    w = np.asarray(sample_weight, dtype=np.float64)
+    return X.T @ w / w.sum(), np.average(y, axis=0, weights=w)
 
 
 class LinearRegression(BaseEstimator, RegressorMixin):
@@ -154,6 +164,12 @@ class Ridge(BaseEstimator, RegressorMixin):
 
     ``alpha`` chooses where on the bias-variance curve to sit: 0 is OLS,
     infinity is the null model. ``RidgeCV`` picks it by cross-validation.
+
+    WHAT IT COSTS
+    -------------
+    With more features than samples, the fit solves a system of ``n`` equations
+    in place of ``d`` (see ``_ridge.py``). A sparse X stays sparse, so ``Ridge``
+    fits wide text features. ``LinearRegression`` makes a dense copy.
     """
 
     def __init__(self, alpha=1.0, fit_intercept=True):
@@ -161,24 +177,12 @@ class Ridge(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y, sample_weight=None):
-        X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense",
+        X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True,
                          multi_output=True)
+        X_mean, y_mean = np.zeros(X.shape[1]), 0.0
         if self.fit_intercept:
-            if sample_weight is not None:
-                w = np.asarray(sample_weight, dtype=np.float64)
-                X_mean = np.average(X, axis=0, weights=w)
-                y_mean = np.average(y, axis=0, weights=w)
-            else:
-                X_mean, y_mean = _add_intercept_stats(X, y)
-            Xc, yc = X - X_mean, y - y_mean
-        else:
-            Xc, yc = X, y
-        if sample_weight is not None:
-            sw = np.sqrt(np.asarray(sample_weight, dtype=np.float64))
-            Xc, yc = Xc * sw[:, None], (yc.T * sw).T
-        n_features = X.shape[1]
-        A = Xc.T @ Xc + self.alpha * np.eye(n_features)
-        coef = np.linalg.solve(A, Xc.T @ yc)
+            X_mean, y_mean = _weighted_means(X, y, sample_weight)
+        coef = solve_ridge(X, y - y_mean, self.alpha, X_mean, sample_weight)
         self.coef_ = coef.T
         self.intercept_ = (y_mean - X_mean @ coef) if self.fit_intercept else 0.0
         return self
@@ -393,17 +397,43 @@ class LogisticRegression(BaseEstimator, ClassifierMixin):
     estimate from successive gradients and converges in far fewer passes than
     plain gradient descent -- without ever forming the Hessian.
 
+    THE PENALTY
+    -----------
     ``C`` is INVERSE regularisation strength (small C, strong penalty), which
-    is the SVM convention rather than the ``alpha`` used by Ridge.
+    is the SVM convention rather than the ``alpha`` used by Ridge. With
+    ``r = l1_ratio``, the penalty of the weights is::
+
+        (r * sum |w| + (1 - r) / 2 * sum w^2) / C
+
+    * ``l1_ratio=0`` (default): L2. The fastest fit, and usually the best
+      accuracy.
+    * ``l1_ratio=1``: L1. Most weights are exactly zero. Use it to select
+      features, or for a small model.
+    * between 0 and 1: elastic net. Use it when features are correlated and
+      you want to keep the group.
+
+    ``|w|`` has no derivative at zero, so L1 needs one trick: write
+    ``w = u - v`` with ``u, v >= 0``. Then ``|w|`` is ``u + v``, the problem is
+    smooth, and the bounds make exact zeros. L-BFGS-B solves it (Kazama and
+    Tsujii, "Evaluation and Extension of Maximum Entropy Models with Inequality
+    Constraints", EMNLP 2003). The fit stops when no weight violates its
+    optimality condition by more than ``tol``, for the mean loss of a row.
     """
 
-    def __init__(self, C=1.0, fit_intercept=True, max_iter=200, tol=1e-6):
+    l1_ratio = 0.0          # for a model that an older version saved
+
+    def __init__(self, C=1.0, fit_intercept=True, max_iter=200, tol=1e-6,
+                 l1_ratio=0.0):
         self.C = C
         self.fit_intercept = fit_intercept
         self.max_iter = max_iter
         self.tol = tol
+        self.l1_ratio = l1_ratio
 
     def fit(self, X, y, sample_weight=None):
+        if not 0 <= self.l1_ratio <= 1:
+            raise ValueError(f"l1_ratio must be from 0 to 1, got {self.l1_ratio!r}")
+        l2 = 1 - self.l1_ratio
         X, y = check_X_y(X, y, accept_sparse=True)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
@@ -434,8 +464,8 @@ class LogisticRegression(BaseEstimator, ClassifierMixin):
                 P = softmax(Z, axis=1)
                 nll = -np.sum(sw * np.log(P[np.arange(n), y_idx] + 1e-15))
                 dz = (P - Y) * sw[:, None]
-            reg = 0.5 / self.C * np.sum(W ** 2)
-            gW = X.T @ dz + W / self.C
+            reg = l2 * (0.5 / self.C * np.sum(W ** 2))
+            gW = X.T @ dz + l2 * (W / self.C)
             gW = np.asarray(gW)
             grad = [gW.ravel()]
             if self.fit_intercept:
@@ -443,9 +473,12 @@ class LogisticRegression(BaseEstimator, ClassifierMixin):
             return nll + reg, np.concatenate(grad)
 
         n_params = d * n_out + (n_out if self.fit_intercept else 0)
-        res = scipy.optimize.minimize(
-            loss_grad, np.zeros(n_params), jac=True, method="L-BFGS-B",
-            options={"maxiter": self.max_iter, "gtol": self.tol})
+        if self.l1_ratio == 0:
+            res = scipy.optimize.minimize(
+                loss_grad, np.zeros(n_params), jac=True, method="L-BFGS-B",
+                options={"maxiter": self.max_iter, "gtol": self.tol})
+        else:
+            res = self._minimise_with_l1(loss_grad, n_params, d * n_out, sw.sum())
         if not res.success:
             warnings.warn(
                 f"LogisticRegression did not converge in {res.nit} iterations. "
@@ -455,6 +488,43 @@ class LogisticRegression(BaseEstimator, ClassifierMixin):
         self.intercept_ = b
         self.n_iter_ = res.nit
         return self
+
+    def _minimise_with_l1(self, loss_grad, n_params, n_weights, total_weight):
+        """The smooth problem in ``u``, the intercepts and ``v``, where ``w = u - v``."""
+        l1 = self.l1_ratio / self.C
+
+        def split_loss_grad(params):
+            theta, v = params[:n_params].copy(), params[n_params:]
+            penalty = l1 * (theta[:n_weights].sum() + v.sum())
+            theta[:n_weights] -= v
+            loss, grad = loss_grad(theta)
+            grad_v = l1 - grad[:n_weights]
+            grad[:n_weights] += l1
+            # the mean loss, so that tol does not depend on the number of rows
+            return ((loss + penalty) / total_weight,
+                    np.concatenate([grad, grad_v]) / total_weight)
+
+        lower = np.zeros(n_params + n_weights)
+        lower[n_weights:n_params] = -np.inf             # the intercepts
+        x, n_iter = np.zeros(len(lower)), 0
+        while True:
+            res = scipy.optimize.minimize(
+                split_loss_grad, x, jac=True, method="L-BFGS-B",
+                bounds=scipy.optimize.Bounds(lower, np.inf),
+                options={"maxiter": self.max_iter - n_iter, "maxfun": 10 * self.max_iter,
+                         "gtol": self.tol, "ftol": 0})
+            x, n_iter = res.x, n_iter + res.nit
+            # how far a unit step down the slope moves inside the bounds, at most
+            violation = np.abs(np.minimum(res.jac, x - lower)).max()
+            # L-BFGS-B reports success after one step that leaves the loss equal,
+            # also far from the optimum. A new start forgets the bad curvature.
+            if violation <= self.tol or n_iter >= self.max_iter or res.nit == 0:
+                break
+        res.nit, res.success = n_iter, violation <= self.tol
+        v = res.x[n_params:]
+        res.x = res.x[:n_params]
+        res.x[:n_weights] -= v
+        return res
 
     def decision_function(self, X):
         check_is_fitted(self, "coef_")
@@ -477,89 +547,49 @@ class LogisticRegression(BaseEstimator, ClassifierMixin):
 
 
 class Perceptron(BaseEstimator, ClassifierMixin):
-    _estimator_tags = {"binary_only": True}
+    """Correct the weights after each mistake, and only then.
 
-    def __init__(self, max_iter=1000, eta0=1.0, shuffle=True, random_state=None):
+    For each row, predict. When the prediction is right, do nothing. When it is
+    wrong, add the row to the weights of the true class and take it off the
+    weights of the class that won. There is no loss to tune and no step size
+    that matters: ``eta0`` only scales the weights.
+
+    When a flat boundary separates the classes, the perceptron makes a finite
+    number of mistakes and then stops (Novikoff, 1962). When none does, the
+    weights never settle.
+
+    MORE THAN TWO CLASSES
+    ---------------------
+    This is the multiclass perceptron (Crammer and Singer, JMLR 3, 2003, with
+    the whole step on the strongest wrong class), not one-vs-rest as in
+    scikit-learn. One-vs-rest needs each class to be separable from all the
+    others together. This rule needs only that the true class can win, which is
+    true more often, and each step compares the scores that ``predict``
+    compares. With two classes the two forms are the same.
+
+    WHEN IT STOPS
+    -------------
+    After an epoch with no mistake, or after ``max_iter`` epochs. With a number
+    for ``tol``, also after ``n_iter_no_change`` epochs in sequence that did not
+    lower the best loss by ``tol``. The loss is the mean distance by which the
+    wrong class won. This saves time when no flat boundary separates the classes.
+
+    Use it for a quick linear baseline. ``SGDClassifier`` has a margin, so it
+    usually predicts better.
+    """
+
+    # the values for a model that an older version saved without them
+    tol = None
+    n_iter_no_change = 5
+
+    def __init__(self, max_iter=1000, eta0=1.0, shuffle=True, random_state=None,
+                 tol=None, n_iter_no_change=5):
         self.max_iter = max_iter
         self.eta0 = eta0
         self.shuffle = shuffle
         self.random_state = random_state
-
-    def fit(self, X, y):
-        X, y = check_X_y(X, y, accept_sparse="dense")
-        self._le = LabelEncoder().fit(y)
-        self.classes_ = self._le.classes_
-        check_two_classes(self, self.classes_)
-        if len(self.classes_) != 2:
-            raise ValueError("Perceptron supports binary classification only")
-        t = 2.0 * self._le.transform(y) - 1.0
-        rng = check_random_state(self.random_state)
-        n, d = X.shape
-        w = np.zeros(d)
-        b = 0.0
-        for _ in range(self.max_iter):
-            idx = rng.permutation(n) if self.shuffle else np.arange(n)
-            errors = 0
-            for i in idx:
-                if t[i] * (X[i] @ w + b) <= 0:
-                    w += self.eta0 * t[i] * X[i]
-                    b += self.eta0 * t[i]
-                    errors += 1
-            if errors == 0:
-                break
-        self.coef_ = w
-        self.intercept_ = b
-        return self
-
-    def decision_function(self, X):
-        check_is_fitted(self, "coef_")
-        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
-
-    def predict(self, X):
-        return self.classes_[(self.decision_function(X) > 0).astype(int)]
-
-
-class SGDClassifier(BaseEstimator, ClassifierMixin):
-    """Linear classification by mini-batch stochastic gradient descent.
-
-    The models here are not new: ``loss="log"`` is logistic regression and
-    ``loss="hinge"`` is a linear SVM. What changes is how they are fit.
-
-    WHY APPROXIMATE THE GRADIENT ON PURPOSE
-    ---------------------------------------
-    The true gradient sums over every sample, so one step costs a full pass.
-    But that sum is an average, and an average can be estimated from a sample:
-    a mini-batch gives a noisy gradient for a fraction of the work. Many rough
-    steps beat one exact step -- the noise mostly cancels over a sequence of
-    updates, and the parameters are moving anyway.
-
-    This is what makes the method scale to data that does not fit in memory,
-    and it is what ``partial_fit`` exposes: stream a chunk, take a step, drop
-    the chunk.
-
-    THE TWO LOSSES
-    --------------
-    * ``hinge``: ``max(0, 1 - y*z)``. Zero once a point is correct AND at least
-      a margin away, so correct-and-confident points contribute no gradient at
-      all -- the boundary is set by the points near it. Not differentiable at
-      the kink; the sub-gradient is used.
-    * ``log``: ``log(1 + exp(-y*z))``. Never exactly zero, so every point keeps
-      nudging forever, but smooth and probabilistic.
-
-    The price of SGD is that ``learning_rate`` now matters: too large diverges,
-    too small crawls. The closed-form and quasi-Newton solvers in this module
-    have no such knob.
-    """
-
-    def __init__(self, loss="hinge", alpha=1e-4, max_iter=1000, tol=1e-3,
-                 learning_rate=0.01, batch_size=32, random_state=None):
-        self.loss = loss
-        self.alpha = alpha
-        self.max_iter = max_iter
         self.tol = tol
-        self.learning_rate = learning_rate
-        self.batch_size = batch_size
-        self.random_state = random_state
+        self.n_iter_no_change = n_iter_no_change
 
     def fit(self, X, y):
         X, y = check_X_y(X, y, accept_sparse=True)
@@ -567,150 +597,75 @@ class SGDClassifier(BaseEstimator, ClassifierMixin):
         self.classes_ = self._le.classes_
         check_two_classes(self, self.classes_)
         y_idx = self._le.transform(y)
-        k = len(self.classes_)
         n, d = X.shape
+        k = len(self.classes_)
+        if k == 2:
+            weights, learn, target = np.zeros(d), self._learn_sign, 2.0 * y_idx - 1.0
+            intercept = np.zeros(1)
+        else:
+            weights, learn, target = np.zeros((d, k)), self._learn_class, y_idx
+            intercept = np.zeros(k)
+        rows = _rows(X)
         rng = check_random_state(self.random_state)
-        n_out = 1 if k == 2 else k
-        W = np.zeros((d, n_out))
-        b = np.zeros(n_out)
-        T = (2.0 * y_idx - 1.0)[:, None] if k == 2 else np.eye(k)[y_idx] * 2 - 1
-        prev_loss = np.inf
+        best, stale = np.inf, 0
         for epoch in range(self.max_iter):
-            idx = rng.permutation(n)
-            total = 0.0
-            for start in range(0, n, self.batch_size):
-                batch = idx[start:start + self.batch_size]
-                Xb, Tb = X[batch], T[batch]
-                Z = Xb @ W + b
-                if self.loss == "hinge":
-                    margin = 1 - Tb * Z
-                    active = margin > 0
-                    total += np.sum(np.maximum(margin, 0))
-                    dZ = -Tb * active
-                elif self.loss == "log":
-                    total += np.sum(np.log1p(np.exp(-np.clip(Tb * Z, -500, 500))))
-                    dZ = -Tb * sigmoid(-Tb * Z)
-                else:
-                    raise ValueError(f"Unknown loss: {self.loss!r}")
-                gW = Xb.T @ dZ / len(batch) + self.alpha * W
-                gb = dZ.mean(axis=0)
-                W -= self.learning_rate * gW
-                b -= self.learning_rate * gb
-            epoch_loss = total / n
-            if abs(prev_loss - epoch_loss) < self.tol * max(1.0, abs(prev_loss)):
+            order = rng.permutation(n) if self.shuffle else np.arange(n)
+            misses = [learn(weights, intercept, *rows[i], target[i]) for i in order]
+            misses = [miss for miss in misses if miss is not None]
+            if not misses:
                 break
-            prev_loss = epoch_loss
-        self.coef_ = W.T
-        self.intercept_ = b
+            if self.tol is not None:
+                loss = sum(misses) / n
+                stale = 0 if loss < best - self.tol else stale + 1
+                best = min(best, loss)
+                if stale >= self.n_iter_no_change:
+                    break
         self.n_iter_ = epoch + 1
+        self.coef_ = weights.T
+        self.intercept_ = float(intercept[0]) if k == 2 else intercept
         return self
 
-    def partial_fit(self, X, y, classes=None, sample_weight=None):
-        """One SGD pass over the given chunk; keeps existing coefficients."""
-        X, y = check_X_y(X, y, accept_sparse=True)
-        if not hasattr(self, "coef_"):
-            if classes is None:
-                raise ValueError("classes must be passed on the first call")
-            check_two_classes(self, classes)
-            self.classes_ = np.asarray(classes)
-            self._le = LabelEncoder()
-            self._le.classes_ = self.classes_
-            k = len(self.classes_)
-            n_out = 1 if k == 2 else k
-            self.coef_ = np.zeros((n_out, X.shape[1]))
-            self.intercept_ = np.zeros(n_out)
-        y_idx = self._le.transform(y)
-        k = len(self.classes_)
-        W = self.coef_.T.copy()
-        b = self.intercept_.copy()
-        T = (2.0 * y_idx - 1.0)[:, None] if k == 2 else np.eye(k)[y_idx] * 2 - 1
-        sw = np.ones(X.shape[0]) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=np.float64)
-        Z = X @ W + b
-        if self.loss == "hinge":
-            dZ = -T * ((1 - T * Z) > 0)
-        else:
-            dZ = -T * sigmoid(-T * Z)
-        dZ = dZ * sw[:, None]
-        W -= self.learning_rate * (X.T @ dZ / X.shape[0] + self.alpha * W)
-        b -= self.learning_rate * dZ.mean(axis=0)
-        self.coef_ = W.T
-        self.intercept_ = b
-        return self
+    # Each rule returns None for a right prediction, else the size of the miss.
+
+    def _learn_sign(self, w, b, columns, x, sign):
+        margin = sign * (x @ w[columns] + b[0])
+        if margin > 0:
+            return None
+        w[columns] += self.eta0 * sign * x
+        b += self.eta0 * sign
+        return -margin
+
+    def _learn_class(self, W, b, columns, x, true):
+        scores = x @ W[columns] + b
+        own = scores[true]
+        scores[true] = -np.inf
+        rival = scores.argmax()
+        if own > scores[rival]:
+            return None
+        W[columns, true] += self.eta0 * x
+        W[columns, rival] -= self.eta0 * x
+        b[true] += self.eta0
+        b[rival] -= self.eta0
+        return scores[rival] - own
 
     def decision_function(self, X):
         check_is_fitted(self, "coef_")
-        scores = check_array(X, accept_sparse=True) @ self.coef_.T + self.intercept_
-        return scores.ravel() if scores.shape[1] == 1 else scores
+        return check_array(X, accept_sparse=True) @ self.coef_.T + self.intercept_
 
     def predict(self, X):
         scores = self.decision_function(X)
         if scores.ndim == 1:
-            # a model saved with one class has no second label to index
-            return self.classes_[(scores > 0) * (len(self.classes_) - 1)]
+            return self.classes_[(scores > 0).astype(int)]
         return self.classes_[np.argmax(scores, axis=1)]
 
 
-class SGDRegressor(BaseEstimator, RegressorMixin):
-    def __init__(self, alpha=1e-4, max_iter=1000, tol=1e-4, learning_rate=0.01,
-                 batch_size=32, random_state=None):
-        self.alpha = alpha
-        self.max_iter = max_iter
-        self.tol = tol
-        self.learning_rate = learning_rate
-        self.batch_size = batch_size
-        self.random_state = random_state
-
-    def fit(self, X, y):
-        X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
-        n, d = X.shape
-        rng = check_random_state(self.random_state)
-        w = np.zeros(d)
-        b = 0.0
-        prev_loss = np.inf
-        for epoch in range(self.max_iter):
-            idx = rng.permutation(n)
-            total = 0.0
-            for start in range(0, n, self.batch_size):
-                batch = idx[start:start + self.batch_size]
-                Xb, yb = X[batch], y[batch]
-                err = Xb @ w + b - yb
-                total += np.sum(err ** 2)
-                w -= self.learning_rate * (Xb.T @ err / len(batch) + self.alpha * w)
-                b -= self.learning_rate * err.mean()
-            epoch_loss = total / n
-            if abs(prev_loss - epoch_loss) < self.tol * max(1.0, abs(prev_loss)):
-                break
-            prev_loss = epoch_loss
-        self._set_weights(w, b)
-        self.n_iter_ = epoch + 1
-        return self
-
-    def _set_weights(self, coef, intercept):
-        """Store the weights, or raise and keep the ones from before."""
-        if not (np.isfinite(coef).all() and np.isfinite(intercept)):
-            raise ValueError(
-                "SGDRegressor diverged: a weight is not finite. Scale the features "
-                "or lower learning_rate. If the kept weights are very large, call "
-                "fit again.")
-        self.coef_ = coef
-        self.intercept_ = intercept
-
-    def partial_fit(self, X, y, sample_weight=None):
-        X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
-        coef, intercept = (self.coef_, self.intercept_) if hasattr(self, "coef_") \
-            else (np.zeros(X.shape[1]), 0.0)
-        sw = np.ones(X.shape[0]) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=np.float64)
-        err = (X @ coef + intercept - y) * sw
-        self._set_weights(
-            coef - self.learning_rate * (X.T @ err / X.shape[0] + self.alpha * coef),
-            intercept - self.learning_rate * err.mean())
-        return self
-
-    def predict(self, X):
-        check_is_fitted(self, "coef_")
-        return check_array(X, accept_sparse=True) @ self.coef_ + self.intercept_
+def _rows(X):
+    """The rows of X as pairs (columns, values)."""
+    if not sp.issparse(X):
+        return [(slice(None), x) for x in X]
+    X = one_entry_per_cell(X)
+    return [(X.indices[start:stop], X.data[start:stop])
+            for start, stop in zip(X.indptr[:-1], X.indptr[1:])]
 
 
 from ._robust import (  # noqa: E402
@@ -724,6 +679,9 @@ from ._bayes_glm import (  # noqa: E402
 
 from ._lars import (Lars, LassoLars, LinearSVR, RidgeClassifier,
                     MultiTaskLasso, MultiTaskElasticNet)
+from ._nb_svm import NBSVMClassifier
+from ._online import (PassiveAggressiveClassifier, PassiveAggressiveRegressor,
+                      AROWClassifier, SCWClassifier, WinnowClassifier)
 
 __all__ = [
     "LinearRegression", "Ridge", "Lasso", "ElasticNet", "LogisticRegression",
@@ -731,7 +689,9 @@ __all__ = [
     "HuberRegressor", "QuantileRegressor", "TheilSenRegressor",
     "RANSACRegressor", "BayesianRidge", "ARDRegression", "PoissonRegressor",
     "GammaRegressor", "TweedieRegressor", "RidgeCV", "LassoCV", "ElasticNetCV",
-    "LogisticRegressionCV", "OrthogonalMatchingPursuit",
+    "LogisticRegressionCV", "OrthogonalMatchingPursuit", "NBSVMClassifier",
+    "PassiveAggressiveClassifier", "PassiveAggressiveRegressor",
+    "AROWClassifier", "SCWClassifier", "WinnowClassifier",
     "Lars", "LassoLars", "LinearSVR", "RidgeClassifier", "MultiTaskLasso",
     "MultiTaskElasticNet",
 ]

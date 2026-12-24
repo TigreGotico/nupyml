@@ -1,6 +1,6 @@
 # Anomaly detection and drift
 <!-- agent-hint
-covers: the anomaly, outlier and drift packages: detectors, out-of-distribution scores and stream drift tests
+covers: the anomaly, outlier and drift packages: detectors, out-of-distribution scores, rejectors and stream drift tests
 source: nupyml/anomaly/, nupyml/drift/, nupyml/outlier/
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
@@ -37,6 +37,20 @@ print(int(scores.argmax()))
 | `MahalanobisDetector`, `PCAReconstructionDetector` | Distance in the covariance geometry, and reconstruction error |
 
 For out-of-distribution detection, `anomaly` adds `ExtendedIsolationForest` (oblique cuts), `IsolationKernel` (data-dependent similarity), `DeepSVDD` (a learned smallest ball for one class) and `energy_score` (a post-hoc score from the logits of a classifier). The functions `threshold_iqr`, `threshold_mad` and `threshold_gesd` turn scores into labels.
+
+## Rejectors
+
+A rejector tells a classifier when to refuse. A higher `score_samples` means that the input is more trustworthy.
+
+| Class | Score |
+| :--- | :--- |
+| `ChowRejector`, `MaxSoftmaxRejector` | The largest class probability |
+| `SelectiveRejector` | The same, with a limit that bounds the error rate of the accepted input |
+| `TrustScoreRejector` | The distance to the nearest other class over the distance to the predicted class |
+| `MahalanobisRejector` | The distance to the nearest class mean |
+| `DeepKNNRejector` | The distance to the k-th nearest training sample |
+
+`selective_threshold` gives the limit of `SelectiveRejector` for confidences that you have already, and `binomial_risk_bound` gives the bound on one error rate. [Estimators](../02-estimators.md#classifiers-for-little-data-online-learning-and-refusal) has an example, and [Which algorithm for which task](which-algorithm.md#refuse-an-input) helps with the choice.
 
 ## Concept drift
 
