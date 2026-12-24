@@ -241,6 +241,7 @@ estimator image.MOSSETracker
 estimator image.MeanShiftSegmentation
 estimator image.MotionHistory
 estimator image.SingleGaussianBackground
+estimator image.SortTracker
 estimator image.ViolaJones
 estimator imbalance.ADASYN
 estimator imbalance.BalancedRandomForest
@@ -583,6 +584,8 @@ estimator tree.ObliviousDecisionTreeClassifier
 estimator tree.ObliviousDecisionTreeRegressor
 estimator tsclass.BOSS
 estimator tsclass.KNeighborsTimeSeriesClassifier
+estimator tsclass.MiniRocket
+estimator tsclass.MiniRocketClassifier
 estimator tsclass.Rocket
 estimator tsclass.RocketClassifier
 estimator tsclass.ShapeletTransform

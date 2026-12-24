@@ -573,6 +573,7 @@
    "MeanShiftSegmentation",
    "MotionHistory",
    "SingleGaussianBackground",
+   "SortTracker",
    "ViolaJones"
   ],
   "function_names": [
@@ -1847,6 +1848,8 @@
   "class_names": [
    "BOSS",
    "KNeighborsTimeSeriesClassifier",
+   "MiniRocket",
+   "MiniRocketClassifier",
    "Rocket",
    "RocketClassifier",
    "ShapeletTransform",
