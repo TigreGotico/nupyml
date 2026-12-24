@@ -51,7 +51,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist, pdist, squareform
 
 from ..base import BaseEstimator, TransformerMixin
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 from .tsne_barnes_hut import TSNEBarnesHut, _descend
 
 
@@ -176,6 +176,7 @@ class MDS(BaseEstimator):
         self.random_state = random_state
 
     def fit_transform(self, X, y=None):
+        _check_count(self.max_iter, "max_iter")
         X = check_array(X)
         n = len(X)
         D = squareform(pdist(X))

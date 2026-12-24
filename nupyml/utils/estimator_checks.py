@@ -81,6 +81,16 @@ def _panel(n_series=30, n_times=32):
     return X, y
 
 
+def _bags(n_bags=40):
+    """Bags of 2 to 6 rows; a positive bag holds one row that is moved."""
+    rng = np.random.RandomState(0)
+    y = np.arange(n_bags) % 2
+    X = [rng.normal(size=(rng.randint(2, 7), 4)) for _ in range(n_bags)]
+    for bag, label in zip(X, y):
+        bag[0] += 3.0 * label
+    return X, y
+
+
 def _images(n_images=20, size=16):
     """Noise images of two classes; class 1 also holds a bright upright bar."""
     rng = np.random.RandomState(0)
@@ -126,6 +136,9 @@ def _make_data(estimator):
     if kind == "fields":
         documents, topics = _documents()
         return [{"title": d[:2], "body": d[2:]} for d in documents], topics
+    if kind == "pairs":
+        words = ["ship", "shop", "fish", "dish", "cash", "hat", "that", "thin"] * 2
+        return [(w, w.replace("sh", "S").replace("th", "T")) for w in words], None
     if kind == "records":
         X, y = _table(estimator)
         return [{"group": "abc"[i % 3], "x": a, "y": b} for i, (a, b) in enumerate(X[:, :2].tolist())], y
@@ -167,6 +180,8 @@ def _make_data(estimator):
         return probabilities, np.array([rng.choice(3, p=p) for p in probabilities])
     if kind == "images":
         return _images()
+    if kind == "bags":
+        return _bags()
     raise ValueError(f"unknown input kind {kind!r}")
 
 

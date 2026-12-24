@@ -8,7 +8,7 @@ import scipy.linalg
 
 from ..base import BaseEstimator, RegressorMixin, ClassifierMixin, clone, \
     check_is_fitted
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import _check_count, check_X_y, check_array, check_random_state
 
 
 class BayesianRidge(BaseEstimator, RegressorMixin):
@@ -25,6 +25,7 @@ class BayesianRidge(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y):
+        _check_count(self.max_iter, "max_iter")
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         n, d = X.shape
         if self.fit_intercept:
@@ -90,6 +91,7 @@ class ARDRegression(BaseEstimator, RegressorMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y):
+        _check_count(self.max_iter, "max_iter")
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         n, d = X.shape
         if self.fit_intercept:
@@ -358,6 +360,8 @@ class _PathCV(BaseEstimator, RegressorMixin):
                            self.n_alphas)
 
     def fit(self, X, y):
+        if "max_iter" in self._get_param_names():    # RidgeCV has none
+            _check_count(self.max_iter, "max_iter")
         from ..model_selection import _check_cv
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense",
                          multi_output=self._multi_output)

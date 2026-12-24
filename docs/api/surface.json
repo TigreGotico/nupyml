@@ -569,6 +569,7 @@
    "GaussianMixtureBackground",
    "HOGDetector",
    "LBPFaceRecognizer",
+   "MOSSETracker",
    "MeanShiftSegmentation",
    "MotionHistory",
    "SingleGaussianBackground",
@@ -1000,6 +1001,8 @@
    "ApproxNDCGLoss",
    "ArcFaceLoss",
    "AsymmetricLoss",
+   "AttentionMILClassifier",
+   "AttentionMILPooling",
    "AutoEncoder",
    "AvgPool2d",
    "BCELoss",
@@ -1537,6 +1540,7 @@
    "LinearChainCRF",
    "MEMM",
    "SPRING",
+   "StochasticEditDistance",
    "StructuredPerceptron",
    "TriangularChainCRF"
   ],
@@ -1705,6 +1709,7 @@
  "text": {
   "class_names": [
    "AhoCorasick",
+   "FastTextClassifier",
    "GzipClassifier",
    "HeLI",
    "KneserNeyLM",

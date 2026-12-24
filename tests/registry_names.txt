@@ -237,6 +237,7 @@ estimator image.BagOfVisualWords
 estimator image.GaussianMixtureBackground
 estimator image.HOGDetector
 estimator image.LBPFaceRecognizer
+estimator image.MOSSETracker
 estimator image.MeanShiftSegmentation
 estimator image.MotionHistory
 estimator image.SingleGaussianBackground
@@ -386,6 +387,7 @@ estimator neighbors.LVQClassifier
 estimator neighbors.NearestCentroid
 estimator neighbors.NearestNeighbors
 estimator neighbors.RadiusNeighborsClassifier
+estimator nn.AttentionMILClassifier
 estimator nn.BernoulliRBM
 estimator nn.CTCBeamSearch
 estimator nn.DeepBeliefNetwork
@@ -482,6 +484,7 @@ estimator sequence.HashedLinearTagger
 estimator sequence.LinearChainCRF
 estimator sequence.MEMM
 estimator sequence.SPRING
+estimator sequence.StochasticEditDistance
 estimator sequence.StructuredPerceptron
 estimator sequence.TriangularChainCRF
 estimator signal.KalmanEchoCanceller
@@ -519,6 +522,7 @@ estimator svm.NuSVC
 estimator svm.NuSVR
 estimator svm.SVC
 estimator svm.SVR
+estimator text.FastTextClassifier
 estimator text.GzipClassifier
 estimator text.HeLI
 estimator text.KneserNeyLM
@@ -602,6 +606,7 @@ module nn.AngularLoss
 module nn.ApproxNDCGLoss
 module nn.ArcFaceLoss
 module nn.AsymmetricLoss
+module nn.AttentionMILPooling
 module nn.AutoEncoder
 module nn.AvgPool2d
 module nn.BCELoss

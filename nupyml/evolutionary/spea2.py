@@ -2,7 +2,7 @@
 import numpy as np
 from scipy.spatial.distance import cdist
 from ..base import BaseEstimator
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 
 
 class SPEA2(BaseEstimator):
@@ -46,6 +46,7 @@ class SPEA2(BaseEstimator):
         return raw + density
 
     def fit(self):
+        _check_count(self.generations, "generations")
         rng = check_random_state(self.random_state)
         lo, hi = self.bounds
         step = 0.1 * np.subtract(hi, lo)                   # mutation
