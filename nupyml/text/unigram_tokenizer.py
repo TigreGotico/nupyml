@@ -41,7 +41,7 @@ class UnigramTokenizer(BaseEstimator):
                 for j in range(i + 1, min(i + self.max_piece_len, len(w)) + 1):
                     sub[w[i:j]] += c
         seed = {p: s for p, s in sub.most_common(self.seed_size)}
-        for ch in chars:                                 # single chars must stay
+        for ch in sorted(chars):                         # single chars must stay
             seed.setdefault(ch, sub.get(ch, 1))
         total = sum(seed.values())
         logp = {p: np.log(s / total) for p, s in seed.items()}
@@ -53,7 +53,7 @@ class UnigramTokenizer(BaseEstimator):
             total = sum(counts.values())
             logp = {p: np.log(counts[p] / total)
                     for p in logp if counts[p] > 0}
-            for ch in chars:                             # never drop a character
+            for ch in sorted(chars):                     # never drop a character
                 logp.setdefault(ch, np.log(1e-6))
             if len(logp) > self.vocab_size:              # prune the least probable
                 keep = sorted(logp, key=logp.get, reverse=True)

@@ -4463,6 +4463,22 @@
    "year": 1972
   }
  ],
+ "attention based deep multiple instance learning|ilse|2018": [
+  {
+   "arxiv": "1802.04712",
+   "authors": [
+    "Maximilian Ilse",
+    "Jakub M. Tomczak",
+    "Max Welling"
+   ],
+   "journal_ref": "",
+   "title": "Attention-based Deep Multiple Instance Learning",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2018
+  }
+ ],
  "attention is all you need|vaswani|2017": [
   {
    "arxiv": "1706.03762",
@@ -15594,6 +15610,41 @@
    "via": "crossref",
    "volume": "",
    "year": 1996
+  }
+ ],
+ "minirocket a very fast almost deterministic transform for time series classification|dempster|2020": [
+  {
+   "arxiv": "2012.08791",
+   "authors": [
+    "Angus Dempster",
+    "Daniel F. Schmidt",
+    "Geoffrey I. Webb"
+   ],
+   "journal_ref": "",
+   "title": "MINIROCKET: A Very Fast (Almost) Deterministic Transform for Time Series Classification",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2020
+  }
+ ],
+ "minirocket a very fast almost deterministic transform for time series classification|dempster|2021": [
+  {
+   "authors": [
+    "Angus Dempster",
+    "Daniel F. Schmidt",
+    "Geoffrey I. Webb"
+   ],
+   "doi": "10.1145/3447548.3467231",
+   "issue": "",
+   "pages": "248-257",
+   "publisher": "ACM",
+   "title": "MiniRocket: A Very Fast (Almost) Deterministic Transform for Time Series Classification",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 27th ACM SIGKDD Conference on Knowledge Discovery & Data Mining",
+   "via": "crossref",
+   "volume": "",
+   "year": 2021
   }
  ],
  "mish a self regularized non monotonic activation function|misra|2019": [

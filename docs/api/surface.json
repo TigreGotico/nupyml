@@ -1001,6 +1001,8 @@
    "ApproxNDCGLoss",
    "ArcFaceLoss",
    "AsymmetricLoss",
+   "AttentionMILClassifier",
+   "AttentionMILPooling",
    "AutoEncoder",
    "AvgPool2d",
    "BCELoss",
@@ -1845,6 +1847,8 @@
   "class_names": [
    "BOSS",
    "KNeighborsTimeSeriesClassifier",
+   "MiniRocket",
+   "MiniRocketClassifier",
    "Rocket",
    "RocketClassifier",
    "ShapeletTransform",
