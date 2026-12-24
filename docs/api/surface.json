@@ -219,7 +219,8 @@
   "class_names": [
    "LinearDiscriminantAnalysis",
    "QuadraticDiscriminantAnalysis",
-   "RegularizedDiscriminantAnalysis"
+   "RegularizedDiscriminantAnalysis",
+   "StreamingLinearDiscriminantAnalysis"
   ],
   "function_names": []
  },

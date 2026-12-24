@@ -86,6 +86,7 @@ estimator decomposition.TruncatedSVD
 estimator discriminant.LinearDiscriminantAnalysis
 estimator discriminant.QuadraticDiscriminantAnalysis
 estimator discriminant.RegularizedDiscriminantAnalysis
+estimator discriminant.StreamingLinearDiscriminantAnalysis
 estimator drift.ADWIN
 estimator drift.DDM
 estimator drift.EDDM

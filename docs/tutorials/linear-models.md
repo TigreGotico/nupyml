@@ -62,7 +62,22 @@ The head has no intercept. Center the features, or add a constant column, when t
 
 ## Discriminant analysis
 
-`discriminant` holds `LinearDiscriminantAnalysis` (a classifier and a transform) and `QuadraticDiscriminantAnalysis`. With few samples and many features, use `LinearDiscriminantAnalysis(shrinkage="auto")`, which blends the covariance with a scaled identity (Ledoit and Wolf 2004). `RegularizedDiscriminantAnalysis` lies between the two: `pooling` mixes the covariance of a class with that of all classes, and `shrinkage` pulls it towards a multiple of the identity. Use it when a class has too few samples for QDA.
+`discriminant` holds `LinearDiscriminantAnalysis` (a classifier and a transform), `QuadraticDiscriminantAnalysis` and `StreamingLinearDiscriminantAnalysis`. With few samples and many features, use `LinearDiscriminantAnalysis(shrinkage="auto")`, which blends the covariance with a scaled identity (Ledoit and Wolf 2004). `RegularizedDiscriminantAnalysis` lies between the two: `pooling` mixes the covariance of a class with that of all classes, and `shrinkage` pulls it towards a multiple of the identity. Use it when a class has too few samples for QDA.
+
+`StreamingLinearDiscriminantAnalysis` learns with `partial_fit` and accepts a new class at any call. It keeps one mean for each class and one shared covariance, and no samples. Use it to add an intent or a sound on a device, with feature vectors from a fixed encoder. It gives the same classifier as `LinearDiscriminantAnalysis` fitted on all samples seen.
+
+```python
+from nupyml.discriminant import StreamingLinearDiscriminantAnalysis
+
+slda = StreamingLinearDiscriminantAnalysis()
+slda.partial_fit([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0]], ["off", "off", "off"])
+slda.partial_fit([[5.0, 5.0], [5.0, 6.0]], ["on", "on"])
+slda.partial_fit([[0.0, 6.0]], ["stop"])
+print(slda.classes_)
+print(slda.predict([[5.0, 5.5], [0.5, 5.5]]))
+# ['off' 'on' 'stop']
+# ['on' 'stop']
+```
 
 ## Sample weights
 
