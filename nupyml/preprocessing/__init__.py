@@ -90,8 +90,7 @@ class StandardScaler(BaseEstimator, TransformerMixin):
             # the difference of the sums gives a constant column a variance that is not 0
             self._constant &= (X == self._first).all(axis=0)
             var[self._constant] = 0.0
-            if self.n_samples_seen_:
-                mean[self._constant] = self._first[self._constant]
+            mean[self._constant] = self._first[self._constant]
         self.mean_ = mean if self.with_mean else np.zeros(X.shape[1])
         if self.with_std:
             scale = np.sqrt(var)
