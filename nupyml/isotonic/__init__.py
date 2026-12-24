@@ -27,7 +27,7 @@ two parameters are often the safer choice.
 import numpy as np
 
 from ..base import BaseEstimator, RegressorMixin, TransformerMixin, check_is_fitted
-from ..utils import column_or_1d
+from ..utils import _as_weights, column_or_1d
 
 
 def isotonic_regression(y, sample_weight=None, increasing=True):
@@ -69,7 +69,12 @@ class IsotonicRegression(BaseEstimator, RegressorMixin, TransformerMixin):
         if np.isnan(X).any() or np.isnan(y).any():
             raise ValueError("X or y contains NaN")
         w = np.ones(len(y)) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=np.float64)
+            else _as_weights(sample_weight, len(y))
+        # As scikit-learn does, leave out the rows with a weight of 0 or less.
+        rows = w > 0
+        if not rows.any():
+            raise ValueError("sample_weight has no value above 0")
+        X, y, w = X[rows], y[rows], w[rows]
         increasing = self.increasing
         if increasing == "auto":
             increasing = np.corrcoef(X, y)[0, 1] >= 0

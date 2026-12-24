@@ -60,7 +60,7 @@ import scipy.sparse as sp
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import check_X_y, check_array, softmax
+from ..utils import _as_weights, check_X_y, check_array, softmax
 
 
 class _BaseNB(BaseEstimator, ClassifierMixin):
@@ -101,7 +101,7 @@ class GaussianNB(_BaseNB):
     def fit(self, X, y, sample_weight=None):
         X, y = check_X_y(X, y, accept_sparse="dense")
         w = np.ones(len(X)) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=np.float64)
+            else _as_weights(sample_weight, X.shape[0])
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
@@ -124,7 +124,7 @@ class GaussianNB(_BaseNB):
         """Incremental fit via per-class running sums."""
         X, y = check_X_y(X, y, accept_sparse="dense")
         w = np.ones(len(X)) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=np.float64)
+            else _as_weights(sample_weight, X.shape[0])
         if not hasattr(self, "_sums"):
             if classes is None:
                 raise ValueError("classes must be passed on the first call")
@@ -203,7 +203,7 @@ class _DiscreteNB(_BaseNB):
         k = len(self.classes_)
         Y = np.eye(k)[y_idx]
         if sample_weight is not None:
-            Y = Y * np.asarray(sample_weight, dtype=np.float64)[:, None]
+            Y = Y * _as_weights(sample_weight, X.shape[0])[:, None]
         self.class_count_ = Y.sum(axis=0)
         self.class_log_prior_ = np.log(self.class_count_ / self.class_count_.sum())
         self._fit_counts(X, Y)
@@ -224,7 +224,7 @@ class _DiscreteNB(_BaseNB):
         k = len(self.classes_)
         Y = np.eye(k)[y_idx]
         if sample_weight is not None:
-            Y = Y * np.asarray(sample_weight, dtype=np.float64)[:, None]
+            Y = Y * _as_weights(sample_weight, X.shape[0])[:, None]
         fc = self._count(X, Y)
         self._acc_fc = fc if self._acc_fc is None else self._acc_fc + fc
         self._acc_cc += Y.sum(axis=0)
@@ -410,7 +410,7 @@ class CategoricalNB(_BaseNB):
         if (Xi < 0).any():
             raise ValueError("CategoricalNB requires non-negative integer features")
         w = np.ones(len(X)) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=np.float64)
+            else _as_weights(sample_weight, X.shape[0])
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)

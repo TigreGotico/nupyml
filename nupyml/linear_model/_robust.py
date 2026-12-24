@@ -5,7 +5,7 @@ import numpy as np
 import scipy.optimize
 
 from ..base import BaseEstimator, RegressorMixin, clone, check_is_fitted
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import _as_weights, check_X_y, check_array, check_random_state
 
 
 class HuberRegressor(BaseEstimator, RegressorMixin):
@@ -24,7 +24,7 @@ class HuberRegressor(BaseEstimator, RegressorMixin):
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         n, d = X.shape
         w = np.ones(n) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=np.float64)
+            else _as_weights(sample_weight, n)
 
         def loss_grad(theta):
             coef = theta[:d]
@@ -84,7 +84,7 @@ class QuantileRegressor(BaseEstimator, RegressorMixin):
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense")
         n, d = X.shape
         w = np.ones(n) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=np.float64)
+            else _as_weights(sample_weight, n, non_negative=True)
         q = self.quantile
         # variables: coef+ (d), coef- (d), [intercept+, intercept-], u (n), v (n)
         n_int = 1 if self.fit_intercept else 0

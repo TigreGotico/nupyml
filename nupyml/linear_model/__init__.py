@@ -54,7 +54,7 @@ import scipy.sparse as sp
 
 from ..base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import (check_X_y, check_array, check_random_state, check_two_classes,
+from ..utils import (_as_weights, check_X_y, check_array, check_random_state, check_two_classes,
                      softmax, sigmoid)
 from ._ridge import solve_ridge
 from ._sgd import SGDClassifier, SGDRegressor, one_entry_per_cell
@@ -114,9 +114,11 @@ class LinearRegression(BaseEstimator, RegressorMixin):
     def fit(self, X, y, sample_weight=None):
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense",
                          multi_output=True)
+        if sample_weight is not None:
+            sample_weight = _as_weights(sample_weight, X.shape[0], non_negative=True)
         if self.fit_intercept:
             if sample_weight is not None:
-                w = np.asarray(sample_weight, dtype=np.float64)
+                w = sample_weight
                 X_mean = np.average(X, axis=0, weights=w)
                 y_mean = np.average(y, axis=0, weights=w)
             else:
@@ -125,7 +127,7 @@ class LinearRegression(BaseEstimator, RegressorMixin):
         else:
             Xc, yc = X, y
         if sample_weight is not None:
-            sw = np.sqrt(np.asarray(sample_weight, dtype=np.float64))
+            sw = np.sqrt(sample_weight)
             Xc, yc = Xc * sw[:, None], (yc.T * sw).T
         coef, *_ = np.linalg.lstsq(Xc, yc, rcond=None)
         self.coef_ = coef.T
@@ -179,6 +181,8 @@ class Ridge(BaseEstimator, RegressorMixin):
     def fit(self, X, y, sample_weight=None):
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True,
                          multi_output=True)
+        if sample_weight is not None:
+            sample_weight = _as_weights(sample_weight, X.shape[0], non_negative=True)
         X_mean, y_mean = np.zeros(X.shape[1]), 0.0
         if self.fit_intercept:
             X_mean, y_mean = _weighted_means(X, y, sample_weight)
@@ -443,7 +447,7 @@ class LogisticRegression(BaseEstimator, ClassifierMixin):
         n_out = 1 if k == 2 else k
         Y = None if k == 2 else np.eye(k)[y_idx]
         sw = np.ones(n) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=np.float64)
+            else _as_weights(sample_weight, n)
 
         def unpack(theta):
             W = theta[: d * n_out].reshape(d, n_out)

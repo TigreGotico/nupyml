@@ -150,11 +150,25 @@ def _as_rows(X):
     return X
 
 
-def _as_weights(sample_weight, n):
-    """``sample_weight`` as a float array with one value for each of the ``n`` rows."""
-    w = column_or_1d(sample_weight).astype(np.float64)
+def _as_weights(sample_weight, n, non_negative=False, allow_zero=False):
+    """``sample_weight`` as a float array with one value for each of the ``n`` rows.
+
+    A number is the weight of each row. Weights that are all 0, NaN or infinite
+    are refused, and with ``non_negative`` a weight below 0. ``allow_zero`` leaves
+    weights that are all 0 to the caller.
+    """
+    if np.ndim(sample_weight) == 0:
+        w = np.full(n, sample_weight, dtype=np.float64)
+    else:
+        w = column_or_1d(sample_weight).astype(np.float64)
     if len(w) != n:
         raise ValueError(f"sample_weight has {len(w)} values for {n} samples")
+    if not np.isfinite(w).all():
+        raise ValueError("sample_weight holds NaN or infinity")
+    if non_negative and (w < 0).any():
+        raise ValueError("sample_weight holds a negative value")
+    if not (allow_zero or w.any()):
+        raise ValueError("sample_weight is 0 for each row")
     return w
 
 

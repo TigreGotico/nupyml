@@ -178,7 +178,7 @@ class CalibratedClassifierCV(BaseEstimator, ClassifierMixin):
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
-        w = np.ones(len(y)) if sample_weight is None else _as_weights(sample_weight, len(y))
+        w = np.ones(len(y)) if sample_weight is None else _as_weights(sample_weight, len(y), allow_zero=True)
 
         self._decision_first = True
         self.calibrated_classifiers_ = []

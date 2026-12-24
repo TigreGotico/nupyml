@@ -55,7 +55,7 @@ import numpy as np
 from ..base import (BaseEstimator, ClassifierMixin, RegressorMixin, clone,
                     check_is_fitted)
 from ..preprocessing import LabelEncoder
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import _as_weights, check_X_y, check_array, check_random_state
 
 
 class _Node:
@@ -618,7 +618,7 @@ class DecisionTreeClassifier(_BaseDecisionTree, ClassifierMixin):
     def fit(self, X, y, sample_weight=None):
         X, y = check_X_y(X, y, force_all_finite="allow-nan")
         w = np.ones(len(X)) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=np.float64)
+            else _as_weights(sample_weight, len(X))
         rng = check_random_state(self.random_state)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
@@ -663,7 +663,7 @@ class DecisionTreeRegressor(_BaseDecisionTree, RegressorMixin):
     def fit(self, X, y, sample_weight=None):
         X, y = check_X_y(X, y, y_numeric=True, force_all_finite="allow-nan")
         w = np.ones(len(X)) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=np.float64)
+            else _as_weights(sample_weight, len(X))
         rng = check_random_state(self.random_state)
         self._w_total = w.sum()
         self._monotonic_cst = (None if self.monotonic_cst is None

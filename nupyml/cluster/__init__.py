@@ -39,7 +39,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, ClusterMixin, TransformerMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _as_weights, check_array, check_random_state
 
 
 def _kmeans_plusplus(X, k, rng):
@@ -170,7 +170,7 @@ class KMeans(BaseEstimator, ClusterMixin, TransformerMixin):
             # inner loop
             X = np.asarray(X.todense())
         w = np.ones(len(X)) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=np.float64)
+            else _as_weights(sample_weight, len(X), non_negative=True)
         rng = check_random_state(self.random_state)
         runs = 1 if not isinstance(self.init, str) else self.n_init
         best = None

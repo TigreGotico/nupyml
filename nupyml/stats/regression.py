@@ -12,7 +12,7 @@ from scipy.optimize import brentq
 from scipy.special import digamma, xlogy
 
 from ..base import BaseEstimator, RegressorMixin, check_is_fitted
-from ..utils import check_X_y, check_array
+from ..utils import _as_weights, check_X_y, check_array
 
 
 def _add_intercept(X):
@@ -183,7 +183,7 @@ class WLS(OLS):
     def fit(self, X, y, sample_weight=None):
         X, y = check_X_y(X, y, y_numeric=True)
         w = np.ones(len(y)) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=float)
+            else _as_weights(sample_weight, len(y), non_negative=True)
         sw = np.sqrt(w)
         # whiten EVERYTHING by sqrt(w), the intercept column included -- scaling
         # only the features (and leaving the ones-column unscaled) mis-fits the
