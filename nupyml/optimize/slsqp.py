@@ -60,7 +60,7 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
     A short step where the gradient of the Lagrangian is large comes from a matrix of the
     curvature that is far too large. The matrix starts again from the identity, one time.
     A second such step raises ``RuntimeError``, except when the curvature, measured
-    along the gradient, shows that its zero is within ``tol``.
+    along the gradient, shows that its zero is within ``10 * tol * (1 + |x|)``.
 
     The damping and the penalty weights are those of Powell, 1978, A fast algorithm for
     nonlinearly constrained optimization calculations, doi:10.1007/BFb0067703, as in
@@ -72,7 +72,7 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
     x = np.asarray(x0, float).copy()
     n = len(x)
     B = np.eye(n)
-    penalty, steepest, restarted = 0.0, 0.0, False
+    penalty, restarted = 0.0, False
     g, c, J = grad(x), np.atleast_1d(eq_constraint(x)), np.atleast_2d(eq_jac(x))
     for _ in range(max_iter):
         # For one singular system, np.linalg.solve raises with one BLAS kernel and
@@ -101,13 +101,12 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
         left, steep = np.abs(g + J.T @ lam).max(), np.abs(g).max()
         settled = left < tol * steep and np.all(np.abs(d) < tol * (1 + np.abs(x)))
         rounding = left < 1e-5 * steep and length < 2e-15 * np.linalg.norm(x)
-        steepest = max(steepest, steep)
-        if length < tol and left > 1e-5 * steepest and not restarted:
+        if length < tol and left > 1e-5 * steep and not restarted:
             # The gradient is not small, so the step is short because B is far too large.
             B, restarted = np.eye(n), True
             continue
         if (length < tol and not (settled or rounding)
-                and left > max(tol, 1e-5 * steepest)):
+                and left > max(tol, 1e-5 * steep)):
             # A second such step. B is not to be trusted, so measure the curvature
             # along the gradient: it gives the distance to where the gradient is 0.
             slope = g + J.T @ lam

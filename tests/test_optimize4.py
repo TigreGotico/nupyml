@@ -174,6 +174,28 @@ def test_slsqp_does_not_stop_where_the_gradient_is_large():
         assert np.abs(left).max() < 1e-4 * np.abs(grad(x)).max()
 
 
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+@pytest.mark.parametrize("far", [1.0, 100.0])
+def test_slsqp_does_not_forget_a_large_gradient_beside_a_larger_one(far):
+    """``f`` times 1e8, so that the first steps are far too long and pass a point with a
+    gradient of 1e30 and more. A gradient of 1e10 at a short step is still large."""
+    for seed in range(60):
+        r = np.random.RandomState(seed)
+        n = r.randint(2, 8)
+        goal, feasible, a, c = 2 * r.randn(n), r.randn(n), r.randn(n), r.randn(n)
+        grad = lambda x: 1e8 * (4 * (x - goal) ** 3 + 0.2 * x)
+        try:
+            x = slsqp(lambda x: 1e8 * (np.sum((x - goal) ** 4) + 0.1 * x @ x), grad,
+                      feasible + far * r.randn(n),
+                      lambda x: np.array([a @ (x - feasible) + c @ (x ** 2 - feasible ** 2)]),
+                      lambda x: (a + 2 * c * x)[None])
+        except RuntimeError:
+            continue
+        g, normal = grad(x), a + 2 * c * x
+        left = g - normal * (normal @ g) / (normal @ normal)
+        assert np.abs(left).max() < 1e-4 * np.abs(g).max()
+
+
 def test_slsqp_raises_for_a_second_short_step_with_a_large_gradient(monkeypatch):
     """A solver that only gives short steps: the BFGS matrix starts again once, and the
     second such step is an error, not a point."""
