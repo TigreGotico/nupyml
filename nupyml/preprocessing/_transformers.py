@@ -130,7 +130,8 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
         Xt = self._transform_raw(X)
         self._mean = Xt.mean(axis=0)
         self._std = Xt.std(axis=0)
-        self._std[self._std == 0] = 1.0
+        # the rounding of the mean gives a constant column a std near 1e-17
+        self._std[(self._std == 0) | (X == X[:1]).all(axis=0)] = 1.0
         return self
 
     def _transform_raw(self, X):
