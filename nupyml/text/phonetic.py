@@ -5,7 +5,7 @@ import unicodedata
 
 def _english_letters(word):
     """The word in A to Z: an accented letter gives its base letter, "ß" gives SS."""
-    return re.sub(r"[^A-Z]", "", unicodedata.normalize("NFD", word.upper()))
+    return re.sub(r"[^A-Z]", "", unicodedata.normalize("NFD", word.lower().upper()))
 
 
 def soundex(word):
