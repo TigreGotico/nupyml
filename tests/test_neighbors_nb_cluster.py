@@ -242,3 +242,13 @@ def test_gmm_sample_and_bic():
     assert samples.shape == (100, 2)
     gm1 = GaussianMixture(n_components=1, random_state=0).fit(X)
     assert gm.bic(X) < gm1.bic(X)  # 2 components fit better
+
+
+def test_kmeans_takes_an_array_of_start_centres():
+    skc = pytest.importorskip("sklearn.cluster")
+    X, _ = make_blobs(n_samples=90, n_features=2, centers=3, random_state=0)
+    start = X[[0, 1, 2]]
+    ours = KMeans(n_clusters=3, init=start, tol=1e-12).fit(X)
+    theirs = skc.KMeans(n_clusters=3, init=start, n_init=1, tol=0).fit(X)
+    np.testing.assert_allclose(ours.cluster_centers_, theirs.cluster_centers_)
+    assert np.array_equal(ours.labels_, theirs.labels_)

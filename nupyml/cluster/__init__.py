@@ -127,9 +127,11 @@ class KMeans(BaseEstimator, ClusterMixin, TransformerMixin):
 
     def _single_run(self, X, rng, w):
         k = self.n_clusters
-        if self.init == "k-means++":
+        # an array of centres must not be compared with a string
+        init = self.init if isinstance(self.init, str) else None
+        if init == "k-means++":
             centers = _kmeans_plusplus(X, k, rng)
-        elif self.init == "random":
+        elif init == "random":
             centers = X[rng.choice(len(X), size=k, replace=False)]
         else:
             centers = np.asarray(self.init, dtype=np.float64).copy()
