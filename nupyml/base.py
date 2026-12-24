@@ -233,6 +233,7 @@ def get_tags(estimator):
     * ``"probabilities"``: a ``(n_samples, n_classes)`` array with rows that sum to 1.
     * ``"images"``: a stack of grey images, a ``(n_images, height, width)`` array.
     * ``"bags"``: a list of bags, each one an ``(n_instances, n_features)`` array.
+    * ``"detections"``: the boxes of a video, a list of ``(n_boxes, 4)`` arrays.
     """
     return {**DEFAULT_TAGS, **getattr(estimator, "_estimator_tags", {})}
 

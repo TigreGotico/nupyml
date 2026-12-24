@@ -451,7 +451,8 @@ class SpectralClustering(BaseEstimator, ClusterMixin):
 
     The affinity choice matters most. ``nearest_neighbors`` builds a sparse graph
     that follows the data's shape; ``rbf`` connects everything with decaying
-    weight, and its ``gamma`` decides what "near" means.
+    weight, and its ``gamma`` decides what "near" means. ``n_neighbors`` counts the
+    other rows and cannot be more than the number of rows.
 
     The solver is dense: the memory grows with ``n_samples ** 2`` and the time with
     ``n_samples ** 3``. ``random_state`` seeds the k-means step.
@@ -471,10 +472,17 @@ class SpectralClustering(BaseEstimator, ClusterMixin):
         if self.affinity == "rbf":
             W = np.exp(-self.gamma * cdist(X, X) ** 2)
         elif self.affinity == "nearest_neighbors":
+            if self.n_neighbors > n:
+                raise ValueError(f"Expected n_neighbors <= n_samples_fit, but n_neighbors = "
+                                 f"{self.n_neighbors}, n_samples_fit = {n}")
+            if n < 2:
+                raise ValueError(f"nearest_neighbors needs at least 2 rows, got {n}")
+            # a row has n - 1 others
+            k = min(self.n_neighbors, n - 1)
             tree = cKDTree(X)
-            _, idx = tree.query(X, k=self.n_neighbors + 1)
+            _, idx = tree.query(X, k=k + 1)
             W = np.zeros((n, n))
-            rows = np.repeat(np.arange(n), self.n_neighbors)
+            rows = np.repeat(np.arange(n), k)
             W[rows, idx[:, 1:].ravel()] = 1.0
             W = np.maximum(W, W.T)
         else:

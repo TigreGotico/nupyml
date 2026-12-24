@@ -12,9 +12,10 @@ from nupyml.explain.attribution import LIME
 from nupyml.meta import extract_meta_features
 from nupyml.metrics import explained_variance_score, r2_score
 from nupyml.nn.init import lsuv
+from nupyml.preprocessing import PowerTransformer, StandardScaler
 from nupyml.recommend import ItemBasedCF, UserBasedCF
 from nupyml.stats.diagnostics import jarque_bera, white_test
-from nupyml.stats.regression import OLS
+from nupyml.stats.regression import OLS, WLS
 from nupyml.tsclass.features import TSFeatureExtractor
 
 VALUES = [0.1, 1e6, 1000000.1, 1e-300]
@@ -155,3 +156,172 @@ def test_white_test_and_meta_features_of_no_rows():
     assert white_test([], np.empty((0, 1))) == (0.0, 1.0)
     with pytest.warns(RuntimeWarning):
         assert extract_meta_features(np.empty((0, 3)))["mean_abs_correlation"] == 0.0
+
+
+def test_a_wrong_prediction_with_negative_weights_is_not_perfect():
+    y = np.full(7, 0.1)
+    assert r2_score(y, y + 1 + np.arange(7), sample_weight=-np.ones(7)) == 0.0
+
+
+@pytest.mark.parametrize("value", [1.0, 0.1, 1000000.1])
+def test_ols_f_test_of_a_constant_target_is_nan(value):
+    model = OLS().fit(np.arange(7.0)[:, None], np.full(7, value))
+    assert np.isnan(model.fvalue_) and np.isnan(model.f_pvalue_)
+
+
+@pytest.mark.parametrize("call, text", [
+    (lambda: LIME().explain(lambda S: S[:, 0], [0.0], np.empty((0, 1))),
+     "X_background has no rows"),
+    (lambda: OLS().fit(np.empty((0, 1)), np.empty(0)), "X has no rows"),
+    (lambda: TSFeatureExtractor().fit_transform(np.empty((2, 0))), "X has no columns"),
+], ids=["LIME", "OLS", "series"])
+def test_no_rows_give_an_error_that_says_so(call, text):
+    with pytest.raises(ValueError, match=text):
+        call()
+
+
+@pytest.mark.parametrize("value", [1.0, 0.1, 1000000.1])
+def test_wls_f_test_of_a_constant_target_is_nan(value):
+    model = WLS().fit(NOISE[:, None], np.full(7, value), sample_weight=np.arange(1.0, 8.0))
+    assert model.rsquared_ == 0.0
+    assert np.isnan(model.fvalue_) and np.isnan(model.f_pvalue_)
+
+
+@pytest.mark.parametrize("rows", [2, 1])
+def test_a_fit_without_residual_degrees_of_freedom_has_no_f_test(rows):
+    model = OLS().fit(np.arange(float(rows))[:, None], np.arange(float(rows)))
+    assert np.isnan([model.fvalue_, model.f_pvalue_, model.rsquared_adj_, model.scale_]).all()
+
+
+def test_wls_f_test_compares_the_fit_with_the_weighted_mean():
+    X = np.column_stack([NOISE, NOISE ** 2])
+    y, w = np.array([1.0, 3.0, 2.0, 5.0, 4.0, 7.0, 5.0]), np.arange(1.0, 8.0)
+    model = WLS().fit(X, y, sample_weight=w)
+    mean_only = w @ (y - (w @ y) / w.sum()) ** 2
+    full = w @ (y - model.predict(X)) ** 2
+    assert model.fvalue_ == pytest.approx(((mean_only - full) / 2) / (full / 4))
+    assert model.rsquared_ == pytest.approx(1 - full / mean_only)
+    ones, ols = WLS().fit(X, y), OLS().fit(X, y)
+    assert ones.fvalue_ == pytest.approx(ols.fvalue_)
+
+
+# Without a constant in the model, R^2 compares with 0 and not with the mean
+# (statsmodels, RegressionResults.rsquared and rsquared_adj)
+@pytest.mark.parametrize("weights", [np.ones(7), np.arange(1.0, 8.0)],
+                         ids=["equal", "unequal"])
+def test_without_an_intercept_r2_compares_with_0(weights):
+    X = np.column_stack([NOISE, NOISE ** 2])
+    y = np.array([11.0, 13.0, 12.0, 15.0, 14.0, 17.0, 15.0])
+    model = WLS(fit_intercept=False).fit(X, y, sample_weight=weights)
+    A = X * np.sqrt(weights)[:, None]
+    coef = np.linalg.lstsq(A, y * np.sqrt(weights), rcond=None)[0]
+    full = weights @ (y - X @ coef) ** 2
+    zero = weights @ y ** 2
+    assert model.rsquared_ == pytest.approx(1 - full / zero)
+    assert model.rsquared_adj_ == pytest.approx(1 - 7 / 5 * full / zero)
+    assert model.fvalue_ == pytest.approx(((zero - full) / 2) / (full / 5))
+    if (weights == 1).all():
+        ols = OLS(fit_intercept=False).fit(X, y)
+        assert ols.rsquared_ == pytest.approx(1 - full / zero)
+        assert ols.fvalue_ == pytest.approx(model.fvalue_)
+
+
+@pytest.mark.parametrize("columns", [
+    lambda x: [np.ones(7), x],                              # a column of ones
+    lambda x: [x > 0, x <= 0, x],                           # ones as a sum of columns
+], ids=["ones", "dummies"])
+@pytest.mark.parametrize("cls", [OLS, WLS])
+def test_a_constant_among_the_columns_counts_as_an_intercept(cls, columns):
+    X = np.column_stack(columns(NOISE)).astype(float)
+    y = np.array([11.0, 13.0, 12.0, 15.0, 14.0, 17.0, 15.0])
+    model = cls(fit_intercept=False).fit(X, y)
+    full = y - X @ np.linalg.lstsq(X, y, rcond=None)[0]
+    assert model.rsquared_ == pytest.approx(1 - full @ full / ((y - y.mean()) ** 2).sum())
+
+
+def test_a_large_column_is_not_a_constant():
+    """The rank of a table with values near 1e15 does not see a column of ones."""
+    x = NOISE * 1e17
+    y = np.array([11.0, 13.0, 12.0, 15.0, 14.0, 17.0, 15.0])
+    model = OLS(fit_intercept=False).fit(x[:, None], y)
+    assert model.rsquared_ == pytest.approx((x @ y) ** 2 / (x @ x) / (y @ y))
+
+
+def test_wls_with_an_intercept_does_not_search_for_a_constant(monkeypatch):
+    monkeypatch.setattr("nupyml.stats.regression._has_constant", None)
+    WLS().fit(NOISE[:, None], NOISE ** 2)
+
+
+# the mean of seven times 0.1 is not 0.1, so the computed standard deviation is not 0
+X = np.column_stack([np.full(7, 0.1), np.arange(7.0)])
+NEW = np.array([[1.1, 3.0]])
+
+
+def test_standard_scaler_fit():
+    scaler = StandardScaler().fit(X)
+    np.testing.assert_allclose(scaler.scale_, [1.0, 2.0])
+    np.testing.assert_allclose(scaler.transform(NEW), [[1.0, 0.0]], atol=1e-12)
+
+
+@pytest.mark.parametrize("value", [1.1, 123.4, 12345.678])
+@pytest.mark.parametrize("cuts", [[], [1], [3, 5]])
+def test_standard_scaler_partial_fit(value, cuts):
+    data = np.column_stack([np.full(7, value), np.arange(7.0)])
+    scaler = StandardScaler()
+    for chunk in np.split(data, cuts):
+        scaler.partial_fit(chunk)
+    np.testing.assert_allclose(scaler.scale_, [1.0, 2.0])
+    np.testing.assert_allclose(scaler.var_, [0.0, 4.0])
+    np.testing.assert_allclose(scaler.transform([[value + 1, 3.0]]), [[1.0, 0.0]],
+                               atol=1e-6)
+
+
+def test_standard_scaler_partial_fit_sees_a_change_in_a_later_chunk():
+    scaler = StandardScaler().partial_fit([[2.0], [2.0]]).partial_fit([[5.0], [5.0]])
+    np.testing.assert_allclose(scaler.scale_, [1.5])
+
+
+def test_standard_scaler_partial_fit_of_a_model_saved_without_the_record():
+    scaler = StandardScaler().partial_fit([[1.0], [3.0]])
+    del scaler._first, scaler._constant
+    scaler.partial_fit([[5.0], [5.0]])
+    np.testing.assert_allclose(scaler.scale_, [np.std([1.0, 3.0, 5.0, 5.0])])
+
+
+def test_standard_scaler_partial_fit_takes_an_empty_first_chunk():
+    scaler = StandardScaler()
+    with np.errstate(invalid="ignore"):         # no rows, no mean
+        scaler.partial_fit(np.zeros((0, 2)))
+    scaler.partial_fit(X)
+    np.testing.assert_allclose(scaler.scale_, [1.0, 2.0])
+    np.testing.assert_allclose(scaler.transform(NEW), [[1.0, 0.0]], atol=1e-12)
+
+
+@pytest.mark.parametrize("method", ["yeo-johnson", "box-cox"])
+@pytest.mark.parametrize("value", [0.3, 1e6])
+def test_power_transformer(method, value):
+    """A constant column gets lambda 1, so its transform is linear."""
+    data = np.column_stack([np.full(50, value), np.arange(1.0, 51.0)])
+    model = PowerTransformer(method).fit(data)
+    unit = value if method == "box-cox" else 1.0
+    assert model.lambdas_[0] == 1.0
+    np.testing.assert_allclose(model.transform([[value, 1.0], [1.5 * value, 1.0]])[:, 0],
+                               [0.0, 0.5 * value / unit], rtol=1e-9, atol=1e-9)
+
+
+@pytest.mark.parametrize("value", [0.1, 1000000.1])
+@pytest.mark.parametrize("n", [3, 7, 10, 1000])
+def test_standard_scaler_gives_a_constant_column_exactly_0(value, n):
+    data = np.full((n, 1), value)
+    assert (StandardScaler().fit(data).transform(data) == 0).all()
+    scaler = StandardScaler()
+    for chunk in np.array_split(data, 3):
+        scaler.partial_fit(chunk)
+    assert (scaler.transform(data) == 0).all()
+
+
+def test_standard_scaler_does_not_divide_by_0_when_a_variance_underflows():
+    data = TINY[:, None]
+    for scaler in (StandardScaler().fit(data), StandardScaler().partial_fit(data)):
+        assert scaler.scale_ == [1.0]
+        assert np.isfinite(scaler.transform(data)).all()

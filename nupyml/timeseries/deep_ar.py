@@ -64,7 +64,12 @@ class DeepAR(BaseEstimator):
         return mean, sig
 
     def forecast(self, steps=10, n_samples=100, random_state=None):
-        rng = check_random_state(random_state)
+        """The mean path and ``n_samples`` sampled paths of the next ``steps`` values.
+
+        ``random_state`` None takes the seed of the model, so with an integer
+        seed each call gives the same paths.
+        """
+        rng = check_random_state(self.random_state if random_state is None else random_state)
         paths = []
         for _ in range(n_samples):
             window = ((self.y_[-self.lookback:] - self._mu) / self._sd).copy()
