@@ -294,6 +294,7 @@ estimator kernel_approximation.RBFSampler
 estimator kernel_approximation.SkewedChi2Sampler
 estimator linear_model.ARDRegression
 estimator linear_model.AROWClassifier
+estimator linear_model.AnalyticIncrementalClassifier
 estimator linear_model.BayesianRidge
 estimator linear_model.ElasticNet
 estimator linear_model.ElasticNetCV

@@ -750,6 +750,7 @@
   "class_names": [
    "ARDRegression",
    "AROWClassifier",
+   "AnalyticIncrementalClassifier",
    "BayesianRidge",
    "ElasticNet",
    "ElasticNetCV",
