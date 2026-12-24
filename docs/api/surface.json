@@ -1038,6 +1038,8 @@
    "EnergyBasedModel",
    "EvidentialLoss",
    "ExponentialLR",
+   "FastGRNN",
+   "FastGRNNCell",
    "FiLM",
    "Flatten",
    "FocalLoss",
