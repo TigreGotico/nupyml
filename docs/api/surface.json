@@ -1039,6 +1039,8 @@
    "EnergyBasedModel",
    "EvidentialLoss",
    "ExponentialLR",
+   "FastGRNN",
+   "FastGRNNCell",
    "FiLM",
    "Flatten",
    "FocalLoss",
@@ -1325,7 +1327,8 @@
    "frequent_subgraphs",
    "gsp",
    "high_utility_itemsets",
-   "prefixspan"
+   "prefixspan",
+   "rulegrowth"
   ]
  },
  "persistence": {
@@ -1503,7 +1506,12 @@
    "SelfTrainingClassifier",
    "TriTraining"
   ],
-  "function_names": []
+  "function_names": [
+   "confident_joint",
+   "find_label_issues",
+   "label_noise_joint",
+   "label_quality_margin"
+  ]
  },
  "sequence": {
   "class_names": [
@@ -1681,6 +1689,8 @@
    "KneserNeyLM",
    "LangID",
    "LanguageDetector",
+   "LevenshteinAutomaton",
+   "LevenshteinDictionary",
    "LexRank",
    "PLSA",
    "SpellCorrector",
