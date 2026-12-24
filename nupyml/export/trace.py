@@ -9,7 +9,9 @@ import numpy as np
 
 from ..autograd import Tensor, is_grad_enabled
 from ..autograd.tensor import full_tape
+from ..nn.recurrent import GRU, LSTM, RNN
 from .graph import Graph
+from .recurrent import emit_recurrent, one_node
 
 _END = int(np.iinfo(np.int64).max)
 TO_BOOL = 9  # TensorProto.BOOL
@@ -44,9 +46,9 @@ def _topological(outputs):
     return order
 
 
-def _owned(module, owners):
+def _owned(module, owners, dtype):
     """A ``forward`` that records the class of ``module`` on the nodes it made."""
-    forward = module.forward
+    forward = one_node(module, dtype) or module.forward
 
     def run(*args, **kwargs):
         result = forward(*args, **kwargs)
@@ -66,13 +68,13 @@ def _owned(module, owners):
 class _Run:
     """One forward pass of the module and the tape it left."""
 
-    def __init__(self, module, arrays):
+    def __init__(self, module, arrays, dtype):
         self.owners = {}
         submodules = module.modules()
         own = [(m, vars(m).get("forward")) for m in submodules]
         try:
             for m in submodules:
-                m.forward = _owned(m, self.owners)
+                m.forward = _owned(m, self.owners, dtype)
             self.args = [Tensor(a, requires_grad=True) if a.dtype.kind == "f" else a
                          for a in arrays]
             self.outputs = _flatten(module(*self.args))
@@ -210,6 +212,9 @@ def _merge_attrs(a, b, node_a, node_b, run_a, run_b):
         slot = run_a.slot.get(id(a["indices"]))
         if slot is not None and slot == run_b.slot.get(id(b["indices"])):
             return {"indices": slot}
+    if op == "first_rows" and _same(a["table"], b["table"]):
+        # the two runs differ in length only when the sequence axis is dynamic
+        return {"table": a["table"], "length": a["length"] if a["length"] == b["length"] else None}
     if not _same(a, b):
         raise _Mismatch
     return a
@@ -406,6 +411,22 @@ def emit_batch_zeros(b, n):
     return b.add("Expand", [b.const(np.zeros((1, size))), shape])
 
 
+def emit_causal_mask(b, n):
+    length = b.add("Gather", [b.add("Shape", n.inputs), b.const(1)], {"axis": 0})
+    steps = b.add("Range", [b.const(0), length, b.const(1)])
+    column, row = (b.add("Unsqueeze", [steps, b.ints([axis])]) for axis in (0, 1))
+    mask = b.add("LessOrEqual", [column, row])
+    return b.add("Where", [mask, b.const(1.0), b.const(0.0)])
+
+
+def emit_first_rows(b, n):
+    table, length = n.attrs["table"], n.attrs["length"]
+    if length is not None:
+        return b.const(table[:, :length])
+    end = b.add("Slice", [b.add("Shape", n.inputs)] + [b.ints([v]) for v in (1, 2, 0, 1)])
+    return b.add("Slice", [b.const(table), b.ints([0]), end, b.ints([1]), b.ints([1])])
+
+
 def emit_lstm_step(b, n):
     drive, state, weight = n.inputs
     size = n.shape[1] // 2
@@ -441,7 +462,8 @@ emitters = {
     "leaky_relu": emit_leaky_relu, "gelu": emit_gelu, "conv2d": emit_conv2d,
     "max_pool2d": emit_max_pool2d, "avg_pool2d": emit_avg_pool2d,
     "embedding": emit_embedding, "batch_zeros": emit_batch_zeros,
-    "lstm_step": emit_lstm_step,
+    "lstm_step": emit_lstm_step, "recurrent": emit_recurrent,
+    "causal_mask": emit_causal_mask, "first_rows": emit_first_rows,
 }
 
 
@@ -454,10 +476,12 @@ def _outside_tape(op, owner):
                       "outside the tape")
 
 
-def _structure_error(dynamic_axes):
+def _structure_error(dynamic_axes, unrolled):
     hint = f" (dynamic axes: {dynamic_axes})" if dynamic_axes else ""
     return ValueError("the graph structure depends on the input" + hint
-                      + "; a loop unrolled over a dynamic axis is the usual cause")
+                      + "; a loop unrolled over a dynamic axis is the usual cause"
+                      + (". A float64 file unrolls RNN, GRU and LSTM: use dtype=np.float32"
+                         if unrolled else ""))
 
 
 def _buffer_name(tensor, buffers):
@@ -469,9 +493,9 @@ def _buffer_name(tensor, buffers):
     return None
 
 
-def _build(run_a, run_b, names, output_names, params, buffers, dynamic_axes):
+def _build(run_a, run_b, names, output_names, params, buffers, dynamic_axes, unrolled):
     if _signature(run_a, params) != _signature(run_b, params):
-        raise _structure_error(dynamic_axes)
+        raise _structure_error(dynamic_axes, unrolled)
 
     consumer = {}
     for tensor in run_a.order:
@@ -557,7 +581,8 @@ def _as_arrays(example_inputs):
     return arrays
 
 
-def trace(module, example_inputs, input_names=None, output_names=None, dynamic_axes=None):
+def trace(module, example_inputs, input_names=None, output_names=None, dynamic_axes=None,
+          dtype=np.float32):
     """Trace ``module`` on ``example_inputs`` and return a ``Graph``.
 
     ``example_inputs`` is an array or a tuple of arrays: float arrays are
@@ -568,7 +593,8 @@ def trace(module, example_inputs, input_names=None, output_names=None, dynamic_a
     tape cannot express, and raises ``ValueError``. A value that is equal in
     both runs is written as a constant, so the check cannot see it: an integer
     division of a dynamic size, a numpy comparison that is true for both inputs,
-    a Python branch. The ``training`` flag of every module is restored afterwards.
+    a Python branch. ``dtype`` is the float type that the file will have; see
+    ``recurrent.one_node``. The ``training`` flag of every module is restored afterwards.
     """
     if not is_grad_enabled():
         raise RuntimeError("trace needs gradient tracking: call it outside no_grad()")
@@ -589,8 +615,8 @@ def trace(module, example_inputs, input_names=None, output_names=None, dynamic_a
     module.eval()
     try:
         with full_tape():
-            run_a = _Run(module, arrays)
-            run_b = _Run(module, _second_inputs(arrays, input_names, inputs_dynamic))
+            run_a = _Run(module, arrays, dtype)
+            run_b = _Run(module, _second_inputs(arrays, input_names, inputs_dynamic), dtype)
     finally:
         for m, mode in modes:
             m.training = mode
@@ -607,8 +633,10 @@ def trace(module, example_inputs, input_names=None, output_names=None, dynamic_a
         if name not in input_names + output_names:
             raise ValueError(f"dynamic_axes names {name!r}, which is no input or output; "
                              f"the names are {input_names + output_names}")
+    unrolled = np.dtype(dtype) == np.float64 and any(
+        isinstance(m, (RNN, GRU, LSTM)) for m in module.modules())
     builder, produced = _build(run_a, run_b, input_names, output_names, params, buffers,
-                               inputs_dynamic)
+                               inputs_dynamic, unrolled)
     _name_outputs(builder, produced, output_names)
 
     def output_shape(name, a, b):
