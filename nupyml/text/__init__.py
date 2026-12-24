@@ -5,12 +5,15 @@ embeddings (see ``embed``):
 
 * ``KneserNeyLM`` -- the n-gram smoothing that actually works, built on how many
   DIFFERENT contexts a word completes, not just how often it appears.
+* ``ModifiedKneserNeyLM`` -- a model of any order with three discounts at
+  each order.
 * ``TextRank`` / ``LexRank`` -- summarise by running PageRank over a graph of
   sentences: the central sentences are the summary.
 * ``rake_keywords`` -- extract keyphrases with no training, from word co-occurrence
   within phrases.
 """
 from .kneser_ney_lm import KneserNeyLM
+from .modified_kneser_ney_lm import ModifiedKneserNeyLM
 from .text_rank import TextRank
 from .lex_rank import LexRank
 from .rake_keywords import rake_keywords
@@ -49,7 +52,7 @@ from .number_words import number_to_words, words_to_number
 from .compression import GzipClassifier, normalized_compression_distance
 from .levenshtein_automaton import LevenshteinAutomaton, LevenshteinDictionary
 
-__all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
+__all__ = ["KneserNeyLM", "ModifiedKneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "UnigramTokenizer", "beam_search", "word_movers_distance",
            "bleu", "rouge_n", "rouge_l",
            "text_tiling", "pmi_collocations", "SpellCorrector", "chrf",
