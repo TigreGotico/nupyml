@@ -1,7 +1,7 @@
 """String-named scorers usable in cross_val_score / *SearchCV."""
 import numpy as np
 
-from ..utils import _positive_proba
+from ..utils import _decision, _positive_proba
 
 
 def _proba_scorer(metric, needs="proba", greater_is_better=True, **kw):
@@ -15,7 +15,7 @@ def _proba_scorer(metric, needs="proba", greater_is_better=True, **kw):
             elif y_in.shape[1] == 1:
                 y_in = _positive_proba(est, X, positive=np.unique(y)[-1])
         elif needs == "decision":
-            y_in = (est.decision_function(X) if hasattr(est, "decision_function")
+            y_in = (_decision(est, X) if hasattr(est, "decision_function")
                     else est.predict_proba(X)[:, -1])
         else:
             y_in = est.predict(X)

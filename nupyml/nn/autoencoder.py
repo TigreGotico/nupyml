@@ -128,7 +128,8 @@ class DenoisingAutoEncoder(AutoEncoder):
             return x
         x = Tensor._wrap(x)
         if self.noise == "gaussian":
-            return x + self._rng.normal(scale=self.noise_level, size=x.shape)
+            noise = self._rng.normal(scale=self.noise_level, size=x.shape)
+            return x + noise.astype(x.dtype)
         if self.noise == "masking":
             keep = self._rng.uniform(size=x.shape) >= self.noise_level
             return x * keep.astype(x.dtype)
@@ -277,7 +278,7 @@ class VAE(Module):
             return mu
         std = (logvar * 0.5).exp()
         eps = self._rng.normal(size=mu.shape)
-        return mu + std * Tensor(eps)          # eps is a constant to the tape
+        return mu + std * Tensor(eps, dtype=mu.dtype)          # eps is a constant to the tape
 
     def decode(self, z):
         return self.decoder(Tensor._wrap(z))
@@ -293,7 +294,7 @@ class VAE(Module):
         z = rng.normal(size=(n_samples, self.latent_dim))
         was_training = self.training
         self.eval()
-        out = self.decode(Tensor(z)).data
+        out = self.decode(Tensor(z, dtype=self.parameters()[0].dtype)).data
         self.train(was_training)
         return out
 
@@ -385,7 +386,7 @@ class ConditionalVAE(VAE):
 
     def _onehot(self, y):
         y = np.asarray(y, dtype=np.int64)
-        return Tensor(np.eye(self.n_classes)[y])
+        return Tensor(np.eye(self.n_classes)[y], dtype=self.parameters()[0].dtype)
 
     def forward(self, x, y):
         x = Tensor._wrap(x)
@@ -402,8 +403,8 @@ class ConditionalVAE(VAE):
         z = rng.normal(size=(len(y), self.latent_dim))
         was_training = self.training
         self.eval()
-        out = self.decode(Tensor.concatenate([Tensor(z), self._onehot(y)],
-                                             axis=1)).data
+        cond = self._onehot(y)
+        out = self.decode(Tensor.concatenate([Tensor(z, dtype=cond.dtype), cond], axis=1)).data
         self.train(was_training)
         return out
 

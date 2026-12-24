@@ -24,12 +24,15 @@ THE METHODS
   Page-Hinkley in ``drift``.
 * ``bocpd`` -- Bayesian Online Change-Point Detection: maintain a probability
   distribution over "how long since the last change" and update it each step.
-  Gives calibrated UNCERTAINTY about where the changes are, not just point
-  estimates.
+  It returns the most probable run length at each step.
 
 Truong, Oudre & Vayatis (2020), a review; Killick et al. (2012) for PELT; Adams &
 MacKay (2007) for BOCPD.
 """
 from .detectors import pelt, binary_segmentation, cusum, bocpd
+from .multiple import (shewhart_chart, ewma_chart, wild_binary_segmentation,
+                       e_divisive, bic_speaker_change)
 
-__all__ = ["pelt", "binary_segmentation", "cusum", "bocpd"]
+__all__ = ["pelt", "binary_segmentation", "cusum", "bocpd", "shewhart_chart",
+           "ewma_chart", "wild_binary_segmentation", "e_divisive",
+           "bic_speaker_change"]

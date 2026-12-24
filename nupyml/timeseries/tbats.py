@@ -35,7 +35,7 @@ class TBATS(BaseEstimator):
     ``box_cox_lambda=None`` estimates the transform, between 0 (log) and 1 (none). A
     series with a value of 0 or less is not transformed. ``aic_`` compares models of
     one series, for example with other values of ``n_harmonics`` or ``arma_order``. The
-    class fits the parts that you name; the paper chooses them by AIC.
+    class fits the parts that you name. ``select_tbats`` chooses them by AIC.
 
     ``method="regression"`` is the static form: least squares on one straight line and
     fixed waves. It is fast, and right when nothing adapts. ``box_cox_lambda=None`` is

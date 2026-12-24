@@ -59,7 +59,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from ..base import clone
-from ..utils import check_random_state, column_or_1d, num_samples
+from ..utils import _index, check_random_state, column_or_1d, num_samples
 
 
 def train_test_split(*arrays, test_size=0.25, train_size=None, random_state=None,
@@ -200,12 +200,6 @@ def _partition_folds(cv, X, y):
     if not np.array_equal(np.sort(tested), np.arange(num_samples(X))):
         raise ValueError("the test folds of cv are not a partition of the rows")
     return folds
-
-
-def _index(X, idx):
-    if sp.issparse(X):
-        return X.tocsr()[idx]
-    return np.asarray(X)[idx]
 
 
 def cross_val_score(estimator, X, y=None, cv=None, scoring=None):

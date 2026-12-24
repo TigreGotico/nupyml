@@ -20,7 +20,7 @@ Best score per task. Regenerate with `python bench/harness.py`.
 | [keypoint_matching](keypoint_matching/SCOREBOARD.md) | `accuracy` | `baseline_hog_lbp_rf` | 0.8593 |
 | [learning_to_rank](learning_to_rank/SCOREBOARD.md) | `ndcg@10` | `baseline_pointwise_ridge` | 0.9884 |
 | [link_prediction](link_prediction/SCOREBOARD.md) | `roc_auc` | `baseline_logistic` | 0.8576 |
-| [matrix_completion](matrix_completion/SCOREBOARD.md) | `rmse` | `baseline_matrix_factorization` | 0.8394 |
+| [matrix_completion](matrix_completion/SCOREBOARD.md) | `rmse` | `baseline_matrix_factorization` | 0.8710 |
 | [moons_classification](moons_classification/SCOREBOARD.md) | `accuracy` | `baseline_mlp` | 0.9700 |
 | [multi_output_regression](multi_output_regression/SCOREBOARD.md) | `avg_r2` | `baseline_ridge` | 0.8174 |
 | [multilabel_emotions](multilabel_emotions/SCOREBOARD.md) | `macro_f1_multilabel` | `baseline_binary_relevance` | 0.8106 |
@@ -28,7 +28,7 @@ Best score per task. Regenerate with `python bench/harness.py`.
 | [node_classification](node_classification/SCOREBOARD.md) | `accuracy` | `baseline_logistic` | 1.0000 |
 | [ood_detection](ood_detection/SCOREBOARD.md) | `roc_auc` | `baseline_pca_recon` | 0.9695 |
 | [point_cloud_classification](point_cloud_classification/SCOREBOARD.md) | `accuracy` | `baseline_bag_of_points` | 1.0000 |
-| [ratings_recommender](ratings_recommender/SCOREBOARD.md) | `rmse` | `baseline_matrix_factorization` | 0.5572 |
+| [ratings_recommender](ratings_recommender/SCOREBOARD.md) | `rmse` | `baseline_matrix_factorization` | 0.5774 |
 | [regime_detection](regime_detection/SCOREBOARD.md) | `adjusted_rand` | `baseline_kmeans` | 0.7099 |
 | [semi_supervised](semi_supervised/SCOREBOARD.md) | `accuracy` | `baseline_self_training` | 0.9533 |
 | [sequence_mining](sequence_mining/SCOREBOARD.md) | `accuracy` | `baseline_bag_of_symbols` | 1.0000 |

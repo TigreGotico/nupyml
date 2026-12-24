@@ -1,9 +1,9 @@
 """Bayesian nonparametric regression: RVM and BART.
 
-Two ways to be Bayesian about flexible regression. The RVM puts a sparsity prior
-on kernel weights; BART puts a prior on a SUM OF TREES. Both deliver not just a
-prediction but a distribution over predictions -- honest uncertainty, from
-different machinery.
+Two ways to flexible regression with a spread. The RVM puts a sparsity prior on
+kernel weights and gives a Gaussian predictive distribution. ``BARTRegressor`` is
+a simplified form of BART: it redraws a sum of weak trees with bootstrap
+resamples, and its spread over the draws is not a Bayesian posterior.
 """
 import numpy as np
 from scipy.spatial.distance import cdist
@@ -170,38 +170,43 @@ class RVMRegressor(BaseEstimator, RegressorMixin):
         return mean, np.sqrt(var)
 
 
+def _flatten(node, nodes):
+    """Append ``node`` and its children to ``nodes``; return its index. A row is
+    ``(feature, threshold, left, right, value)``, and a leaf is its own child."""
+    i = len(nodes)
+    nodes.append(None)
+    if node.is_leaf:
+        nodes[i] = (0, 0.0, i, i, float(node.value))
+    else:
+        nodes[i] = (node.feature, node.threshold, _flatten(node.left, nodes),
+                    _flatten(node.right, nodes), 0.0)
+    return i
+
+
 class BARTRegressor(BaseEstimator, RegressorMixin):
-    """Bayesian Additive Regression Trees: a sum of trees, kept deliberately weak.
+    """A simplified BART: a sum of weak trees, redrawn many times.
 
     THE IDEA, AND HOW IT DIFFERS FROM BOOSTING
     ------------------------------------------
-    Like boosting, BART is a SUM of trees fitting residuals. Unlike boosting,
-    every tree is held weak by a PRIOR rather than by a learning rate, and the
-    trees are re-sampled repeatedly rather than frozen once added.
+    Like boosting, BART is a SUM of trees fitting residuals. Unlike boosting, no
+    tree is frozen once added: each is redrawn in turn, holding the others fixed.
+    Every tree stays weak -- SHALLOW (``max_depth``) and with its output divided
+    by ``leaf_shrink`` -- so the ensemble spreads the signal across many of them.
 
-    The prior is the heart of it: it strongly prefers SHALLOW trees and SMALL leaf
-    values, so no single tree can explain much. The ensemble is forced to spread
-    the signal across many humble trees, which is what makes BART resistant to
-    overfitting almost regardless of how many trees you use -- the regularisation
-    is structural, not a knob to tune.
+    WHAT THIS IS NOT
+    ----------------
+    BART (Chipman, George & McCulloch, 2010) puts a prior on the trees and the
+    noise and samples the posterior by MCMC, with moves that change one tree
+    structure at a time. This class does not. Each redraw fits a new tree to a
+    bootstrap resample of the partial residuals. The spread of the sum over the
+    draws measures how much the fit changes under resampling. It is NOT a
+    posterior, and ``predict_interval`` is not a calibrated credible interval: it
+    has no term for the noise.
 
-    THE PAYOFF: A POSTERIOR, NOT A POINT
-    ------------------------------------
-    Because it is sampled (each tree redrawn in turn, holding the others fixed --
-    Gibbs sampling over tree structures), BART produces a DISTRIBUTION of
-    predictions, not one number. Credible intervals come for free, and they widen
-    where the data is sparse -- honest uncertainty that boosting cannot offer.
-
-    THE COST
-    --------
-    Sampling is far slower than the single greedy pass of boosting, and this is a
-    genuine but faithful simplification of the real MCMC -- it captures the
-    "sum of weak trees, resampled, giving a posterior" idea, using backfitting
-    draws rather than the full structure-changing moves of Chipman et al. The
-    uncertainty it reports is real; treat its calibration as approximate.
-
-    Chipman, George & McCulloch (2010).
+    A new row is passed through the trees of each draw kept after ``burn_in``.
     """
+
+    _trees = None    # a model saved without its trees uses the nearest row
 
     def __init__(self, n_trees=50, n_draws=200, burn_in=100, max_depth=3,
                  leaf_shrink=2.0, random_state=None):
@@ -221,73 +226,66 @@ class BARTRegressor(BaseEstimator, RegressorMixin):
         yc = y - self._y_mean
         # each tree's current contribution; they start explaining nothing
         contributions = np.zeros((self.n_trees, n))
-        self._draws = []          # posterior samples, collected after burn-in
+        self._draws = []          # the fitted sum at each draw after burn-in
+        nodes, roots = [], []     # the trees of the kept draws, as flat rows
+        trees = [None] * self.n_trees
 
         for it in range(self.burn_in + self.n_draws):
             for t in range(self.n_trees):
                 # backfitting: this tree fits what the others leave behind, the
-                # same partial-residual idea as a GAM, here inside a sampler
+                # same partial-residual idea as a GAM
                 others = contributions.sum(axis=0) - contributions[t]
                 partial = yc - others
                 tree = DecisionTreeRegressor(
                     max_depth=self.max_depth,
                     random_state=rng.randint(np.iinfo(np.int32).max))
-                # a bootstrap resample is the stochastic move that makes this a
-                # sampler rather than plain boosting: the tree is a DRAW, not the
-                # single best fit, so the ensemble explores tree space
+                # a bootstrap resample is the random move: the tree is a DRAW,
+                # not the single best fit
                 idx = rng.choice(n, size=n, replace=True)
                 tree.fit(X[idx], partial[idx])
-                pred = tree.predict(X)
-                # the prior, applied: shrink every tree's output toward zero so
-                # no one tree can dominate. This is BART's regularisation, and it
-                # is a prior belief, not a fitted parameter
-                contributions[t] = pred / self.leaf_shrink
+                trees[t] = tree
+                # shrink every tree's output toward zero so no one tree can
+                # dominate
+                contributions[t] = tree.predict(X) / self.leaf_shrink
 
             if it >= self.burn_in:
-                # store the full ensemble prediction as one posterior sample; the
-                # SPREAD across samples is the uncertainty
                 self._draws.append(contributions.sum(axis=0).copy())
+                roots.append([_flatten(tree.tree_, nodes) for tree in trees])
 
-        self._trees_final = None
+        self._trees = (np.array(roots), *(np.array(c) for c in zip(*nodes)))
         self.X_fit_ = X
-        # keep the last state's trees for prediction on new X
-        self._final_contributions = contributions
-        self._fitted_trees = None
         return self
+
+    def _draws_at(self, X):
+        """The prediction of each draw at each row, ``(n_draws, n_rows)``."""
+        if self._trees is None:
+            nearest = np.argmin(cdist(X, self.X_fit_), axis=1)
+            return np.array(self._draws)[:, nearest] + self._y_mean
+        roots, feature, threshold, left, right, value = self._trees
+        rows = np.arange(len(X))
+        out = np.empty((len(roots), len(X)))
+        for i, draw in enumerate(roots):
+            at = np.repeat(draw[:, None], len(X), axis=1)       # (n_trees, n_rows)
+            while True:
+                below = X[rows, feature[at]] <= threshold[at]
+                step = np.where(below, left[at], right[at])
+                if np.array_equal(step, at):
+                    break
+                at = step
+            out[i] = value[at].sum(axis=0)
+        return out / self.leaf_shrink + self._y_mean
 
     def predict(self, X, return_std=False):
         check_is_fitted(self, "_draws")
-        X = check_array(X)
-        draws = np.array(self._draws) + self._y_mean       # (n_draws, n_train)
-
-        if np.array_equal(X, self.X_fit_):
-            mean = draws.mean(axis=0)
-            if return_std:
-                return mean, draws.std(axis=0)
-            return mean
-
-        # on new points, transport each draw through the nearest training point.
-        # honest about being an approximation -- see the class docstring
-        nn = np.argmin(cdist(X, self.X_fit_), axis=1)
-        transported = draws[:, nn]
-        mean = transported.mean(axis=0)
+        draws = self._draws_at(check_array(X))
         if return_std:
-            return mean, transported.std(axis=0)
-        return mean
+            return draws.mean(axis=0), draws.std(axis=0)
+        return draws.mean(axis=0)
 
     def predict_interval(self, X, coverage=0.9):
-        """A credible interval per sample, straight from the posterior draws.
-
-        Unlike NGBoost's, this needs no normality assumption -- it reads the
-        quantiles of the actual sampled predictions. It widens where the trees
-        disagree, which is where the data is sparse.
-        """
+        """The central ``coverage`` quantiles of the draws, per row."""
         check_is_fitted(self, "_draws")
-        X = check_array(X)
-        draws = np.array(self._draws) + self._y_mean
-        if not np.array_equal(X, self.X_fit_):
-            nn = np.argmin(cdist(X, self.X_fit_), axis=1)
-            draws = draws[:, nn]
+        draws = self._draws_at(check_array(X))
         lo = np.percentile(draws, 100 * (1 - coverage) / 2, axis=0)
         hi = np.percentile(draws, 100 * (1 + coverage) / 2, axis=0)
         return lo, hi

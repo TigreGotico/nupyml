@@ -23,17 +23,52 @@ import hashlib
 import numpy as np
 
 
-def _hash(item, seed):
+class _SortedSet(frozenset):
+    """A frozenset whose ``repr`` does not depend on ``PYTHONHASHSEED``."""
+
+    def __repr__(self):
+        if not self:
+            return "frozenset()"
+        return "frozenset({%s})" % ", ".join(sorted(map(repr, self)))
+
+
+def _key(item):
+    """``item`` in the form that is hashed.
+
+    A NumPy scalar becomes its Python value, also inside a tuple, a named tuple
+    or a frozenset. Booleans, numbers, strings and bytes only:
+    ``datetime64.item()`` can give an int, which would be a different item.
+    """
+    if isinstance(item, np.generic) and item.dtype.kind in "biufcSU":
+        return item.item()
+    if type(item) is tuple:
+        return tuple(map(_key, item))
+    if isinstance(item, tuple) and hasattr(item, "_make"):
+        return item._make(map(_key, item))
+    if type(item) is frozenset:
+        return _SortedSet(map(_key, item))
+    return item
+
+
+def _hash(item, seed, canonical=True):
     """A seeded, stable hash of any hashable item.
 
     Python's built-in ``hash`` is salted per process (for security), so it is
     unstable across runs -- and a sketch that answers differently each run is
     both useless and untestable. ``hashlib`` is unsalted and content-addressed,
     so keying ``blake2b`` by the seed gives a genuinely deterministic family of
-    hash functions -- identical on every process and machine -- which is what
-    every sketch below relies on.
+    hash functions, which is what every sketch below relies on. It hashes the
+    ``repr`` of the item, so the result is the same in every process for
+    booleans, numbers, strings, bytes and for tuples and frozensets of them; an
+    object whose ``repr`` holds its address has no stable hash.
+
+    The rule for items: a NumPy scalar counts as the Python value that its
+    ``.item()`` gives (``np.longdouble`` has none and stays itself), and
+    otherwise the type and the value tell items apart (``1``, ``1.0`` and
+    ``True`` are three items). ``canonical=False`` hashes the plain ``repr``, as
+    sketches that were saved without this rule do.
     """
-    h = hashlib.blake2b(repr(item).encode(), digest_size=8,
+    h = hashlib.blake2b(repr(_key(item) if canonical else item).encode(), digest_size=8,
                         salt=(seed % 65536).to_bytes(2, "little"))
     return int.from_bytes(h.digest(), "little") & 0x7FFFFFFF
 
@@ -64,7 +99,11 @@ class BloomFilter:
     structure makes.
     """
 
+    # False for a sketch that was saved before this attribute existed
+    _canonical = False
+
     def __init__(self, capacity=1000, error_rate=0.01):
+        self._canonical = True
         # the textbook optimal sizing for a target false-positive rate
         self.m = int(-capacity * np.log(error_rate) / (np.log(2) ** 2))
         self.k = max(1, int(self.m / capacity * np.log(2)))
@@ -74,12 +113,12 @@ class BloomFilter:
 
     def add(self, item):
         for i in range(self.k):
-            self.bits[_hash(item, i) % self.m] = True
+            self.bits[_hash(item, i, self._canonical) % self.m] = True
         self.n_added += 1
 
     def __contains__(self, item):
         # all k bits set => "maybe"; any bit clear => "definitely not"
-        return all(self.bits[_hash(item, i) % self.m] for i in range(self.k))
+        return all(self.bits[_hash(item, i, self._canonical) % self.m] for i in range(self.k))
 
     def estimated_false_positive_rate(self):
         """Rises as the filter fills -- worth watching, since a full Bloom filter
@@ -109,18 +148,22 @@ class CountMinSketch:
     Cormode & Muthukrishnan (2005).
     """
 
+    # False for a sketch that was saved before this attribute existed
+    _canonical = False
+
     def __init__(self, width=1000, depth=5):
+        self._canonical = True
         self.width = width
         self.depth = depth
         self.table = np.zeros((depth, width), dtype=np.int64)
 
     def add(self, item, count=1):
         for row in range(self.depth):
-            self.table[row, _hash(item, row) % self.width] += count
+            self.table[row, _hash(item, row, self._canonical) % self.width] += count
 
     def estimate(self, item):
         # the minimum row is the least-contaminated over-estimate
-        return int(min(self.table[row, _hash(item, row) % self.width]
+        return int(min(self.table[row, _hash(item, row, self._canonical) % self.width]
                        for row in range(self.depth)))
 
 
@@ -147,7 +190,11 @@ class HyperLogLog:
     Flajolet, Fusy, Gandouet & Meunier (2007).
     """
 
+    # False for a sketch that was saved before this attribute existed
+    _canonical = False
+
     def __init__(self, p=14):
+        self._canonical = True
         self.p = p
         self.m = 1 << p                      # number of buckets
         self.registers = np.zeros(self.m, dtype=np.int8)
@@ -155,7 +202,7 @@ class HyperLogLog:
         self.alpha = 0.7213 / (1 + 1.079 / self.m) if self.m >= 128 else 0.673
 
     def add(self, item):
-        h = _hash(item, 0)
+        h = _hash(item, 0, self._canonical)
         bucket = h & (self.m - 1)            # first p bits pick the bucket
         rest = h >> self.p
         # position of the leftmost 1 in the remaining bits = leading-zeros + 1
@@ -312,7 +359,11 @@ class MinHash:
     Broder (1997).
     """
 
+    # False for a sketch that was saved before this attribute existed
+    _canonical = False
+
     def __init__(self, n_perm=128):
+        self._canonical = True
         self.n_perm = n_perm
 
     def signature(self, items):
@@ -320,12 +371,17 @@ class MinHash:
         sig = np.full(self.n_perm, np.iinfo(np.int64).max, dtype=np.int64)
         for item in items:
             for i in range(self.n_perm):
-                sig[i] = min(sig[i], _hash(item, i))
+                sig[i] = min(sig[i], _hash(item, i, self._canonical))
         return sig
 
     @staticmethod
     def jaccard(sig_a, sig_b):
-        """Estimated Jaccard = fraction of signature slots that agree."""
+        """Estimated Jaccard = fraction of signature slots that agree.
+
+        Both signatures must use one rule for NumPy scalars. An object that was
+        saved without the rule of ``_hash`` gives them other values than a new
+        object, and equal sets then have an estimate near 0.
+        """
         return float(np.mean(sig_a == sig_b))
 
 

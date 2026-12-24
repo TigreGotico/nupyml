@@ -251,7 +251,9 @@ class _Writer:
         return self.object(value, path)
 
     def refuse(self, path, value):
-        raise TypeError(f"cannot save {path}: {type(value).__name__}")
+        reason = " is a callable that a file cannot name, see docs/13-save-load.md" \
+            if callable(value) else ""
+        raise TypeError(f"cannot save {path}: {type(value).__name__}{reason}")
 
     def array(self, value, path):
         if value.dtype.kind in "OV":
@@ -328,13 +330,17 @@ class _Writer:
 
 
 def save(obj, path):
-    """Write the fitted estimator ``obj`` to ``path``. ``load`` reads it back."""
+    """Write the fitted estimator ``obj`` to ``path``. ``load`` reads it back.
+
+    ``obj`` can also be the ``NltkVocabulary`` of a converted tagger.
+    """
     from .base import BaseEstimator
+    from .export.nltk import NltkVocabulary
     from .nn import Module
     if isinstance(obj, Module):
         raise TypeError(f"cannot save {type(obj).__name__}: an nn.Module "
                         "is saved with Module.save")
-    if not isinstance(obj, BaseEstimator):
+    if not isinstance(obj, (BaseEstimator, NltkVocabulary)):
         raise TypeError(f"save takes an estimator, not {type(obj).__name__}")
     import tempfile
     writer = _Writer()
