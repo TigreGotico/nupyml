@@ -114,6 +114,9 @@ def _make_data(estimator):
         if kind == "text":
             documents = [" ".join(d) for d in documents]
         return documents, topics
+    if kind == "fields":
+        documents, topics = _documents()
+        return [{"title": d[:2], "body": d[2:]} for d in documents], topics
     if kind == "records":
         X, y = _table(estimator)
         return [{"group": "abc"[i % 3], "x": a, "y": b} for i, (a, b) in enumerate(X[:, :2].tolist())], y
@@ -141,6 +144,15 @@ def _make_data(estimator):
                                 np.roll(base, 3)]), None
     if kind == "panel":
         return _panel()
+    rng = np.random.RandomState(0)
+    if kind == "triples":
+        return rng.randint([20, 3, 20], size=(60, 3)), None
+    if kind == "scores":
+        scores = rng.rand(90)
+        return scores, (rng.rand(90) < scores).astype(int)
+    if kind == "probabilities":
+        probabilities = rng.dirichlet([1, 1, 1], 90)
+        return probabilities, np.array([rng.choice(3, p=p) for p in probabilities])
     raise ValueError(f"unknown input kind {kind!r}")
 
 

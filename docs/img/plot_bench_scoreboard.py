@@ -45,6 +45,14 @@ def build():
     return {"total_tasks": len(best), "total_submissions": len(rows), "tasks": tasks, "every_task": every}
 
 
+def read_data():
+    return json.loads((ROOT / "docs" / "img" / "bench_scoreboard.json").read_text(encoding="utf-8"))
+
+
+def tables(data):
+    return {"| Task | Metric | Direction | Best submission | Best score | Submissions |": rows(data)}
+
+
 def rows(data):
     """Markdown table rows of every task, for docs/05-benchmarks.md."""
     return [f"| `{t['task']}` | `{t['metric']}` | {'higher' if t['higher_is_better'] else 'lower'} "

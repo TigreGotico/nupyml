@@ -51,9 +51,13 @@ Unscaled features make SMO slow, most of all with a linear kernel. A small margi
 
 ## The linear solver
 
-`LinearSVC` minimises the hinge loss `0.5 ||w||^2 + C sum max(0, 1 - t (w x + b))`. The intercept is the weight of a constant column, so the penalty includes it. A primal-dual interior point method solves it. It takes tens of steps, also on unscaled features. It warns when the relative duality gap stays above `tol`.
+`LinearSVC` minimises the hinge loss `0.5 ||w||^2 + C sum max(0, 1 - t (w x + b))`. With `loss="squared_hinge"`, it squares each term of the sum. That is the default loss of `sklearn.svm.LinearSVC`. The intercept is the weight of a constant column, so the penalty includes it. The solver warns when the relative duality gap stays above `tol`.
+
+The solver depends on the input. For a dense `X`, and for a sparse `X` with 200 columns or fewer, a primal-dual interior point method solves the hinge loss, and Newton steps on the primal problem solve the squared hinge. Both take tens of steps, also on unscaled features.
 
 Each step solves one linear system. Its size is the smaller of the row count and the column count, and its memory is that size squared. Data with many rows and many columns is therefore slow. At 3000 rows and 3000 columns, one fit takes about 28 CPU seconds and 0.64 GB at peak.
+
+Use a sparse `X` for wide text features. With more than 200 columns, dual coordinate descent (Hsieh et al. 2008) visits one row at a time and updates all classes together. For the hinge loss, each second pass after the ninth also solves a linear system for the variables between their bounds. This solver needs features of similar size, as TF-IDF gives. On unscaled features it can stop at `max_iter`, far from the optimum, and warn. Divide each column by its largest value first. This keeps `X` sparse. The scalers of `nupyml.preprocessing` need a dense `X`.
 
 The solver is deterministic. `random_state` has no effect.
 
@@ -71,7 +75,7 @@ The margin is a distance, not a probability. `SVC(probability=True)` fits a Plat
 
 | Package | Classes |
 | :--- | :--- |
-| `svm` | `SVC` (SMO, one-vs-one), `SVR`, `NuSVC`, `NuSVR` (SMO), `LinearSVC` (interior point) |
+| `svm` | `SVC` (SMO, one-vs-one), `SVR`, `NuSVC`, `NuSVR` (SMO), `LinearSVC` (interior point, Newton, coordinate descent) |
 | `kernel_approximation` | `Nystroem`, `RBFSampler`, `SkewedChi2Sampler`, `AdditiveChi2Sampler` |
 | `random_projection` | `GaussianRandomProjection`, `SparseRandomProjection`, `johnson_lindenstrauss_min_dim` |
 
