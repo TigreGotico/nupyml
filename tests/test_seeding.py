@@ -260,8 +260,64 @@ def required(function):
             if p.default is p.empty and p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)]
 
 
+# A parameter that the check data holds no value for. A function that needs one of these
+# is not called. A function with any other unknown parameter fails the test.
+_NO_DATA = {
+    "a function": """f fn grad grad_f grad_fn jacobian hessp prox prox_f prox_fs prox_g
+        residuals score_fn scoring constraint constraint_jac eq_constraint eq_jac
+        linear_oracle smooth_grad smooth_hess subgrad survival_pred_fn""",
+    "a model, an estimator or another object of the library": """model model_control
+        model_treated models estimator tagger obj module kernel""",
+    "a file, a name or an export input": """path path_or_model name names language
+        example_inputs vocabulary row weights""",
+    "a matrix, a tensor or a factor of a given meaning": """A1 A2 A_ub D1 D2 K Kt L P R S W
+        X_binned X_pool X_source X_target X_test X_train Xs Xt Y a b b_ub c cores core
+        matrices matrix tensor shape mode rank ranks max_rank q v""",
+    "a graph, a flow, a model of factors or a set system": """source sink capacity graph graphs
+        factors query sets""",
+    "an image, or a part or a setting of one": """area bg_seeds boxes desc1 desc2 dst edges
+        fg_seeds frame1 frame2 frequency glcm hash1 hash2 hit ii img1 img2 init_snake lab lap
+        marker markers mask points pts1 pts2 radii reference response src template window
+        x0 x1 y0 y1 n_seams""",
+    "a signal, a filter or a series setting": """coeffs cutoff delays down up length order
+        period sensors series sos width lsf knots r xi gamma""",
+    "text, a sequence, a corpus or transactions": """array candidate context corpus corpus_a
+        corpus_b counts doc1 doc2 documents embeddings hypothesis max_len ngram senses sequence
+        sequences start tokens topics transactions vocab frequencies external_utility
+        frequent_itemsets min_utility""",
+    "predictions, labels or scores of another form": """confidence correct deviation distributions
+        errors estimate events durations times risk risk_scores survival_pred t log_probs
+        logits logvar mu pred pred_a pred_b pred_decision probs forecast_samples
+        base_forecasts score_a score_b target y2 relevance relevances list_of_relevances
+        relevant similarity table data resid losses lambdas""",
+    "ratings, rankings or games": """opponent_deviations opponent_ratings rating rating_a
+        rating_b ratings rankings responses team_a team_b wins""",
+    "logged actions, rewards, policies or groups of a study": """actions rewards dones values
+        logged_propensity logging_policy target_policy target_propensity treatment features
+        y_control_post y_control_pre y_treated_post y_treated_pre y_source y_train y_test""",
+    "a number or an object that sets the problem": """alpha delta n n_bins n_features n_samples
+        k T tau thresh dim max_norm params inputs task_grads bundles bin_edges cost
+        param_name param_range feature feature_a feature_b objectives""",
+}
+NO_DATA = {p: reason for reason, names in _NO_DATA.items() for p in names.split()}
+
+
+def unknown_parameters(function):
+    """The required parameters that are in neither the check data nor ``NO_DATA``."""
+    return [p for p in required(function)
+            if p not in NO_DATA and check_arguments([p]) is None]
+
+
+def test_each_parameter_of_a_function_has_data_or_a_reason():
+    functions = {name: f for name, f in public_functions().items() if not takes_a_seed(f)}
+    unknown = {name: unknown_parameters(f) for name, f in functions.items()
+               if unknown_parameters(f)}
+    assert not unknown, f"give check_arguments a value, or NO_DATA a reason: {unknown}"
+    stale = set(NO_DATA) - {p for f in functions.values() for p in required(f)}
+    assert not stale and not [p for p in NO_DATA if check_arguments([p]) is not None], stale
+
+
 # A function without a seed runs when the check data holds each argument that it needs.
-# The others need something else, such as a model, a callable or a cost matrix.
 UNSEEDED = {name: f for name, f in public_functions().items()
             if not takes_a_seed(f) and check_arguments(required(f)) is not None}
 
@@ -333,3 +389,7 @@ def test_the_networks_of_the_registry_data_are_the_same_in_each_process():
         [sys.executable, "-c", code], capture_output=True, text=True, check=True, timeout=60,
         env={**os.environ, "PYTHONPATH": path}).stdout for _ in range(2))
     assert first == second
+
+
+def test_a_parameter_without_data_or_a_reason_is_found():
+    assert unknown_parameters(lambda X, model, a_new_name: None) == ["a_new_name"]
