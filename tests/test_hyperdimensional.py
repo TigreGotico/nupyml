@@ -88,6 +88,25 @@ def test_value_goes_to_the_nearest_level():
         levels[[1, 2, 3, 0, 4]])
 
 
+def test_each_feature_has_its_own_name_vector():
+    # Rows (0, 4) and (4, 0) differ only in which feature has which value. The
+    # end levels are orthogonal and so are two random names, so each row has a
+    # cosine near 1 with its own class and near 0 with the other class.
+    model = _model(n_components=10000).fit([[0.0, 4.0], [4.0, 0.0]], [0, 1])
+    names = model.feature_vectors_.astype(int)
+    assert abs(names[0] @ names[1]) / 10000 < 0.05
+    np.testing.assert_allclose(model.decision_function([[0.0, 4.0], [4.0, 0.0]]),
+                               [-1.0, 1.0], atol=0.05)
+    np.testing.assert_array_equal(model.predict([[0.0, 4.0], [4.0, 0.0]]), [0, 1])
+
+
+def test_second_fit_starts_again():
+    model = _model().fit(X[:, :2], y)
+    model.fit(X, y)
+    np.testing.assert_array_equal(model.class_vectors_,
+                                  _model().fit(X, y).class_vectors_)
+
+
 def test_batches_do_not_change_the_result():
     rng = np.random.RandomState(1)
     data, labels = rng.rand(600, 4), rng.randint(0, 3, 600)
@@ -144,6 +163,9 @@ def test_bad_input():
         _model().fit(np.empty((0, 3)), [])
     with pytest.raises(ValueError):
         _model().fit(X, y[:-1])
+    for method in ("predict", "decision_function", "encode"):
+        with pytest.raises(RuntimeError, match="not fitted"):
+            getattr(_model(), method)(X)
     model = _model().fit(X, y)
     for bad in (X[:, :2], X[0], [[np.nan, 1.0, 7.0]]):
         with pytest.raises(ValueError):

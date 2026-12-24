@@ -129,4 +129,5 @@ class HyperdimensionalClassifier(BaseEstimator, ClassifierMixin):
         return sims[:, 1] - sims[:, 0] if sims.shape[1] == 2 else sims
 
     def predict(self, X):
-        return self.classes_[np.argmax(self._similarities(X), axis=1)]
+        best = np.argmax(self._similarities(X), axis=1)
+        return self.classes_[best]
