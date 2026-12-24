@@ -28,6 +28,8 @@ Read the docstring of each name for its parameters.
 | `ApproxNDCGLoss` | class | `(temperature=1.0)` | Optimise the RANKING metric directly, smoothly (Qin et al., 2010). |
 | `ArcFaceLoss` | class | `(in_features, n_classes, scale=30.0, margin=0.5, rng=None)` | CosFace's cousin: the margin goes on the ANGLE, not the cosine. |
 | `AsymmetricLoss` | class | `(gamma_pos=1.0, gamma_neg=4.0, clip=0.05)` | Asymmetric loss for long-tailed MULTI-LABEL classification (Ben-Baruch, 2020). |
+| `AttentionMILClassifier` | class | `(hidden_layer_sizes=(64,), attention_size=32, gated=False, learning_rate=0.001, alpha=0.0001, batch_size=16, max_iter=100, tol=0.0001, n_iter_no_change=10, random_state=None)` | Binary classifier for bags of instances, trained from one label per bag. |
+| `AttentionMILPooling` | class | `(in_features, attention_size=128, gated=False, rng=None)` | Weighted mean of the instances of a bag, with learned weights. |
 | `AutoEncoder` | class | `(n_features, latent_dim, hidden=(64,), rng=None, output_activation=<class 'nupyml.nn.layers.Sigmoid'>)` | Encoder and decoder trained to reconstruct the input through a bottleneck. |
 | `AvgPool2d` | class | `(kernel_size=2, stride=None)` |  |
 | `BCELoss` | class | `(eps=1e-12)` | Binary cross-entropy over probabilities in (0, 1). |

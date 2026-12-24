@@ -1,7 +1,7 @@
 """A series that JUMPS between regimes (Hamilton, 1989)."""
 import numpy as np
 from ..base import BaseEstimator
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class MarkovSwitchingModel(BaseEstimator):
@@ -26,6 +26,7 @@ class MarkovSwitchingModel(BaseEstimator):
         self.random_state = random_state
 
     def fit(self, y):
+        _check_count(self.max_iter, "max_iter")
         y = np.asarray(y, float).ravel()
         rng = check_random_state(self.random_state)
         K, n = self.n_regimes, len(y)

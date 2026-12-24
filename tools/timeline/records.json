@@ -4463,6 +4463,22 @@
    "year": 1972
   }
  ],
+ "attention based deep multiple instance learning|ilse|2018": [
+  {
+   "arxiv": "1802.04712",
+   "authors": [
+    "Maximilian Ilse",
+    "Jakub M. Tomczak",
+    "Max Welling"
+   ],
+   "journal_ref": "",
+   "title": "Attention-based Deep Multiple Instance Learning",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2018
+  }
+ ],
  "attention is all you need|vaswani|2017": [
   {
    "arxiv": "1706.03762",

@@ -1002,6 +1002,8 @@
    "ApproxNDCGLoss",
    "ArcFaceLoss",
    "AsymmetricLoss",
+   "AttentionMILClassifier",
+   "AttentionMILPooling",
    "AutoEncoder",
    "AvgPool2d",
    "BCELoss",

@@ -43,7 +43,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class OutlierMixin:
@@ -324,6 +324,8 @@ class EllipticEnvelope(BaseEstimator, OutlierMixin):
         return support, loc, cov, det
 
     def fit(self, X, y=None):
+        _check_count(self.n_trials, "n_trials")
+        _check_count(self.max_iter, "max_iter")
         X = check_array(X)
         rng = check_random_state(self.random_state)
         n, d = X.shape

@@ -66,7 +66,7 @@ import numpy as np
 from ..base import (BaseEstimator, RegressorMixin, ClassifierMixin,
                     TransformerMixin, check_is_fitted)
 from ..preprocessing import LabelEncoder
-from ..utils import check_X_y, check_array, sigmoid
+from ..utils import _check_count, check_X_y, check_array, sigmoid
 
 
 def natural_cubic_basis(x, knots):
@@ -201,6 +201,7 @@ class GAM(BaseEstimator, RegressorMixin):
         self.tol = tol
 
     def fit(self, X, y):
+        _check_count(self.max_iter, "max_iter")
         X, y = check_X_y(X, y, y_numeric=True)
         n, p = X.shape
         self.n_features_in_ = p
@@ -268,6 +269,7 @@ class GAMClassifier(BaseEstimator, ClassifierMixin):
         self.tol = tol
 
     def fit(self, X, y):
+        _check_count(self.max_iter, "max_iter")
         X, y = check_X_y(X, y)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_

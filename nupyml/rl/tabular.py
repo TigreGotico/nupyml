@@ -41,7 +41,7 @@ important idea in this file.
 import numpy as np
 
 from ..base import BaseEstimator
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 
 
 def value_iteration(P, R, gamma=0.9, tol=1e-6, max_iter=1000):
@@ -80,6 +80,7 @@ def policy_iteration(P, R, gamma=0.9, max_iter=1000):
     sweeps than value iteration, because the exact evaluation does more work per
     step. The trade is exactly that: fewer, more expensive iterations.
     """
+    _check_count(max_iter, "max_iter")
     n_states, n_actions = R.shape
     policy = np.zeros(n_states, dtype=int)
     for _ in range(max_iter):

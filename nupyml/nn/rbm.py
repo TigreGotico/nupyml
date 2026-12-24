@@ -64,7 +64,7 @@ where it is clearest.
 import numpy as np
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 def _sigmoid(x):
@@ -115,6 +115,7 @@ class BernoulliRBM(BaseEstimator, TransformerMixin):
         return p, (rng.uniform(size=p.shape) < p).astype(np.float64)
 
     def fit(self, X, y=None):
+        _check_count(self.cd_k, "cd_k")
         X = check_array(X)
         rng = check_random_state(self.random_state)
         n_features = X.shape[1]
@@ -132,6 +133,7 @@ class BernoulliRBM(BaseEstimator, TransformerMixin):
         return self
 
     def partial_fit(self, X, y=None):
+        _check_count(self.cd_k, "cd_k")
         X = check_array(X)
         rng = check_random_state(self.random_state)
         if not hasattr(self, "components_"):

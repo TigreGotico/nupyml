@@ -9,7 +9,7 @@ real-valued weights.
 import numpy as np
 
 from ..base import BaseEstimator, ClassifierMixin, RegressorMixin, clone, check_is_fitted
-from ..utils import check_X_y, check_array, _proba_for
+from ..utils import _check_count, check_X_y, check_array, _proba_for
 from ..model_selection import train_test_split
 
 
@@ -49,6 +49,7 @@ class _BaseEnsembleSelection(BaseEstimator):
         return self
 
     def fit(self, X, y):
+        _check_count(self.n_rounds, "n_rounds")
         X, y = check_X_y(X, y)
         self._prepare(y)
         val_preds, yval = self._fit_library(X, y)
