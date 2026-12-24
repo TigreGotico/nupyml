@@ -9,83 +9,83 @@ see: ../index.md
 
 Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages from the installed package.
 
-| Page | Classes | Functions |
-| :--- | ---: | ---: |
-| [nupyml.active](active.md) | 0 | 6 |
-| [nupyml.anomaly](anomaly.md) | 14 | 4 |
-| [nupyml.autograd](autograd.md) | 1 | 3 |
-| [nupyml.base](base.md) | 6 | 4 |
-| [nupyml.calibration](calibration.md) | 4 | 1 |
-| [nupyml.causal](causal.md) | 11 | 6 |
-| [nupyml.changepoint](changepoint.md) | 0 | 4 |
-| [nupyml.cluster](cluster.md) | 21 | 0 |
-| [nupyml.copula](copula.md) | 5 | 0 |
-| [nupyml.covariance](covariance.md) | 6 | 0 |
-| [nupyml.cross_decomposition](cross_decomposition.md) | 3 | 0 |
-| [nupyml.datasets](datasets.md) | 1 | 12 |
-| [nupyml.decomposition](decomposition.md) | 13 | 0 |
-| [nupyml.discriminant](discriminant.md) | 2 | 0 |
-| [nupyml.drift](drift.md) | 5 | 0 |
-| [nupyml.dummy](dummy.md) | 2 | 0 |
-| [nupyml.embed](embed.md) | 26 | 2 |
-| [nupyml.encoders](encoders.md) | 11 | 0 |
-| [nupyml.ensemble](ensemble.md) | 42 | 4 |
-| [nupyml.evolutionary](evolutionary.md) | 34 | 6 |
-| [nupyml.explain](explain.md) | 6 | 8 |
-| [nupyml.export](export.md) | 3 | 10 |
-| [nupyml.fairness](fairness.md) | 4 | 6 |
-| [nupyml.feature_extraction](feature_extraction.md) | 6 | 0 |
-| [nupyml.feature_selection](feature_selection.md) | 10 | 7 |
-| [nupyml.gaussian_process](gaussian_process.md) | 17 | 1 |
-| [nupyml.gnn](gnn.md) | 6 | 0 |
-| [nupyml.graph](graph.md) | 3 | 19 |
-| [nupyml.hmm](hmm.md) | 3 | 0 |
-| [nupyml.image](image.md) | 3 | 46 |
-| [nupyml.imbalance](imbalance.md) | 10 | 0 |
-| [nupyml.impute](impute.md) | 4 | 0 |
-| [nupyml.inference](inference.md) | 34 | 0 |
-| [nupyml.isotonic](isotonic.md) | 1 | 1 |
-| [nupyml.kernel_approximation](kernel_approximation.md) | 4 | 0 |
-| [nupyml.linear_model](linear_model.md) | 28 | 0 |
-| [nupyml.manifold](manifold.md) | 10 | 0 |
-| [nupyml.matrix](matrix.md) | 2 | 1 |
-| [nupyml.meta](meta.md) | 4 | 1 |
-| [nupyml.metric_learning](metric_learning.md) | 5 | 0 |
-| [nupyml.metrics](metrics.md) | 0 | 41 |
-| [nupyml.mixture](mixture.md) | 2 | 0 |
-| [nupyml.model_selection](model_selection.md) | 20 | 9 |
-| [nupyml.multiclass](multiclass.md) | 6 | 0 |
-| [nupyml.multilabel](multilabel.md) | 5 | 0 |
-| [nupyml.naive_bayes](naive_bayes.md) | 5 | 0 |
-| [nupyml.neighbors](neighbors.md) | 8 | 0 |
-| [nupyml.nn](nn.md) | 212 | 23 |
-| [nupyml.nonparametric](nonparametric.md) | 16 | 1 |
-| [nupyml.optimal_transport](optimal_transport.md) | 0 | 10 |
-| [nupyml.optimize](optimize.md) | 0 | 31 |
-| [nupyml.ordinal](ordinal.md) | 2 | 0 |
-| [nupyml.outlier](outlier.md) | 5 | 0 |
-| [nupyml.patterns](patterns.md) | 0 | 8 |
-| [nupyml.persistence](persistence.md) | 0 | 2 |
-| [nupyml.pgm](pgm.md) | 6 | 5 |
-| [nupyml.pipeline](pipeline.md) | 3 | 1 |
-| [nupyml.preprocessing](preprocessing.md) | 16 | 0 |
-| [nupyml.random_projection](random_projection.md) | 2 | 1 |
-| [nupyml.ranking](ranking.md) | 2 | 7 |
-| [nupyml.recommend](recommend.md) | 13 | 0 |
-| [nupyml.registry](registry.md) | 0 | 3 |
-| [nupyml.rl](rl.md) | 20 | 3 |
-| [nupyml.search](search.md) | 11 | 0 |
-| [nupyml.semi_supervised](semi_supervised.md) | 6 | 0 |
-| [nupyml.sequence](sequence.md) | 5 | 9 |
-| [nupyml.signal](signal.md) | 0 | 12 |
-| [nupyml.stats](stats.md) | 6 | 9 |
-| [nupyml.streaming](streaming.md) | 6 | 0 |
-| [nupyml.survival](survival.md) | 8 | 4 |
-| [nupyml.svm](svm.md) | 5 | 0 |
-| [nupyml.tensor](tensor.md) | 0 | 11 |
-| [nupyml.text](text.md) | 8 | 14 |
-| [nupyml.timeseries](timeseries.md) | 32 | 7 |
-| [nupyml.topic](topic.md) | 6 | 3 |
-| [nupyml.tree](tree.md) | 5 | 0 |
-| [nupyml.tsclass](tsclass.md) | 7 | 3 |
-| [nupyml.utils](utils.md) | 0 | 9 |
+| Page |
+| :--- |
+| [nupyml.active](active.md) |
+| [nupyml.anomaly](anomaly.md) |
+| [nupyml.autograd](autograd.md) |
+| [nupyml.base](base.md) |
+| [nupyml.calibration](calibration.md) |
+| [nupyml.causal](causal.md) |
+| [nupyml.changepoint](changepoint.md) |
+| [nupyml.cluster](cluster.md) |
+| [nupyml.copula](copula.md) |
+| [nupyml.covariance](covariance.md) |
+| [nupyml.cross_decomposition](cross_decomposition.md) |
+| [nupyml.datasets](datasets.md) |
+| [nupyml.decomposition](decomposition.md) |
+| [nupyml.discriminant](discriminant.md) |
+| [nupyml.drift](drift.md) |
+| [nupyml.dummy](dummy.md) |
+| [nupyml.embed](embed.md) |
+| [nupyml.encoders](encoders.md) |
+| [nupyml.ensemble](ensemble.md) |
+| [nupyml.evolutionary](evolutionary.md) |
+| [nupyml.explain](explain.md) |
+| [nupyml.export](export.md) |
+| [nupyml.fairness](fairness.md) |
+| [nupyml.feature_extraction](feature_extraction.md) |
+| [nupyml.feature_selection](feature_selection.md) |
+| [nupyml.gaussian_process](gaussian_process.md) |
+| [nupyml.gnn](gnn.md) |
+| [nupyml.graph](graph.md) |
+| [nupyml.hmm](hmm.md) |
+| [nupyml.image](image.md) |
+| [nupyml.imbalance](imbalance.md) |
+| [nupyml.impute](impute.md) |
+| [nupyml.inference](inference.md) |
+| [nupyml.isotonic](isotonic.md) |
+| [nupyml.kernel_approximation](kernel_approximation.md) |
+| [nupyml.linear_model](linear_model.md) |
+| [nupyml.manifold](manifold.md) |
+| [nupyml.matrix](matrix.md) |
+| [nupyml.meta](meta.md) |
+| [nupyml.metric_learning](metric_learning.md) |
+| [nupyml.metrics](metrics.md) |
+| [nupyml.mixture](mixture.md) |
+| [nupyml.model_selection](model_selection.md) |
+| [nupyml.multiclass](multiclass.md) |
+| [nupyml.multilabel](multilabel.md) |
+| [nupyml.naive_bayes](naive_bayes.md) |
+| [nupyml.neighbors](neighbors.md) |
+| [nupyml.nn](nn.md) |
+| [nupyml.nonparametric](nonparametric.md) |
+| [nupyml.optimal_transport](optimal_transport.md) |
+| [nupyml.optimize](optimize.md) |
+| [nupyml.ordinal](ordinal.md) |
+| [nupyml.outlier](outlier.md) |
+| [nupyml.patterns](patterns.md) |
+| [nupyml.persistence](persistence.md) |
+| [nupyml.pgm](pgm.md) |
+| [nupyml.pipeline](pipeline.md) |
+| [nupyml.preprocessing](preprocessing.md) |
+| [nupyml.random_projection](random_projection.md) |
+| [nupyml.ranking](ranking.md) |
+| [nupyml.recommend](recommend.md) |
+| [nupyml.registry](registry.md) |
+| [nupyml.rl](rl.md) |
+| [nupyml.search](search.md) |
+| [nupyml.semi_supervised](semi_supervised.md) |
+| [nupyml.sequence](sequence.md) |
+| [nupyml.signal](signal.md) |
+| [nupyml.stats](stats.md) |
+| [nupyml.streaming](streaming.md) |
+| [nupyml.survival](survival.md) |
+| [nupyml.svm](svm.md) |
+| [nupyml.tensor](tensor.md) |
+| [nupyml.text](text.md) |
+| [nupyml.timeseries](timeseries.md) |
+| [nupyml.topic](topic.md) |
+| [nupyml.tree](tree.md) |
+| [nupyml.tsclass](tsclass.md) |
+| [nupyml.utils](utils.md) |

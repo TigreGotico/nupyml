@@ -63,7 +63,7 @@ def scaled_dot_product_attention(q, k, v, mask=None):
     scores = (q @ k.swapaxes(-1, -2)) * (1.0 / np.sqrt(d))
     if mask is not None:
         neg = np.where(mask, 0.0, -1e9)
-        scores = scores + Tensor(neg)
+        scores = scores + Tensor(neg, dtype=scores.dtype)
     attn = F.softmax(scores, axis=-1)
     return attn @ v, attn
 
@@ -207,7 +207,7 @@ class PositionalEncoding(Module):
 
     def forward(self, x):
         T = x.shape[1]
-        return x + Tensor(self.pe[None, :T, :])
+        return x + Tensor(self.pe[None, :T, :], dtype=x.dtype)
 
 
 __all__ = ["scaled_dot_product_attention", "MultiHeadAttention", "causal_mask",

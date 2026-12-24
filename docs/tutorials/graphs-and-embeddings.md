@@ -39,8 +39,57 @@ print(np.round(pagerank(A), 3))
 | Graph nodes | `struc2vec`, `metapath2vec`, `GraphWave`, `NetMF`, `GraRep`, `HOPE`, `PersonalizedPageRankEmbedding`, `SDNE` |
 | Retrieval | `LSHIndex`, `HNSW`, `IVFPQIndex`, `feature_hashing`, `HashEmbedding` |
 | Categorical | `CategoricalVectorizer`, `LabelGuidedEmbeddings`, `EntityEmbeddingEncoder` |
+| Knowledge graphs | `TransE`, `DistMult`, `ComplEx`, `RotatE`, `RESCAL` |
 
-`struc2vec` embeds structural roles. `metapath2vec` handles heterogeneous graphs. `gnn` holds `GCN`, `GraphSAGE` and `GAT`.
+`struc2vec` embeds structural roles. `metapath2vec` handles heterogeneous graphs.
+
+## Knowledge graphs
+
+A knowledge graph is a set of true `(head, relation, tail)` triples, given as integer ids. A model learns a score for each triple, and `evaluate` ranks all entities as the missing end of a test triple. The score function decides which rules a model can hold. `DistMult` cannot tell the direction of a relation, and `TransE` cannot hold a symmetric relation.
+
+```python
+from nupyml.embed import ComplEx
+
+# relation 0: each entity is before the next one
+triples = np.array([[i, 0, i + 1] for i in range(7)])
+model = ComplEx(n_components=8, n_epochs=200, batch_size=8, random_state=0).fit(triples)
+forward, backward = model.score_triples([[2, 0, 3], [3, 0, 2]])
+print(bool(forward > backward))
+# True
+```
+
+## Graph neural networks
+
+`gnn` holds `GCN`, `GraphSAGE` and `GAT`, and four more graph convolutions. `SGC` propagates features with no non-linearity and then fits one linear map. `APPNP` predicts from each node and then spreads the predictions by PageRank. `ChebConv` is a polynomial filter of the graph Laplacian. `RGCNLayer` has one weight matrix for each type of edge.
+
+## Subword tokenisers
+
+`BPETokenizer` and `WordPieceTokenizer` learn a vocabulary with `fit`, split with `encode` and join with `decode`. Both split the text at white space. The unknown id is -1, which is not an index into `vocab_`, so do not use it as a row of an embedding table.
+
+`BPETokenizer` gives -1 to each character that the training text does not have. `WordPieceTokenizer` takes the longest piece first. A word that it cannot split this way gets one -1 as a whole.
+
+```python
+from nupyml.embed import BPETokenizer, WordPieceTokenizer
+
+corpus = ["o coração não para"] * 3
+bpe = BPETokenizer(vocab_size=30).fit(corpus)
+print(bpe.decode(bpe.encode("o coração bate")))
+wordpiece = WordPieceTokenizer(vocab_size=30).fit(corpus)
+print(wordpiece.decode(wordpiece.encode("o coração bate")))
+# o coração <unk>a<unk><unk>
+# o coração [UNK]
+```
+
+## Edit distance
+
+`damerau_levenshtein` in `sequence` counts a swap of two adjacent characters as one edit. The default is the restricted form, also called optimal string alignment. `restricted=False` gives the distance of Lowrance and Wagner (1975).
+
+```python
+from nupyml.sequence import damerau_levenshtein
+
+print(damerau_levenshtein("ca", "abc"), damerau_levenshtein("ca", "abc", restricted=False))
+# 3 2
+```
 
 ---
 [← Optimal transport and metric learning](optimal-transport.md) · [Home](../index.md) · [Survival, change points and copulas →](survival-changepoint-copula.md)

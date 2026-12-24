@@ -1,8 +1,4 @@
 {
-  "calibration.HistogramBinning": {
-    "check": "check_fit_returns_self",
-    "error": "IndexError: too many indices for array: array is 1-dimensional, but 2 were indexed"
-  },
   "causal.CausalForest": {
     "check": "check_fit_returns_self",
     "error": "TypeError: CausalForest.fit() missing 1 required positional argument: 'treatment'"
@@ -182,10 +178,6 @@
   "fairness.ThresholdOptimizer": {
     "check": "check_fit_returns_self",
     "error": "TypeError: ThresholdOptimizer.fit() missing 1 required positional argument: 'sensitive'"
-  },
-  "feature_extraction.DictVectorizer": {
-    "check": "check_fit_returns_self",
-    "error": "AttributeError: 'numpy.ndarray' object has no attribute 'items'"
   },
   "gaussian_process.MultiOutputGaussianProcessRegressor": {
     "check": "check_fit_returns_self",
@@ -383,10 +375,6 @@
     "check": "check_get_params_returns_init_args",
     "error": "AttributeError: 'MarkovRandomField' object has no attribute 'potentials'"
   },
-  "pipeline.Pipeline": {
-    "check": "check_predict_shape_and_dtype",
-    "error": "AttributeError: 'Pipeline' object has no attribute 'classes_'"
-  },
   "preprocessing.LabelBinarizer": {
     "check": "check_fit_returns_self",
     "error": "ValueError: y should be a 1d array, got shape (90, 4)"
@@ -418,10 +406,6 @@
   "recommend.DeepFM": {
     "check": "check_fit_returns_self",
     "error": "ValueError: too many values to unpack (expected 3)"
-  },
-  "recommend.FactorizationMachine": {
-    "check": "check_predict_proba_is_a_distribution",
-    "error": "AssertionError: FactorizationMachine: predict_proba rows must sum to 1"
   },
   "recommend.ItemBasedCF": {
     "check": "check_fit_returns_self",
@@ -495,17 +479,9 @@
     "check": "check_fit_returns_self",
     "error": "ValueError: n_features (4) must be divisible by n_subvectors (8)"
   },
-  "streaming.FTRLProximal": {
-    "check": "check_refit_overwrites",
-    "error": "AssertionError: FTRLProximal: refitting did not reset the model state"
-  },
   "streaming.Hedge": {
     "check": "check_fit_returns_self",
     "error": "AttributeError: 'Hedge' object has no attribute 'fit'"
-  },
-  "streaming.HoeffdingTree": {
-    "check": "check_fit_returns_self",
-    "error": "IndexError: index 2 is out of bounds for axis 0 with size 2"
   },
   "survival.AFT": {
     "check": "check_fit_returns_self",

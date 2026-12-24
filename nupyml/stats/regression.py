@@ -4,8 +4,12 @@ Every model here fits like the ones in ``linear_model`` but additionally reports
 the sampling uncertainty of its estimates. The extra machinery is small -- one
 covariance matrix -- and everything a ``.summary()`` prints is derived from it.
 """
+import warnings
+
 import numpy as np
 from scipy import stats
+from scipy.optimize import brentq
+from scipy.special import digamma, xlogy
 
 from ..base import BaseEstimator, RegressorMixin, check_is_fitted
 from ..utils import check_X_y, check_array
@@ -224,7 +228,13 @@ class GLM(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
     The final iteration's weighted ``(X'WX)^-1`` is the coefficient covariance,
     giving the standard errors for free.
 
-    ``family`` in {"gaussian", "binomial", "poisson", "gamma"}.
+    ``family`` in {"gaussian", "binomial", "poisson", "gamma"}. The standard
+    errors of the gaussian and gamma families use the Pearson estimate of the
+    dispersion. The gamma family has the log link and needs positive ``y``; its
+    log-likelihood uses the maximum-likelihood shape. It is fitted by Newton steps
+    on the observed information, halved until the loss does not go up, and warns
+    when ``max_iter`` steps do not converge. ``aic_`` counts the coefficients
+    only.
     """
 
     def __init__(self, family="gaussian", fit_intercept=True, max_iter=100,
@@ -241,8 +251,10 @@ class GLM(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
             return eta
         if self.family == "binomial":
             return 1 / (1 + np.exp(-np.clip(eta, -30, 30)))
-        if self.family in ("poisson", "gamma"):
+        if self.family == "poisson":
             return np.exp(np.clip(eta, -30, 30))
+        if self.family == "gamma":       # y has any unit, so the limit is wide
+            return np.exp(np.clip(eta, -700, 700))
         raise ValueError(f"unknown family {self.family!r}")
 
     def _variance(self, mu):
@@ -256,7 +268,7 @@ class GLM(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
             return mu ** 2
 
     def _deriv(self, mu):
-        """d(eta)/d(mu) for the canonical link -- links the working response."""
+        """d(eta)/d(mu) for the link -- links the working response."""
         if self.family == "gaussian":
             return np.ones_like(mu)
         if self.family == "binomial":
@@ -264,7 +276,7 @@ class GLM(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
         if self.family == "poisson":
             return 1 / np.clip(mu, 1e-10, None)
         if self.family == "gamma":
-            return -1 / mu ** 2
+            return 1 / mu                # log link, the inverse of _mean
 
     def fit(self, X, y):
         X, y = check_X_y(X, y, y_numeric=True)
@@ -272,23 +284,55 @@ class GLM(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
         Xd = _add_intercept(X) if self.fit_intercept else X
         beta = np.zeros(Xd.shape[1])
         eta = Xd @ beta
+        if self.family == "gamma":
+            if np.any(y <= 0):
+                raise ValueError("the gamma family needs positive y")
+            # start from the mean: a start from log(y) is far off on skewed data
+            beta = np.linalg.lstsq(Xd, np.full(len(y), np.log(y.mean())),
+                                   rcond=None)[0]
+            eta = Xd @ beta
 
+        converged = False
         for _ in range(self.max_iter):
             mu = self._mean(eta)
             deriv = self._deriv(mu)
             # the IRLS working response z and weights w -- a linearisation of the
             # link around the current mean
-            w = 1 / (self._variance(mu) * deriv ** 2)
-            z = eta + (y - mu) * deriv
+            if self.family == "gamma":
+                # Newton: Fisher scoring (all weights 1) is slow on skewed data.
+                # The floor keeps the matrix well conditioned
+                w = np.maximum(y / mu, 1e-3)
+                z = eta + (y / mu - 1) / w
+            else:
+                w = 1 / (self._variance(mu) * deriv ** 2)
+                z = eta + (y - mu) * deriv
             WX = Xd * w[:, None]
             XtWX_inv = np.linalg.pinv(Xd.T @ WX)
             beta_new = XtWX_inv @ (WX.T @ z)
-            if np.max(np.abs(beta_new - beta)) < self.tol:
+            if self.family == "gamma":
+                # test the full step: a halved one is small far from the optimum
+                converged = (np.max(np.abs(beta_new - beta))
+                             < self.tol * (1 + np.max(np.abs(beta))))
+                if converged:
+                    beta, eta = beta_new, Xd @ beta_new
+                    break
+                # the loss is convex, but a full step can go past its minimum
+                loss = np.sum(eta + y * np.exp(-eta))
+                for _ in range(60):
+                    trial = Xd @ beta_new
+                    with np.errstate(over="ignore"):
+                        if np.sum(trial + y * np.exp(-trial)) <= loss:
+                            break
+                    beta_new = (beta_new + beta) / 2
+            if self.family != "gamma" and np.max(np.abs(beta_new - beta)) < self.tol:
                 beta = beta_new
                 break
             beta = beta_new
             eta = Xd @ beta
 
+        if self.family == "gamma" and not converged:
+            warnings.warn("the gamma fit did not converge; raise max_iter",
+                          RuntimeWarning)
         self.params_ = beta
         self.coef_ = beta[1:] if self.fit_intercept else beta
         self.intercept_ = beta[0] if self.fit_intercept else 0.0
@@ -299,6 +343,9 @@ class GLM(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
         # inverse observed information at the MLE
         w = 1 / (self._variance(mu) * self._deriv(mu) ** 2)
         cov_beta = np.linalg.pinv(Xd.T @ (Xd * w[:, None]))
+        if self.family in ("gaussian", "gamma"):     # the dispersion is not 1
+            cov_beta *= (np.sum((y - mu) ** 2 / self._variance(mu))
+                         / (len(y) - Xd.shape[1]))
         self._glm_finalize(y, mu, cov_beta, Xd.shape[1])
         return self
 
@@ -314,7 +361,21 @@ class GLM(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
         self.llf_ = self._loglik(y, mu)
         self.aic_ = 2 * n_params - 2 * self.llf_
         self.bic_ = n_params * np.log(n) - 2 * self.llf_
-        self.deviance_ = -2 * self.llf_
+        self.deviance_ = self._deviance(y, mu)
+
+    def _deviance(self, y, mu):
+        """Twice the log-likelihood gap to a model with one mean for each row,
+        times the dispersion."""
+        if self.family == "gaussian":
+            return float(np.sum((y - mu) ** 2))
+        if self.family == "binomial":
+            mu = np.clip(mu, 1e-10, 1 - 1e-10)
+            return float(2 * np.sum(xlogy(y, y / mu)
+                                    + xlogy(1 - y, (1 - y) / (1 - mu))))
+        if self.family == "poisson":
+            mu = np.clip(mu, 1e-10, None)
+            return float(2 * np.sum(xlogy(y, y / mu) - y + mu))
+        return float(2 * np.sum(y / mu - 1 - np.log(y / mu)))
 
     def _loglik(self, y, mu):
         if self.family == "gaussian":
@@ -329,7 +390,12 @@ class GLM(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
             mu = np.clip(mu, 1e-10, None)
             return float(np.sum(y * np.log(mu) - mu - gammaln(y + 1)))
         if self.family == "gamma":
-            return float(-np.sum((y - mu) ** 2))    # a crude proxy
+            # the shape k solves log(k) - digamma(k) = half the mean deviance
+            half = np.mean(y / mu - np.log(y / mu)) - 1
+            if half < 1e-10:              # an exact fit has no finite shape
+                return np.inf
+            k = brentq(lambda k: np.log(k) - digamma(k) - half, 1e-8, 1e12)
+            return float(np.sum(stats.gamma.logpdf(y, k, scale=mu / k)))
 
     def conf_int(self, alpha=0.05):
         check_is_fitted(self, "params_")
