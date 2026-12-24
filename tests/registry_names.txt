@@ -482,6 +482,7 @@ estimator sequence.HashedLinearTagger
 estimator sequence.LinearChainCRF
 estimator sequence.MEMM
 estimator sequence.SPRING
+estimator sequence.StochasticEditDistance
 estimator sequence.StructuredPerceptron
 estimator sequence.TriangularChainCRF
 estimator signal.KalmanEchoCanceller
