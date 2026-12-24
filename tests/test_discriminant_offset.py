@@ -170,6 +170,18 @@ def test_qda_gives_a_constant_column_no_weight(offset):
         plain.predict_proba(np.column_stack([T, np.full(5, apart)])), rtol=0, atol=1e-9)
 
 
+@pytest.mark.parametrize("offset", [0.0, 1e3])
+def test_means_and_covariances_are_those_of_the_classes(offset):
+    X, y, _ = data()
+    X = X + offset
+    lda = LinearDiscriminantAnalysis().fit(X, y)
+    qda = QuadraticDiscriminantAnalysis(reg_param=0.0).fit(X, y)
+    for c in (0, 1):
+        np.testing.assert_allclose(lda.means_[c], X[y == c].mean(axis=0), rtol=1e-14)
+        np.testing.assert_allclose(qda.means_[c], X[y == c].mean(axis=0), rtol=1e-14)
+        np.testing.assert_allclose(qda.covariances_[c], np.cov(X[y == c].T), rtol=1e-9)
+
+
 @pytest.mark.parametrize("size", [1, 5, 16])
 @pytest.mark.parametrize("offset", [1.0] + OFFSETS)
 @pytest.mark.parametrize("apart", [0.0, 1.0], ids=["at the constant", "off the constant"])

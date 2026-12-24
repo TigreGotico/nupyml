@@ -72,8 +72,8 @@ class LinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin,
 
     ``coef_`` and ``intercept_`` are those of the scores about the mean of X:
     ``coef_`` is ``(means_ - mean) @ inverse(covariance_)``. The scores are
-    ``X @ coef_.T + intercept_``: their terms grow with the distance of the data
-    from 0, so the last digits of a probability do too.
+    ``X @ coef_.T + intercept_``. Their terms grow with the distance of the data
+    from 0, and the rounding error of a probability grows with them.
     """
 
     shrinkage = None        # a saved model can lack it
@@ -111,8 +111,9 @@ class LinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin,
         Sw += self.reg * np.eye(d)
         self.covariance_ = Sw
         Sw_inv = np.linalg.inv(Sw)
-        # the linear scores about the mean of X, as in scikit-learn. Between
-        # classes they differ from the scores about 0 by one term for each row
+        # the linear scores about the mean of X, as in the svd solver of
+        # scikit-learn. The scores about 0 differ from them by a term that is
+        # equal for all classes, so the probabilities are the same
         self.coef_ = means @ Sw_inv
         centred = np.log(self.priors_) - 0.5 * np.einsum("cd,cd->c", self.coef_, means)
         self.intercept_ = centred - self.coef_ @ origin
