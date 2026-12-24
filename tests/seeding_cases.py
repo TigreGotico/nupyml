@@ -178,8 +178,7 @@ OTHER_INPUT = {"BayesianCommitteeMachine", "BayesianPMF", "CorrelationRemover", 
 def _outputs(estimator, X):
     outputs = {}
     if hasattr(estimator, "forecast"):
-        seeded = "random_state" in inspect.signature(estimator.forecast).parameters
-        outputs["forecast"] = estimator.forecast(HORIZON, **({"random_state": 0} if seeded else {}))
+        outputs["forecast"] = estimator.forecast(HORIZON)
     for method in ("predict", "predict_proba", "decision_function", "transform", "score_samples"):
         if hasattr(estimator, method):
             try:

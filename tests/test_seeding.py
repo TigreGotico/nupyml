@@ -11,6 +11,7 @@ import pytest
 import nupyml
 from nupyml import nn
 from nupyml.registry import all_estimators, all_modules
+from nupyml.timeseries import DeepAR
 
 from persistence_cases import same
 from seeding_cases import FUNCTIONS, UNLISTED, check_arguments, run, snapshot
@@ -298,3 +299,12 @@ def test_two_calls_of_a_function_agree(name):
 def test_a_function_that_is_not_called_cannot_run(name):
     with pytest.raises(Exception):
         UNSEEDED[name](*check_arguments(required(UNSEEDED[name])))
+
+
+def test_the_seed_of_a_forecaster_decides_its_paths():
+    model = DeepAR(epochs=2, random_state=0).fit(np.sin(np.arange(40.0)))
+    paths = model.forecast(3, n_samples=4)[1]
+    np.random.seed(1)
+    assert np.array_equal(model.forecast(3, n_samples=4)[1], paths)
+    assert np.array_equal(model.forecast(3, n_samples=4, random_state=0)[1], paths)
+    assert not np.array_equal(model.forecast(3, n_samples=4, random_state=1)[1], paths)
