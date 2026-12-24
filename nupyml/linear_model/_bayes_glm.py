@@ -8,7 +8,7 @@ import scipy.linalg
 
 from ..base import BaseEstimator, RegressorMixin, ClassifierMixin, clone, \
     check_is_fitted
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import _as_weights, check_X_y, check_array, check_random_state
 
 
 class BayesianRidge(BaseEstimator, RegressorMixin):
@@ -209,7 +209,7 @@ class _GLM(BaseEstimator, RegressorMixin):
                              f"positive y for power={p}")
         n, d = X.shape
         w = np.ones(n) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=np.float64)
+            else _as_weights(sample_weight, n)
         res, self.coef_, self.intercept_ = self._minimise(X, y, w)
         self.n_iter_ = res.nit
         # with the scales of _minimise a gradient of 1e-4 is small for any data

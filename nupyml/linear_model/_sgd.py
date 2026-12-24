@@ -20,7 +20,7 @@ import scipy.sparse as sp
 
 from ..base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import (check_X_y, check_array, check_random_state, check_two_classes,
+from ..utils import (_as_weights, check_X_y, check_array, check_random_state, check_two_classes,
                      sigmoid)
 
 _DIVERGED = ("SGDRegressor diverged: the weights grow without limit. Scale the features or "
@@ -258,7 +258,7 @@ class _SGD(BaseEstimator):
         X = one_entry_per_cell(X)
         weights = self._start(W, intercept)
         if sample_weight is not None:
-            sample_weight = np.asarray(sample_weight, dtype=np.float64)
+            sample_weight = _as_weights(sample_weight, X.shape[0])
         batch_size = self.batch_size if isinstance(self.learning_rate, str) else X.shape[0]
         self._pass(X, T, weights, loss, self.t_, batch_size, self._intercept_rate(X),
                    sample_weight, cut=self.step_cut_, stream=True)

@@ -55,7 +55,7 @@ from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, _available_if, ClassifierMixin, RegressorMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import _hstack, check_X_y, check_array, check_random_state
+from ..utils import _as_weights, _hstack, check_X_y, check_array, check_random_state
 from ..utils._sparse import BLOCK_ENTRIES, squared_norms, used_columns
 
 
@@ -345,7 +345,9 @@ class SVC(BaseEstimator, ClassifierMixin):
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
         w = np.ones(len(X)) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=np.float64)
+            else _as_weights(sample_weight, len(X))
+        if not (w > 0).any():
+            raise ValueError("sample_weight has no value above 0")
         self._gamma = self._gamma_value(X)
         kfn = self._kernel()
         k = len(self.classes_)
@@ -468,7 +470,7 @@ class SVR(BaseEstimator, RegressorMixin):
         X, y = check_X_y(X, y, y_numeric=True)
         n = len(y)
         w = np.ones(n) if sample_weight is None \
-            else np.asarray(sample_weight, dtype=np.float64)
+            else _as_weights(sample_weight, n)
         self._gamma = self._gamma_value(X)
         kfn = self._kernel()
         K = kfn(X, X)
