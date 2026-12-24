@@ -1096,6 +1096,7 @@
    "LSTM",
    "LabelSmoothingCrossEntropy",
    "LayerNorm",
+   "LeNet5",
    "LeakyReLU",
    "Linear",
    "LinearAttention",

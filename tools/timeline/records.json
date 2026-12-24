@@ -11678,6 +11678,26 @@
    "year": 2020
   }
  ],
+ "gradient based learning applied to document recognition|lecun|1998": [
+  {
+   "authors": [
+    "Y. Lecun",
+    "L. Bottou",
+    "Y. Bengio",
+    "P. Haffner"
+   ],
+   "doi": "10.1109/5.726791",
+   "issue": "11",
+   "pages": "2278-2324",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Gradient-based learning applied to document recognition",
+   "type": "journal-article",
+   "venue": "Proceedings of the IEEE",
+   "via": "crossref",
+   "volume": "86",
+   "year": 1998
+  }
+ ],
  "gradient boosting neural networks grownet|badirli|2020": [
   {
    "arxiv": "2002.07971",

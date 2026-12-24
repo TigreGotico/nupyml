@@ -1,11 +1,16 @@
 {
  "limit": 0.0001,
- "classes": 182,
+ "classes": 183,
  "exported": [
   {
    "class": "DeepSets",
    "float32": 2.747364240107686e-06,
    "float64": 3.552713678800501e-15
+  },
+  {
+   "class": "LeNet5",
+   "float32": 2.421481288816807e-06,
+   "float64": null
   },
   {
    "class": "TransformerEncoderLayer",
