@@ -30,6 +30,11 @@ def _divide_rows(X, by):
                         shape=X.shape)
 
 
+def _unit(top):
+    """The power of two below ``top``: a division by it changes no digit."""
+    return np.ldexp(1.0, np.frexp(top)[1] - 1)
+
+
 def extreme_rows(X):
     """Mark each row whose largest absolute value is too large or too small to square."""
     top = _row_largest(X)
@@ -37,7 +42,7 @@ def extreme_rows(X):
 
 
 def safe_rows(X):
-    """``X`` with each row of extreme values divided by its largest value.
+    """``X`` with each row of extreme values brought near 1.
 
     For the cosine, which does not depend on the length of a row.
     """
@@ -47,7 +52,7 @@ def safe_rows(X):
         return X
     top = _row_largest(X)
     top[~bad | (top == 0)] = 1.0
-    return _divide_rows(X, top)
+    return _divide_rows(X, _unit(top))
 
 
 def distances(data, q):
@@ -58,8 +63,7 @@ def distances(data, q):
     else:
         difference = data - (q.toarray() if sp.issparse(q) else q)
     top = _row_largest(difference)
-    # a power of two changes no digit, so equal distances stay equal
-    unit = np.ldexp(1.0, np.frexp(np.where(np.isfinite(top), top, 1.0))[1] - 1)
+    unit = _unit(np.where(np.isfinite(top), top, 1.0))
     with np.errstate(invalid="ignore", over="ignore"):
         d = unit * np.sqrt(squared_norms(_divide_rows(difference, unit)))
     d[np.isinf(top)] = np.inf

@@ -146,3 +146,12 @@ def test_equal_distances_stay_equal(to_input):
     order = np.argsort((grid ** 2).sum(axis=1), kind="stable")[:1419]       # radius 7
     model = nb.NearestNeighbors(1419).fit(to_input(grid * 2.0 ** 665))
     np.testing.assert_array_equal(model.kneighbors(to_input(np.zeros((1, 3))))[1][0], order)
+
+
+@pytest.mark.parametrize("to_input", INPUTS)
+def test_cosine_order_of_equal_rows_does_not_depend_on_a_power_of_two(to_input):
+    grid = np.array(np.meshgrid(*[np.arange(-7.0, 8.0)] * 3)).reshape(3, -1).T
+    grid = grid[(grid != 0).any(axis=1)]
+    orders = [nb.NearestNeighbors(300, metric="cosine").fit(to_input(grid * factor))
+              .kneighbors(to_input(grid[:50] * factor))[1] for factor in (1.0, 2.0 ** 665)]
+    np.testing.assert_array_equal(*orders)
