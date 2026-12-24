@@ -54,7 +54,7 @@ print(search.best_params_, search.score(Xte, yte))
 | [Export estimators](12-export-estimators.md) | The ONNX graph of a fitted linear model, tree, forest, gradient boosting, scaler, PCA, naive Bayes, k-means or pipeline |
 | [Save and load](13-save-load.md) | Write a fitted estimator to one file with no pickle, and read it back |
 | [Export to torch and loom](14-export-torch-loom.md) | The torch twin of a tagger or a layer stack, and the loom file of a linear tagger |
-| [Signal processing](15-signal.md) | Borders, windows, the inverse STFT, mel bands, peaks and DTW on frames |
+| [Signal processing](15-signal.md) | Borders, windows, the inverse STFT, mel bands, peaks, source location from delays and DTW on frames |
 | [Tutorials](tutorials/index.md) | One page per family: the ideas behind the algorithms, and a page that helps you to choose one |
 | [API reference](api/index.md) | Every public class and function, generated from the package |
 | [Timeline](https://tigregotico.github.io/nupyml/) | The algorithms by year, each with its source, links and import line |
