@@ -54,6 +54,8 @@ class _BaseLabelPropagation(BaseEstimator, ClassifierMixin):
             return np.exp(-self.gamma * cdist(X, X, "sqeuclidean"))
         if self.kernel == "knn":
             n = len(X)
+            if n < 2:
+                raise ValueError(f"kernel='knn' needs at least 2 rows, got {n}")
             tree = cKDTree(X)
             _, idx = tree.query(X, k=min(self.n_neighbors + 1, n))
             W = np.zeros((n, n))
@@ -108,6 +110,7 @@ class _BaseLabelPropagation(BaseEstimator, ClassifierMixin):
         else:
             tree = cKDTree(self._X_fit)
             _, idx = tree.query(X, k=min(self.n_neighbors, len(self._X_fit)))
+            idx = idx.reshape(len(X), -1)     # the tree gives a vector for k=1
             W = np.zeros((len(X), len(self._X_fit)))
             rows = np.repeat(np.arange(len(X)), idx.shape[1])
             W[rows, idx.ravel()] = 1.0

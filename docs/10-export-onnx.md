@@ -102,7 +102,7 @@ A mask made with numpy from `x.data` is outside the tape, and the export refuses
 | Error | Cause | What to do |
 | :--- | :--- | :--- |
 | `ValueError`: operation ... uses a value computed from the input outside the tape | The module computes a mask or an index with numpy from the input data, for example `x.data > 0` | Compute the value with `Tensor` operations, for example `x > 0`. See [Masks that depend on the input](#masks-that-depend-on-the-input) |
-| `ValueError`: the graph structure depends on the input | A Python loop runs once for each step of a dynamic axis | Remove the axis from `dynamic_axes`, so that the file has a fixed length |
+| `ValueError`: the graph structure depends on the input | A Python loop runs once for each step of a dynamic axis, or a float64 file holds `RNN`, `GRU` or `LSTM` | Remove the axis from `dynamic_axes`, so that the file has a fixed length. For a recurrent layer, use `dtype=np.float32` |
 | `ValueError`: dynamic axis ... needs a size of 2 or more | The example has fewer than 2 rows on a dynamic axis | Give 2 rows or more on each dynamic axis |
 | `ValueError`: input ... of the example has no elements | An example array has a length of 0 on one axis | Give an example with one row or more |
 | `ValueError`: dynamic_axes names ..., which is no input or output | A key of `dynamic_axes` is not a name of the file | Use the names of `input_names` and `output_names`, or the defaults |
@@ -125,19 +125,48 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 # True
 ```
 
-`load_onnx` returns an `OnnxModule`. Its float weights are parameters under the names of the file, so an optimizer can train them. It reads the operators that the export of a module writes. A file with another operator raises `NotImplementedError` that names the operator. The file of a tagger has such operators (`Scan`, `Or`), so `load_onnx` does not read it. The running statistics of batch normalisation are float initializers too, so they also load as parameters.
+`load_onnx` returns an `OnnxModule`. Its float weights are parameters under the names of the file, so an optimizer can train them. It reads the operators that the export of a module writes, `RNN`, `GRU`, `LSTM` and `Scan` of a recurrent layer too. A file with another operator raises `NotImplementedError` that names the operator. The file of a linear tagger has such operators (`Or`, for one), so `load_onnx` does not read it. The running statistics of batch normalisation are float initializers too, so they also load as parameters.
+
+## Sequence models
+
+Name the time axis in `dynamic_axes`, and one file serves every length.
+
+```python
+import numpy as np
+from nupyml import nn
+from nupyml.export import to_onnx
+
+model = nn.LSTM(8, 16, rng=0)
+x = np.random.default_rng(0).standard_normal((2, 5, 8))
+proto = to_onnx(model, x, dynamic_axes={"input_0": {0: "batch", 1: "time"}})
+print(sum(node.op_type == "LSTM" for node in proto.graph.node))
+# 1
+```
+
+| Class | In the file |
+| :--- | :--- |
+| `RNN` | The ONNX `RNN` operator |
+| `GRU` | The ONNX `GRU` operator with `linear_before_reset=1` |
+| `LSTM` | The ONNX `LSTM` operator, with no peepholes |
+| `Bidirectional`, `SequenceTagger` | Two of these operators for each layer, one in reverse |
+| `FastGRNN` | `Scan`, because no ONNX recurrent operator has its gate |
+| `TransformerDecoderLayer` | The causal mask comes from the length of the input. A `mask` that you give is a constant, so the file has a fixed length |
+| `PositionalEncoding` | With a dynamic time axis, the file holds the whole table of `max_len` positions. With a fixed axis, it holds the rows of the traced length |
+
+The longest input of a `PositionalEncoding` file is `max_len` steps.
 
 ## Exported classes
 
-`benchmarks/onnx_support.py` exports one model for each row and compares onnxruntime with nupyml on an input that differs from the example. `nupyml.nn` has 182 public module classes: 53 export, 6 raise an error, and 123 have no row in the script. Of those 123, 71 are losses, which take a target and are not part of a deployed model.
+`benchmarks/onnx_support.py` exports one model for each row and compares onnxruntime with nupyml on an input that differs from the example. `nupyml.nn` has 183 public module classes: 54 export, 6 raise an error, and 123 have no row in the script. Of those 123, 71 are losses, which take a target and are not part of a deployed model.
 
-![Largest float32 difference between onnxruntime and nupyml for the 53 exported classes: the largest is DeepSets at 2.7e-06, and the test limit is 1.0e-04.](img/onnx_parity.png)
+![Largest float32 difference between onnxruntime and nupyml for the 54 exported classes: the largest is DeepSets at 2.7e-06, and the test limit is 1.0e-04.](img/onnx_parity.png)
 
 `img/plot_onnx_parity.py` makes this figure and the two tables from `benchmarks/results/onnx_support.json`.
 
 | Class | Largest difference, float32 | Largest difference, float64 |
 | :--- | :--- | :--- |
 | `DeepSets` | 2.7e-06 | 3.6e-15 |
+| `LeNet5` | 2.4e-06 | no float64 kernel |
 | `TransformerEncoderLayer` | 1.4e-06 | 3.6e-15 |
 | `VisionTransformer` | 1.4e-06 | 3.1e-15 |
 | `TransformerDecoderLayer` | 1.3e-06 | 3.6e-15 |
@@ -152,6 +181,7 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 | `MixtureDensityNetwork` | 3.4e-07 | 4.4e-16 |
 | `PointNet` | 3.2e-07 | 0.0e+00 |
 | `LinearAttention` | 3.1e-07 | 4.4e-16 |
+| `RNN` | 3.0e-07 | 2.2e-16 |
 | `StochasticDepth` | 2.6e-07 | 0.0e+00 |
 | `GroupNorm` | 2.5e-07 | 4.4e-16 |
 | `InstanceNorm` | 2.4e-07 | 4.4e-16 |
@@ -159,7 +189,6 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 | `Mish` | 2.0e-07 | 1.1e-16 |
 | `BatchNorm2d` | 1.8e-07 | 0.0e+00 |
 | `LayerNorm` | 1.8e-07 | 3.3e-16 |
-| `RNN` | 1.8e-07 | 2.2e-16 |
 | `PositionalEncoding` | 1.8e-07 | 0.0e+00 |
 | `HighwayNetwork` | 1.5e-07 | 2.2e-16 |
 | `Linear` | 1.5e-07 | 0.0e+00 |
@@ -205,7 +234,8 @@ These classes raise an error:
 ## Limits
 
 - The export writes the forward pass of eval mode. Dropout is absent from the file, and batch normalisation uses its running statistics.
-- A recurrent layer over a dynamic time axis does not export: the loop over time steps is in Python. Export it with a fixed length.
+- A float64 file of `RNN`, `GRU` or `LSTM` has a fixed time length, because onnxruntime has these operators for float32 only. A call of a recurrent layer with `lengths` has a fixed length too.
+- A file with a dynamic time axis needs at least one time step. At length 0, onnxruntime stops the whole process for a `GRU`, and raises an error for `RNN`, `LSTM` and `FastGRNN`.
 - The two runs cannot find a value that is equal in both. Three examples: an integer division of a dynamic length (`T // 2` is 2 for 5 rows and for 4 rows), a numpy comparison of the data that is true for both inputs, and a Python branch (`if x.shape[0] > 2` or `if x.mean() > 0`). The file then holds the value of the example. Compare the file with the module on an input of another shape when the module has such code.
 - The file holds no training state. Keep the npz file of `Module.save` to continue training with nupyml.
 

@@ -74,7 +74,8 @@ class EditedNearestNeighbours(BaseEstimator):
         X, y = check_X_y(X, y)
         k = self.n_neighbors
         if not 0 < k < len(y):
-            raise ValueError("n_neighbors must be at least 1 and below the number of samples")
+            raise ValueError(f"n_neighbors must be at least 1 and below the number of samples, "
+                             f"got n_neighbors = {k} and {len(y)} samples")
         classes, y_idx = np.unique(y, return_inverse=True)
         _, found = cKDTree(X).query(X, k=k + 1)
         rows = np.arange(len(y))[:, None]

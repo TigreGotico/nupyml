@@ -1,11 +1,16 @@
 {
  "limit": 0.0001,
- "classes": 182,
+ "classes": 183,
  "exported": [
   {
    "class": "DeepSets",
    "float32": 2.747364240107686e-06,
    "float64": 3.552713678800501e-15
+  },
+  {
+   "class": "LeNet5",
+   "float32": 2.421481288816807e-06,
+   "float64": null
   },
   {
    "class": "TransformerEncoderLayer",
@@ -78,6 +83,11 @@
    "float64": 4.440892098500626e-16
   },
   {
+   "class": "RNN",
+   "float32": 2.973442979337104e-07,
+   "float64": 2.220446049250313e-16
+  },
+  {
    "class": "StochasticDepth",
    "float32": 2.604377264958657e-07,
    "float64": 0.0
@@ -111,11 +121,6 @@
    "class": "LayerNorm",
    "float32": 1.8339697582803183e-07,
    "float64": 3.3306690738754696e-16
-  },
-  {
-   "class": "RNN",
-   "float32": 1.8298611204059512e-07,
-   "float64": 2.220446049250313e-16
   },
   {
    "class": "PositionalEncoding",

@@ -130,8 +130,10 @@ class HiddenSemiMarkovModel(BaseEstimator):
 
     # ---- generation ---------------------------------------------------------
     def sample(self, n_samples, random_state=None):
+        """Draw observations and their states. ``random_state`` None takes the seed of the model, so with
+        an integer seed two calls give the same draw."""
         check_is_fitted(self, "transmat_")
-        rng = check_random_state(random_state)
+        rng = check_random_state(self.random_state if random_state is None else random_state)
         K, D = self.means_.shape
         X, states = [], []
         j = rng.choice(K, p=self.startprob_)

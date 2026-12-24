@@ -4,6 +4,7 @@ import importlib
 import inspect
 import itertools
 import os
+import pickle
 import pkgutil
 import subprocess
 import sys
@@ -13,11 +14,14 @@ import pytest
 
 import nupyml
 from nupyml import nn
+from nupyml.autograd import Tensor
+from nupyml.hmm import GaussianHMM, HiddenSemiMarkovModel, MultinomialHMM
+from nupyml.mixture import GaussianMixture
 from nupyml.registry import all_estimators, all_modules
 from nupyml.timeseries import DeepAR
 
 from persistence_cases import same
-from seeding_cases import FUNCTIONS, UNLISTED, check_arguments, run, snapshot
+from seeding_cases import FUNCTIONS, UNLISTED, check_arguments, draw_methods, run, snapshot
 
 # Arguments with equal sizes where the class permits it, so equal shapes are frequent.
 _AE = {"n_features": 4, "latent_dim": 4, "hidden": (4, 4)}
@@ -71,6 +75,7 @@ MODULES = {
     "nn.HighwayNetwork": {"dim": 4},
     "nn.HyperNetwork": {"context_dim": 4, "in_dim": 4, "out_dim": 4, "hidden": 4},
     "nn.KAN": {"in_dim": 4, "out_dim": 4},
+    "nn.LeNet5": {"n_classes": 4},
     "nn.LSTM": {"input_size": 4, "hidden_size": 4},
     "nn.Linear": {"in_features": 4, "out_features": 4},
     "nn.LinearAttention": {"embed_dim": 4},
@@ -197,8 +202,13 @@ def under_two_global_seeds(make):
 
 @pytest.mark.parametrize("name", sorted(MODULES))
 def test_only_the_seed_decides_a_module(name):
-    (first, second), moved = under_two_global_seeds(
-        lambda: snapshot(build(name, 0).state_dict()))
+    def made():
+        model = build(name, 0)
+        # a conditional model samples for given labels, and is not called
+        drawn = [method(3) for _, method in draw_methods(model)]
+        return snapshot((model.state_dict(), drawn))
+
+    (first, second), moved = under_two_global_seeds(made)
     assert same(first, second) and not moved
 
 
@@ -272,16 +282,14 @@ _NO_DATA = {
     "a file, a name or an export input": """path path_or_model name names language
         example_inputs vocabulary row weights""",
     "a matrix, a tensor or a factor of a given meaning": """A1 A2 A_ub D1 D2 K Kt L P R S W
-        X_binned X_pool X_source X_target X_test X_train Xs Xt Y a b b_ub c cores core
+        X_binned X_pool X_source X_target X_test X_train Xs Xt Y b_ub c cores core
         matrices matrix tensor shape mode rank ranks max_rank q v""",
-    "a graph, a flow, a model of factors or a set system": """source sink capacity graph graphs
-        factors query sets""",
+    "a graph, a flow, a model of factors or a set system": """sink capacity graph graphs factors sets""",
     "an image, or a part or a setting of one": """area bg_seeds boxes desc1 desc2 dst edges
         fg_seeds frame1 frame2 frequency glcm hash1 hash2 hit ii img1 img2 init_snake lab lap
-        marker markers mask points pts1 pts2 radii reference response src template window
-        x0 x1 y0 y1 n_seams""",
+        marker markers mask points pts1 pts2 radii response src template x1 y0 n_seams""",
     "a signal, a filter or a series setting": """coeffs cutoff delays down up length order
-        period sensors series sos width lsf knots r xi gamma""",
+        period sensors series sos width lsf knots r xi""",
     "text, a sequence, a corpus or transactions": """array candidate context corpus corpus_a
         corpus_b counts doc1 doc2 documents embeddings hypothesis max_len ngram senses sequence
         sequences start tokens topics transactions vocab frequencies external_utility
@@ -297,8 +305,10 @@ _NO_DATA = {
         logged_propensity logging_policy target_policy target_propensity treatment features
         y_control_post y_control_pre y_treated_post y_treated_pre y_source y_train y_test""",
     "a number or an object that sets the problem": """alpha delta n n_bins n_features n_samples
-        k T tau thresh dim max_norm params inputs task_grads bundles bin_edges cost
+        T tau thresh dim max_norm params inputs task_grads bundles bin_edges cost
         param_name param_range feature feature_a feature_b objectives""",
+    "a name with another meaning in each function": """a b gamma k query reference source window
+        x0 y1""",
 }
 NO_DATA = {p: reason for reason, names in _NO_DATA.items() for p in names.split()}
 
@@ -368,6 +378,91 @@ def test_the_seed_of_a_forecaster_decides_its_paths():
     assert np.array_equal(model.forecast(3, n_samples=4)[1], paths)
     assert np.array_equal(model.forecast(3, n_samples=4, random_state=0)[1], paths)
     assert not np.array_equal(model.forecast(3, n_samples=4, random_state=1)[1], paths)
+
+
+def _mixture():
+    return GaussianMixture(2, random_state=0).fit(np.random.RandomState(0).normal(size=(40, 2)))
+
+
+def _gaussian_hmm():
+    return GaussianHMM(2, random_state=0).fit(np.random.RandomState(0).normal(size=(40, 2)))
+
+
+def _multinomial_hmm():
+    return MultinomialHMM(2, random_state=0).fit(np.random.RandomState(0).randint(0, 3, 40))
+
+
+def _semi_markov():
+    X = np.random.RandomState(0).normal(size=(40, 2))
+    return HiddenSemiMarkovModel(2, random_state=0).fit(X)
+
+
+@pytest.mark.parametrize("make", [_mixture, _gaussian_hmm, _multinomial_hmm, _semi_markov])
+def test_the_seed_of_a_model_decides_its_samples(make):
+    model = make()
+    drawn = snapshot(model.sample(20))
+    np.random.seed(1)
+    assert same(snapshot(model.sample(20)), drawn)
+    assert same(snapshot(model.sample(20, random_state=0)), drawn)
+    assert not same(snapshot(model.sample(20, random_state=1)), drawn)
+
+
+@pytest.mark.parametrize("cls", [nn.EnergyBasedModel, nn.Glow, nn.RealNVP])
+def test_the_generator_of_a_network_decides_its_samples_and_its_loss(cls):
+    def drawn():
+        model = cls(2, rng=0)
+        outputs = [model.sample(3), model.sample(3)]
+        if cls is nn.EnergyBasedModel:
+            outputs.append(model.loss(np.ones((4, 2))).data)
+        return snapshot([o.data if isinstance(o, Tensor) else o for o in outputs])
+
+    np.random.seed(1)
+    first = drawn()
+    np.random.seed(2)
+    assert same(drawn(), first)
+    # the generator goes on, so a second call gives new draws
+    assert not same(first[0], first[1])
+    # an explicit seed wins
+    model = cls(2, rng=0)
+    np.testing.assert_array_equal(model.sample(3, rng=4), model.sample(3, rng=4))
+    if cls is nn.EnergyBasedModel:
+        x = np.ones((4, 2), "f4")
+        assert model.loss(x, rng=4).data == model.loss(x, rng=4).data
+        assert model.loss(x, rng=4).data != model.loss(x, rng=5).data
+        # with no argument the loss goes on in the generator, as the samples do
+        assert model.loss(x).data != model.loss(x).data
+
+
+@pytest.mark.parametrize("cls", [nn.EnergyBasedModel, nn.Glow, nn.RealNVP])
+def test_a_pickle_without_a_generator_draws_from_the_global_state(cls):
+    old = cls(2, rng=0)
+    del old._rng                 # the state that a version without the attribute wrote
+    model = pickle.loads(pickle.dumps(old))
+    np.random.seed(1)
+    drawn = model.sample(3)
+    np.testing.assert_array_equal(drawn, model.sample(3, rng=np.random.RandomState(1)))
+    if cls is nn.EnergyBasedModel:
+        assert np.isfinite(model.loss(np.ones((4, 2), "f4")).data)
+
+
+def test_a_method_that_draws_with_a_size_is_found():
+    class Model:
+        def sample(self, x0, n_samples):
+            pass
+
+        def generate(self, max_len=20):
+            pass
+
+        def simulate(self, n):
+            pass
+
+        def draw(self, size):
+            pass
+
+        def rvs(self, n_samples=1):
+            pass
+
+    assert [name for name, _ in draw_methods(Model())] == ["generate", "simulate", "draw", "rvs"]
 
 
 def test_the_hash_seed_does_not_order_the_pieces_of_a_tokenizer():

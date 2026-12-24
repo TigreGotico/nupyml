@@ -84,7 +84,9 @@ def test_shrinkage_equals_scikit_learn(shrinkage):
     ours = LinearDiscriminantAnalysis(shrinkage=shrinkage, reg=0).fit(X, y)
     theirs = SkLDA(solver="lsqr", shrinkage=shrinkage, store_covariance=True).fit(X, y)
     np.testing.assert_allclose(ours.covariance_, theirs.covariance_, rtol=1e-9, atol=1e-12)
-    np.testing.assert_allclose(ours.coef_, theirs.coef_, rtol=1e-6, atol=1e-9)
+    # lsqr holds coef_ about 0, nupyml about the mean of X
+    about_mean = theirs.coef_ - theirs.priors_ @ theirs.coef_
+    np.testing.assert_allclose(ours.coef_, about_mean, rtol=1e-6, atol=1e-9)
     np.testing.assert_allclose(ours.predict_proba(X), theirs.predict_proba(X), atol=1e-6)
 
 

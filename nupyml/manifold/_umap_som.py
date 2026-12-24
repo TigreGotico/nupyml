@@ -54,6 +54,8 @@ class UMAP(BaseEstimator, TransformerMixin):
 
     def fit_transform(self, X, y=None):
         X = check_array(X)
+        if len(X) < 2:
+            raise ValueError(f"UMAP needs at least 2 rows, got {len(X)}")
         rng = check_random_state(self.random_state)
         n = len(X)
         k = min(self.n_neighbors, n - 1)

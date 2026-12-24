@@ -132,6 +132,10 @@ class HDBSCAN(BaseEstimator, ClusterMixin):
     leaves its cluster over the largest one in that cluster, and 0 for noise.
     ``linkage_matrix_`` is the single-linkage tree in the scipy format.
 
+    Many pairs have the same mutual-reachability distance. All merges at one distance
+    are one split here, so the result does not depend on the order of the rows.
+    scikit-learn splits them one at a time, so its labels can differ from these.
+
     The fit takes ``O(n^2)`` time and memory for ``n (n - 1) / 2`` distances.
     """
 

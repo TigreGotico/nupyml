@@ -61,7 +61,10 @@ def scaled_dot_product_attention(q, k, v, mask=None):
     """
     d = q.shape[-1]
     scores = (q @ k.swapaxes(-1, -2)) * (1.0 / np.sqrt(d))
-    if mask is not None:
+    if isinstance(mask, Tensor):
+        scores = scores + Tensor.where(mask, Tensor(0.0, dtype=scores.dtype),
+                                       Tensor(-1e9, dtype=scores.dtype))
+    elif mask is not None:
         neg = np.where(mask, 0.0, -1e9)
         scores = scores + Tensor(neg, dtype=scores.dtype)
     attn = F.softmax(scores, axis=-1)
@@ -193,6 +196,10 @@ class PositionalEncoding(Module):
 
     Being fixed rather than learned, it also extends to sequences longer than
     anything seen in training.
+
+    The table has ``max_len`` positions, the longest input. An ONNX export with
+    a dynamic sequence axis holds the whole table; one with a fixed axis holds
+    the rows of the traced length.
     """
 
     def __init__(self, embed_dim, max_len=5000):
@@ -206,8 +213,7 @@ class PositionalEncoding(Module):
         self.pe = pe
 
     def forward(self, x):
-        T = x.shape[1]
-        return x + Tensor(self.pe[None, :T, :], dtype=x.dtype)
+        return x + Tensor.first_rows(self.pe[None], x)
 
 
 __all__ = ["scaled_dot_product_attention", "MultiHeadAttention", "causal_mask",
