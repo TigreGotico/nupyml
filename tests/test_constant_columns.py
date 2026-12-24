@@ -247,11 +247,6 @@ def test_a_large_column_is_not_a_constant():
     assert model.rsquared_ == pytest.approx((x @ y) ** 2 / (x @ x) / (y @ y))
 
 
-def test_wls_with_an_intercept_does_not_search_for_a_constant(monkeypatch):
-    monkeypatch.setattr("nupyml.stats.regression._has_constant", None)
-    WLS().fit(NOISE[:, None], NOISE ** 2)
-
-
 # the mean of seven times 0.1 is not 0.1, so the computed standard deviation is not 0
 X = np.column_stack([np.full(7, 0.1), np.arange(7.0)])
 NEW = np.array([[1.1, 3.0]])

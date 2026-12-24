@@ -158,3 +158,45 @@ def test_the_series_tests_do_not_depend_on_the_level():
     np.testing.assert_allclose(adf_test(x + 1e8)[0], adf_test(x)[0], rtol=1e-5)
     np.testing.assert_allclose(granger_causality(y + 1e8, x + 1e8),
                                granger_causality(y, x), rtol=1e-5)
+
+
+@pytest.mark.parametrize("size", [1e-300, 1e300])
+@pytest.mark.parametrize("cov_type", ["nonrobust", "HC3"])
+def test_a_column_near_the_limits_of_a_float(size, cov_type):
+    X, y = table(1.0)
+    plain = OLS(cov_type=cov_type).fit(X, y)
+    model = OLS(cov_type=cov_type).fit(X * [size, 1.0], y)
+    units = np.array([1.0, size, 1.0])
+    np.testing.assert_allclose(model.params_ * units, plain.params_, rtol=1e-9)
+    np.testing.assert_allclose(model.bse_ * units, plain.bse_, rtol=1e-9)
+    assert model.fvalue_ == pytest.approx(plain.fvalue_)
+
+
+@pytest.mark.parametrize("cls", [OLS, WLS])
+def test_float32_columns_that_add_up_to_a_constant(cls):
+    X = (np.random.RandomState(0).dirichlet([1, 1, 1], 12) * 3).astype(np.float32)
+    y = table(1.0)[1]
+    model = cls(fit_intercept=False).fit(X, y)
+    full = y - X @ np.linalg.lstsq(X.astype(float), y, rcond=None)[0]
+    assert model.rsquared_ == pytest.approx(1 - full @ full / ((y - y.mean()) ** 2).sum())
+
+
+def test_a_column_that_is_1_in_the_rows_with_a_weight_is_a_constant():
+    X, y = table(1.0)
+    w = np.r_[np.ones(9), np.zeros(3)]
+    ones = np.r_[np.ones(9), 2.0, 3.0, 4.0]
+    model = WLS(fit_intercept=False).fit(np.column_stack([ones, X]), y, sample_weight=w)
+    plain = WLS().fit(X, y, sample_weight=w)
+    assert model.rsquared_ == pytest.approx(plain.rsquared_)
+
+
+@pytest.mark.parametrize("noise, constant", [(0.0, True), (1e-9, False)])
+def test_the_search_for_a_constant_on_a_tall_table(noise, constant):
+    rng = np.random.RandomState(5)
+    X = np.column_stack([1 + noise * rng.randn(200000), rng.randn(200000)])
+    y = 3.0 + rng.randn(200000)
+    model = OLS(fit_intercept=False).fit(X, y)
+    resid = y - X @ np.linalg.lstsq(X, y, rcond=None)[0]
+    reference = (y - y.mean()) if constant else y
+    assert model.rsquared_ == pytest.approx(1 - resid @ resid / (reference @ reference),
+                                            abs=1e-9)

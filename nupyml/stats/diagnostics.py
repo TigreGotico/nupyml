@@ -18,7 +18,7 @@ from ._linalg import least_squares
 
 def _project(Z, y):
     """The least squares fit of ``y`` on the columns of ``Z``, and their rank."""
-    coef, _, rank = least_squares(Z, y)
+    coef, _, rank, _ = least_squares(Z, y)
     return Z @ coef, rank
 
 
@@ -106,8 +106,9 @@ def white_test(resid, X):
     ss_res = np.sum((r2 - fitted) ** 2)
     r_squared = 1 - ss_res / ss_tot if ss_tot > 0 and np.ptp(r2) else 0.0
     stat = n * r_squared                             # n * R^2 ~ chi2
-    df = rank - 1            # a column that repeats tests nothing more
-    return float(stat), float(stats.chi2.sf(stat, df))
+    # a column that repeats tests nothing more
+    df = max(rank - 1, 0)
+    return float(stat), float(stats.chi2.sf(stat, df)) if df else 1.0
 
 
 def jarque_bera(x):
@@ -159,7 +160,7 @@ def adf_test(x, max_lag=None):
     for lag in range(1, max_lag + 1):
         cols.append(dx[rows - lag:-lag])
     Z = np.column_stack(cols)
-    beta, half, rank = least_squares(Z, Y)
+    beta, half, rank, _ = least_squares(Z, Y)
     resid = Y - Z @ beta
     se = np.sqrt((resid @ resid) / (len(Y) - rank)
                  * np.einsum("ij,ij->i", half, half))

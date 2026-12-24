@@ -12,23 +12,39 @@ def _triangle(A):
     return np.linalg.qr(A, mode="r")
 
 
-def least_squares(X, y):
-    """Fit ``y`` on the columns of ``X``; return ``(coef, half, rank)``.
+def least_squares(X, y, one=None, precision=0.0):
+    """Fit ``y`` on the columns of ``X``; return ``(coef, half, rank, constant)``.
 
     ``half @ half.T`` is ``pinv(X.T @ X)``, and the columns of ``X @ half`` are
     orthonormal. Each column is divided by its largest value, so that a column
-    of large values does not hide the others. ``coef`` comes from the QR of the
-    table and ``y`` together: a product of ``pinv(X)`` with ``y`` loses digits.
+    of large or small values counts as the others do. ``coef`` comes from the QR
+    of the table and ``y`` together: a product of ``pinv(X)`` with ``y`` loses
+    digits.
+
+    ``constant`` says whether ``one`` is a sum of the columns, apart from the
+    rounding of the columns, whose relative size is ``precision``. It is
+    ``False`` without ``one``.
     """
-    p = X.shape[1]
+    n, p = X.shape
     size = np.abs(X).max(axis=0, initial=0.0)
     size[size == 0] = 1.0
-    R = _triangle(np.column_stack([X / size, y]))
+    R = _triangle(np.column_stack([X / size, y] if one is None else [X / size, y, one]))
     U, s, Vt = np.linalg.svd(R[:, :p])
-    rank = int((s > max(X.shape) * np.finfo(float).eps * s.max(initial=0.0)).sum())
-    half = Vt[:rank].T / s[:rank] / size[:, None]
+    eps = np.finfo(float).eps
+    rank = int((s > max(n, p) * eps * s.max(initial=0.0)).sum())
+    U, s, row_space, null_space = U[:, :rank], s[:rank], Vt[:rank].T, Vt[rank:].T
+    constant = False
+    if one is not None:
+        target = R[:, -1]
+        inside = U.T @ target
+        weights = np.abs(row_space @ (inside / s))
+        # the largest error that rounding leaves, for an exact sum of columns
+        limit = max(max(n, p) * eps, 8 * precision) * (
+            np.linalg.norm(target) + weights @ np.linalg.norm(R[:, :p], axis=0))
+        constant = bool(np.linalg.norm(target - U @ inside) <= limit)
+    half = row_space / s / size[:, None]
     if rank < p:
         # of all solutions, the shortest in the units of X
-        null = np.linalg.qr(Vt[rank:].T / size[:, None])[0]
+        null = np.linalg.qr(null_space / size[:, None])[0]
         half -= null @ (null.T @ half)
-    return half @ (U[:, :rank].T @ R[:, p]), half, rank
+    return half @ (U.T @ R[:, p]), half, rank, constant
