@@ -1,8 +1,8 @@
 # Changelog
 
-## [4.5.0a2](https://github.com/TigreGotico/nupyml/tree/4.5.0a2) (2026-12-24)
+## [4.5.0a3](https://github.com/TigreGotico/nupyml/tree/4.5.0a3) (2026-12-24)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.2a5...4.5.0a2)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.2a5...4.5.0a3)
 
 **Merged pull requests:**
 
