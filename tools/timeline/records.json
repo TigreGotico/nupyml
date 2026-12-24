@@ -6264,6 +6264,20 @@
    "year": 1967
   }
  ],
+ "conditional monte carlo for normal samples|trotter|1956": [
+  {
+   "authors": [
+    "H. F. Trotter",
+    "J. W. Tukey"
+   ],
+   "pages": "64-79",
+   "title": "Conditional Monte Carlo for Normal Samples",
+   "type": "book-chapter",
+   "venue": "Symposium on Monte Carlo Methods",
+   "via": "reference",
+   "year": 1956
+  }
+ ],
  "conditional neural processes|garnelo|2018": [
   {
    "arxiv": "1807.01613",
@@ -9142,6 +9156,25 @@
    "year": 2020
   }
  ],
+ "estimating means of bounded random variables by betting|waudby smith|2023": [
+  {
+   "authors": [
+    "Ian Waudby-Smith",
+    "Aaditya Ramdas"
+   ],
+   "doi": "10.1093/jrsssb/qkad009",
+   "issue": "1",
+   "online": 2023,
+   "pages": "1-27",
+   "publisher": "Oxford University Press (OUP)",
+   "title": "Estimating means of bounded random variables by betting",
+   "type": "journal-article",
+   "venue": "Journal of the Royal Statistical Society Series B: Statistical Methodology",
+   "via": "crossref",
+   "volume": "86",
+   "year": 2024
+  }
+ ],
  "estimating mutual information|kraskov|2004": [
   {
    "arxiv": "cond-mat/0305641",
@@ -9749,6 +9782,44 @@
    "via": "crossref",
    "volume": "63",
    "year": 2006
+  }
+ ],
+ "face description with local binary patterns application to face recognition|ahonen|2006": [
+  {
+   "authors": [
+    "T. Ahonen",
+    "A. Hadid",
+    "M. Pietikainen"
+   ],
+   "doi": "10.1109/tpami.2006.244",
+   "issue": "12",
+   "pages": "2037-2041",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Face Description with Local Binary Patterns: Application to Face Recognition",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Pattern Analysis and Machine Intelligence",
+   "via": "crossref",
+   "volume": "28",
+   "year": 2006
+  }
+ ],
+ "face recognition with local binary patterns|ahonen|2004": [
+  {
+   "authors": [
+    "Timo Ahonen",
+    "Abdenour Hadid",
+    "Matti Pietikäinen"
+   ],
+   "doi": "10.1007/978-3-540-24670-1_36",
+   "issue": "",
+   "pages": "469-481",
+   "publisher": "Springer Berlin Heidelberg",
+   "title": "Face Recognition with Local Binary Patterns",
+   "type": "book-chapter",
+   "venue": "Lecture Notes in Computer Science",
+   "via": "crossref",
+   "volume": "",
+   "year": 2004
   }
  ],
  "facenet a unified embedding for face recognition and clustering|schroff|2015": [
@@ -12255,6 +12326,44 @@
    "year": 2016
   }
  ],
+ "hyperdimensional biosignal processing a case study for emg based hand gesture recognition|rahimi|2016": [
+  {
+   "authors": [
+    "Abbas Rahimi",
+    "Simone Benatti",
+    "Pentti Kanerva",
+    "Luca Benini",
+    "Jan M. Rabaey"
+   ],
+   "doi": "10.1109/icrc.2016.7738683",
+   "issue": "",
+   "pages": "1-8",
+   "publisher": "IEEE",
+   "title": "Hyperdimensional biosignal processing: A case study for EMG-based hand gesture recognition",
+   "type": "proceedings-article",
+   "venue": "2016 IEEE International Conference on Rebooting Computing (ICRC)",
+   "via": "crossref",
+   "volume": "",
+   "year": 2016
+  }
+ ],
+ "hyperdimensional computing an introduction to computing in distributed representation with|kanerva|2009": [
+  {
+   "authors": [
+    "Pentti Kanerva"
+   ],
+   "doi": "10.1007/s12559-009-9009-8",
+   "issue": "2",
+   "pages": "139-159",
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Hyperdimensional Computing: An Introduction to Computing in Distributed Representation with High-Dimensional Random Vectors",
+   "type": "journal-article",
+   "venue": "Cognitive Computation",
+   "via": "crossref",
+   "volume": "1",
+   "year": 2009
+  }
+ ],
  "hyperloglog the analysis of a near optimal cardinality estimation algorithm|flajolet|2007": [
   {
    "authors": [
@@ -12686,6 +12795,25 @@
    "via": "page",
    "volume": "17",
    "year": 2004
+  }
+ ],
+ "incremental linear discriminant analysis for classification of data streams|pang|2005": [
+  {
+   "authors": [
+    "S. Pang",
+    "S. Ozawa",
+    "N. Kasabov"
+   ],
+   "doi": "10.1109/tsmcb.2005.847744",
+   "issue": "5",
+   "pages": "905-914",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Incremental Linear Discriminant Analysis for Classification of Data Streams",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Systems, Man and Cybernetics, Part B (Cybernetics)",
+   "via": "crossref",
+   "volume": "35",
+   "year": 2005
   }
  ],
  "indexing by latent semantic analysis|deerwester|1990": [
@@ -14224,6 +14352,21 @@
    "year": 2004
   }
  ],
+ "lifelong machine learning with deep streaming linear discriminant analysis|hayes|2019": [
+  {
+   "arxiv": "1909.01520",
+   "authors": [
+    "Tyler L. Hayes",
+    "Christopher Kanan"
+   ],
+   "journal_ref": "",
+   "title": "Lifelong Machine Learning with Deep Streaming Linear Discriminant Analysis",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2019
+  }
+ ],
  "lightgbm a highly efficient gradient boosting decision tree|ke|2017": [
   {
    "authors": [
@@ -14780,6 +14923,30 @@
    "via": "crossref",
    "volume": "",
    "year": 2016
+  }
+ ],
+ "matryoshka representation learning|kusupati|2022": [
+  {
+   "arxiv": "2205.13147",
+   "authors": [
+    "Aditya Kusupati",
+    "Gantavya Bhatt",
+    "Aniket Rege",
+    "Matthew Wallingford",
+    "Aditya Sinha",
+    "Vivek Ramanujan",
+    "William Howard-Snyder",
+    "Kaifeng Chen",
+    "Sham Kakade",
+    "Prateek Jain",
+    "Ali Farhadi"
+   ],
+   "journal_ref": "",
+   "title": "Matryoshka Representation Learning",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2022
   }
  ],
  "maximal flow through a network|ford|1956": [
@@ -17725,6 +17892,22 @@
    "year": 1999
   }
  ],
+ "optimal and adaptive off policy evaluation in contextual bandits|wang|2016": [
+  {
+   "arxiv": "1612.01205",
+   "authors": [
+    "Yu-Xiang Wang",
+    "Alekh Agarwal",
+    "Miroslav Dudik"
+   ],
+   "journal_ref": "International Conference on Machine Learning (pp. 3589-3597) (2017)",
+   "title": "Optimal and Adaptive Off-policy Evaluation in Contextual Bandits",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2016
+  }
+ ],
  "optimal combination forecasts for hierarchical time series|hyndman|2007": [
   {
    "authors": [
@@ -20626,6 +20809,23 @@
    "via": "crossref",
    "volume": "13",
    "year": 1966
+  }
+ ],
+ "sequential tests of statistical hypotheses|wald|1945": [
+  {
+   "authors": [
+    "A. Wald"
+   ],
+   "doi": "10.1214/aoms/1177731118",
+   "issue": "2",
+   "pages": "117-186",
+   "publisher": "Institute of Mathematical Statistics",
+   "title": "Sequential Tests of Statistical Hypotheses",
+   "type": "journal-article",
+   "venue": "The Annals of Mathematical Statistics",
+   "via": "crossref",
+   "volume": "16",
+   "year": 1945
   }
  ],
  "session based recommendations with recurrent neural networks|hidasi|2015": [
@@ -23939,6 +24139,23 @@
    "year": 1970
   }
  ],
+ "the self normalized estimator for counterfactual learning|swaminathan|2015": [
+  {
+   "authors": [
+    "Adith Swaminathan",
+    "Thorsten Joachims"
+   ],
+   "issue": "",
+   "pages": "",
+   "title": "The Self-Normalized Estimator for Counterfactual Learning",
+   "type": "article",
+   "url": "https://proceedings.neurips.cc/paper_files/paper/2015/hash/39027dfad5138c9ca0c474d71db915c3-Abstract.html",
+   "venue": "Advances in Neural Information Processing Systems",
+   "via": "page",
+   "volume": "28",
+   "year": 2015
+  }
+ ],
  "the self organizing map|kohonen|1990": [
   {
    "authors": [
@@ -25459,6 +25676,37 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2016
+  }
+ ],
+ "weighted average importance sampling and defensive mixture distributions|hesterberg|1995": [
+  {
+   "authors": [
+    "Tim C. Hesterberg"
+   ],
+   "doi": "10.1080/00401706.1995.10484303",
+   "pages": "185-194",
+   "title": "Weighted Average Importance Sampling and Defensive Mixture Distributions",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/9aa5bb7c0cc2c64205395eafdb86b4e3514f2f6d",
+   "venue": "",
+   "via": "semanticscholar",
+   "volume": "37",
+   "year": 1995
+  },
+  {
+   "authors": [
+    "Tim Hesterberg"
+   ],
+   "doi": "10.1080/00401706.1995.10484303",
+   "issue": "2",
+   "pages": "185-194",
+   "publisher": "Informa UK Limited",
+   "title": "Weighted Average Importance Sampling and Defensive Mixture Distributions",
+   "type": "journal-article",
+   "venue": "Technometrics",
+   "via": "crossref",
+   "volume": "37",
+   "year": 1995
   }
  ],
  "weighted random sampling with a reservoir|efraimidis|2006": [

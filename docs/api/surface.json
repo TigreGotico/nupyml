@@ -104,6 +104,8 @@
    "difference_in_differences",
    "notears_linear",
    "propensity_score",
+   "self_normalized_ips",
+   "switch_estimator",
    "uplift_score"
   ]
  },
@@ -217,7 +219,8 @@
   "class_names": [
    "LinearDiscriminantAnalysis",
    "QuadraticDiscriminantAnalysis",
-   "RegularizedDiscriminantAnalysis"
+   "RegularizedDiscriminantAnalysis",
+   "StreamingLinearDiscriminantAnalysis"
   ],
   "function_names": []
  },
@@ -564,6 +567,8 @@
   "class_names": [
    "BagOfVisualWords",
    "GaussianMixtureBackground",
+   "HOGDetector",
+   "LBPFaceRecognizer",
    "MeanShiftSegmentation",
    "MotionHistory",
    "SingleGaussianBackground",
@@ -963,6 +968,7 @@
  "neighbors": {
   "class_names": [
    "GLVQClassifier",
+   "HyperdimensionalClassifier",
    "KDTree",
    "KNNDensity",
    "KNeighborsClassifier",
@@ -1107,6 +1113,8 @@
    "MaskedAutoEncoder",
    "MaskedLinear",
    "MaskingAugment",
+   "MatryoshkaEncoder",
+   "MatryoshkaLoss",
    "MaxPool2d",
    "Maxout",
    "Mish",
@@ -1597,11 +1605,13 @@
  },
  "stats": {
   "class_names": [
+   "BettingConfidenceSequence",
    "GLM",
    "Logit",
    "OLS",
    "Poisson",
    "Probit",
+   "SPRT",
    "WLS"
   ],
   "function_names": [

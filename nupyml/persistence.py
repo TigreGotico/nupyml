@@ -23,6 +23,7 @@ import inspect
 import json
 import math
 import os
+import re
 import sys
 import types
 import warnings
@@ -73,8 +74,29 @@ def _estimator_name(cls):
     return f"{cls.__module__.split('.')[1]}.{cls.__name__}"
 
 
-def _version_line(text):
-    return tuple(text.split(".")[:2])
+def _version_key(text):
+    """A version such as ``4.9.0a1`` as a tuple that sorts, or None for other text."""
+    pattern = r"(\d+)\.(\d+)\.(\d+)(?:(a|b|rc)(\d+))?"
+    match = re.fullmatch(pattern, text) if type(text) is str else None
+    if match is None:
+        return None
+    major, minor, build, stage, number = match.groups()
+    # "z" sorts a final release after its "a", "b" and "rc" prereleases
+    return int(major), int(minor), int(build), stage or "z", int(number or 0)
+
+
+def _parameter_misfits(obj, saved):
+    """Say which constructor parameters the file and the class of ``obj`` do not share."""
+    name = _estimator_name(type(obj))
+    known = type(obj)._get_param_names()
+    messages = [f"the file has the parameter {p!r} of {name}, which this class does not take"
+                for p in saved if p not in known]
+    # getattr_static also finds a default that the class holds for an older file
+    missing = object()
+    messages += [f"the file lacks the parameter {p!r} of {name}, so get_params and clone "
+                 "of the loaded model fail"
+                 for p in known if inspect.getattr_static(obj, p, missing) is missing]
+    return messages
 
 
 def _named(module_name, name):
@@ -393,6 +415,11 @@ class _Reader:
                         raise ValueError(f"the file sets the attribute {name}")
                     setattr(obj, name, self.node(value))
 
+    def misfits(self):
+        return [message for obj, entry in zip(self.objects, self.table)
+                if "__estimator__" in entry
+                for message in _parameter_misfits(obj, entry.get("params", {}))]
+
     def array(self, key):
         if key not in self.arrays:
             if key not in self.archive.files:
@@ -488,16 +515,26 @@ class _Reader:
 def load(path):
     """Return the estimator that ``save`` wrote to ``path``.
 
-    A file from another ``major.minor`` version of nupyml loads with a warning.
+    A ``UserWarning`` tells that a newer nupyml wrote the file, that its version
+    cannot be read, or that the constructor parameters of a saved estimator are
+    not those of its class. An older version alone gives no warning.
     """
     with np.load(path, allow_pickle=False) as archive:
         header = json.loads(archive["header"].tobytes().decode("utf-8"))
         if header.get("format") != FORMAT:
             raise ValueError(f"unknown file format {header.get('format')!r}, "
                              f"this nupyml reads format {FORMAT}")
-        if _version_line(header["nupyml"]) != _version_line(VERSION_STR):
-            warnings.warn(f"the file was written by nupyml {header['nupyml']}, "
-                          f"this is {VERSION_STR}", UserWarning, stacklevel=2)
+        written = header.get("nupyml")
+        key = _version_key(written)
+        if key is None:
+            warnings.warn(f"the file states a nupyml version that cannot be read: {written!r}",
+                          UserWarning, stacklevel=2)
+        elif key > _version_key(VERSION_STR):
+            warnings.warn(f"the file was written by nupyml {written}, which is newer than "
+                          f"this nupyml {VERSION_STR}", UserWarning, stacklevel=2)
         reader = _Reader(header, archive)
         reader.build_objects()
+        # a forest holds many estimators of one class: each message once for the file
+        for message in dict.fromkeys(reader.misfits()):
+            warnings.warn(message, UserWarning, stacklevel=2)
         return reader.node(header["root"])
