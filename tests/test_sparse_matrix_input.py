@@ -10,7 +10,9 @@ import numpy as np
 import pytest
 import scipy.sparse as sp
 
-from nupyml.base import get_tags
+from nupyml.base import BaseEstimator, get_tags
+from nupyml.ensemble import BaggingClassifier
+from nupyml.model_selection import GridSearchCV, cross_val_score
 from nupyml.preprocessing import FunctionTransformer
 from nupyml.registry import all_estimators
 from nupyml.utils import check_array
@@ -127,7 +129,41 @@ def test_splits_of_a_sparse_matrix_are_sparse_arrays():
     assert set(seen) == {sp.csr_array}
 
 
-@pytest.mark.parametrize("name,kind", [("embed.HashEmbedding", "text"), ("topic.BM25Plus", "tokens"),
+class Recorder(BaseEstimator):
+    """Keeps the types of the tables that it gets."""
+    _estimator_type = "classifier"
+    seen = set()
+
+    def fit(self, X, y=None):
+        self.seen.add(type(X))
+        self.classes_ = np.unique(y)
+        return self
+
+    def predict(self, X):
+        self.seen.add(type(X))
+        return np.zeros(X.shape[0], dtype=int)
+
+    def predict_proba(self, X):
+        self.seen.add(type(X))
+        return np.full((X.shape[0], len(self.classes_)), 1 / len(self.classes_))
+
+    def score(self, X, y):
+        return float(np.mean(self.predict(X) == y))
+
+
+@pytest.mark.parametrize("run", [
+    lambda model, X, y: cross_val_score(model, X, y),
+    lambda model, X, y: GridSearchCV(model, {}).fit(X, y).predict(X),
+    lambda model, X, y: BaggingClassifier(model, n_estimators=2, random_state=0).fit(X, y).predict(X),
+], ids=["cross_val_score", "GridSearchCV", "BaggingClassifier"])
+def test_an_estimator_of_the_user_gets_only_sparse_arrays(run):
+    Recorder.seen.clear()
+    run(Recorder(), sp.csr_matrix(X), TARGETS[0])
+    assert Recorder.seen == {sp.csr_array}
+
+
+@pytest.mark.parametrize("name,kind", [("embed.HashEmbedding", "text"), ("text.HeLI", "text"),
+                                       ("text.LangID", "text"), ("topic.BM25Plus", "tokens"),
                                        ("topic.QueryLikelihood", "tokens")])
 def test_document_estimators_name_their_input(name, kind):
     assert get_tags(make(name, dict(all_estimators())[name]))["input"] == kind

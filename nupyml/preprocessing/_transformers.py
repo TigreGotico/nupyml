@@ -278,8 +278,9 @@ class FunctionTransformer(BaseEstimator, TransformerMixin):
     function (like standardising by the batch's own mean) silently leaks between
     train and test -- keep the function truly stateless.
 
-    The function gets a sparse ``X`` as a CSR matrix, not as a dense copy, so it
-    must be a function that a sparse matrix accepts. ``np.log1p`` is one.
+    The function gets a sparse ``X`` as a ``csr_array``, not as a dense copy, so it
+    must be a function that a sparse array accepts. ``np.log1p`` is one. ``*`` and
+    ``**`` are elementwise there, also when ``X`` was a sparse matrix.
     """
 
     def __init__(self, func=None, inverse_func=None):

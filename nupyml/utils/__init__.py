@@ -160,6 +160,11 @@ def _as_rows(X):
     return X
 
 
+def _no_matrix(X):
+    """``X``, with a ``csr_array`` in the place of an old sparse matrix."""
+    return sp.csr_array(X) if sp.isspmatrix(X) else X
+
+
 def _as_weights(sample_weight, n):
     """``sample_weight`` as a float array with one value for each of the ``n`` rows."""
     w = column_or_1d(sample_weight).astype(np.float64)
