@@ -196,9 +196,10 @@ def test_names_that_would_change_are_refused():
         model = LBPFaceRecognizer().fit(X[:2], np.array(["ana", "bo"], dtype=object))
         with pytest.raises(ValueError, match="NaN"):
             model.partial_fit(X, names)
-    for first, second in (([1, 2], ["ana", "bo"]), (["ana", "bo"], [1, 2])):
+    for first, second in (([1, 2], ["ana", "bo"]), (["ana", "bo"], [1, 2]),
+                          ([1, 2], [b"ana", b"bo"]), (["ana", "bo"], [b"c", b"d"])):
         model = LBPFaceRecognizer().fit(X[:2], first)
-        with pytest.raises(ValueError, match="numbers and strings"):
+        with pytest.raises(ValueError, match="mixes"):
             model.partial_fit(X[2:], second)
         assert model.predict(X[:2]).tolist() == first
 

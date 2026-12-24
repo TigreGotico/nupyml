@@ -156,9 +156,9 @@ class LBPFaceRecognizer(ClassifierMixin, BaseEstimator):
             return self.fit(images, y)
         images, y = self._gallery(images, y)
         self._check_size(images)
+        # numpy would turn a number into text or bytes beside the other names
+        check_labels([*self.labels_, *y])
         labels = np.concatenate([self.labels_, y])
-        if labels.dtype.kind == "U" and not self.labels_.dtype.kind == y.dtype.kind == "U":
-            raise ValueError("The gallery cannot hold numbers and strings as names")
         self.classes_ = np.unique(labels)
         self.histograms_ = np.concatenate([self.histograms_, self._histograms(images)])
         self.labels_ = labels
