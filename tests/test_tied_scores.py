@@ -61,6 +61,7 @@ def test_each_query_has_the_same_weight_in_ndcg():
     assert m.ndcg_score(relevance, score) == pytest.approx((1 + 1 / np.log2(3)) / 2)
     # a query with no relevant item gives 0 and counts in the mean
     assert m.ndcg_score([[1, 0], [0, 0]], score) == pytest.approx(0.5)
+    assert m.ndcg_score([[2], [0]], [[5], [5]]) == 0.5       # one item in each row
 
 
 def test_a_constant_score_gets_the_ndcg_of_a_random_order():
