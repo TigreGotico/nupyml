@@ -158,6 +158,8 @@ class LIME:
         rng = check_random_state(self.random_state)
         x = np.asarray(x, float).ravel()
         background = np.asarray(X_background, float)
+        if len(background) == 0:
+            raise ValueError("X_background has no rows")
         scale = background.std(axis=0)
         # the std of a constant column can be a rounding residue, not 0, and the
         # std of a column with values near 1e-200 underflows to 0
