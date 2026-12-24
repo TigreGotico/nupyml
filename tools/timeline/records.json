@@ -6385,6 +6385,23 @@
    "year": 2006
   }
  ],
+ "connectivity in digital pictures|rosenfeld|1970": [
+  {
+   "authors": [
+    "Azriel Rosenfeld"
+   ],
+   "doi": "10.1145/321556.321570",
+   "issue": "1",
+   "pages": "146-160",
+   "publisher": "Association for Computing Machinery (ACM)",
+   "title": "Connectivity in Digital Pictures",
+   "type": "journal-article",
+   "venue": "Journal of the ACM",
+   "via": "crossref",
+   "volume": "17",
+   "year": 1970
+  }
+ ],
  "consensus clustering a resampling based method for class discovery and visualization of ge|monti|2003": [
   {
    "authors": [
@@ -24245,6 +24262,25 @@
    "via": "crossref",
    "volume": "38",
    "year": 1994
+  }
+ ],
+ "topological structural analysis of digitized binary images by border following|suzuki|1985": [
+  {
+   "authors": [
+    "Satoshi Suzuki",
+    "Keiichi Abe"
+   ],
+   "doi": "10.1016/0734-189X(85)90016-7",
+   "issue": "",
+   "pages": "32-46",
+   "publisher": "",
+   "title": "Topological structural analysis of digitized binary images by border following",
+   "type": "article",
+   "url": "https://zbmath.org/4009850",
+   "venue": "Computer Vision, Graphics, and Image Processing",
+   "via": "zbmath",
+   "volume": "30",
+   "year": 1985
   }
  ],
  "train short test long attention with linear biases enables input length extrapolation|press|2021": [

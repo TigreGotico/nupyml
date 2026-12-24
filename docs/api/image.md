@@ -27,6 +27,7 @@ Read the docstring of each name for its parameters.
 | `blob_detection` | function | `(image, min_sigma=1.0, max_sigma=8.0, n_scales=10, threshold=0.05)` | Find bright regions across SCALE (Lindeberg, 1998). |
 | `block_matching` | function | `(frame1, frame2, block_size=16, search_radius=7)` | For each block of ``frame1``, the shift that finds it again in ``frame2``. |
 | `block_mean_hash` | function | `(image, hash_size=16, size=256)` | Mean of each block of a normalised copy, above the median of the means or not. |
+| `border_following` | function | `(binary)` | Outlines of a binary image and their nesting (Suzuki and Abe, 1985). |
 | `bradley_threshold` | function | `(image, window=None, t=0.15)` | The window mean lowered by the fraction ``t``, from an integral image. |
 | `canny` | function | `(image, sigma=1.0, low=0.1, high=0.2)` | Canny edge detector: thin, connected edges via NMS + hysteresis. |
 | `chamfer_distance_transform` | function | `(binary)` | Distance from each pixel to the nearest FOREGROUND pixel (two-pass chamfer). |

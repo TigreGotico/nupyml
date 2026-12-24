@@ -576,6 +576,7 @@
    "blob_detection",
    "block_matching",
    "block_mean_hash",
+   "border_following",
    "bradley_threshold",
    "canny",
    "chamfer_distance_transform",
