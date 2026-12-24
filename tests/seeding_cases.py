@@ -13,7 +13,7 @@ from nupyml.base import BaseEstimator, get_tags
 from nupyml.embed import feature_hashing
 from nupyml.linear_model import LogisticRegression, Ridge
 from nupyml.naive_bayes import GaussianNB
-from nupyml.utils.estimator_checks import _fit, _make_data
+from nupyml.utils.estimator_checks import HORIZON, _fit, _make_data
 
 from registry_cases import ARGUMENTS
 
@@ -168,14 +168,25 @@ def _check(kind="table", estimator_type=None):
     return _make_data(type("Check", (BaseEstimator,), tags)())
 
 
+# ``predict`` or ``transform`` of these classes does not take the data of ``fit``,
+# and LocalOutlierFactor scores only with ``novelty``.
+OTHER_INPUT = {"BayesianCommitteeMachine", "BayesianPMF", "CorrelationRemover", "Croston",
+               "CrostonSBA", "CrostonTSB", "LocalOutlierFactor", "MatchingNetwork",
+               "PrototypicalNetwork", "Sent2Vec", "Theta", "ThresholdOptimizer"}
+
+
 def _outputs(estimator, X):
     outputs = {}
+    if hasattr(estimator, "forecast"):
+        seeded = "random_state" in inspect.signature(estimator.forecast).parameters
+        outputs["forecast"] = estimator.forecast(HORIZON, **({"random_state": 0} if seeded else {}))
     for method in ("predict", "predict_proba", "decision_function", "transform", "score_samples"):
         if hasattr(estimator, method):
             try:
                 outputs[method] = getattr(estimator, method)(X)
-            except Exception as exc:
-                outputs[method] = type(exc).__name__
+            except Exception:
+                if type(estimator).__name__ not in OTHER_INPUT:
+                    raise
     return outputs
 
 
@@ -254,6 +265,7 @@ RUN = {
     "imbalance.TomekLinks": _resample,
     "isotonic.IsotonicRegression": _on(lambda X, y: (X[:, 0], X[:, 1])),
     "kernel_approximation.AdditiveChi2Sampler": _on(lambda X, y: (np.abs(X),)),
+    "kernel_approximation.SkewedChi2Sampler": _on(lambda X, y: (np.abs(X),)),
     "linear_model.MultiTaskElasticNet": _on(lambda X, y: (X, X[:, :2])),
     "linear_model.MultiTaskLasso": _on(lambda X, y: (X, X[:, :2])),
     "manifold.Isomap": lambda e: e.fit_transform(_check(estimator_type="regressor")[0]),
