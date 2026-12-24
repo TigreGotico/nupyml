@@ -139,6 +139,8 @@ CASES = {
     "nn.MixtureDensityNetwork": case(X),
     "nn.MixtureDensityNetwork/nll": case(X, Fixed(normal(5)), call=method("nll")),
     "nn.SiameseNetwork": case(X, Y, model=lambda: nn.SiameseNetwork(nn.Linear(4, 3, rng=0))),
+    "nn.MatryoshkaLoss": case(X, Y, model=lambda: nn.MatryoshkaLoss(nn.InfoNCELoss(), [2, 4])),
+    "nn.MatryoshkaEncoder": case(X, model=lambda: nn.MatryoshkaEncoder(nn.Linear(4, 4, rng=0), 2)),
     "nn.DeepSets": case(SEQUENCE),
     "nn.SetTransformer": case(SEQUENCE),
     "nn.PointNet": case(SEQUENCE),
