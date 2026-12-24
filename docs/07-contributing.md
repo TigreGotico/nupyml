@@ -1,7 +1,7 @@
 # Contributing
 <!-- agent-hint
 covers: how to add an estimator or a layer, how to test it, and the commit and pull request rules
-source: AGENTS.md, nupyml/base.py, nupyml/utils/estimator_checks.py, tests/, tools/timeline/
+source: AGENTS.md, nupyml/base.py, nupyml/utils/estimator_checks.py, tests/, tools/regenerate.py, tools/timeline/
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
 see: 08-statistics.md
@@ -48,13 +48,52 @@ print(est.predict(np.zeros((2, 2))))
 2. Store each parameter unchanged in `__init__`. Add no validation there.
 3. Learn in `fit` only. End each learned attribute with an underscore. Return `self`.
 4. When `fit` takes input that is not a table of numbers, set the tag `input` in `_estimator_tags`, for example `_estimator_tags = {"input": "text"}`. Run `check_estimator` on the class. See [Estimators](02-estimators.md) for the input kinds.
-5. Export the name in the `__all__` of the subpackage. [The API reference](api/index.md) and `nupyml.registry` are built from `__all__`. Run `PYTHONPATH=. python docs/api/generate.py` to rebuild the reference. A class is public when no part of its module path and no part of its name starts with an underscore, or when a public package holds it under a public name. `tests/test_registry_contract.py` fails when a public class is not in `__all__`. Give an internal class a name that starts with an underscore, and do not import it into a public package under a public name.
-6. Update the class counts in `tests/test_registry.py`. That test runs `check_estimator` on the class. A class that needs a constructor argument gets an entry in `ARGUMENTS` of `tests/registry_cases.py`. When the class fails a check, run `benchmarks/conformance_report.py --only <subpackage>` to list it in `tests/conformance_xfail.json`.
-7. Run `python benchmarks/registry_count.py`. It writes the class counts to `benchmarks/results/registry_count.json`.
-8. Run `PYTHONPATH=. python docs/img/plot_library_map.py`. It writes the figure and its data. Then copy the new counts into the alt text and the table of [the library map](04-library-map.md).
-9. Add a test file `tests/test_<topic>.py`. One file covers one topic.
-10. When you add a public function to `nupyml.feature_selection`, `nupyml.metrics`, `nupyml.ranking.metrics`, `nupyml.sequence.distance` or `nupyml.utils`, a saved file can name it, and `tests/test_persistence.py` fails. Check that the function reads and writes no file, starts no process and imports nothing outside `nupyml`, `numpy`, `scipy` and the standard library. Then run `PYTHONPATH=. python tests/test_persistence.py`. It writes `tests/loadable_functions.json`. See [Save and load](13-save-load.md).
-11. Add a [timeline entry](#add-a-timeline-entry) with the source of the algorithm.
+5. Export the name in the `__all__` of the subpackage. [The API reference](api/index.md) and `nupyml.registry` are built from `__all__`. A class is public when no part of its module path and no part of its name starts with an underscore, or when a public package holds it under a public name. `tests/test_registry_contract.py` fails when a public class is not in `__all__`. Give an internal class a name that starts with an underscore, and do not import it into a public package under a public name.
+6. A class that needs a constructor argument gets an entry in `ARGUMENTS` of `tests/registry_cases.py`. `tests/test_registry.py` runs `check_estimator` on the class. When the class fails a check, run `benchmarks/conformance_report.py --only <subpackage>` to list it in `tests/conformance_xfail.json`.
+7. Add a test file `tests/test_<topic>.py`. One file covers one topic.
+8. When you add a public function to `nupyml.feature_selection`, `nupyml.metrics`, `nupyml.ranking.metrics`, `nupyml.sequence.distance` or `nupyml.utils`, a saved file can name it. Check that the function reads and writes no file, starts no process and imports nothing outside `nupyml`, `numpy`, `scipy` and the standard library. See [Save and load](13-save-load.md).
+9. Add a [timeline entry](#add-a-timeline-entry) with the source of the algorithm.
+10. Run `PYTHONPATH=. python tools/regenerate.py` and commit the files that it changed. See [Rebuild the generated files](#rebuild-the-generated-files).
+
+## Rebuild the generated files
+
+Do not edit a generated file by hand. This command writes the files that a pull request keeps current, and lists the files that changed:
+
+```bash
+PYTHONPATH=. python tools/regenerate.py
+```
+
+It writes the API reference, `tests/registry_names.txt`, `tests/loadable_functions.json` and the timeline data. It also writes the figures of `bench/results.json` and `benchmarks/results/onnx_support.json`, with their data, alt texts and tables. `tests/test_registry.py` compares the registry with `registry_names.txt`, and names each class that the list and the registry do not share. The command also reports each public name that has no timeline entry. With `--check` it changes nothing and exits with code 1 when one of these files is stale. It uses no network and it runs no benchmark. `--help` gives the details.
+
+A new subpackage needs one more line, in `AREAS` of `docs/img/plot_library_map.py`.
+
+## Refresh the aggregates
+
+An aggregate counts the whole library, so each new class changes it. A feature pull request does not change these files:
+
+- `docs/img/library_map.json` and `docs/img/library_map.png`
+- the alt text and the table of the library map
+- `benchmarks/results/registry_count.json`
+
+Refresh them in a `chore:` pull request after a group of merges, and before a release:
+
+```bash
+PYTHONPATH=. python tools/regenerate.py --aggregates
+NUPYML_CHECK_AGGREGATES=1 python -m pytest tests/test_docs.py -q
+```
+
+Without `NUPYML_CHECK_AGGREGATES`, the tests skip the check of the aggregates.
+
+## Merge `dev` into a branch
+
+1. Run `git fetch origin`, then `git --attr-source=origin/dev merge origin/dev`. The option reads `.gitattributes` from `dev`, also when the branch does not have the file yet.
+2. When a generated file or an aggregate has a conflict, take the side of `dev`: `git checkout --theirs -- <file>`. For a documentation page, do this only for a generated part. `tests/test_registry.py` holds no count: take the side of `dev` there too.
+3. When the branch changed an [aggregate](#refresh-the-aggregates), take the file of `dev`, also with no conflict: `git checkout origin/dev -- <file>`.
+4. When `tools/timeline/records.json` or `links.json` has a conflict, keep the blocks of both sides. Each key is one block. Do not drop a record with `"via": "read"` or `"reference"`, because `verify.py` cannot find it again. Then run `python tools/timeline/verify.py`, which looks up each source that has no record.
+5. Run `PYTHONPATH=. python tools/regenerate.py`.
+6. Commit the merge and the files that the command changed.
+
+The files in `tools/timeline/entries/`, `tools/timeline/helpers.txt` and `tests/registry_names.txt` use the `union` merge of git, which keeps the lines of both sides. The tests report a name that is there twice, and `regenerate.py` reports a `+` line that the merge moved or removed. GitHub does not use `.gitattributes`: when GitHub reports a conflict, do these steps in a clone and push.
 
 ## Add a layer
 
@@ -82,14 +121,14 @@ The source is the earliest public work that gives the algorithm in the form that
    ```bash
    python tools/timeline/verify.py
    ```
-3. Look at the page. The `Pages` workflow builds and deploys it from `dev`.
+3. Run `PYTHONPATH=. python tools/regenerate.py`.
+4. Look at the page. The `Pages` workflow builds and deploys it from `dev`.
 
    ```bash
-   PYTHONPATH=. python tools/timeline/build_site.py
    python -m http.server -d site 8080
    ```
 
-`PYTHONPATH=. python tools/timeline/check_links.py` checks the links of the page over the network. Run it by hand after `build_site.py`, and commit `links.json`.
+`PYTHONPATH=. python tools/timeline/check_links.py` checks the links of the page over the network. Run it by hand after `regenerate.py`, and commit `links.json`.
 
 ## Test rules
 

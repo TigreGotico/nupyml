@@ -169,6 +169,46 @@ def test_high_utility_infinite_limit_prunes_at_once(monkeypatch):
     assert len(calls) == 26          # one row total, then one bound for each item
 
 
+@pytest.mark.filterwarnings("error")
+@pytest.mark.parametrize("kind", [np.int8, np.int64])
+def test_high_utility_reaches_the_smallest_numpy_integer_limit(kind):
+    # abs() of this value overflows in its own type
+    lowest = np.iinfo(kind).min
+    mined = high_utility_itemsets([{"a": 1}], {"a": float(lowest)}, kind(lowest))
+    assert mined == [(("a",), float(lowest))]
+
+
+@pytest.mark.filterwarnings("error")
+@pytest.mark.parametrize("kind, unit", [(np.float16, 0.7), (np.float32, 0.1)])
+def test_high_utility_compares_a_narrow_float_limit_in_its_precision(kind, unit):
+    # kind(unit) is above unit in double precision
+    mined = high_utility_itemsets([{"a": 1}], {"a": unit}, kind(unit))
+    assert mined == [(("a",), unit)]
+
+
+def test_high_utility_gives_a_float64_limit_the_slack():
+    # 0.7 + 0.7 + 0.7 is below 2.1 in float
+    mined = high_utility_itemsets([{"a": 1}] * 3, {"a": 0.7}, np.float64(2.1))
+    assert [itemset for itemset, _ in mined] == [("a",)]
+
+
+@pytest.mark.parametrize("min_utility", [0, -1, -5, -20])
+def test_high_utility_returns_only_sets_that_a_transaction_holds(min_utility):
+    rng = np.random.default_rng(0)
+    for _ in range(200):
+        txns = [{item: int(rng.integers(1, 4)) for item in "abcde" if rng.random() < 0.4}
+                for _ in range(rng.integers(1, 5))]
+        profit = {item: int(rng.integers(-4, 5)) for item in "abcde"}
+        expected = {}
+        for size in range(1, 6):
+            for itemset in combinations("abcde", size):
+                rows = [t for t in txns if set(itemset) <= set(t)]
+                utility = sum(t[i] * profit[i] for t in rows for i in itemset)
+                if rows and utility >= min_utility:
+                    expected[itemset] = utility
+        assert dict(high_utility_itemsets(txns, profit, min_utility)) == expected
+
+
 @pytest.mark.parametrize("profit", [1, 0.5])
 def test_high_utility_refuses_a_nan_limit(profit):
     with pytest.raises(ValueError, match="min_utility"):

@@ -1,0 +1,6 @@
+# Files that pull requests add lines to, so a merge keeps the lines of both sides.
+# The tests report a line or a name that is there twice, and regenerate.py
+# reports a "+" line of a timeline entry that a merge moved or removed.
+tools/timeline/entries/*.txt merge=union
+tools/timeline/helpers.txt merge=union
+tests/registry_names.txt merge=union
