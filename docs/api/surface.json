@@ -1537,6 +1537,7 @@
    "LinearChainCRF",
    "MEMM",
    "SPRING",
+   "StochasticEditDistance",
    "StructuredPerceptron",
    "TriangularChainCRF"
   ],
@@ -1705,6 +1706,7 @@
  "text": {
   "class_names": [
    "AhoCorasick",
+   "FastTextClassifier",
    "GzipClassifier",
    "HeLI",
    "KneserNeyLM",

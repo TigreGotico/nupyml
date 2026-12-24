@@ -214,6 +214,7 @@ def get_tags(estimator):
     * ``"tokens"``: a list of documents, each one a list of word strings.
     * ``"fields"``: a list of documents, each one a dict of field name to a
       list of word strings.
+    * ``"pairs"``: a list of ``(source, target)`` pairs of strings.
     * ``"records"``: a list of dicts, each one a feature name to a number or a string.
     * ``"ids"``: a list of baskets or sessions, each one a list of int ids.
     * ``"graph"``: a square 0/1 adjacency matrix, one row for each node.

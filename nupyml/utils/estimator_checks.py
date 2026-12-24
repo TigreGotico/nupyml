@@ -126,6 +126,9 @@ def _make_data(estimator):
     if kind == "fields":
         documents, topics = _documents()
         return [{"title": d[:2], "body": d[2:]} for d in documents], topics
+    if kind == "pairs":
+        words = ["ship", "shop", "fish", "dish", "cash", "hat", "that", "thin"] * 2
+        return [(w, w.replace("sh", "S").replace("th", "T")) for w in words], None
     if kind == "records":
         X, y = _table(estimator)
         return [{"group": "abc"[i % 3], "x": a, "y": b} for i, (a, b) in enumerate(X[:, :2].tolist())], y
