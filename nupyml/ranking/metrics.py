@@ -8,6 +8,8 @@ that falls off with rank.
 """
 import numpy as np
 
+from ..metrics.ndcg_score import ndcg_score
+
 
 def dcg_at_k(relevances, k=None):
     """Discounted Cumulative Gain: summed relevance, discounted by log(rank).
@@ -29,9 +31,12 @@ def ndcg_at_k(relevances, k=None):
 
     Normalising by the best possible DCG makes the metric comparable across
     queries with different numbers of relevant items. 1.0 means the ranking is
-    perfect down to rank ``k``.
+    perfect down to rank ``k``. A list with no relevant item gives 0, and a
+    negative relevance raises ``ValueError``.
     """
     ideal = np.sort(np.asarray(relevances, float))[::-1]
+    if (ideal < 0).any():
+        raise ValueError("NDCG needs a relevance of 0 or more")
     best = dcg_at_k(ideal, k)
     return dcg_at_k(relevances, k) / best if best > 0 else 0.0
 
@@ -79,14 +84,13 @@ def hit_rate_at_k(list_of_relevances, k):
     return float(np.mean(hits))
 
 
-def _order_by_score(scores, relevances):
-    order = np.argsort(-np.asarray(scores))
-    return np.asarray(relevances)[order]
-
-
 def ndcg_from_scores(scores, relevances, k=None):
-    """Convenience: sort relevances by predicted score, then NDCG@k."""
-    return ndcg_at_k(_order_by_score(scores, relevances), k)
+    """NDCG@k of one query from the predicted score and the relevance of each item.
+
+    Items of equal score count with the mean over all their orders, as in
+    ``nupyml.metrics.ndcg_score``, so the order of the input does not matter.
+    """
+    return ndcg_score(relevances, scores, k=k)
 
 
 __all__ = ["dcg_at_k", "ndcg_at_k", "average_precision",
