@@ -9,7 +9,8 @@ from sklearn.discriminant_analysis import LinearDiscriminantAnalysis as SklearnL
 
 import nupyml
 from nupyml.discriminant import (LinearDiscriminantAnalysis, QuadraticDiscriminantAnalysis,
-                                 RegularizedDiscriminantAnalysis)
+                                 RegularizedDiscriminantAnalysis,
+                                 StreamingLinearDiscriminantAnalysis)
 
 OFFSETS = [1e3, 1e6, 1e9, 1000000.1, 1e9 + 0.1]
 
@@ -164,3 +165,48 @@ def test_qda_gives_a_constant_column_no_weight(offset):
     np.testing.assert_allclose(
         model.predict_proba(np.column_stack([T, np.full(5, offset + 1.0)])),
         plain.predict_proba(np.column_stack([T, np.full(5, apart)])), rtol=0, atol=1e-9)
+
+
+@pytest.mark.parametrize("size", [1, 5, 16])
+@pytest.mark.parametrize("offset", [1.0] + OFFSETS)
+@pytest.mark.parametrize("apart", [0.0, 1.0], ids=["at the constant", "off the constant"])
+def test_streaming_lda_equals_exact_arithmetic_with_a_constant_column(size, offset, apart):
+    X, y, T = data()
+    X = np.column_stack([X, np.full(len(X), offset)])
+    T = np.column_stack([T, np.full(len(T), offset + apart)])
+    order = np.random.RandomState(2).permutation(len(X))
+    model = StreamingLinearDiscriminantAnalysis()
+    for start in range(0, len(X), size):
+        rows = order[start:start + size]
+        model.partial_fit(X[rows], y[rows])
+    np.testing.assert_allclose(model.predict_proba(T), exact_probabilities(X, y, T),
+                               rtol=0, atol=1e-12)
+
+
+@pytest.mark.parametrize("offset", [0.0] + OFFSETS)
+def test_streaming_lda_equals_lda_on_shifted_columns(offset):
+    X, y, T = data()
+    X, T = X + offset, T + offset
+    model = StreamingLinearDiscriminantAnalysis()
+    for i in range(len(X)):
+        model.partial_fit(X[i:i + 1], y[i:i + 1])
+    batch = LinearDiscriminantAnalysis().fit(X, y)
+    # a mean near 1e9 is held to 6e-8, and the terms of a score are about ``offset``
+    np.testing.assert_allclose(model.predict_proba(T), batch.predict_proba(T),
+                               rtol=0, atol=1e-12 + 6e-16 * offset)
+
+
+@pytest.mark.parametrize("offset", [0.1, 1000000.1, 1e9 + 0.1])
+def test_streaming_lda_gives_a_constant_column_no_weight_on_many_rows(offset):
+    # the plain mean of this many equal values is not that value
+    rng = np.random.RandomState(0)
+    y = (np.arange(100) % 3 == 0).astype(int)
+    X = rng.randn(100, 2) + y[:, None]
+    T = rng.randn(20, 2) + 0.5
+    plain = StreamingLinearDiscriminantAnalysis().fit(X, y)
+    model = StreamingLinearDiscriminantAnalysis().fit(
+        np.column_stack([X, np.full(100, offset)]), y)
+    assert (model.coef_[:, 2] == 0).all()
+    np.testing.assert_allclose(
+        model.predict_proba(np.column_stack([T, np.full(20, offset + 1.0)])),
+        plain.predict_proba(T), rtol=0, atol=1e-12)
