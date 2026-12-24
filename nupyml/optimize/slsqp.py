@@ -101,6 +101,17 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
             # The gradient is not small, so the step is short because B is far too large.
             B, restarted = np.eye(n), True
             continue
+        if (length < tol and not (settled or rounding)
+                and left > max(tol, 1e-5 * steepest)):
+            # A second such step. B is not to be trusted, so measure the curvature
+            # along the gradient: it gives the distance to where the gradient is 0.
+            slope = g + J.T @ lam
+            h = 1e-7 * (1 + np.linalg.norm(x))
+            near = x + h * slope / np.linalg.norm(slope)
+            curve = np.linalg.norm(grad(near) + np.atleast_2d(eq_jac(near)).T @ lam - slope) / h
+            if not left <= 10 * curve * tol * (1 + np.abs(x).max()):
+                raise RuntimeError("the steps became short where the gradient of the "
+                                   "Lagrangian is large; try another start")
         if length < tol or settled or rounding:
             break
         size = np.abs(lam)

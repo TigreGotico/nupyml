@@ -174,6 +174,66 @@ def test_slsqp_does_not_stop_where_the_gradient_is_large():
         assert np.abs(left).max() < 1e-4 * np.abs(grad(x)).max()
 
 
+def test_slsqp_raises_for_a_second_short_step_with_a_large_gradient(monkeypatch):
+    """A solver that only gives short steps: the BFGS matrix starts again once, and the
+    second such step is an error, not a point."""
+    def short(matrix, rhs):
+        return np.array([1e-12, 0.0, 3.0])              # the step, then the multiplier
+
+    monkeypatch.setattr(np.linalg, "solve", short)
+    with pytest.raises(RuntimeError, match="Lagrangian is large"):
+        _linear_on(lambda x: np.array([x[0]]), lambda x: np.array([[1.0, 0.0]]),
+                   [0.3, -0.7])
+
+
+@pytest.mark.parametrize("seed", [4, 6, 13])
+def test_slsqp_takes_an_optimum_where_the_gradient_is_small_beside_no_other(seed):
+    """The start is beside an optimum where the gradient of ``f`` vanishes, so each
+    gradient that the search sees is small. Two short steps with one are no error."""
+    rng = np.random.RandomState(seed)
+    n = rng.randint(2, 7)
+    a, M, goal = rng.randn(n), rng.randn(n, n), 2 * rng.randn(n)
+    Q = M @ M.T / n + np.eye(n)
+    x = slsqp(lambda x: 1e8 * (x - goal) @ Q @ (x - goal), lambda x: 2e8 * Q @ (x - goal),
+              goal + 1e-10 * rng.randn(n), lambda x: np.array([x @ x - goal @ goal, a @ x - a @ goal]),
+              lambda x: np.array([2 * x, a]))
+    np.testing.assert_allclose(x, goal, atol=1e-6)
+
+
+@pytest.mark.parametrize("row, value, start", [
+    ([6, -9, 6], 0.2, [0.25, 1.0, 0.5]),
+    ([-5, -1, -3], 0.6, [1.5, 1.25, -1.75]),
+    ([4, 5, 4], 0.2, [0.25, -2.0, -0.5]),
+])
+def test_slsqp_allows_the_rounding_of_the_constraint_at_a_large_x(row, value, start):
+    """``f`` is near 0 at the optimum while ``x`` is near 1e10, so only the constraint
+    shows the size of the rounding error. No product here uses BLAS."""
+    a = np.array(row, float)
+    big = {6: 7.75e9, -5: 8.7e10, 4: 1.7e9}[row[0]]
+    goal = big * np.array([1.0, 2.0, 3.0])
+    total = (a * goal).sum() + value
+    x = slsqp(lambda x: ((x - goal) ** 2).sum(), lambda x: 2 * (x - goal),
+              goal + np.array(start), lambda x: np.array([(a * x).sum() - total]),
+              lambda x: a[None])
+    nearest = goal + a * (total - (a * goal).sum()) / (a * a).sum()
+    np.testing.assert_allclose(x, nearest, rtol=1e-11)
+
+
+@pytest.mark.parametrize("row, big, aside, start", [
+    ([2, -6, 1], 3.8e8, [-14, -23, 0], [-1.0, -1.25, -0.25]),
+    ([-9, -7, -1], 6.8e8, [-91, -11, -13], [1.5, -0.75, 0.75]),
+    ([-1, -8, -4], 8.1e8, [57, -74, -27], [0.5, -0.25, 0.0]),
+])
+def test_slsqp_allows_the_rounding_of_f_at_a_small_x(row, big, aside, start):
+    """The goal is far from the plane through 0 along its normal, so ``f`` is near 1e19
+    while ``x`` is near 1: only ``f`` shows the size of the rounding error."""
+    a, t = np.array(row, float), np.array(aside) / 70
+    goal = big * a + t
+    x = slsqp(lambda x: ((x - goal) ** 2).sum(), lambda x: 2 * (x - goal), np.array(start),
+              lambda x: np.array([(a * x).sum()]), lambda x: a[None])
+    np.testing.assert_allclose(x, t - a * (a * t).sum() / (a * a).sum(), atol=1e-5)
+
+
 @pytest.mark.parametrize("row, value", [
     ([1, 2, -8], 5.4e9), ([-5, 8, 4], 2.7e9), ([1, 4, 9], 5.82e9),
 ])
@@ -399,3 +459,13 @@ def test_slsqp_does_not_accept_a_step_without_gain():
     seen = _points(lambda x: x[0], 1.0, lambda x: x - 1 + x ** 2 / 2,
                    lambda x: 1 + x[None], max_iter=1)
     assert np.allclose(seen, [0.0, 0.5])
+
+
+def test_slsqp_lets_a_penalty_weight_fall_only_half_way():
+    """``f = x`` and ``c = x - 1 + x^2 / 2`` from 0. The first multiplier is -2, so the
+    weight is 2 and the step goes to 0.5. The next multiplier is -0.7: the weight is
+    ``(2 + 0.7) / 2 = 1.35``, which takes the full step to 0.75. A weight of 0.7 would
+    refuse it."""
+    seen = _points(lambda x: x[0], 1.0, lambda x: x - 1 + x ** 2 / 2,
+                   lambda x: 1 + x[None], max_iter=2)
+    assert np.allclose(seen, [0.0, 0.5, 0.75])
