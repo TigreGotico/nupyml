@@ -1,21 +1,42 @@
 # Changelog
 
-## [4.4.0a1](https://github.com/TigreGotico/nupyml/tree/4.4.0a1) (2026-12-24)
+## [4.4.1a1](https://github.com/TigreGotico/nupyml/tree/4.4.1a1) (2026-12-24)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.1a2...4.4.0a1)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.2a3...4.4.1a1)
 
 **Merged pull requests:**
 
 - feat: 74 algorithms and 136 functions on NumPy and SciPy [\#162](https://github.com/TigreGotico/nupyml/pull/162) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: itemset limits, NaN labels in fairness metrics, and tests for review notes [\#161](https://github.com/TigreGotico/nupyml/pull/161) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: keep factorization fits finite on unscaled data and large ratings [\#160](https://github.com/TigreGotico/nupyml/pull/160) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: fairness metrics for labels other than 0 and 1 [\#159](https://github.com/TigreGotico/nupyml/pull/159) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: a high-utility itemset at the limit, and two first sources of the timeline [\#158](https://github.com/TigreGotico/nupyml/pull/158) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: give a pipeline, a search and an SVC only the attributes that work [\#152](https://github.com/TigreGotico/nupyml/pull/152) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - chore: one command rebuilds the generated files [\#146](https://github.com/TigreGotico/nupyml/pull/146) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: class labels other than 0 and 1, one class in LinearSVC, and weights of 0 [\#143](https://github.com/TigreGotico/nupyml/pull/143) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: sparse text matrices in the neighbour, centroid, SVM, NMF and topic models [\#107](https://github.com/TigreGotico/nupyml/pull/107) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - feat: linear classifiers for wide sparse text [\#105](https://github.com/TigreGotico/nupyml/pull/105) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.2.2a3](https://github.com/TigreGotico/nupyml/tree/4.2.2a3) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.2a2...4.2.2a3)
+
+**Merged pull requests:**
+
+- fix: fairness metrics for labels other than 0 and 1 [\#159](https://github.com/TigreGotico/nupyml/pull/159) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.2.2a2](https://github.com/TigreGotico/nupyml/tree/4.2.2a2) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.2a1...4.2.2a2)
+
+**Merged pull requests:**
+
+- fix: a high-utility itemset at the limit, and two first sources of the timeline [\#158](https://github.com/TigreGotico/nupyml/pull/158) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: sparse text matrices in the neighbour, centroid, SVM, NMF and topic models [\#107](https://github.com/TigreGotico/nupyml/pull/107) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.2.2a1](https://github.com/TigreGotico/nupyml/tree/4.2.2a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.1a2...4.2.2a1)
+
+**Merged pull requests:**
+
+- fix: give a pipeline, a search and an SVC only the attributes that work [\#152](https://github.com/TigreGotico/nupyml/pull/152) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: class labels other than 0 and 1, one class in LinearSVC, and weights of 0 [\#143](https://github.com/TigreGotico/nupyml/pull/143) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [4.2.1a2](https://github.com/TigreGotico/nupyml/tree/4.2.1a2) (2026-12-23)
 
