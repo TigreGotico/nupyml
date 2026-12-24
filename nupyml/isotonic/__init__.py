@@ -66,6 +66,8 @@ class IsotonicRegression(BaseEstimator, RegressorMixin, TransformerMixin):
     def fit(self, X, y, sample_weight=None):
         X = column_or_1d(X).astype(np.float64)
         y = column_or_1d(y).astype(np.float64)
+        if np.isnan(X).any() or np.isnan(y).any():
+            raise ValueError("X or y contains NaN")
         w = np.ones(len(y)) if sample_weight is None \
             else np.asarray(sample_weight, dtype=np.float64)
         increasing = self.increasing
