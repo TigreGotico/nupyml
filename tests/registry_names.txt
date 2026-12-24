@@ -691,6 +691,8 @@ module nn.MSLELoss
 module nn.MarginRankingLoss
 module nn.MaskedAutoEncoder
 module nn.MaskedLinear
+module nn.MatryoshkaEncoder
+module nn.MatryoshkaLoss
 module nn.MaxPool2d
 module nn.Maxout
 module nn.Mish

@@ -1,6 +1,6 @@
 {
  "limit": 0.0001,
- "classes": 179,
+ "classes": 181,
  "exported": [
   {
    "class": "DeepSets",
@@ -233,6 +233,11 @@
    "float64": 0.0
   },
   {
+   "class": "MatryoshkaEncoder",
+   "float32": 4.6968262473745526e-08,
+   "float64": 0.0
+  },
+  {
    "class": "LSTM",
    "float32": 4.552576128580288e-08,
    "float64": 2.220446049250313e-16
@@ -284,6 +289,6 @@
    "reason": "operation concatenate in CausalConv1d uses a value computed from the input outside the tape"
   }
  ],
- "untested": 122,
- "untested_losses": 70
+ "untested": 123,
+ "untested_losses": 71
 }
