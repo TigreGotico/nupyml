@@ -33,7 +33,10 @@ class StreamingLinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin):
     ----------
     classes_, class_count_, priors_, means_, covariance_ : ndarray
     coef_, intercept_ : ndarray
-        The linear scores, solved at the first use after an update.
+        The linear scores about the mean of all samples, as in
+        :class:`LinearDiscriminantAnalysis`: ``coef_`` is
+        ``(means_ - mean) @ inverse(covariance_)``. They are solved at the
+        first use after an update.
 
     Differences from the paper: the pooled within-class scatter is exact (the
     paper weights an update by the count of all samples, not of the class),
@@ -91,7 +94,8 @@ class StreamingLinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin):
         for c in np.unique(y_idx):
             batch = X[y_idx == c]
             m = len(batch)
-            batch_mean = batch.mean(axis=0)
+            # about the first row: the mean of equal values is that value
+            batch_mean = batch[0] + (batch - batch[0]).mean(axis=0)
             centred = batch - batch_mean
             delta = batch_mean - means[c]
             total = counts[c] + m
@@ -115,9 +119,14 @@ class StreamingLinearDiscriminantAnalysis(BaseEstimator, ClassifierMixin):
                 factor = cho_factor(self.covariance_)
             except np.linalg.LinAlgError:
                 raise ValueError("the covariance is singular; set reg > 0") from None
-            coef = cho_solve(factor, self.means_.T).T
-            intercept = -0.5 * np.einsum("cd,cd->c", coef, self.means_) \
-                + np.log(self.priors_)
+            # Solve about the mean: means far from 0 would cost the digits of
+            # the scores. The mean is taken from the first class mean, so that
+            # a column with equal class means stays equal to them.
+            mean = self.means_[0] + self.priors_ @ (self.means_ - self.means_[0])
+            centred = self.means_ - mean
+            coef = cho_solve(factor, centred.T).T
+            intercept = -0.5 * np.einsum("cd,cd->c", coef, centred) \
+                + np.log(self.priors_) - coef @ mean
             self._linear = coef, intercept
         return self._linear
 

@@ -181,6 +181,7 @@ from .logit_adjustment_loss import LogitAdjustmentLoss
 from .mmce_loss import MMCELoss
 from .conditional_neural_process import ConditionalNeuralProcess
 from .pointnet import PointNet
+from .lenet5 import LeNet5
 from .energy_based_model import EnergyBasedModel
 from .simsiam import SimSiam
 from .vgae import VGAE
@@ -306,4 +307,5 @@ __all__ = [
     "GE2ELoss", "WARPLoss", "PermutationInvariantLoss", "LDAMLoss", "WSABIEClassifier",
     "FastGRNNCell", "FastGRNN",
     "AttentionMILPooling", "AttentionMILClassifier",
+    "LeNet5",
 ]

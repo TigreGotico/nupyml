@@ -119,8 +119,9 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
             unit = np.exp(np.log(X).mean(axis=0))
             if self.standardize:
                 self._unit = unit
-        self.lambdas_ = np.empty(X.shape[1])
-        for j in range(X.shape[1]):
+        constant = (X == X[:1]).all(axis=0)
+        self.lambdas_ = np.ones(X.shape[1])
+        for j in np.flatnonzero(~constant):     # one value has no best lambda, so it keeps 1
             # find the lambda that maximises Gaussian likelihood for this feature
             x = X[:, j]
             if self._method == "box-cox":
@@ -131,7 +132,8 @@ class PowerTransformer(BaseEstimator, TransformerMixin):
         Xt = self._transform_raw(X)
         self._mean = Xt.mean(axis=0)
         self._std = Xt.std(axis=0)
-        self._std[self._std == 0] = 1.0
+        # the rounding of the mean gives a constant column a std near 1e-17
+        self._std[(self._std == 0) | constant] = 1.0
         return self
 
     def _transform_raw(self, X):
