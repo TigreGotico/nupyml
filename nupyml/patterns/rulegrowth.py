@@ -2,6 +2,8 @@
 import math
 from collections.abc import Iterable
 
+from ._support import min_count
+
 
 def rulegrowth(sequences, min_support=0.5, min_confidence=0.5,
                max_antecedent=None, max_consequent=None):
@@ -55,8 +57,10 @@ def rulegrowth(sequences, min_support=0.5, min_confidence=0.5,
         for item in span:
             sids_of[item].add(sid)
 
+    min_rows = min_count(min_support, n)
+
     def frequent(count):
-        return count / n >= min_support
+        return count >= min_rows
 
     rules = []
 

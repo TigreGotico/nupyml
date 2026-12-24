@@ -113,6 +113,12 @@ def test_threshold_is_inclusive_without_rounding_error():
     assert table(rulegrowth(log, 0.07, 1.0)) == {rule("a", "b"): (0.07, 1.0)}
 
 
+def test_threshold_rounds_as_in_the_other_pattern_miners():
+    # 0.1 + 0.2 is 0.30000000000000004, and 3 of 10 sequences still reach it
+    log = [["a", "b"]] * 3 + [["c"]] * 7
+    assert table(rulegrowth(log, 0.1 + 0.2, 1.0)) == {rule("a", "b"): (0.3, 1.0)}
+
+
 def test_tuples_are_single_items():
     on, off = ("light", "on"), ("light", "off")
     assert table(rulegrowth([[on, off]], 1.0, 1.0)) == {rule([on], [off]): (1.0, 1.0)}
