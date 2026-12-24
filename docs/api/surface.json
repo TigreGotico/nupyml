@@ -963,6 +963,7 @@
  "neighbors": {
   "class_names": [
    "GLVQClassifier",
+   "HyperdimensionalClassifier",
    "KDTree",
    "KNNDensity",
    "KNeighborsClassifier",

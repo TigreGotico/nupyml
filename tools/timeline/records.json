@@ -12255,6 +12255,44 @@
    "year": 2016
   }
  ],
+ "hyperdimensional biosignal processing a case study for emg based hand gesture recognition|rahimi|2016": [
+  {
+   "authors": [
+    "Abbas Rahimi",
+    "Simone Benatti",
+    "Pentti Kanerva",
+    "Luca Benini",
+    "Jan M. Rabaey"
+   ],
+   "doi": "10.1109/icrc.2016.7738683",
+   "issue": "",
+   "pages": "1-8",
+   "publisher": "IEEE",
+   "title": "Hyperdimensional biosignal processing: A case study for EMG-based hand gesture recognition",
+   "type": "proceedings-article",
+   "venue": "2016 IEEE International Conference on Rebooting Computing (ICRC)",
+   "via": "crossref",
+   "volume": "",
+   "year": 2016
+  }
+ ],
+ "hyperdimensional computing an introduction to computing in distributed representation with|kanerva|2009": [
+  {
+   "authors": [
+    "Pentti Kanerva"
+   ],
+   "doi": "10.1007/s12559-009-9009-8",
+   "issue": "2",
+   "pages": "139-159",
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Hyperdimensional Computing: An Introduction to Computing in Distributed Representation with High-Dimensional Random Vectors",
+   "type": "journal-article",
+   "venue": "Cognitive Computation",
+   "via": "crossref",
+   "volume": "1",
+   "year": 2009
+  }
+ ],
  "hyperloglog the analysis of a near optimal cardinality estimation algorithm|flajolet|2007": [
   {
    "authors": [

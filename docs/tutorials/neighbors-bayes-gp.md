@@ -25,6 +25,18 @@ for model in (GaussianNB(), KNeighborsClassifier(n_neighbors=5)):
 # KNeighborsClassifier 0.9556
 ```
 
+## Hyperdimensional computing
+
+`HyperdimensionalClassifier` gives each feature and each level of a value a long random vector of +1 and -1. The vector of a row is the sum of the products name times level. The model keeps one sum for each class and compares a row with each sum by cosine similarity. Training is one pass of integer additions. Use it for a very small classifier of sensor or sound features. A stronger classifier usually gives a higher accuracy.
+
+```python
+from nupyml.neighbors import HyperdimensionalClassifier
+
+model = HyperdimensionalClassifier(n_components=10000, random_state=0).fit(Xtr, ytr)
+print(model.class_vectors_.shape, round(model.score(Xte, yte), 4))
+# (3, 10000) 0.9556
+```
+
 ## Rows with a wrong label
 
 Confident learning (Northcutt, Jiang and Chuang, 2021) finds rows of a labelled data set whose label is probably wrong. Use it to clean a data set before training. It needs the class probabilities of each row from a model that did not train on that row. The result is a list of rows to review, not a proof that a label is wrong.
@@ -60,7 +72,7 @@ Column `k` of `proba` belongs to the k-th label in sorted order. `find_label_iss
 
 | Package | Classes |
 | :--- | :--- |
-| `neighbors` | `KNeighborsClassifier`, `KNeighborsRegressor`, `RadiusNeighborsClassifier`, `NearestNeighbors`, `NearestCentroid`, `KernelDensity`, `KNNDensity`, `KDTree`, `LVQClassifier`, `GLVQClassifier` |
+| `neighbors` | `KNeighborsClassifier`, `KNeighborsRegressor`, `RadiusNeighborsClassifier`, `NearestNeighbors`, `NearestCentroid`, `KernelDensity`, `KNNDensity`, `KDTree`, `LVQClassifier`, `GLVQClassifier`, `HyperdimensionalClassifier` |
 | `naive_bayes` | `GaussianNB`, `MultinomialNB`, `BernoulliNB`, `ComplementNB`, `CategoricalNB`, `TreeAugmentedNB`, `AODE` |
 | `gaussian_process` | `GaussianProcessRegressor`, `GaussianProcessClassifier` (Laplace), `SparseGaussianProcessRegressor`, `MultiOutputGaussianProcessRegressor`, `StudentTProcess`, `DeepKernelGP` |
 | Kernels | `RBF` (with ARD), `Matern`, `RationalQuadratic`, `ExpSineSquared`, `DotProduct`, `WhiteKernel`, `ConstantKernel`, `SpectralMixtureKernel`. Combine kernels with `+` and `*` |

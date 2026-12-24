@@ -373,6 +373,7 @@ estimator naive_bayes.GaussianNB
 estimator naive_bayes.MultinomialNB
 estimator naive_bayes.TreeAugmentedNB
 estimator neighbors.GLVQClassifier
+estimator neighbors.HyperdimensionalClassifier
 estimator neighbors.KDTree
 estimator neighbors.KNNDensity
 estimator neighbors.KNeighborsClassifier
