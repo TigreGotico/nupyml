@@ -944,6 +944,23 @@
    "year": 2000
   }
  ],
+ "a greedy heuristic for the set covering problem|chvatal|1979": [
+  {
+   "authors": [
+    "V. Chvatal"
+   ],
+   "doi": "10.1287/moor.4.3.233",
+   "issue": "3",
+   "pages": "233-235",
+   "publisher": "Institute for Operations Research and the Management Sciences (INFORMS)",
+   "title": "A Greedy Heuristic for the Set-Covering Problem",
+   "type": "journal-article",
+   "venue": "Mathematics of Operations Research",
+   "via": "crossref",
+   "volume": "4",
+   "year": 1979
+  }
+ ],
  "a heteroskedasticity consistent covariance matrix estimator and a direct test for heterosk|white|1980": [
   {
    "authors": [
@@ -1879,6 +1896,24 @@
    "year": 1988
   }
  ],
+ "a simple and efficient estimator for hyperbolic location|chan|1994": [
+  {
+   "authors": [
+    "Y.T. Chan",
+    "K.C. Ho"
+   ],
+   "doi": "10.1109/78.301830",
+   "issue": "8",
+   "pages": "1905-1915",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "A simple and efficient estimator for hyperbolic location",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Signal Processing",
+   "via": "crossref",
+   "volume": "42",
+   "year": 1994
+  }
+ ],
  "a simple approach to bayesian network computations|zhang|1994": [
   {
    "authors": [
@@ -2681,6 +2716,24 @@
    "via": "crossref",
    "volume": "19",
    "year": 2011
+  }
+ ],
+ "accelerated greedy algorithms for maximizing submodular set functions|minoux|1978": [
+  {
+   "authors": [
+    "Michel Minoux"
+   ],
+   "doi": "",
+   "issue": "",
+   "pages": "",
+   "publisher": "",
+   "title": "Accelerated greedy algorithms for maximizing submodular set functions",
+   "type": "book",
+   "url": "https://zbmath.org/3580314",
+   "venue": "",
+   "via": "zbmath",
+   "volume": "",
+   "year": 1978
   }
  ],
  "accelerating stochastic gradient descent using predictive variance reduction|johnson|2013": [
@@ -4158,6 +4211,23 @@
    "via": "crossref",
    "volume": "14",
    "year": 1968
+  }
+ ],
+ "approximation algorithms for combinatorial problems|johnson|1974": [
+  {
+   "authors": [
+    "David S. Johnson"
+   ],
+   "doi": "10.1016/s0022-0000(74)80044-9",
+   "issue": "3",
+   "pages": "256-278",
+   "publisher": "Elsevier BV",
+   "title": "Approximation algorithms for combinatorial problems",
+   "type": "journal-article",
+   "venue": "Journal of Computer and System Sciences",
+   "via": "crossref",
+   "volume": "9",
+   "year": 1974
   }
  ],
  "arcface additive angular margin loss for deep face recognition|deng|2018": [
@@ -6175,6 +6245,41 @@
    "via": "semanticscholar",
    "volume": "",
    "year": 2001
+  }
+ ],
+ "confident learning estimating uncertainty in dataset labels|northcutt|2019": [
+  {
+   "arxiv": "1911.00068",
+   "authors": [
+    "Curtis G. Northcutt",
+    "Lu Jiang",
+    "Isaac L. Chuang"
+   ],
+   "journal_ref": "Journal of Artificial Intelligence Research (JAIR) (2021)",
+   "title": "Confident Learning: Estimating Uncertainty in Dataset Labels",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2019
+  }
+ ],
+ "confident learning estimating uncertainty in dataset labels|northcutt|2021": [
+  {
+   "authors": [
+    "Curtis Northcutt",
+    "Lu Jiang",
+    "Isaac Chuang"
+   ],
+   "doi": "10.1613/jair.1.12125",
+   "issue": "",
+   "pages": "1373-1411",
+   "publisher": "AI Access Foundation",
+   "title": "Confident Learning: Estimating Uncertainty in Dataset Labels",
+   "type": "journal-article",
+   "venue": "Journal of Artificial Intelligence Research",
+   "via": "crossref",
+   "volume": "70",
+   "year": 2021
   }
  ],
  "conformal prediction interval for dynamic time series|xu|2020": [
@@ -13703,6 +13808,22 @@
    "via": "crossref",
    "volume": "",
    "year": 2005
+  }
+ ],
+ "learning with confident examples rank pruning for robust classification with noisy labels|northcutt|2017": [
+  {
+   "arxiv": "1705.01936",
+   "authors": [
+    "Curtis G. Northcutt",
+    "Tailin Wu",
+    "Isaac L. Chuang"
+   ],
+   "journal_ref": "",
+   "title": "Learning with Confident Examples: Rank Pruning for Robust Classification with Noisy Labels",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2017
   }
  ],
  "learning with continuous classes|quinlan|1992": [
