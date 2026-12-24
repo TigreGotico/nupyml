@@ -523,6 +523,7 @@ estimator text.PLSA
 estimator text.SpellCorrector
 estimator text.TextRank
 estimator text.UnigramTokenizer
+estimator text.YarowskyDecisionList
 estimator timeseries.ARIMA
 estimator timeseries.ARMA
 estimator timeseries.AutoETS

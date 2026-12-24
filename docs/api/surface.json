@@ -403,6 +403,7 @@
    "h_statistic",
    "ice",
    "integrated_gradients",
+   "knn_shapley",
    "partial_dependence",
    "permutation_importance",
    "surrogate_tree"
@@ -576,6 +577,7 @@
    "blob_detection",
    "block_matching",
    "block_mean_hash",
+   "border_following",
    "bradley_threshold",
    "canny",
    "chamfer_distance_transform",
@@ -1699,7 +1701,8 @@
    "PLSA",
    "SpellCorrector",
    "TextRank",
-   "UnigramTokenizer"
+   "UnigramTokenizer",
+   "YarowskyDecisionList"
   ],
   "function_names": [
    "beam_search",

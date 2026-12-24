@@ -8,6 +8,7 @@ import numpy as np
 
 from ..base import BaseEstimator
 from ..utils import check_random_state
+from ._ids import check_id, check_ids
 
 
 def _check_finite(model, *parameters):
@@ -71,6 +72,7 @@ class MatrixFactorization(BaseEstimator):
     def fit(self, triples):
         rng = check_random_state(self.random_state)
         triples = [(int(u), int(i), float(r)) for u, i, r in triples]
+        check_ids([t[:2] for t in triples])
         n_users = max(u for u, _, _ in triples) + 1
         n_items = max(i for _, i, _ in triples) + 1
 
@@ -111,16 +113,20 @@ class MatrixFactorization(BaseEstimator):
         return self
 
     def predict(self, user, item):
+        check_id(user, item)
         pred = (self.global_mean_ + self.user_bias_[user]
                 + self.item_bias_[item] + self.P_[user] @ self.Q_[item])
         return float(pred)
 
     def recommend(self, user, n=10, exclude=None):
         """Top-``n`` items for a user by predicted rating."""
+        check_ids(user)
         scores = self.global_mean_ + self.user_bias_[user] + self.item_bias_ \
             + self.Q_ @ self.P_[user]
         if exclude is not None:
-            scores[list(exclude)] = -np.inf
+            exclude = list(exclude)
+            check_ids(exclude)
+            scores[exclude] = -np.inf
         return np.argsort(scores)[::-1][:n]
 
 
@@ -146,6 +152,8 @@ class ALS(BaseEstimator):
 
     This version handles explicit ratings on a dense-ish matrix for clarity; the
     implicit-feedback weighting is the standard extension.
+
+    A user or an item with no rating has no factors: each prediction with it is 0.
     """
 
     def __init__(self, n_factors=10, reg=0.1, n_iter=20, random_state=None):
@@ -157,6 +165,7 @@ class ALS(BaseEstimator):
     def fit(self, triples):
         rng = check_random_state(self.random_state)
         triples = [(int(u), int(i), float(r)) for u, i, r in triples]
+        check_ids([t[:2] for t in triples])
         n_users = max(u for u, _, _ in triples) + 1
         n_items = max(i for _, i, _ in triples) + 1
 
@@ -169,6 +178,9 @@ class ALS(BaseEstimator):
 
         self.P_ = rng.normal(0, 0.1, size=(n_users, self.n_factors))
         self.Q_ = rng.normal(0, 0.1, size=(n_items, self.n_factors))
+        # no factor for an id with no rating: the solves below never visit it
+        self.P_[~M.any(axis=1)] = 0.0
+        self.Q_[~M.any(axis=0)] = 0.0
         eye = self.reg * np.eye(self.n_factors)
         self.history_ = []
 
@@ -193,6 +205,7 @@ class ALS(BaseEstimator):
         return self
 
     def predict(self, user, item):
+        check_id(user, item)
         return float(self.P_[user] @ self.Q_[item])
 
 
@@ -225,6 +238,15 @@ class BPR(BaseEstimator):
     positive-only problem tractable, and is why BPR scales to huge implicit
     datasets.
 
+    A user with no interaction has no factors: each score is 0, and the order
+    that ``recommend`` gives does not depend on the seed. An item with no
+    interaction starts at zero and only the negative samples move it. With no
+    such sample its score stays 0.
+
+    A user that chose every item has no negative, so ``fit`` does not train on
+    it and it has no factors. If each user is such a user, ``fit`` raises
+    ``ValueError``.
+
     Rendle et al. (2009).
     """
 
@@ -240,6 +262,7 @@ class BPR(BaseEstimator):
         """``interactions`` is a list of ``(user, item)`` positive pairs."""
         rng = check_random_state(self.random_state)
         pairs = [(int(u), int(i)) for u, i in interactions]
+        check_ids(pairs)
         n_users = max(u for u, _ in pairs) + 1
         n_items = max(i for _, i in pairs) + 1
 
@@ -247,9 +270,18 @@ class BPR(BaseEstimator):
         self.user_items_ = {}
         for u, i in pairs:
             self.user_items_.setdefault(u, set()).add(i)
+        # a triple needs an item that the user did not choose (Rendle et al., D_S),
+        # so a user with every item gives none
+        pairs = [(u, i) for u, i in pairs if len(self.user_items_[u]) < n_items]
+        if not pairs:
+            raise ValueError("BPR needs a user that did not choose every item")
 
         self.P_ = rng.normal(0, 0.1, size=(n_users, self.n_factors))
         self.Q_ = rng.normal(0, 0.1, size=(n_items, self.n_factors))
+        # a user with no pair is never trained; an item with no pair is trained only
+        # when it is drawn as a negative
+        self.P_[np.setdiff1d(np.arange(n_users), [u for u, _ in pairs])] = 0.0
+        self.Q_[np.setdiff1d(np.arange(n_items), [i for _, i in pairs])] = 0.0
         lr, reg = self.learning_rate, self.reg
 
         for _ in range(self.n_epochs):
@@ -270,9 +302,11 @@ class BPR(BaseEstimator):
         return self
 
     def score(self, user, item):
+        check_id(user, item)
         return float(self.P_[user] @ self.Q_[item])
 
     def recommend(self, user, n=10):
+        check_ids(user)
         scores = self.Q_ @ self.P_[user]
         # never recommend what the user already has -- the standard filter
         for i in self.user_items_.get(user, ()):
@@ -326,6 +360,9 @@ class FactorizationMachine(BaseEstimator):
     numbers from 0 to 1: the probability of class 1. The columns of
     ``predict_proba`` follow ``classes_``.
 
+    A feature that is zero in each training row, such as the one-hot column of an
+    id with no rating, has no factors. It does not change a prediction.
+
     Rendle (2010). Toulis and Airoldi (2017), "Asymptotic and finite-sample
     properties of estimators based on stochastic gradients", Annals of
     Statistics 45(4).
@@ -373,6 +410,8 @@ class FactorizationMachine(BaseEstimator):
         self.w0_ = 0.0
         self.w_ = np.zeros(d)
         self.V_ = rng.normal(0, 0.1, size=(d, self.n_factors))
+        # no factor for a column with no data: no gradient ever reaches it
+        self.V_[~X.any(axis=0)] = 0.0
         lr, reg = self.learning_rate, self.reg
         y = np.asarray(y, float)
         if not np.isfinite(y).all():
@@ -445,6 +484,9 @@ class SVDpp(BaseEstimator):
     ``q[i]`` and ``|N(u)|^{-1/2} * q[i]`` for each ``y_j``. The same limits and
     errors apply.
 
+    A user or an item with no rating has no factors: the prediction is the global
+    mean plus the bias of the known one.
+
     Koren (2008).
     """
 
@@ -459,6 +501,7 @@ class SVDpp(BaseEstimator):
     def fit(self, triples):
         rng = check_random_state(self.random_state)
         triples = [(int(u), int(i), float(r)) for u, i, r in triples]
+        check_ids([t[:2] for t in triples])
         n_users = max(u for u, _, _ in triples) + 1
         n_items = max(i for _, i, _ in triples) + 1
 
@@ -512,6 +555,7 @@ class SVDpp(BaseEstimator):
         return self.P_[user] + sqrt_n * self.Y_[Nu].sum(axis=0)
 
     def predict(self, user, item):
+        check_id(user, item)
         pred = (self.global_mean_ + self.user_bias_[user]
                 + self.item_bias_[item] + self._p_eff(user) @ self.Q_[item])
         return float(pred)

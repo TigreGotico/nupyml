@@ -109,7 +109,7 @@ OTHER_DATA = {
     "embed.LabelGuidedEmbeddings", "fairness.ExponentiatedGradientReduction",
     "fairness.ThresholdOptimizer", "multiclass.ClassifierChain",
     "multiclass.MultiOutputClassifier", "text.GzipClassifier", "image.HOGDetector",
-    "tsclass.BOSS", "tsclass.ShapeletTransformClassifier",
+    "text.YarowskyDecisionList", "tsclass.BOSS", "tsclass.ShapeletTransformClassifier",
 }
 CLASSIFIERS = [
     pytest.param(cls, ARGUMENTS.get(name, {}), id=name)
@@ -144,6 +144,7 @@ OTHER_CALLS = {
     "multiclass.MultiOutputClassifier": (X, (), (), 2),
     "text.GzipClassifier": (["play a song", "stop"] * 10, (), (), 1),
     "image.HOGDetector": (IMAGES, (), (), 1),
+    "text.YarowskyDecisionList": (["play a song", "stop"] * 10, (), (), 1),
     "tsclass.BOSS": (SERIES, (), (), 1),
     "tsclass.ShapeletTransformClassifier": (SERIES, (), (), 1),
 }
