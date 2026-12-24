@@ -115,6 +115,11 @@ CASES = {
         x, h, lengths=[3, 2], reverse=True)),
     "nn.GRU": case(SEQUENCE),
     "nn.GRU/lengths": case(SEQUENCE, call=lambda m, x: m(x, lengths=[3, 2])),
+    "nn.FastGRNN": case(SEQUENCE),
+    "nn.FastGRNN/lengths and h0": case(SEQUENCE, Y[:2], call=lambda m, x, h: m(
+        x, h, lengths=[3, 2], reverse=True)),
+    "nn.FastGRNN/low rank": case(SEQUENCE, model=lambda: nn.FastGRNN(4, 4, 2, 3, rng=0)),
+    "nn.FastGRNNCell": case(X, Y),
     "nn.LSTM": case(SEQUENCE),
     "nn.LSTM/lengths": case(SEQUENCE, call=lambda m, x: m(x, lengths=[3, 2])),
     "nn.Bidirectional": case(SEQUENCE),

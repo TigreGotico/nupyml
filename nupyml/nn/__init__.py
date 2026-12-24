@@ -13,6 +13,8 @@ THE PIECES
 * ``layers.py``    -- Linear, Conv2d, normalization, dropout, embeddings.
 * ``recurrent.py`` -- RNN, GRU, LSTM, and the vanishing-gradient problem gates
   exist to solve.
+* ``fast_grnn.py`` -- FastGRNN, one gate on shared weights, for very small
+  models.
 * ``crf.py``, ``sequence_tagger.py`` -- a CRF as a layer, and the BiLSTM-CRF
   tagger built on it.
 * ``attention.py`` -- attention and transformer blocks.
@@ -218,6 +220,7 @@ from .lookahead import Lookahead
 from .positional import RotaryPositionalEmbedding, ALiBi
 from .regularization import mixup, cutmix, StochasticDepth, drop_path
 from .recurrent import RNN, GRU, LSTM
+from .fast_grnn import FastGRNNCell, FastGRNN
 from .attention import (
     scaled_dot_product_attention, MultiHeadAttention, causal_mask,
     TransformerEncoderLayer, PositionalEncoding,
@@ -300,4 +303,5 @@ __all__ = [
     "PReLU", "Maxout", "gumbel_softmax", "GumbelSoftmax", "FiLM", "ReZero",
     "ScaleNorm", "WeightNorm", "SpectralNorm",
     "GE2ELoss", "WARPLoss", "PermutationInvariantLoss", "LDAMLoss", "WSABIEClassifier",
+    "FastGRNNCell", "FastGRNN",
 ]

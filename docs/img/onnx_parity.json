@@ -1,6 +1,6 @@
 {
  "limit": 0.0001,
- "classes": 179,
+ "classes": 181,
  "exported": [
   {
    "class": "DeepSets",
@@ -148,6 +148,11 @@
    "float64": 2.220446049250313e-16
   },
   {
+   "class": "FastGRNN",
+   "float32": 1.0450338822076688e-07,
+   "float64": 1.1102230246251565e-16
+  },
+  {
    "class": "SequenceTagger",
    "float32": 9.76853871681449e-08,
    "float64": 3.0531133177191805e-16
@@ -201,6 +206,11 @@
    "class": "ELU",
    "float32": 6.38425623478156e-08,
    "float64": 2.220446049250313e-16
+  },
+  {
+   "class": "FastGRNNCell",
+   "float32": 6.282144360270081e-08,
+   "float64": 2.7755575615628914e-17
   },
   {
    "class": "Sigmoid",

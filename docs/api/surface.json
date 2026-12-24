@@ -1038,6 +1038,8 @@
    "EnergyBasedModel",
    "EvidentialLoss",
    "ExponentialLR",
+   "FastGRNN",
+   "FastGRNNCell",
    "FiLM",
    "Flatten",
    "FocalLoss",
@@ -1326,7 +1328,8 @@
    "frequent_subgraphs",
    "gsp",
    "high_utility_itemsets",
-   "prefixspan"
+   "prefixspan",
+   "rulegrowth"
   ]
  },
  "persistence": {
@@ -1682,6 +1685,8 @@
    "KneserNeyLM",
    "LangID",
    "LanguageDetector",
+   "LevenshteinAutomaton",
+   "LevenshteinDictionary",
    "LexRank",
    "PLSA",
    "SpellCorrector",

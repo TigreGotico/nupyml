@@ -127,6 +127,8 @@ ROWS = [
     Row("RNN", lambda: nn.RNN(5, 7, rng=0), floats(4, 5), BATCH),
     Row("GRU", lambda: nn.GRU(4, 5, rng=0), floats(3, 4), BATCH),
     Row("LSTM", lambda: nn.LSTM(4, 5, rng=0), floats(3, 4), BATCH),
+    Row("FastGRNN", lambda: nn.FastGRNN(4, 5, rng=0), floats(3, 4), BATCH),
+    Row("FastGRNNCell", lambda: nn.FastGRNNCell(4, 5, rng=0), floats(4), BATCH),
     Row("Bidirectional", lambda: nn.Bidirectional(3, 4, rng=0), floats(5, 3), BATCH),
     Row("SequenceTagger", lambda: nn.SequenceTagger(
         11, 3, embed_dim=4, hidden_size=5, num_chars=9, char_dim=4, char_filters=6, rng=0),

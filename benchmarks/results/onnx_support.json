@@ -204,6 +204,16 @@
    "reason": "no row in the table",
    "status": "not exported"
   },
+  "FastGRNN": {
+   "max_diff_float32": 1.0450338822076688e-07,
+   "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
+  },
+  "FastGRNNCell": {
+   "max_diff_float32": 6.282144360270081e-08,
+   "max_diff_float64": 2.7755575615628914e-17,
+   "status": "exported"
+  },
   "FiLM": {
    "reason": "no row in the table",
    "status": "not exported"
@@ -820,6 +830,16 @@
   "EmbeddingLinear": {
    "max_diff_float32": 2.7405349234399523e-07,
    "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "FastGRNN": {
+   "max_diff_float32": 1.0450338822076688e-07,
+   "max_diff_float64": 1.1102230246251565e-16,
+   "status": "exported"
+  },
+  "FastGRNNCell": {
+   "max_diff_float32": 6.282144360270081e-08,
+   "max_diff_float64": 2.7755575615628914e-17,
    "status": "exported"
   },
   "Flatten": {
