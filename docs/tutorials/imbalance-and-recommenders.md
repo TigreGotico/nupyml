@@ -52,12 +52,16 @@ An id can be in the range of a fit and have no data. The result for it does not 
 | `MatrixFactorization`, `SVDpp` | user or item with no rating | the global mean plus the bias of the known one |
 | `ALS` | user or item with no rating | 0 |
 | `BPR` | user with no interaction | the score of each item is 0 |
+| `BPR` | item with no interaction | only the negative samples move its score from 0 |
 | `FactorizationMachine` | column that is zero in each row | the column does not change a prediction |
-| `NeuralCF`, `DeepFM` | user or item with no rating | the global mean |
-| `CoClusteringCF` | user or item with no rating | the average of the known one, or the global mean |
+| `NeuralCF`, `DeepFM`, `CoClusteringCF` | user or item with no rating, also out of range | the average rating of the known one, or the global mean |
 | `GRU4Rec` | item that is never before another item | the GRU reads a zero vector for it |
 
-In `BPR`, an item with no interaction has a learned vector, because each user can sample it as a negative. A model that an older version saved keeps its old values for these ids until you fit it again. `CoClusteringCF` is different: a saved model uses the rule above without a new fit.
+`BPR` does not train on a user that chose every item, because that user has no negative. If each user is such a user, `fit` raises `ValueError`.
+
+A negative user or item id raises `ValueError`.
+
+A model that an older version saved keeps its old values for these ids until you fit it again. `CoClusteringCF` is different: a saved model uses the rule above without a new fit.
 
 ## Ranking
 
