@@ -344,6 +344,8 @@ class NMF(BaseEstimator, TransformerMixin):
             X = canonical_csr(X)
         if ((X.data if sparse else X) < 0).any():
             raise ValueError("NMF input must be non-negative")
+        if self.max_iter < 1:
+            raise ValueError(f"max_iter must be at least 1, got {self.max_iter}")
         rng = check_random_state(self.random_state)
         n, d = X.shape
         k = self.n_components

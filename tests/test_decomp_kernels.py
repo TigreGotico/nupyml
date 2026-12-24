@@ -12,7 +12,7 @@ from nupyml.random_projection import (GaussianRandomProjection,
 from nupyml.kernel_approximation import (RBFSampler, Nystroem,
                                          SkewedChi2Sampler, AdditiveChi2Sampler)
 from nupyml.decomposition import (SparsePCA, DictionaryLearning, SparseCoder,
-                                  MiniBatchNMF, LatentDirichletAllocation, PCA)
+                                  MiniBatchNMF, LatentDirichletAllocation, PCA, NMF)
 from nupyml.gaussian_process import (GaussianProcessRegressor, RBF, Matern,
                                      WhiteKernel, ConstantKernel,
                                      RationalQuadratic, ExpSineSquared,
@@ -369,3 +369,8 @@ def test_pca_without_whitening_allows_zero_variance():
     np.testing.assert_allclose(Xt[:, -1], 0.0, atol=1e-8)
     np.testing.assert_allclose(
         pca.inverse_transform(Xt), Z, atol=1e-8)
+
+
+def test_nmf_refuses_zero_iterations():
+    with pytest.raises(ValueError, match="max_iter must be at least 1, got 0"):
+        NMF(max_iter=0).fit(np.ones((4, 3)))
