@@ -272,16 +272,14 @@ _NO_DATA = {
     "a file, a name or an export input": """path path_or_model name names language
         example_inputs vocabulary row weights""",
     "a matrix, a tensor or a factor of a given meaning": """A1 A2 A_ub D1 D2 K Kt L P R S W
-        X_binned X_pool X_source X_target X_test X_train Xs Xt Y a b b_ub c cores core
+        X_binned X_pool X_source X_target X_test X_train Xs Xt Y b_ub c cores core
         matrices matrix tensor shape mode rank ranks max_rank q v""",
-    "a graph, a flow, a model of factors or a set system": """source sink capacity graph graphs
-        factors query sets""",
+    "a graph, a flow, a model of factors or a set system": """sink capacity graph graphs factors sets""",
     "an image, or a part or a setting of one": """area bg_seeds boxes desc1 desc2 dst edges
         fg_seeds frame1 frame2 frequency glcm hash1 hash2 hit ii img1 img2 init_snake lab lap
-        marker markers mask points pts1 pts2 radii reference response src template window
-        x0 x1 y0 y1 n_seams""",
+        marker markers mask points pts1 pts2 radii response src template x1 y0 n_seams""",
     "a signal, a filter or a series setting": """coeffs cutoff delays down up length order
-        period sensors series sos width lsf knots r xi gamma""",
+        period sensors series sos width lsf knots r xi""",
     "text, a sequence, a corpus or transactions": """array candidate context corpus corpus_a
         corpus_b counts doc1 doc2 documents embeddings hypothesis max_len ngram senses sequence
         sequences start tokens topics transactions vocab frequencies external_utility
@@ -297,8 +295,10 @@ _NO_DATA = {
         logged_propensity logging_policy target_policy target_propensity treatment features
         y_control_post y_control_pre y_treated_post y_treated_pre y_source y_train y_test""",
     "a number or an object that sets the problem": """alpha delta n n_bins n_features n_samples
-        k T tau thresh dim max_norm params inputs task_grads bundles bin_edges cost
+        T tau thresh dim max_norm params inputs task_grads bundles bin_edges cost
         param_name param_range feature feature_a feature_b objectives""",
+    "a name with another meaning in each function": """a b gamma k query reference source window
+        x0 y1""",
 }
 NO_DATA = {p: reason for reason, names in _NO_DATA.items() for p in names.split()}
 
