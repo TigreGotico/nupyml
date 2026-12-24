@@ -57,6 +57,11 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
     at a point where no step meets all of them, or ``f`` has no lower bound. A constraint
     that follows from the others, such as the sum of two of them, is allowed.
 
+    A short step where the gradient of the Lagrangian is large comes from a matrix of the
+    curvature that is far too large. The matrix starts again from the identity, one time.
+    A second such step raises ``RuntimeError``, except when the curvature, measured
+    along the gradient, shows that its zero is within ``tol``.
+
     The damping and the penalty weights are those of Powell, 1978, A fast algorithm for
     nonlinearly constrained optimization calculations, doi:10.1007/BFb0067703, as in
     the code of Kraft (1988).
