@@ -105,6 +105,12 @@ def _log_gaussian(X, mean, cov, cov_type, reg):
 
 
 class GaussianMixture(BaseEstimator, DensityMixin, ClusterMixin):
+    """A mixture of Gaussians, fitted by EM from a k-means start.
+
+    With ``max_iter=0`` the start is the model. Each component then has the
+    covariance of all the data, not of its cluster as in scikit-learn.
+    """
+
     def __init__(self, n_components=1, covariance_type="full", max_iter=100,
                  tol=1e-3, n_init=1, reg_covar=1e-6, random_state=None):
         self.n_components = n_components
