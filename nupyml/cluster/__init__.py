@@ -34,7 +34,7 @@ k up front. DBSCAN and MeanShift discover it, but demand a scale instead
 import numpy as np
 import scipy.cluster.hierarchy as sch
 import scipy.sparse as sp
-import scipy.sparse.linalg
+import scipy.linalg
 from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 
@@ -472,13 +472,10 @@ class SpectralClustering(BaseEstimator, ClusterMixin):
         d = W.sum(axis=1)
         d_inv_sqrt = 1.0 / np.sqrt(np.maximum(d, 1e-12))
         L_sym = np.eye(n) - (W * d_inv_sqrt[:, None]) * d_inv_sqrt[None, :]
-        # smallest eigenvectors of the normalized laplacian
+        # smallest eigenvectors of the normalized laplacian. The matrix is dense, and a
+        # dense solver has no random start: equal data gives equal vectors
         k = self.n_clusters
-        if n <= 200:
-            vals, vecs = np.linalg.eigh(L_sym)
-            U = vecs[:, :k]
-        else:
-            vals, U = sp.linalg.eigsh(sp.csr_array(L_sym), k=k, which="SM")
+        _, U = scipy.linalg.eigh(L_sym, subset_by_index=(0, k - 1))
         U = U / np.maximum(np.linalg.norm(U, axis=1, keepdims=True), 1e-12)
         km = KMeans(n_clusters=k, random_state=self.random_state).fit(U)
         self.labels_ = km.labels_

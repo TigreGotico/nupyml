@@ -53,6 +53,8 @@ PCA has three routes to the same eigenvectors: `full`, `covariance_eigh` and `ra
 
 `IncrementalPCA` has `partial_fit`.
 
+A sparse solver and a randomized solver start from random vectors. `TruncatedSVD`, `PCA` and `PCAReconstructionDetector` take `random_state` for them: with an integer, two fits of the same data give equal results. `TruncatedSVD` has one limit, for a sparse matrix with a repeated singular value. `SpectralClustering` uses a dense solver, which has no random start.
+
 `TSNE` and `TSNEBarnesHut` descend with momentum and one gain per coordinate. The default `learning_rate="auto"` is `max(n / early_exaggeration / 4, 50)`, as in scikit-learn. The embedding depends on the last bits of floating-point arithmetic. A different CPU can give different coordinates from the same `random_state`.
 
 ## Cross-decomposition
