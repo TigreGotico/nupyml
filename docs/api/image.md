@@ -13,6 +13,9 @@ Read the docstring of each name for its parameters.
 | :--- | :--- | :--- | :--- |
 | `BagOfVisualWords` | class | `(vocab_size=32, patch=8, stride=8, random_state=None)` | Represent an image as a HISTOGRAM of quantised local features (Sivic, 2003). |
 | `GaussianMixtureBackground` | class | `(n_components=3, learning_rate=0.01, match_sigmas=2.5, background_ratio=0.7, initial_variance=0.004, min_variance=0.0002, complexity_prior=0.0)` | Several normal distributions for each pixel, for a background that changes. |
+| `HOGDetector` | class | `(orientations=9, pixels_per_cell=(8, 8), cells_per_block=(2, 2), C=0.01, stride=8, scale=1.2, iou_threshold=0.3)` | Sliding-window detector: HOG and a linear SVM (Dalal & Triggs, 2005). |
+| `LBPFaceRecognizer` | class | `(n_points=8, radius=2, grid=(7, 7), weights=None)` | Name a face by the nearest gallery face in grids of LBP histograms. |
+| `MOSSETracker` | class | `(sigma=2.0, learning_rate=0.125, regularization=0.1, n_perturbations=8, perturbation=0.1, psr_threshold=7.0, random_state=None)` | Track one object with a MOSSE correlation filter (Bolme et al., 2010). |
 | `MeanShiftSegmentation` | class | `(spatial_radius=2.0, color_radius=0.3, max_iter=20)` | Segment by finding MODES in colour+position space (Comaniciu & Meer, 2002). |
 | `MotionHistory` | class | `(duration=15, threshold=0.1)` | One image that shows where something moved, and how long ago. |
 | `SingleGaussianBackground` | class | `(learning_rate=0.05, threshold=3.0, initial_variance=0.004, min_variance=0.0002)` | One normal distribution for each pixel of the empty scene. |
@@ -28,6 +31,7 @@ Read the docstring of each name for its parameters.
 | `blob_detection` | function | `(image, min_sigma=1.0, max_sigma=8.0, n_scales=10, threshold=0.05)` | Find bright regions across SCALE (Lindeberg, 1998). |
 | `block_matching` | function | `(frame1, frame2, block_size=16, search_radius=7)` | For each block of ``frame1``, the shift that finds it again in ``frame2``. |
 | `block_mean_hash` | function | `(image, hash_size=16, size=256)` | Mean of each block of a normalised copy, above the median of the means or not. |
+| `border_following` | function | `(binary)` | Outlines of a binary image and their nesting (Suzuki and Abe, 1985). |
 | `bradley_threshold` | function | `(image, window=None, t=0.15)` | The window mean lowered by the fraction ``t``, from an integral image. |
 | `canny` | function | `(image, sigma=1.0, low=0.1, high=0.2)` | Canny edge detector: thin, connected edges via NMS + hysteresis. |
 | `chamfer_distance_transform` | function | `(binary)` | Distance from each pixel to the nearest FOREGROUND pixel (two-pass chamfer). |

@@ -24,7 +24,7 @@ def convergent_cross_mapping(x, y, embed_dim=3, tau=1, lib_sizes=None,
 
     Sugihara et al., Science 338, 496 (2012).
     """
-    if theiler < 0:
+    if not theiler >= 0:
         raise ValueError("theiler must be 0 or more")
     x = np.asarray(x, float); y = np.asarray(y, float)
     if lib_sizes is None:

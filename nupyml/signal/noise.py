@@ -63,7 +63,7 @@ class UnbiasedMMSENoiseTracker(BaseEstimator):
         self.init_frames = init_frames
 
     def fit(self, X=None, y=None):
-        if self.init_frames < 1:
+        if not self.init_frames >= 1:
             raise ValueError("init_frames is at least 1")
         self.n_frames_ = 0
         for name in ("n_features_in_", "noise_power_", "presence_"):
@@ -148,7 +148,7 @@ class MCRANoiseTracker(BaseEstimator):
         self.window = window
 
     def fit(self, X=None, y=None):
-        if self.window < 1:
+        if not self.window >= 1:
             raise ValueError("window is at least 1")
         self.n_frames_ = 0
         for name in ("n_features_in_", "noise_power_", "smoothed_", "minimum_",

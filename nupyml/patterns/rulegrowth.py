@@ -2,7 +2,7 @@
 import math
 from collections.abc import Iterable
 
-from ._support import min_count
+from ._support import SLACK, min_count
 
 
 def rulegrowth(sequences, min_support=0.5, min_confidence=0.5,
@@ -23,8 +23,8 @@ def rulegrowth(sequences, min_support=0.5, min_confidence=0.5,
     a tuple included, is one item. ``support`` is the fraction of sequences
     where the rule holds. ``confidence`` is the number of those sequences over
     the number of sequences that contain every item of A, at any position.
-    Both thresholds are inclusive. ``max_antecedent`` and ``max_consequent``
-    limit the number of items on each side.
+    Both thresholds are inclusive, and ``min_support`` must be above 0.
+    ``max_antecedent`` and ``max_consequent`` limit the number of items on each side.
 
     A rule grows one item at a time. An expansion of the right side can come
     before one of the left side, never after it, and a side takes only items
@@ -38,8 +38,10 @@ def rulegrowth(sequences, min_support=0.5, min_confidence=0.5,
     Returns a list of dicts with ``antecedent`` and ``consequent`` (frozensets),
     ``support`` and ``confidence``, the most confident first.
     """
-    if not 0 < min_support <= 1:
-        raise ValueError(f"min_support must be in (0, 1], got {min_support!r}")
+    if not 0 < min_support <= 1 + SLACK:
+        raise ValueError(
+            f"min_support is a fraction of the rows, in (0, 1], got {min_support!r}; "
+            "for a count of rows, give count / number_of_rows")
     if not 0 <= min_confidence <= 1:
         raise ValueError(
             f"min_confidence must be in [0, 1], got {min_confidence!r}")
