@@ -26,14 +26,14 @@ print(x.round(3), round(float(fx), 6))
 | :--- | :--- |
 | `timeseries` | `KalmanFilter`, `ExtendedKalmanFilter`, `UnscentedKalmanFilter`, `ParticleFilter`, `ARIMA`, `SARIMA`, `VECM`, `DynamicFactorModel`, `HoltWinters`, `STL`, `Croston`, `CrostonSBA`, `CrostonTSB`, `Theta`, `SSA`, `sax`, `GARCH`, `VAR`, `AutoETS`, `ProphetForecaster`, `MSTL`, `TBATS`, `BayesianStructuralTimeSeries`, `KalmanEM`, `reconcile_forecasts` (MinT), `NBeats`, `DeepAR`, `KShape`, `SPOT`, `BayesianVAR` |
 | `tsclass` | `Rocket`, `BOSS`, `ShapeletTransform`, `KNeighborsTimeSeriesClassifier`, `matrix_profile` with `motif` and `discord` |
-| `sequence` | `dtw_distance`, `dtw_path`, edit distances, and the taggers of [Sequence labelling](../09-sequence-labelling.md) |
+| `sequence` | `dtw_distance`, `dtw_path`, `SPRING` (a template in a stream), edit distances, and the taggers of [Sequence labelling](../09-sequence-labelling.md) |
 | `causal` | `InversePropensityWeighting`, `DoublyRobust`, `InstrumentalVariables`, `DoubleML`, `TLearner`, `XLearner`, `RLearner`, `CausalForest`, `RegressionDiscontinuity`, `SyntheticControl`, `difference_in_differences`, `notears_linear` |
 | `explain` | `KernelSHAP`, `TreeSHAP`, `LIME`, `partial_dependence`, `ice`, `integrated_gradients`, `accumulated_local_effects`, `h_statistic`, `Anchors`, `counterfactual`, `surrogate_tree`, `ExplainableBoostingClassifier` |
 | `fairness` | Group metrics (demographic parity, equal opportunity, equalised odds, predictive parity), `Reweighing`, `CorrelationRemover`, `ExponentiatedGradientReduction`, `ThresholdOptimizer` |
 | `rl` | Bandits (`EpsilonGreedy`, `UCB1`, `ThompsonSampling`, `LinUCB`, `EXP3`), tabular RL (`QLearning`, `SARSA`), `DQN`, `PPO`, `DDPG`, `TD3`, `SAC`, `MCTS`, `DynaQ` |
 | `evolutionary` | `CMAES`, `EvolutionStrategy`, `DifferentialEvolution`, `SHADE`, `ParticleSwarm`, `GeneticProgram`, `CartesianGP`, `SymbolicRegressor`, `NSGA2`, `SPEA2`, `MOEAD`, `NEAT`, `MAPElites`, `NoveltySearch`, `IslandModelGA`, `AntColonyOptimization`, `HarmonySearch`, `MemeticAlgorithm`, `UMDA`, `CompactGA`, `GreyWolfOptimizer` |
 | `optimize` | `linprog_simplex`, `quadratic_program`, `conjugate_gradient`, `fista`, `admm_lasso`, `nelder_mead`, `lbfgs`, `levenberg_marquardt`, `frank_wolfe`, `powell`, `cross_entropy_method`, `trust_region_newton_cg`, `interior_point_qp`, `slsqp`, `augmented_lagrangian`, `spsa`, `svrg`, `saga`, `mirror_descent`, `owlqn`, `proximal_newton`, `basin_hopping`, `simulated_annealing`, `particle_swarm` |
-| `signal` | `dwt`, `idwt`, `wavelet_denoise`, `stft`, `spectrogram`, `mel_spectrogram`, `mfcc`, `emd`, `find_peaks`, `envelope`, `zero_crossing_rate` |
+| `signal` | `dwt`, `idwt`, `wavelet_denoise`, `stft`, `istft`, `spectrogram`, `mel_spectrogram`, `mfcc`, `emd`, `find_peaks`, `envelope`, `zero_crossing_rate`. Speech: `delta`, `shifted_delta_cepstra`, `cmvn`, `PCEN`, `levinson_durbin`, `lpc`, `lpc_to_cepstrum`, `real_cepstrum`, `lpc_to_lsf`, `lsf_to_lpc`, `preemphasis`, `rasta_filter`, `plp`, `detect_endpoints`, `StatisticalVAD`, `yin`. Filters and rates: `butterworth`, `sos_filter`, `SOSFilter`, `filtfilt_sos`, `kaiser_fir`, `resample_poly`, `Resampler`. Echo and noise: `NLMSEchoCanceller`, `MultidelayEchoCanceller`, `KalmanEchoCanceller`, `UnbiasedMMSENoiseTracker`, `MCRANoiseTracker`, `log_mmse_gain`, `OMLSAEnhancer` |
 | `tensor`, `matrix` | `cp_decomposition`, `tucker_decomposition`, `tensor_train`, `non_negative_cp`, `RobustPCA`, `SoftImpute`, `singular_value_threshold` |
 | `ordinal`, `nonparametric` | `OrdinalLogistic`, `OrdinalRidge`, `GAM`, `LOESS`, `MARS`, `RuleFit`, `KernelRidge`, `NadarayaWatson`, `ConditionalKDE`, `SplineTransformer` |
 | `search`, `streaming`, `patterns` | `LSHForest`, `IVFIndex`, `ProductQuantizer`, `BloomFilter`, `CountMinSketch`, `HyperLogLog`, `TDigest`, `FTRLProximal`, `Hedge`, `HoeffdingTree`, `OnlineCovariance`, `OnlineQuantile`, `apriori`, `fpgrowth`, `eclat`, `prefixspan`, `gsp`, `high_utility_itemsets`, `frequent_subgraphs` |
@@ -48,9 +48,60 @@ print(x.round(3), round(float(fx), 6))
 
 `PUClassifier` in `semi_supervised` reads `pos_label` (1 by default) as the mark of a labelled positive, and one other value as the mark of an unlabeled row.
 
+## Labels in the fairness metrics
+
+Each group metric in `fairness` takes `pos_label`, the value of the positive label, and each other value is negative. Without `pos_label`, the labels must be 0 and 1 (or `False` and `True`), or -1 and 1, and 1 is positive. Other values raise `ValueError`. A `pos_label` that is not one of two or more labels raises `ValueError`. Data that holds one label only is accepted, because a model can select no row. A metric that takes only `y_pred` sees only the predictions. When the labels are 1 and 2 and each prediction is 1, it reads 1 as positive. Pass `pos_label` for such labels.
+
 ## The size limit of `frequent_subgraphs`
 
 `frequent_subgraphs` grows connected patterns by one edge at a time. It tries all orders of the nodes to find equal patterns. The cost of one candidate grows with the factorial of its number of nodes, so keep `max_edges` at 5 or less. It is not the gSpan algorithm.
+
+## Speech
+
+`signal` turns audio into features (`delta` and `cmvn` after `mfcc`, `PCEN`, `plp`), finds speech (`detect_endpoints` for a quiet recording, `StatisticalVAD` with some frames of the noise) and estimates pitch (`yin`). `sequence.SPRING` finds a template in a stream. The example gets the pitch of a tone and finds a short word of three values in a stream.
+
+```python
+import numpy as np
+from nupyml.sequence import SPRING
+from nupyml.signal import yin
+
+sr = 16000
+f0, aperiodicity = yin(np.sin(2 * np.pi * 220 * np.arange(sr) / sr), sr)
+print(round(float(np.median(f0))), bool(aperiodicity.max() < 0.1))
+stream = np.array([9.0, 9, 1, 5, 2, 9, 9])
+print(SPRING(threshold=1.0).fit([1.0, 5, 2]).find(stream))
+# 220 True
+# [(0.0, 2, 5)]
+```
+
+Filters, resamplers, echo cancellers and noise trackers are in the [audio front end](../06-reading-guide.md#an-audio-front-end) of the reading guide.
+
+## Stream sketches
+
+A sketch reads a stream once and keeps a summary of bounded size. `nupyml.search` has these sketches also.
+
+| Question | Sketch |
+| :--- | :--- |
+| Which items are frequent? | `MisraGries`, `SpaceSaving` |
+| How often did an item occur, with no bias? | `CountSketch` |
+| How skewed is the stream? | `AMSSketch` |
+| What is a quantile? | `GKQuantiles` (guaranteed rank error), `KLLSketch` (mergeable) |
+| Which items make a weighted sample? | `WeightedReservoirSampler` |
+| Is an item in the set, with deletion? | `CuckooFilter` |
+| How many events, in very few bits? | `MorrisCounter` |
+| Which directions hold most of the rows? | `FrequentDirections` |
+
+A hashed sketch reads a NumPy scalar (also inside a tuple or a frozenset) as the Python value that it holds. It tells other items apart by type and value: `1`, `1.0` and `True` are three items. `nupyml.save` takes estimators only; use `pickle` to keep a sketch.
+
+```python
+from nupyml.search import SpaceSaving
+
+sketch = SpaceSaving(k=3)
+for word in "a b a c a b d a".split():
+    sketch.add(word)
+print(sketch.top(2))
+# [('a', 4), ('b', 2)]
+```
 
 ## How the solvers and planners end
 

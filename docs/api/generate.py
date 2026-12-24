@@ -71,7 +71,6 @@ def collect():
 
 def page(name, entry, before, after):
     rows = entry["rows"]
-    classes = sum(r["kind"] == "class" for r in rows)
     lines = [
         f"# nupyml.{name}",
         "<!-- agent-hint",
@@ -82,7 +81,6 @@ def page(name, entry, before, after):
         "see: index.md",
         "-->",
         "",
-        f"{classes} classes and {len(rows) - classes} functions. "
         "Read the docstring of each name for its parameters.",
         "",
         "| Name | Kind | Signature | Summary |",
@@ -113,12 +111,10 @@ def index_page(surface):
         "Run `PYTHONPATH=. python docs/api/generate.py` to rebuild these pages "
         "from the installed package.",
         "",
-        "| Page | Classes | Functions |",
-        "| :--- | ---: | ---: |",
+        "| Page |",
+        "| :--- |",
     ]
-    for name, entry in surface.items():
-        classes = sum(r["kind"] == "class" for r in entry["rows"])
-        lines.append(f"| [nupyml.{name}]({name}.md) | {classes} | {len(entry['rows']) - classes} |")
+    lines += [f"| [nupyml.{name}]({name}.md) |" for name in surface]
     lines.append("")
     return "\n".join(lines)
 
@@ -129,8 +125,7 @@ def surface_json(surface):
         rows = entry["rows"]
         classes = [r["name"] for r in rows if r["kind"] == "class"]
         functions = [r["name"] for r in rows if r["kind"] == "function"]
-        out[name] = {"classes": len(classes), "functions": len(functions),
-                     "class_names": classes, "function_names": functions}
+        out[name] = {"class_names": classes, "function_names": functions}
     return json.dumps(out, indent=1, ensure_ascii=False) + "\n"
 
 

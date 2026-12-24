@@ -424,6 +424,11 @@ from .v_measure_score import v_measure_score
 from .fowlkes_mallows_score import fowlkes_mallows_score
 from .calinski_harabasz_score import calinski_harabasz_score
 from .davies_bouldin_score import davies_bouldin_score
+from .det import det_curve, equal_error_rate
+from .chunk_f1 import chunk_f1
+from .si_sdr import si_sdr
+from .agreement import fleiss_kappa, krippendorff_alpha
+from .segmentation import pk, window_diff
 
 __all__ = [
     "accuracy_score", "confusion_matrix", "precision_score", "recall_score",
@@ -438,5 +443,7 @@ __all__ = [
     "mean_gamma_deviance", "mean_pinball_loss", "dcg_score", "ndcg_score",
     "mutual_info_score", "normalized_mutual_info_score", "homogeneity_score",
     "completeness_score", "v_measure_score", "fowlkes_mallows_score",
-    "calinski_harabasz_score", "davies_bouldin_score",
+    "calinski_harabasz_score", "davies_bouldin_score", "det_curve",
+    "equal_error_rate", "chunk_f1", "si_sdr", "fleiss_kappa",
+    "krippendorff_alpha", "pk", "window_diff",
 ]

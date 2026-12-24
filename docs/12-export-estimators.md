@@ -53,7 +53,7 @@ The input is `X`, a float tensor of shape `[n_samples, n_features]`. The number 
 | Kind of estimator | Outputs |
 | :--- | :--- |
 | Regressor | `predictions`, with the shape that `predict` gives |
-| Classifier | `labels` (int64, the values of `classes_`). `probabilities`, when the class has `predict_proba` |
+| Classifier | `labels` (int64, the values of `classes_`). `probabilities`, when the class has `predict_proba`. The graph of `SGDClassifier` has `labels` only, for each `loss` |
 | Transformer | `transformed` |
 | `KMeans` | `labels` (int64) and `distances`, the result of `transform` |
 | `Pipeline` | The outputs of its last step |

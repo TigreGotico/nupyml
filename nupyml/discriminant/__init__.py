@@ -167,4 +167,7 @@ class QuadraticDiscriminantAnalysis(BaseEstimator, ClassifierMixin):
         return np.exp(lp - logsumexp(lp, axis=1, keepdims=True))
 
 
-__all__ = ["LinearDiscriminantAnalysis", "QuadraticDiscriminantAnalysis"]
+from ._rda import RegularizedDiscriminantAnalysis  # noqa: E402
+
+__all__ = ["LinearDiscriminantAnalysis", "QuadraticDiscriminantAnalysis",
+           "RegularizedDiscriminantAnalysis"]

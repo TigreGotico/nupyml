@@ -31,9 +31,9 @@ SPARSE_FORMATS = [sp.csr_matrix, sp.csr_array]
 PREDICT_METHODS = ("predict", "predict_proba", "predict_log_proba",
                    "decision_function")
 
-BINARY = {"Perceptron"}
 CLASSIFIERS = {"LogisticRegression", "LogisticRegressionCV", "SGDClassifier",
-               "RidgeClassifier"} | BINARY
+               "RidgeClassifier", "Perceptron", "NBSVMClassifier", "PassiveAggressiveClassifier",
+               "AROWClassifier", "SCWClassifier", "WinnowClassifier"}
 POSITIVE_TARGET = {"PoissonRegressor", "GammaRegressor", "TweedieRegressor"}
 MULTI_TARGET = {"MultiTaskLasso", "MultiTaskElasticNet"}
 COUNT_FEATURES = {"MultinomialNB", "ComplementNB", "BernoulliNB", "CategoricalNB"}
@@ -48,7 +48,6 @@ def sparse_problem(n=60, d=8, seed=0):
         "regression": score + 0.1 * rng.randn(n),
         "positive": np.exp(0.2 * score) + 0.1,
         "multi": np.column_stack([score, -score + 0.1 * rng.randn(n)]),
-        "binary": (score > np.median(score)).astype(int),
         "classes": np.digitize(score, np.quantile(score, [1 / 3, 2 / 3])),
     }
     return X, targets
@@ -58,8 +57,6 @@ def case(name):
     X, targets = sparse_problem()
     if name in COUNT_FEATURES:
         return np.floor(X), targets["classes"]
-    if name in BINARY:
-        return X, targets["binary"]
     if name in CLASSIFIERS or name in nb.__all__:
         return X, targets["classes"]
     if name in POSITIVE_TARGET:
@@ -78,10 +75,15 @@ def fitted_arrays(model):
     """Every float array that ``fit`` learned (the names that end in ``_``)."""
     out = {}
     for name, value in vars(model).items():
-        if name.endswith("_") and not name.startswith("_"):
-            value = np.asarray(value)
-            if value.dtype.kind == "f":
-                out[name] = value
+        if not name.endswith("_") or name.startswith("_"):
+            continue
+        # a list may hold one array of its own size for each column
+        items = ({f"{name}[{i}]": item for i, item in enumerate(value) if item is not None}
+                 if isinstance(value, list) else {name: value})
+        for key, item in items.items():
+            item = np.asarray(item)
+            if item.dtype.kind == "f":
+                out[key] = item
     return out
 
 
@@ -188,6 +190,9 @@ SPARSE_SOLVERS = {
     "LogisticRegressionCV": {"Cs": 2, "cv": 2, "max_iter": 5},
     "SGDClassifier": {"max_iter": 2, "random_state": 0},
     "SGDRegressor": {"max_iter": 2, "random_state": 0},
+    "Perceptron": {"max_iter": 2, "random_state": 0},
+    "Ridge": {},
+    "RidgeClassifier": {},
     "MultinomialNB": {},
     "ComplementNB": {},
     "BernoulliNB": {},
