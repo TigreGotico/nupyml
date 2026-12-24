@@ -35,6 +35,8 @@ jobs:
   lowest:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -43,9 +45,8 @@ jobs:
       - name: Install with the lowest numpy and scipy
         run: |
           pip install uv
-          pins=$(python -c 'import tomllib; print(*[d.replace(">=", "==") for d in tomllib.load(open("pyproject.toml", "rb"))["project"]["dependencies"]])')
-          read -r -a lowest <<< "$pins"
-          uv pip install --system ".[test]" "${lowest[@]}"
+          uv pip compile pyproject.toml --system --resolution lowest-direct -o lowest.txt
+          uv pip install --system ".[test]" -r lowest.txt
           python -c 'import numpy, scipy; print("numpy", numpy.__version__, "scipy", scipy.__version__)'
       - name: Run Tests
         run: pytest tests
