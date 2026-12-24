@@ -6,9 +6,9 @@ from ..utils import check_X_y, check_array, check_random_state
 
 
 def _label_kinds(y):
-    """Which of text, bytes and numbers ``y`` holds; an object array holds any."""
+    """Which of text, bytes and numbers ``y`` holds; a list or an object array holds any."""
     return {str if isinstance(v, str) else bytes if isinstance(v, bytes) else float
-            for v in y.tolist()}
+            for v in np.asarray(y, dtype=object).ravel()}
 
 
 class AnalyticIncrementalClassifier(BaseEstimator, ClassifierMixin):
@@ -83,17 +83,17 @@ class AnalyticIncrementalClassifier(BaseEstimator, ClassifierMixin):
         return self._learn(X, y, first=not hasattr(self, "coef_"))
 
     def _learn(self, X, y, first):
+        # numpy would turn the number 1 into the text "1", also inside one list,
+        # and compare b"a" with "a" as not equal, without a warning
+        kinds = _label_kinds(y) | (set() if first else _label_kinds(self.classes_))
         X, y = check_X_y(X, y, accept_sparse="dense")
         if len(X) == 0:
             raise ValueError("X has no samples")
-        if y.dtype.kind == "f" and not np.isfinite(y).all():
-            raise ValueError("y contains NaN or infinity")
-
-        # numpy would turn the number 1 into the text "1", and compare b"a" with
-        # "a" as not equal, without a warning
-        kinds = _label_kinds(y) | (set() if first else _label_kinds(self.classes_))
         if len(kinds) > 1:
             raise ValueError("y mixes text, byte or number labels")
+        # NaN is not equal to itself, also in an object array
+        if np.any(y != y) or y.dtype.kind == "f" and np.isinf(y).any():
+            raise ValueError("y contains NaN or infinity")
 
         if first:
             if not 0 < self.alpha < np.inf:

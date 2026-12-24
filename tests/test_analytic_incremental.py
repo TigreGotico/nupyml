@@ -134,12 +134,28 @@ def test_byte_labels_in_an_object_array_do_not_mix_with_text():
         model.partial_fit(np.eye(3)[2:], _objects(b"a"))
 
 
-@pytest.mark.parametrize("labels", [_objects("a", b"b"), _objects("a", 1)])
+@pytest.mark.parametrize("labels", [_objects("a", b"b"), _objects("a", 1),
+                                    ["a", b"b"], ["a", 1], [b"a", 1], ["a", np.nan]])
 def test_mixed_labels_in_the_first_call(labels):
     model = Head()
     with pytest.raises(ValueError, match="mixes"):
         model.fit(np.eye(3)[:2], labels)
     assert not hasattr(model, "coef_")
+
+
+def test_a_list_of_two_label_kinds_in_a_later_call():
+    model = Head().fit(np.eye(4)[:2], ["a", "b"])
+    with pytest.raises(ValueError, match="mixes"):
+        model.partial_fit(np.eye(4)[2:], ["c", 1])
+    assert list(model.classes_) == ["a", "b"]
+
+
+def test_nan_in_an_object_array_of_labels():
+    with pytest.raises(ValueError, match="NaN"):
+        Head().fit(np.eye(3)[:2], _objects(1.0, np.nan))
+    model = Head().fit(np.eye(3)[:2], [1.0, 2.0])
+    with pytest.raises(ValueError, match="NaN"):
+        model.partial_fit(np.eye(3)[2:], _objects(np.nan))
 
 
 def test_byte_labels():
