@@ -70,17 +70,43 @@ def distances(data, q):
     return d
 
 
+def _differ(data, Q, row, col):
+    """Mark each pair where query ``row`` and training row ``col`` are not equal."""
+    out = np.zeros(len(row), dtype=bool)
+    if sp.issparse(data):
+        Q = sp.csr_array(Q)
+    for part in row_blocks(len(row), data.shape[1]):
+        q = Q[row[part]]
+        if sp.issparse(q) and not sp.issparse(data):
+            q = q.toarray()
+        out[part] = np.asarray((data[col[part]] != q).sum(axis=1) > 0).ravel()
+    return out
+
+
+def keep_within(data, Q, found, r):
+    """Cut the rows that a search found for a radius below ``SMALL`` to the true ones.
+
+    A search sees a square below ``SMALL ** 2`` as 0, so it finds rows that differ.
+    """
+    if not sum(map(len, found)):
+        return found
+    row = np.repeat(np.arange(len(found)), [len(f) for f in found])
+    col = np.concatenate(found)
+    keep = ~_differ(data, Q, row, col)
+    if r > 0:           # a row that differs is never at distance 0
+        for i in np.unique(row[~keep]):
+            at = np.flatnonzero(~keep & (row == i))
+            keep[at] = distances(data[col[at]], Q[[i]]) <= r
+    ends = np.cumsum([len(f) for f in found])[:-1]
+    return [f[k] for f, k in zip(found, np.split(keep, ends))]
+
+
 def repair(data, Q, dist, idx):
     """Search again, in place, for the queries whose squared distances failed."""
     bad = ~np.isfinite(dist).all(axis=1)
     row, col = np.nonzero(dist < SMALL)
     if len(row):        # a small distance is right only between equal rows
-        if sp.issparse(data):
-            Q = sp.csr_array(Q)
-        for part in row_blocks(len(row), data.shape[1]):
-            r = row[part]
-            differs = (data[idx[r, col[part]]] != Q[r]).sum(axis=1) > 0
-            bad[r[np.asarray(differs).ravel()]] = True
+        bad[row[_differ(data, Q, row, idx[row, col])]] = True
     for i in np.flatnonzero(bad):
         d = distances(data, Q[[i]])
         order = np.argsort(d, kind="stable")[:dist.shape[1]]

@@ -7,7 +7,7 @@ from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
 from ..utils import check_X_y, check_array
 from ..utils._sparse import canonical_csr, row_blocks, squared_norms, used_columns
-from ._extreme import LARGE, SMALL, distances, extreme_rows, largest, repair, safe_rows
+from ._extreme import LARGE, SMALL, distances, extreme_rows, keep_within, largest, repair, safe_rows
 
 # The size of each centroid that a metric needs beside the products with it.
 SPARSE_METRICS = {
@@ -207,15 +207,18 @@ class RadiusNeighborsClassifier(BaseEstimator, ClassifierMixin):
         X = check_array(X)
         train = self._X
         # a square that overflows gives an infinite distance: outside a usual radius
-        if self.metric == "euclidean" and not SMALL < self.radius < LARGE:
+        if self.metric == "euclidean" and self.radius >= LARGE:
             d = np.array([distances(train, X[[i]]) for i in range(len(X))])
         else:
             if self.metric == "cosine":
                 X, train = safe_rows(X), safe_rows(train)
             d = cdist(X, train, metric=self.metric)
+        small = self.metric == "euclidean" and 0 <= self.radius <= SMALL
+        found = [np.flatnonzero(row <= (SMALL if small else self.radius)) for row in d]
+        if small:       # the squares of small differences are 0
+            found = keep_within(train, X, found, self.radius)
         out = np.empty(len(X), dtype=int)
-        for i in range(len(X)):
-            within = np.where(d[i] <= self.radius)[0]
+        for i, within in enumerate(found):
             if len(within) == 0:
                 # the empty-neighbourhood case radius search must handle
                 if self.outlier_label is None:

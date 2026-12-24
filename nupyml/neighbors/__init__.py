@@ -47,7 +47,7 @@ from ..preprocessing import LabelEncoder
 from ..utils import check_X_y, check_array
 from ..utils._sparse import row_blocks
 from ._brute import _BruteForce
-from ._extreme import LARGE, SMALL, distances, extreme_rows, largest, repair
+from ._extreme import LARGE, SMALL, distances, extreme_rows, keep_within, largest, repair
 
 
 def _build_index(X, metric):
@@ -207,7 +207,7 @@ class NearestNeighbors(BaseEstimator):
             # the KD-tree refuses values whose squares overflow; for brute force
             # they are at an infinite distance, outside a usual radius
             tree = isinstance(self._tree, cKDTree)
-            if not SMALL < r < LARGE or tree and _box_size(self._tree) > LARGE:
+            if not 0 <= r < LARGE or tree and _box_size(self._tree) > LARGE:
                 return self._within(Xq, r)
             if tree and largest(Xq) > LARGE:
                 large = extreme_rows(Xq)
@@ -217,12 +217,15 @@ class NearestNeighbors(BaseEstimator):
         return self._search_radius(Xq, r)
 
     def _search_radius(self, Xq, r):
+        # a radius of 0, or close to it: search a safe radius, then cut
+        small = self.metric == "euclidean" and 0 <= r <= SMALL
         with np.errstate(over="ignore", invalid="ignore"):
-            return [np.asarray(i, dtype=int) for part in _query_blocks(self._tree, Xq)
-                    for i in self._tree.query_ball_point(part, r)]
+            found = [np.asarray(i, dtype=int) for part in _query_blocks(self._tree, Xq)
+                     for i in self._tree.query_ball_point(part, SMALL if small else r)]
+        return keep_within(self._X, Xq, found, r) if small else found
 
     def _within(self, Xq, r):
-        """The rows within ``r``, for a radius or for values that are out of the usual range."""
+        """The rows within ``r``, for a radius or values too large for the usual search."""
         return [np.flatnonzero(distances(self._X, Xq[[i]]) <= r) for i in range(Xq.shape[0])]
 
 

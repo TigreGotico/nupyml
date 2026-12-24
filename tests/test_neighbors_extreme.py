@@ -3,6 +3,8 @@
 A factor that is a power of two changes no digit, so each model on scaled data
 must give what scikit-learn gives on the data before the factor.
 """
+import sys
+
 import numpy as np
 import pytest
 import scipy.sparse as sp
@@ -182,3 +184,42 @@ def test_an_extreme_query_keeps_the_sparse_cosine_search_of_the_other_rows(value
 def test_a_usual_query_finds_the_nearest_of_large_centroids(to_input):
     model = nb.NearestCentroid().fit(to_input(np.array([[3e200], [1e200]])), [0, 1])
     assert model.predict(to_input(np.array([[1.0]]))) == [1]
+
+
+def _no_scaled_distances(monkeypatch):
+    for name, module in list(sys.modules.items()):
+        if name.startswith("nupyml.neighbors") and "distances" in vars(module):
+            monkeypatch.setattr(module, "distances", None)
+
+
+@pytest.mark.parametrize("to_input", INPUTS)
+def test_radius_of_zero_on_usual_values_takes_the_usual_search(to_input, monkeypatch):
+    _no_scaled_distances(monkeypatch)
+    table = to_input(np.array([[1.0, 2.0], [3.0, 4.0], [1.0, 2.0]]))
+    found = nb.NearestNeighbors(radius=0.0).fit(table).radius_neighbors(table)
+    assert [sorted(i) for i in found] == [[0, 2], [1], [0, 2]]
+
+
+def test_radius_classifier_of_zero_on_usual_values_takes_the_usual_search(monkeypatch):
+    _no_scaled_distances(monkeypatch)
+    model = nb.RadiusNeighborsClassifier(radius=0.0).fit([[1.0], [3.0]], [0, 1])
+    assert list(model.predict([[3.0], [1.0]])) == [1, 0]
+
+
+@pytest.mark.parametrize("to_input", INPUTS)
+def test_radius_of_zero_on_small_values_finds_equal_rows_only(to_input):
+    table = to_input(np.array([[1e-200], [2e-200], [1e-200]]))
+    model = nb.NearestNeighbors(radius=0.0).fit(table)
+    assert [sorted(i) for i in model.radius_neighbors(table[:2])] == [[0, 2], [1]]
+
+
+def test_radius_classifier_of_zero_on_small_values():
+    model = nb.RadiusNeighborsClassifier(radius=0.0).fit([[1e-200], [2e-200], [2e-200]],
+                                                        [0, 1, 1])
+    assert list(model.predict([[1e-200]])) == [0]
+
+
+@pytest.mark.parametrize("to_input", INPUTS)
+def test_radius_search_where_each_query_is_large(to_input):
+    model = nb.NearestNeighbors(radius=1.0).fit(to_input(np.array([[0.0], [1.0]])))
+    assert [list(i) for i in model.radius_neighbors(to_input(np.array([[1e200]])))] == [[]]
