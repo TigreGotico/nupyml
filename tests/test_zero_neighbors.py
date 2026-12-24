@@ -182,6 +182,18 @@ def test_borderline_smote_refuses_a_negative_count_among_rows_of_both_classes():
         BorderlineSMOTE(k_neighbors=-3).fit_resample(rows, labels)
 
 
+def test_an_index_without_a_size_takes_it_with_the_query():
+    index = NearestNeighbors(n_neighbors=None, radius=1.0).fit(X)
+    distance = np.sqrt(((X[:, None] - X[None]) ** 2).sum(-1))
+    np.testing.assert_array_equal(index.kneighbors(X[:3], n_neighbors=2)[1],
+                                  np.argsort(distance[:3], axis=1)[:, :2])
+    for found, row in zip(index.radius_neighbors(X[:3]), distance[:3]):
+        np.testing.assert_array_equal(np.sort(found), np.flatnonzero(row <= 1.0))
+    for query in (None, X[:3]):
+        with pytest.raises(ValueError, match="^n_neighbors must be a whole number of at least 1"):
+            index.kneighbors(query)
+
+
 def test_a_kernel_without_neighbours_ignores_the_count():
     LabelPropagation(kernel="rbf", n_neighbors=0).fit(X, y)
     SpectralClustering(n_clusters=2, n_neighbors=0, random_state=0).fit(X)

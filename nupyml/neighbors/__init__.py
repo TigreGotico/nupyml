@@ -190,7 +190,8 @@ class NearestNeighbors(BaseEstimator):
         self.metric = metric
 
     def fit(self, X, y=None):
-        _check_count(self.n_neighbors, "n_neighbors")
+        if self.n_neighbors is not None:     # the size can come with the query
+            _check_count(self.n_neighbors, "n_neighbors")
         self._X = check_array(X, accept_sparse=True)
         self._tree = _build_index(self._X, self.metric)
         return self
