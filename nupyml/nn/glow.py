@@ -26,6 +26,8 @@ class Glow(Module):
     invertible matrix).
     """
 
+    _rng = None     # a pickle of a model from before it kept its generator has none
+
     def __init__(self, dim, n_flows=4, hidden=32, rng=None):
         super().__init__()
         r = check_random_state(rng)

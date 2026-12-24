@@ -33,6 +33,8 @@ class EnergyBasedModel(Module):
     most flexible generative model, at the cost of MCMC in the loop.
     """
 
+    _rng = None     # a pickle of a model from before it kept its generator has none
+
     def __init__(self, dim, hidden=64, langevin_steps=20, langevin_lr=0.1, rng=None):
         super().__init__()
         r = check_random_state(rng)

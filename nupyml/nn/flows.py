@@ -116,6 +116,8 @@ class RealNVP(Module):
     to be the reason flows exist.
     """
 
+    _rng = None     # a pickle of a model from before it kept its generator has none
+
     def __init__(self, dim, n_layers=6, hidden=(64,), rng=None):
         super().__init__()
         rng = check_random_state(rng)

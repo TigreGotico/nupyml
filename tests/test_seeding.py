@@ -4,6 +4,7 @@ import importlib
 import inspect
 import itertools
 import os
+import pickle
 import pkgutil
 import subprocess
 import sys
@@ -421,6 +422,24 @@ def test_the_generator_of_a_network_decides_its_samples_and_its_loss(cls):
     assert same(drawn(), first)
     # the generator goes on, so a second call gives new draws
     assert not same(first[0], first[1])
+    # an explicit seed wins
+    model = cls(2, rng=0)
+    np.testing.assert_array_equal(model.sample(3, rng=4), model.sample(3, rng=4))
+    if cls is nn.EnergyBasedModel:
+        x = np.ones((4, 2), "f4")
+        assert model.loss(x, rng=4).data == model.loss(x, rng=4).data
+
+
+@pytest.mark.parametrize("cls", [nn.EnergyBasedModel, nn.Glow, nn.RealNVP])
+def test_a_pickle_without_a_generator_draws_from_the_global_state(cls):
+    old = cls(2, rng=0)
+    del old._rng                 # the state that a version without the attribute wrote
+    model = pickle.loads(pickle.dumps(old))
+    np.random.seed(1)
+    drawn = model.sample(3)
+    np.testing.assert_array_equal(drawn, model.sample(3, rng=np.random.RandomState(1)))
+    if cls is nn.EnergyBasedModel:
+        assert np.isfinite(model.loss(np.ones((4, 2), "f4")).data)
 
 
 def test_the_hash_seed_does_not_order_the_pieces_of_a_tokenizer():
