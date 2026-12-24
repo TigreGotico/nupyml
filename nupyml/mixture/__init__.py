@@ -57,7 +57,7 @@ import numpy as np
 from scipy.special import logsumexp
 
 from ..base import BaseEstimator, ClusterMixin, DensityMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 def _log_gaussian(X, mean, cov, cov_type, reg):
@@ -187,12 +187,16 @@ class GaussianMixture(BaseEstimator, DensityMixin, ClusterMixin):
         return weights, means, covs
 
     def fit(self, X, y=None):
+        _check_count(self.max_iter, "max_iter", minimum=0)
+        _check_count(self.n_init, "n_init")
         X = check_array(X)
         rng = check_random_state(self.random_state)
         best = None
         for _ in range(self.n_init):
             weights, means, covs = self._init_params(X, rng)
-            prev_ll = -np.inf
+            prev_ll, it = -np.inf, -1
+            if self.max_iter == 0:      # the parameters of the start are the model
+                ll = self._e_step(X, weights, means, covs)[1]
             for it in range(self.max_iter):
                 log_resp, ll = self._e_step(X, weights, means, covs)
                 weights, means, covs = self._m_step(X, log_resp)

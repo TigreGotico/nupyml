@@ -38,7 +38,7 @@ import numpy as np
 from scipy.special import logsumexp
 
 from ..base import BaseEstimator, check_is_fitted
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 from ._hsmm import HiddenSemiMarkovModel
 
 
@@ -105,6 +105,7 @@ class _BaseHMM(BaseEstimator):
         return np.exp(log_gamma)
 
     def fit(self, X, lengths=None):
+        _check_count(self.max_iter, "max_iter")
         X = np.asarray(X)
         sequences = self._split(X, lengths)
         rng = check_random_state(self.random_state)

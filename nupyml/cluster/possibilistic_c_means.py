@@ -2,7 +2,7 @@
 import numpy as np
 from scipy.spatial.distance import cdist
 from ..base import BaseEstimator, ClusterMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class PossibilisticCMeans(BaseEstimator, ClusterMixin):
@@ -45,6 +45,7 @@ class PossibilisticCMeans(BaseEstimator, ClusterMixin):
         return centers, np.maximum(eta, 1e-6)
 
     def fit(self, X, y=None):
+        _check_count(self.max_iter, "max_iter")
         X = check_array(X)
         rng = check_random_state(self.random_state)
         centers, eta = self._fuzzy_init(X, rng)

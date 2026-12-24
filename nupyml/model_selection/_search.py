@@ -3,7 +3,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from ..base import BaseEstimator, _available_if, check_is_fitted, clone
-from ..utils import _index, check_random_state, num_samples
+from ..utils import _check_count, _index, check_random_state, num_samples
 from ._scoring import check_scoring
 
 
@@ -198,6 +198,7 @@ class RandomizedSearchCV(_BaseSearchCV):
         self.random_state = random_state
 
     def fit(self, X, y=None):
+        _check_count(self.n_iter, "n_iter")
         sampler = ParameterSampler(self.param_distributions, self.n_iter,
                                    self.random_state)
         return self._finalize(*self._evaluate(sampler, X, y, self._cv(y)), X, y)

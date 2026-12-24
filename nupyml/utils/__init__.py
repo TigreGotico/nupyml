@@ -50,6 +50,13 @@ def check_random_state(seed):
     raise ValueError(f"{seed!r} cannot be used to seed a RandomState instance")
 
 
+def _check_count(value, name, minimum=1):
+    """Raise ValueError unless ``value`` is a whole number of at least ``minimum``."""
+    # NaN and infinity fail ``value % 1 == 0``
+    if not (isinstance(value, numbers.Real) and value % 1 == 0 and value >= minimum):
+        raise ValueError(f"{name} must be a whole number of at least {minimum}, got {value!r}")
+
+
 def check_array(X, dtype=np.float64, accept_sparse=False, ensure_2d=True,
                 allow_nd=False, copy=False, force_all_finite=True):
     """Input validation on an array-like.

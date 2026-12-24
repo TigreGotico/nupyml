@@ -59,7 +59,7 @@ the data before concluding that the adversarial game would not converge.
 import numpy as np
 
 from ..autograd import Tensor
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 from .module import Module, Sequential
 from .layers import Linear, LeakyReLU, Sigmoid, Tanh, BatchNorm1d
 from .losses import BCEWithLogitsLoss
@@ -270,6 +270,7 @@ class GAN(Module):
 
     def step(self, real_batch, opt_g, opt_d, n_critic=1, grad_clip=None):
         """One alternating update. Returns (d_loss, g_loss)."""
+        _check_count(n_critic, "n_critic")
         real = Tensor._wrap(real_batch)
         n = real.shape[0]
 

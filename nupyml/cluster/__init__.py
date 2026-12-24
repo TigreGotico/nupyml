@@ -39,7 +39,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, ClusterMixin, TransformerMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 def _kmeans_plusplus(X, k, rng):
@@ -164,6 +164,8 @@ class KMeans(BaseEstimator, ClusterMixin, TransformerMixin):
         return centers, labels, inertia
 
     def fit(self, X, y=None, sample_weight=None):
+        if isinstance(self.init, str):
+            _check_count(self.n_init, "n_init")
         X = check_array(X, accept_sparse=True)
         if sp.issparse(X):
             # centroids are dense anyway, so densify once rather than in the
