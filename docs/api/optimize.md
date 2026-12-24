@@ -20,6 +20,7 @@ Read the docstring of each name for its parameters.
 | `douglas_rachford` | function | `(prox_f, prox_g, x0, gamma=1.0, max_iter=500, tol=1e-09)` | Minimise ``f(x) + g(x)`` using only each term's PROXIMAL operator (Lions & Mercier, 1979). |
 | `fista` | function | `(grad_f, prox, x0, L, n_iter=200)` | FISTA: accelerated proximal gradient for ``min f(x) + g(x)`` (Beck-Teboulle). |
 | `frank_wolfe` | function | `(grad, linear_oracle, x0, max_iter=200, tol=1e-08)` | Optimize over a constraint set WITHOUT ever projecting (Frank & Wolfe, 1956). |
+| `greedy_set_cover` | function | `(sets, *, weights=None, universe=None, lazy=True)` | Choose sets until each item of the universe is in one of them. |
 | `interior_point_qp` | function | `(P, q, G=None, h=None, max_iter=100, tol=1e-08)` | Solve a constrained QP by walking down the MIDDLE of the feasible set |
 | `lasso_fista` | function | `(X, y, alpha, n_iter=500)` | Solve the lasso ``0.5\|\|Xw - y\|\|^2 + alpha\|\|w\|\|_1`` with FISTA. |
 | `lbfgs` | function | `(f, grad, x0, m=10, max_iter=200, tol=1e-06, c1=0.0001, c2=0.9)` | Newton-like steps from a LIMITED MEMORY of past gradients (Nocedal, 1980). |

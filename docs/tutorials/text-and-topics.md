@@ -156,12 +156,14 @@ print(model.spans("toca the dark side of the moon na sala"))
 | Name | Notes |
 | :--- | :--- |
 | `KneserNeyLM` | Bigram model of plain sentences with the same Kneser-Ney smoothing |
+| `ModifiedKneserNeyLM` | Model of any order with [modified Kneser-Ney smoothing](#modified-kneser-ney-language-model) |
 | `UnigramTokenizer` | A SentencePiece-style subword tokeniser |
 | `TextRank`, `LexRank` | Extractive summarisation. PageRank over a sentence graph |
 | `text_tiling` | Topic segmentation |
 | `rake_keywords`, `pmi_collocations`, `yake_keywords` | Keyphrase extraction |
 | `beam_search` | Beam-search decoding |
 | `SpellCorrector` | A noisy channel. The most frequent word wins, or the errors come from `(typo, word)` pairs |
+| `LevenshteinDictionary`, `LevenshteinAutomaton` | Exact search for the words within k edits of a query |
 | `word_movers_distance` | Optimal transport over word embeddings |
 | `bleu`, `rouge_n`, `rouge_l`, `chrf`, `meteor`, `translation_edit_rate` | Generation metrics. `meteor` matches exact words and takes the alignment with the fewest chunks. For `translation_edit_rate`, lower is better |
 | `GzipClassifier`, `normalized_compression_distance` | Classify and compare texts with a compressor, with no features |
@@ -210,6 +212,35 @@ print(metaphone("knight"), metaphone("night"))
 ```
 
 `beam_search` returns the most probable sequence that it finds, which favours short output. `length_penalty` sets the `alpha` of the length normalisation of Wu et al. (2016). They use 0.2 in their experiments.
+
+## Fuzzy search in a word list
+
+`LevenshteinDictionary` lists each entry of a word list within k edits of a query. Use it to match a misheard name, song or place to a known one. The answer is exact. The search walks a trie of the entries with a Levenshtein automaton and leaves a branch when no entry in it can match.
+
+```python
+from nupyml.text import LevenshteinDictionary
+
+places = LevenshteinDictionary(["lisbon", "lisburn", "london", "leiden"])
+print(places.search("lisbn", max_edits=2))
+# [('lisbon', 1), ('lisburn', 2)]
+```
+
+An edit is one insertion, deletion or substitution of a character, so two swapped characters are two edits. The search compares characters as they are. Fold the case and normalise Unicode in the entries and in the query when that is necessary. `LevenshteinAutomaton` is the automaton of one query, for a search over your own structure.
+
+## Modified Kneser-Ney language model
+
+`ModifiedKneserNeyLM` gives the probability of a word after the words before it. It has a different discount for a count of 1, of 2 and of 3 or more, at each order. Use it to choose between candidate texts: the text with the higher probability is the more usual one. For letters in place of words, give each word as a list of letters.
+
+```python
+from nupyml.text import ModifiedKneserNeyLM
+
+sentences = ["turn the light on", "turn the radio on", "turn the light off"]
+lm = ModifiedKneserNeyLM(n=3).fit([s.split() for s in sentences])
+heard = ["turn the light on", "turn the night on"]
+print(max(heard, key=lambda s: lm.log_prob(s.split())))  # turn the light on
+```
+
+A small text does not give all the discounts. `fallback_orders_` names the orders that use `fallback_discounts`.
 
 The taggers are in `sequence`. See [Sequence labelling](../09-sequence-labelling.md).
 

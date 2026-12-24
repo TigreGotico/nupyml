@@ -89,6 +89,7 @@ estimator discriminant.RegularizedDiscriminantAnalysis
 estimator drift.ADWIN
 estimator drift.DDM
 estimator drift.EDDM
+estimator drift.FOCuS
 estimator drift.KSWIN
 estimator drift.PageHinkley
 estimator dummy.DummyClassifier
@@ -517,6 +518,7 @@ estimator text.KneserNeyLM
 estimator text.LangID
 estimator text.LanguageDetector
 estimator text.LexRank
+estimator text.ModifiedKneserNeyLM
 estimator text.PLSA
 estimator text.SpellCorrector
 estimator text.TextRank
@@ -635,6 +637,8 @@ module nn.ELU
 module nn.Embedding
 module nn.EnergyBasedModel
 module nn.EvidentialLoss
+module nn.FastGRNN
+module nn.FastGRNNCell
 module nn.FiLM
 module nn.Flatten
 module nn.FocalLoss
@@ -893,3 +897,5 @@ other search.WeightedReservoirSampler
 other streaming.OnlineCovariance
 other streaming.OnlineQuantile
 other text.AhoCorasick
+other text.LevenshteinAutomaton
+other text.LevenshteinDictionary
