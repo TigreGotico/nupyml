@@ -13,6 +13,14 @@ nothing until you know what you are rejecting.
 import numpy as np
 from scipy import stats
 
+from ._linalg import least_squares
+
+
+def _project(Z, y):
+    """The least squares fit of ``y`` on the columns of ``Z``, and their rank."""
+    coef, _, rank, _ = least_squares(Z, y)
+    return Z @ coef, rank
+
 
 def durbin_watson(resid):
     """Test residuals for first-order autocorrelation. Returns the DW statistic.
@@ -66,8 +74,7 @@ def breusch_pagan(resid, X):
     X = np.asarray(X, float)
     Xd = np.column_stack([np.ones(len(X)), X])
     r2_scaled = resid ** 2 / np.mean(resid ** 2)     # auxiliary response
-    beta = np.linalg.pinv(Xd.T @ Xd) @ Xd.T @ r2_scaled
-    fitted = Xd @ beta
+    fitted = _project(Xd, r2_scaled)[0]
     ss_tot = np.sum((r2_scaled - r2_scaled.mean()) ** 2)
     ss_expl = np.sum((fitted - r2_scaled.mean()) ** 2)
     stat = 0.5 * ss_expl                             # the LM statistic
@@ -94,14 +101,14 @@ def white_test(resid, X):
             cols.append((X[:, i] * X[:, j]).reshape(-1, 1))
     Z = np.column_stack(cols)
     r2 = resid ** 2
-    beta = np.linalg.pinv(Z.T @ Z) @ Z.T @ r2
-    fitted = Z @ beta
+    fitted, rank = _project(Z, r2)
     ss_tot = np.sum((r2 - r2.mean()) ** 2)
     ss_res = np.sum((r2 - fitted) ** 2)
     r_squared = 1 - ss_res / ss_tot if ss_tot > 0 and np.ptp(r2) else 0.0
     stat = n * r_squared                             # n * R^2 ~ chi2
-    df = Z.shape[1] - 1
-    return float(stat), float(stats.chi2.sf(stat, df))
+    # a column that repeats tests nothing more
+    df = max(rank - 1, 0)
+    return float(stat), float(stats.chi2.sf(stat, df)) if df else 1.0
 
 
 def jarque_bera(x):
@@ -153,10 +160,10 @@ def adf_test(x, max_lag=None):
     for lag in range(1, max_lag + 1):
         cols.append(dx[rows - lag:-lag])
     Z = np.column_stack(cols)
-    beta = np.linalg.pinv(Z.T @ Z) @ Z.T @ Y
+    beta, half, rank, _ = least_squares(Z, Y)
     resid = Y - Z @ beta
-    se = np.sqrt((resid @ resid) / (len(Y) - Z.shape[1])
-                 * np.diag(np.linalg.pinv(Z.T @ Z)))
+    se = np.sqrt((resid @ resid) / (len(Y) - rank)
+                 * np.einsum("ij,ij->i", half, half))
     adf_stat = beta[1] / se[1]                        # t-stat on the level term
     # interpolate an approximate p-value from MacKinnon's critical values
     crit = {0.01: -3.43, 0.05: -2.86, 0.10: -2.57}
@@ -197,8 +204,7 @@ def kpss_test(x, regression="c"):
         Z = np.column_stack([np.ones(n), t])
     else:
         Z = np.ones((n, 1))
-    beta = np.linalg.pinv(Z.T @ Z) @ Z.T @ x
-    resid = x - Z @ beta
+    resid = x - _project(Z, x)[0]
     S = np.cumsum(resid)                              # partial sums of residuals
     # long-run variance estimate (Newey-West with a simple bandwidth)
     lag = int(4 * (n / 100) ** 0.25)
@@ -248,13 +254,13 @@ def granger_causality(y, x, max_lag=4):
     Zu = np.column_stack([Zr, x_lags])
 
     def _rss(Z):
-        beta = np.linalg.pinv(Z.T @ Z) @ Z.T @ Y
-        r = Y - Z @ beta
-        return float(r @ r)
+        fitted, rank = _project(Z, Y)
+        r = Y - fitted
+        return float(r @ r), rank
 
-    rss_r, rss_u = _rss(Zr), _rss(Zu)
-    df1 = L                                           # the extra x-lag terms
-    df2 = len(Y) - Zu.shape[1]
+    (rss_r, rank_r), (rss_u, rank_u) = _rss(Zr), _rss(Zu)
+    df1 = rank_u - rank_r                             # the extra x-lag terms
+    df2 = len(Y) - rank_u
     f = ((rss_r - rss_u) / df1) / (rss_u / df2)
     return float(f), float(stats.f.sf(f, df1, df2))
 
