@@ -21,7 +21,7 @@ from nupyml.registry import all_estimators, all_modules
 from nupyml.timeseries import DeepAR
 
 from persistence_cases import same
-from seeding_cases import FUNCTIONS, UNLISTED, check_arguments, run, snapshot
+from seeding_cases import FUNCTIONS, UNLISTED, check_arguments, draw_methods, run, snapshot
 
 # Arguments with equal sizes where the class permits it, so equal shapes are frequent.
 _AE = {"n_features": 4, "latent_dim": 4, "hidden": (4, 4)}
@@ -203,10 +203,9 @@ def under_two_global_seeds(make):
 def test_only_the_seed_decides_a_module(name):
     def made():
         model = build(name, 0)
-        sample = getattr(model, "sample", None)
         # a conditional model samples for given labels, and is not called
-        n_first = sample and next(iter(inspect.signature(sample).parameters)) in ("n", "n_samples")
-        return snapshot((model.state_dict(), sample(3) if n_first else None))
+        drawn = [method(3) for _, method in draw_methods(model)]
+        return snapshot((model.state_dict(), drawn))
 
     (first, second), moved = under_two_global_seeds(made)
     assert same(first, second) and not moved
@@ -428,6 +427,9 @@ def test_the_generator_of_a_network_decides_its_samples_and_its_loss(cls):
     if cls is nn.EnergyBasedModel:
         x = np.ones((4, 2), "f4")
         assert model.loss(x, rng=4).data == model.loss(x, rng=4).data
+        assert model.loss(x, rng=4).data != model.loss(x, rng=5).data
+        # with no argument the loss goes on in the generator, as the samples do
+        assert model.loss(x).data != model.loss(x).data
 
 
 @pytest.mark.parametrize("cls", [nn.EnergyBasedModel, nn.Glow, nn.RealNVP])
@@ -440,6 +442,26 @@ def test_a_pickle_without_a_generator_draws_from_the_global_state(cls):
     np.testing.assert_array_equal(drawn, model.sample(3, rng=np.random.RandomState(1)))
     if cls is nn.EnergyBasedModel:
         assert np.isfinite(model.loss(np.ones((4, 2), "f4")).data)
+
+
+def test_a_method_that_draws_with_a_size_is_found():
+    class Model:
+        def sample(self, x0, n_samples):
+            pass
+
+        def generate(self, max_len=20):
+            pass
+
+        def simulate(self, n):
+            pass
+
+        def draw(self, size):
+            pass
+
+        def rvs(self, n_samples=1):
+            pass
+
+    assert [name for name, _ in draw_methods(Model())] == ["generate", "simulate", "draw", "rvs"]
 
 
 def test_the_hash_seed_does_not_order_the_pieces_of_a_tokenizer():

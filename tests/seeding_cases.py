@@ -540,15 +540,31 @@ def cheap(name, cls):
     return {**arguments, **SEEDED_ARGUMENTS.get(name, {})}
 
 
+# Methods that draw from a model, and the names of a size as their first argument.
+DRAWS = ("sample", "generate", "simulate", "draw", "rvs")
+SIZES = ("n", "n_samples", "length", "size", "max_len")
+
+
+def draw_methods(model):
+    """The methods of ``model`` that need a size and no data to draw from it."""
+    for name in DRAWS:
+        method = getattr(model, name, None)
+        if not callable(method):
+            continue
+        first = next(iter(inspect.signature(method).parameters), None)
+        if first in SIZES:      # a sampler of a target takes a start point
+            yield name, method
+
+
 def _draws(estimator):
-    """Three samples of a model that draws from itself. A class with no seed gets one here."""
-    if not hasattr(estimator, "sample"):
-        return None
-    first = next(iter(inspect.signature(estimator.sample).parameters), None)
-    if first not in ("n", "n_samples", "length"):      # a sampler of a target takes a start
-        return None
+    """Three draws of each method. A class with no seed gets one here."""
     seeded = "random_state" in inspect.signature(type(estimator)).parameters
-    return estimator.sample(3) if seeded else estimator.sample(3, random_state=0)
+    drawn = []
+    for name, method in draw_methods(estimator):
+        seed = {} if seeded or "random_state" not in inspect.signature(method).parameters \
+            else {"random_state": 0}
+        drawn.append((name, method(3, **seed)))
+    return drawn
 
 
 def run(name, cls):
