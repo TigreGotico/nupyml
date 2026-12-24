@@ -1,6 +1,7 @@
 """One decoder-only (GPT-style) block: causal self-attention + feed-forward."""
 import numpy as np
 
+from ..autograd import Tensor
 from ..utils import check_random_state
 from .module import Module
 from .layers import Linear, LayerNorm, Embedding, Dropout, ReLU, GELU
@@ -29,8 +30,10 @@ class TransformerDecoderLayer(Module):
         self.fc2 = Linear(ff_dim, embed_dim, rng=rng)
 
     def forward(self, x, mask=None):
-        visible = causal_mask(x.shape[1])
-        if mask is not None:
+        if mask is None:
+            visible = Tensor.causal_mask(x)
+        else:
+            visible = causal_mask(x.shape[1])
             # a hidden position still sees itself: a row with nothing to see would
             # give equal weights to all positions, the future too
             visible = visible & (np.asarray(mask, dtype=bool) | np.eye(x.shape[1], dtype=bool))
