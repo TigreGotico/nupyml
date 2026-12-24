@@ -1,7 +1,7 @@
 """All-RELEVANT selection: keep every feature that beats random noise."""
 import numpy as np
 from ..base import BaseEstimator, check_is_fitted, clone
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import _check_count, check_X_y, check_array, check_random_state
 
 
 def _importance(est, n_features):
@@ -43,6 +43,7 @@ class Boruta(BaseEstimator):
         self.random_state = random_state
 
     def fit(self, X, y):
+        _check_count(self.n_iter, "n_iter")
         from ..ensemble import RandomForestClassifier
         from scipy import stats
         X, y = check_X_y(X, y)

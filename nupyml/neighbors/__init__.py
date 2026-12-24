@@ -47,6 +47,7 @@ from ..preprocessing import LabelEncoder
 from ..utils import check_X_y, check_array
 from ..utils._sparse import row_blocks
 from ._brute import _BruteForce
+from ._extreme import LARGE, SMALL, distances, extreme_rows, keep_within, largest, repair
 
 
 def _build_index(X, metric):
@@ -65,13 +66,25 @@ def _query_blocks(index, X):
     return [X]
 
 
+def _box_size(tree):
+    """The largest absolute value of the training data; a KD-tree stores its box."""
+    return max(largest(tree.mins), largest(tree.maxes))
+
+
 def _k_nearest(index, X, k):
     if k > index.n:
         raise ValueError(f"Expected n_neighbors <= n_samples_fit, but "
                          f"n_neighbors = {k}, n_samples_fit = {index.n}")
-    found = [index.query(part, k=k) for part in _query_blocks(index, X)]
-    dist, idx = (np.concatenate(part) for part in zip(*found))
-    return dist.reshape(-1, k), idx.reshape(-1, k)
+    tree = isinstance(index, cKDTree)
+    found = []
+    for part in _query_blocks(index, X):
+        with np.errstate(over="ignore", invalid="ignore"):     # ``repair`` handles it
+            dist, idx = index.query(part, k=k)
+        dist, idx = dist.reshape(-1, k), idx.reshape(-1, k)
+        if tree or index.metric == "euclidean":
+            repair(index.data if tree else index.X, part, dist, idx)
+        found.append((dist, idx))
+    return tuple(np.concatenate(part) for part in zip(*found))
 
 
 class _KNeighborsBase(BaseEstimator):
@@ -86,6 +99,9 @@ class _KNeighborsBase(BaseEstimator):
         if self.weights == "uniform":
             return np.ones_like(dist)
         if self.weights == "distance":
+            # 1 / d overflows below 1e-308; only the ratios in a row count
+            tiny = dist.min(axis=1) < 1e-300
+            dist = np.where(tiny[:, None], dist * 2.0 ** 100, dist) if tiny.any() else dist
             with np.errstate(divide="ignore"):
                 w = 1.0 / dist
             # exact matches get all the weight
@@ -188,10 +204,32 @@ class NearestNeighbors(BaseEstimator):
 
     def radius_neighbors(self, X=None, radius=None):
         check_is_fitted(self, "_tree")
-        r = radius or self.radius
+        r = self.radius if radius is None else radius
         Xq = self._X if X is None else check_array(X, accept_sparse=True)
-        return [np.asarray(i, dtype=int) for part in _query_blocks(self._tree, Xq)
-                for i in self._tree.query_ball_point(part, r)]
+        if self.metric == "euclidean":
+            # the KD-tree refuses values whose squares overflow; for brute force
+            # they are at an infinite distance, outside a usual radius
+            tree = isinstance(self._tree, cKDTree)
+            if not 0 <= r < LARGE or tree and _box_size(self._tree) > LARGE:
+                return self._within(Xq, r)
+            if tree and largest(Xq) > LARGE:
+                large = extreme_rows(Xq)
+                usual = iter(self._search_radius(Xq[~large], r))
+                return [self._within(Xq[[i]], r)[0] if large[i] else next(usual)
+                        for i in range(len(large))]
+        return self._search_radius(Xq, r)
+
+    def _search_radius(self, Xq, r):
+        # a radius of 0, or close to it: search a safe radius, then cut
+        small = self.metric == "euclidean" and 0 <= r <= SMALL
+        with np.errstate(over="ignore", invalid="ignore"):
+            found = [np.asarray(i, dtype=int) for part in _query_blocks(self._tree, Xq)
+                     for i in self._tree.query_ball_point(part, SMALL if small else r)]
+        return keep_within(self._X, Xq, found, r) if small else found
+
+    def _within(self, Xq, r):
+        """The rows within ``r``, for a radius or values too large for the usual search."""
+        return [np.flatnonzero(distances(self._X, Xq[[i]]) <= r) for i in range(Xq.shape[0])]
 
 
 class KernelDensity(BaseEstimator, DensityMixin):
@@ -256,6 +294,7 @@ class KernelDensity(BaseEstimator, DensityMixin):
 
 
 from ._centroid import NearestCentroid, RadiusNeighborsClassifier  # noqa: E402
+from ._hyperdimensional import HyperdimensionalClassifier  # noqa: E402
 from ._kdtree import KDTree  # noqa: E402
 from ._knn_density import KNNDensity  # noqa: E402
 
@@ -264,4 +303,5 @@ from ._lvq import LVQClassifier, GLVQClassifier  # noqa: E402
 __all__ = ["KNeighborsClassifier", "KNeighborsRegressor", "NearestNeighbors",
            "KernelDensity", "NearestCentroid", "RadiusNeighborsClassifier",
            "KDTree", "KNNDensity",
-           "LVQClassifier", "GLVQClassifier"]
+           "LVQClassifier", "GLVQClassifier",
+           "HyperdimensionalClassifier"]

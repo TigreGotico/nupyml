@@ -7,6 +7,7 @@ from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
 from ..utils import check_X_y, check_array
 from ..utils._sparse import canonical_csr, row_blocks, squared_norms, used_columns
+from ._extreme import LARGE, SMALL, distances, extreme_rows, keep_within, largest, repair, safe_rows
 
 # The size of each centroid that a metric needs beside the products with it.
 SPARSE_METRICS = {
@@ -46,7 +47,9 @@ class NearestCentroid(BaseEstimator, ClassifierMixin):
 
     ``metric`` is any metric of ``scipy.spatial.distance.cdist``. A sparse ``X``
     works with "euclidean", "cosine" and "cityblock". For the cosine, a row of
-    zeros is at distance 1 from each centroid, and so takes the first class.
+    zeros is at distance 1 from each centroid, and so takes the first class. With a
+    sparse ``X``, two centroids that differ only by values far below the size of the
+    row (1e-200 beside 1) are at the same distance; a dense ``X`` separates them.
 
     Tibshirani et al. (2002).
     """
@@ -88,16 +91,24 @@ class NearestCentroid(BaseEstimator, ClassifierMixin):
         """Shrink each centroid toward the global one, thresholding small
         deviations to zero -- nearest shrunken centroids."""
         n = X.shape[0]
+        unit = 1.0
+        if largest(X) > LARGE:  # the squares of the spread of a column would overflow
+            top = abs(X).max(axis=0)
+            top = top.toarray().ravel() if sp.issparse(X) else top
+            unit = np.where(top > LARGE, np.ldexp(1.0, -np.frexp(top)[1]), 1.0)
+            X = (sp.csr_array((X.data * unit[X.indices], X.indices, X.indptr), shape=X.shape)
+                 if sp.issparse(X) else X * unit)
         if sp.issparse(X):
             overall = X.sum(axis=0) / n
             # each stored value, and then the zeros of each column
             square = np.bincount(X.indices, (X.data - overall[X.indices]) ** 2,
                                  minlength=X.shape[1])
             zeros = n - np.bincount(X.indices, minlength=X.shape[1])
-            within_std = np.sqrt((square + zeros * overall ** 2) / n) + 1e-8
+            std = np.sqrt((square + zeros * overall ** 2) / n)
         else:
             overall = X.mean(axis=0)
-            within_std = X.std(axis=0) + 1e-8
+            std = X.std(axis=0)
+        overall, within_std = overall / unit, std / unit + 1e-8
         for c in range(len(self.classes_)):
             nc = np.sum(y_idx == c)
             # standardised deviation of the class centroid from the global one
@@ -111,24 +122,43 @@ class NearestCentroid(BaseEstimator, ClassifierMixin):
         X = check_array(X, accept_sparse=True)
         if sp.issparse(X):
             self._check_sparse_metric()
-            return self.classes_[self._nearest_sparse(canonical_csr(X))]
-        d = cdist(X, self.centroids_, metric=self.metric)
+            X = canonical_csr(X)
+        centroids = self.centroids_
+        large = largest(centroids) > LARGE
+        if self.metric == "cosine" and (large or extreme_rows(X).any()
+                                        or extreme_rows(centroids).any()):
+            X, centroids = safe_rows(X), safe_rows(centroids)
+        if sp.issparse(X):
+            nearest = self._nearest_sparse(X, centroids)
+            if self.metric == "euclidean":
+                again = extreme_rows(X) | large
+                if extreme_rows(centroids).any():
+                    again |= squared_norms(X) == 0      # a row of zeros has no size either
+                for i in np.flatnonzero(again):
+                    nearest[i] = np.argmin(distances(centroids, X[[i]]))
+            return self.classes_[nearest]
+        d = cdist(X, centroids, metric=self.metric)
         if self.metric == "cosine":
             d[np.isnan(d)] = 1.0        # a row of zeros has no direction
-        return self.classes_[np.argmin(d, axis=1)]
+        nearest = np.argmin(d, axis=1)
+        if self.metric == "euclidean":
+            nearest = nearest[:, None]
+            repair(centroids, X, np.take_along_axis(d, nearest, axis=1), nearest)
+            nearest = nearest.ravel()
+        return self.classes_[nearest]
 
-    def _nearest_sparse(self, X):
+    def _nearest_sparse(self, X, all_centroids):
         """The nearest centroid, from the stored values of ``X`` only.
 
         A term that is equal for all centroids, such as ``|x|``, drops out.
         """
         sizes = self._sizes
-        if sizes is None:
-            sizes = SPARSE_METRICS[self.metric](self.centroids_)
+        if sizes is None or all_centroids is not self.centroids_:
+            sizes = SPARSE_METRICS[self.metric](all_centroids)
         longest = np.diff(X.indptr).max(initial=0)
         nearest = [np.empty(0, dtype=np.intp)]
         for rows in row_blocks(X.shape[0], longest * len(sizes)):
-            x, centroids = used_columns(X[rows], self.centroids_)
+            x, centroids = used_columns(X[rows], all_centroids)
             if self.metric == "euclidean":      # |x - c|^2 - |x|^2
                 d = sizes - 2.0 * (x @ centroids)
             elif self.metric == "cosine":
@@ -178,10 +208,20 @@ class RadiusNeighborsClassifier(BaseEstimator, ClassifierMixin):
     def predict(self, X):
         check_is_fitted(self, "classes_")
         X = check_array(X)
-        d = cdist(X, self._X, metric=self.metric)
+        train = self._X
+        # a square that overflows gives an infinite distance: outside a usual radius
+        if self.metric == "euclidean" and self.radius >= LARGE:
+            d = np.array([distances(train, X[[i]]) for i in range(len(X))])
+        else:
+            if self.metric == "cosine":
+                X, train = safe_rows(X), safe_rows(train)
+            d = cdist(X, train, metric=self.metric)
+        small = self.metric == "euclidean" and 0 <= self.radius <= SMALL
+        found = [np.flatnonzero(row <= (SMALL if small else self.radius)) for row in d]
+        if small:       # the squares of small differences are 0
+            found = keep_within(train, X, found, self.radius)
         out = np.empty(len(X), dtype=int)
-        for i in range(len(X)):
-            within = np.where(d[i] <= self.radius)[0]
+        for i, within in enumerate(found):
             if len(within) == 0:
                 # the empty-neighbourhood case radius search must handle
                 if self.outlier_label is None:

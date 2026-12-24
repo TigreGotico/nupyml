@@ -24,6 +24,11 @@
    "reason": "no row in the table",
    "status": "not exported"
   },
+  "AttentionMILPooling": {
+   "max_diff_float32": 9.328148908860356e-08,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
   "AutoEncoder": {
    "max_diff_float32": 2.072938397601476e-07,
    "max_diff_float64": 2.220446049250313e-16,
@@ -422,6 +427,15 @@
    "max_diff_float64": 0.0,
    "status": "exported"
   },
+  "MatryoshkaEncoder": {
+   "max_diff_float32": 4.6968262473745526e-08,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "MatryoshkaLoss": {
+   "reason": "no row in the table",
+   "status": "not exported"
+  },
   "MaxPool2d": {
    "reason": "no row in the table",
    "status": "not exported"
@@ -769,6 +783,16 @@
   }
  },
  "rows": {
+  "AttentionMILPooling": {
+   "max_diff_float32": 9.328148908860356e-08,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
+  "AttentionMILPooling gated": {
+   "max_diff_float32": 1.0320798238261375e-07,
+   "max_diff_float64": 2.220446049250313e-16,
+   "status": "exported"
+  },
   "AutoEncoder": {
    "max_diff_float32": 2.072938397601476e-07,
    "max_diff_float64": 2.220446049250313e-16,
@@ -930,6 +954,11 @@
   },
   "MaskedLinear": {
    "max_diff_float32": 1.5079104431769963e-07,
+   "max_diff_float64": 0.0,
+   "status": "exported"
+  },
+  "MatryoshkaEncoder": {
+   "max_diff_float32": 4.6968262473745526e-08,
    "max_diff_float64": 0.0,
    "status": "exported"
   },

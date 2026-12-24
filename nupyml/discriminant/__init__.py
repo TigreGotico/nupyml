@@ -25,6 +25,9 @@ directions of maximum variance -- ignoring labels entirely -- LDA finds
 directions maximising BETWEEN-class scatter relative to WITHIN-class scatter:
 directions that pull classes apart. It yields at most ``n_classes - 1`` of them,
 since that is the dimension the class means span.
+
+``StreamingLinearDiscriminantAnalysis`` keeps the same classifier up to date
+one sample at a time and accepts new classes.
 """
 import numpy as np
 from scipy.special import logsumexp
@@ -33,12 +36,15 @@ from ..base import BaseEstimator, ClassifierMixin, TransformerMixin, check_is_fi
 from ..covariance import LedoitWolf, ShrunkCovariance
 from ..preprocessing import LabelEncoder
 from ..utils import check_X_y, check_array
+from ._streaming import StreamingLinearDiscriminantAnalysis
 
 
 def _shrunk_covariance(X, shrinkage):
     if shrinkage == "auto":
         scale = X.std(axis=0)
-        scale[scale == 0] = 1.0
+        # the std of a constant column can be a rounding residue, and it can
+        # underflow to 0 for a column that is not constant
+        scale[(np.ptp(X, axis=0) == 0) | (scale == 0)] = 1.0
         return LedoitWolf().fit(X / scale).covariance_ * np.outer(scale, scale)
     if isinstance(shrinkage, str) or not 0 <= shrinkage <= 1:
         raise ValueError(f"shrinkage must be None, 'auto' or a number from 0 to "
@@ -170,4 +176,4 @@ class QuadraticDiscriminantAnalysis(BaseEstimator, ClassifierMixin):
 from ._rda import RegularizedDiscriminantAnalysis  # noqa: E402
 
 __all__ = ["LinearDiscriminantAnalysis", "QuadraticDiscriminantAnalysis",
-           "RegularizedDiscriminantAnalysis"]
+           "RegularizedDiscriminantAnalysis", "StreamingLinearDiscriminantAnalysis"]

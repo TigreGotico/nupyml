@@ -91,8 +91,8 @@ def clahe(image, clip_limit=2.0, tiles=(8, 8), n_bins=None):
     image = np.asarray(image)
     if image.ndim != 2:
         raise ValueError("clahe needs a 2-D image")
-    if clip_limit < 1:
-        raise ValueError(f"clip_limit must be at least 1; got {clip_limit}")
+    if not 1 <= clip_limit < np.inf:
+        raise ValueError(f"clip_limit must be at least 1 and finite; got {clip_limit}")
     index, n_bins, top = _levels(image, n_bins or 256)
     rows, cols = tiles
     if rows < 1 or cols < 1:
@@ -127,7 +127,7 @@ def gamma_correction(image, gamma, gain=1.0):
     "Rehabilitation of gamma". ``gamma`` below 1 brightens
     the dark parts and above 1 darkens them.
     """
-    if gamma < 0:
+    if not gamma >= 0:
         raise ValueError(f"gamma must not be negative; got {gamma}")
     image = np.asarray(image)
     _, _, top = _levels(image, None)

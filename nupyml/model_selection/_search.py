@@ -3,7 +3,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from ..base import BaseEstimator, _available_if, check_is_fitted, clone
-from ..utils import _index, check_random_state, num_samples
+from ..utils import _check_count, _index, check_random_state, num_samples
 from ._scoring import check_scoring
 
 
@@ -198,6 +198,7 @@ class RandomizedSearchCV(_BaseSearchCV):
         self.random_state = random_state
 
     def fit(self, X, y=None):
+        _check_count(self.n_iter, "n_iter")
         sampler = ParameterSampler(self.param_distributions, self.n_iter,
                                    self.random_state)
         return self._finalize(*self._evaluate(sampler, X, y, self._cv(y)), X, y)
@@ -254,7 +255,7 @@ def _train_sizes(train_sizes, n_max):
     sizes = np.asarray(train_sizes)
     is_share = sizes.dtype.kind == "f"
     top = 1.0 if is_share else n_max
-    if sizes.min() <= 0 or sizes.max() > top:
+    if not (sizes.min() > 0 and sizes.max() <= top):
         raise ValueError(f"train_sizes must be in (0, {top}], got {train_sizes}")
     if is_share:
         sizes = np.clip((sizes * n_max).astype(int), 1, n_max)

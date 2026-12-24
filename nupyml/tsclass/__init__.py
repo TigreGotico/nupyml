@@ -4,11 +4,13 @@ The ``timeseries`` package forecasts; this one classifies. Each estimator takes 
 2-D array whose rows are series and returns a label per row, following the usual
 ``fit``/``predict`` contract, so they drop into pipelines and searches.
 
-The four modern families, plus supporting tools:
+The main families, plus supporting tools:
 
 * ``rocket`` -- **ROCKET**: thousands of RANDOM convolutional kernels summarised by
   max + proportion-of-positive-values, fed to a linear classifier. Fast and
   state-of-the-art-for-cheap, with no kernel learning.
+* ``minirocket`` -- **MiniRocket**: 84 fixed kernels, biases from the training
+  data, proportion-of-positive-values only.
 * ``shapelets`` -- distance to discriminative SUBSEQUENCES; interpretable, and
   invariant to where the shape occurs.
 * ``dictionary`` -- **BOSS**: histogram of symbolic (SFA) words; robust to noise
@@ -22,13 +24,15 @@ The four modern families, plus supporting tools:
 Only numpy and scipy are used; DTW reuses ``nupyml.sequence``.
 """
 from .rocket import Rocket, RocketClassifier
+from .minirocket import MiniRocket, MiniRocketClassifier
 from .shapelets import ShapeletTransform, ShapeletTransformClassifier
 from .dictionary import BOSS
 from .distance import KNeighborsTimeSeriesClassifier
 from .features import TSFeatureExtractor, FEATURE_NAMES
 from .matrix_profile import matrix_profile, motif, discord
 
-__all__ = ["Rocket", "RocketClassifier", "ShapeletTransform",
+__all__ = ["Rocket", "RocketClassifier", "MiniRocket", "MiniRocketClassifier",
+           "ShapeletTransform",
            "ShapeletTransformClassifier", "BOSS",
            "KNeighborsTimeSeriesClassifier", "TSFeatureExtractor",
            "FEATURE_NAMES", "matrix_profile", "motif", "discord"]

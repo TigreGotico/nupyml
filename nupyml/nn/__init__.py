@@ -98,6 +98,7 @@ from .transformer_decoder_layer import TransformerDecoderLayer
 from .causal_language_model import CausalLanguageModel
 from .mixture_density_network import MixtureDensityNetwork
 from .siamese_network import SiameseNetwork
+from .matryoshka import MatryoshkaLoss, MatryoshkaEncoder
 from ._self_sup_extra import BarlowTwins, BYOL
 from ._compression import (magnitude_prune, quantize_weights,
                            low_rank_approximation, KnowledgeDistillation)
@@ -226,6 +227,7 @@ from .attention import (
 )
 from .data import DataLoader
 from .mlp import MLPClassifier, MLPRegressor
+from .attention_mil import AttentionMILPooling, AttentionMILClassifier
 from . import init
 
 __all__ = [
@@ -268,6 +270,7 @@ __all__ = [
     "ExponentialLR", "PolynomialLR", "CyclicalLR", "OneCycleLR",
     "ResidualBlock", "TransformerDecoderLayer", "CausalLanguageModel",
     "MixtureDensityNetwork", "SiameseNetwork",
+    "MatryoshkaLoss", "MatryoshkaEncoder",
     "BarlowTwins", "BYOL",
     "magnitude_prune", "quantize_weights", "low_rank_approximation",
     "KnowledgeDistillation",
@@ -302,4 +305,5 @@ __all__ = [
     "ScaleNorm", "WeightNorm", "SpectralNorm",
     "GE2ELoss", "WARPLoss", "PermutationInvariantLoss", "LDAMLoss", "WSABIEClassifier",
     "FastGRNNCell", "FastGRNN",
+    "AttentionMILPooling", "AttentionMILClassifier",
 ]

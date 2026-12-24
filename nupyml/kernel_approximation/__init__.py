@@ -87,7 +87,7 @@ class SkewedChi2Sampler(BaseEstimator, TransformerMixin):
     def transform(self, X):
         check_is_fitted(self, "random_weights_")
         X = check_array(X)
-        if (X < -self.skewedness).any():
+        if not (X >= -self.skewedness).all():
             raise ValueError("X must be >= -skewedness")
         proj = np.log(X + self.skewedness) @ self.random_weights_ \
             + self.random_offset_

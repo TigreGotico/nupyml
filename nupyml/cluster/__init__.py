@@ -34,12 +34,12 @@ k up front. DBSCAN and MeanShift discover it, but demand a scale instead
 import numpy as np
 import scipy.cluster.hierarchy as sch
 import scipy.sparse as sp
-import scipy.sparse.linalg
+import scipy.linalg
 from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, ClusterMixin, TransformerMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 def _kmeans_plusplus(X, k, rng):
@@ -127,12 +127,17 @@ class KMeans(BaseEstimator, ClusterMixin, TransformerMixin):
 
     def _single_run(self, X, rng, w):
         k = self.n_clusters
-        if self.init == "k-means++":
+        # an array of centres must not be compared with a string
+        init = self.init if isinstance(self.init, str) else None
+        if init == "k-means++":
             centers = _kmeans_plusplus(X, k, rng)
-        elif self.init == "random":
+        elif init == "random":
             centers = X[rng.choice(len(X), size=k, replace=False)]
         else:
-            centers = np.asarray(self.init, dtype=np.float64).copy()
+            centers = check_array(self.init).astype(np.float64)
+            if centers.shape != (k, X.shape[1]):
+                raise ValueError(f"init must hold {k} centres of {X.shape[1]} features, "
+                                 f"got an array of shape {centers.shape}")
         for _ in range(self.max_iter):
             # E-step: assign every point to its closest centre
             dist = cdist(X, centers)
@@ -164,6 +169,8 @@ class KMeans(BaseEstimator, ClusterMixin, TransformerMixin):
         return centers, labels, inertia
 
     def fit(self, X, y=None, sample_weight=None):
+        if isinstance(self.init, str):
+            _check_count(self.n_init, "n_init")
         X = check_array(X, accept_sparse=True)
         if sp.issparse(X):
             # centroids are dense anyway, so densify once rather than in the
@@ -445,6 +452,9 @@ class SpectralClustering(BaseEstimator, ClusterMixin):
     The affinity choice matters most. ``nearest_neighbors`` builds a sparse graph
     that follows the data's shape; ``rbf`` connects everything with decaying
     weight, and its ``gamma`` decides what "near" means.
+
+    The solver is dense: the memory grows with ``n_samples ** 2`` and the time with
+    ``n_samples ** 3``. ``random_state`` seeds the k-means step.
     """
 
     def __init__(self, n_clusters=8, affinity="rbf", gamma=1.0, n_neighbors=10,
@@ -472,13 +482,10 @@ class SpectralClustering(BaseEstimator, ClusterMixin):
         d = W.sum(axis=1)
         d_inv_sqrt = 1.0 / np.sqrt(np.maximum(d, 1e-12))
         L_sym = np.eye(n) - (W * d_inv_sqrt[:, None]) * d_inv_sqrt[None, :]
-        # smallest eigenvectors of the normalized laplacian
+        # smallest eigenvectors of the normalized laplacian. The matrix is dense, and a
+        # dense solver has no random start: equal data gives equal vectors
         k = self.n_clusters
-        if n <= 200:
-            vals, vecs = np.linalg.eigh(L_sym)
-            U = vecs[:, :k]
-        else:
-            vals, U = sp.linalg.eigsh(sp.csr_array(L_sym), k=k, which="SM")
+        _, U = scipy.linalg.eigh(L_sym, subset_by_index=(0, min(k, n) - 1))
         U = U / np.maximum(np.linalg.norm(U, axis=1, keepdims=True), 1e-12)
         km = KMeans(n_clusters=k, random_state=self.random_state).fit(U)
         self.labels_ = km.labels_

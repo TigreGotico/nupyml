@@ -2,7 +2,7 @@
 import numpy as np
 
 from ..base import BaseEstimator, ClusterMixin, TransformerMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class BisectingKMeans(BaseEstimator, ClusterMixin):
@@ -38,6 +38,7 @@ class BisectingKMeans(BaseEstimator, ClusterMixin):
         return km.labels_, km.cluster_centers_
 
     def fit(self, X, y=None):
+        _check_count(self.n_init, "n_init")
         X = check_array(X)
         rng = check_random_state(self.random_state)
         # each cluster is (member indices); start with one holding everything

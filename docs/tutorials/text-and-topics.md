@@ -164,11 +164,13 @@ print(model.spans("toca the dark side of the moon na sala"))
 | `beam_search` | Beam-search decoding |
 | `SpellCorrector` | A noisy channel. The most frequent word wins, or the errors come from `(typo, word)` pairs |
 | `LevenshteinDictionary`, `LevenshteinAutomaton` | Exact search for the words within k edits of a query |
+| `YarowskyDecisionList` | Picks the form or sense of an ambiguous word from the words near it |
 | `word_movers_distance` | Optimal transport over word embeddings |
 | `bleu`, `rouge_n`, `rouge_l`, `chrf`, `meteor`, `translation_edit_rate` | Generation metrics. `meteor` matches exact words and takes the alignment with the fewest chunks. For `translation_edit_rate`, lower is better |
 | `GzipClassifier`, `normalized_compression_distance` | Classify and compare texts with a compressor, with no features |
 | `PLSA`, `AhoCorasick`, `soundex`, `metaphone`, `LanguageDetector`, `good_turing_smoothing` | Topics by EM, multi-pattern matching, phonetic codes, language identification and smoothing |
 | `number_to_words`, `words_to_number` | Cardinal numbers in English, Spanish and European and Brazilian Portuguese |
+| `FastTextClassifier` | A label for a short text, from the average of word, word n-gram and letter n-gram vectors |
 
 The functions of `text` that take a string split it into words in the same way. A word is a run of letters of any script, in lower case, with its accents. An apostrophe belongs to a word only between letters, so `don't` and `d'água` stay whole. The typographic apostrophe counts as `'`. A mark at the start or the end of a word is read as a quotation mark: `'deposit'` gives `deposit`, and `dogs'` gives `dogs`. The two Unicode spellings of an accented letter give the same word. `yake_keywords` also keeps hyphens. Text without spaces between words, such as Chinese or Thai, gives one word for each run of letters, so split it first.
 
@@ -197,6 +199,23 @@ print(round(chrf("кот сидит на коврике", "кот сидел н�
 # 0.484
 ```
 
+## Classify short texts
+
+`FastTextClassifier` is the text classifier of fastText (Joulin et al., 2016). Use it for intent, language or topic labels. It averages the vectors of the features of a text and applies a softmax layer to the average. The letter n-grams (`min_n`, `max_n`) give a vector to a part of a word that training never saw. The word n-grams (`word_ngrams`) keep some of the word order.
+
+```python
+from nupyml.text import FastTextClassifier
+
+texts = ["turn on the light", "switch off the lamp", "play some music", "put on a song"]
+intents = ["light", "light", "music", "music"]
+clf = FastTextClassifier(dim=10, epochs=50, lr=0.5, min_n=3, max_n=5, random_state=0)
+clf.fit(texts, intents)
+print(clf.predict(["play a song", "lights on"]))
+# ['music' 'light']
+```
+
+It splits a string at white space and keeps case and punctuation, so prepare the text in the same way for `fit` and `predict`.
+
 ## Smoothed counts and phonetic keys
 
 `good_turing_smoothing` gives a part of the probability to the items that did not occur. `metaphone` gives an English sound key.
@@ -209,6 +228,22 @@ print(round(p0, 3), round(p0 + sum(p.values()), 3))
 print(metaphone("knight"), metaphone("night"))
 # 0.286 1.0
 # NT NT
+```
+
+## Ambiguous words and lost accents
+
+`YarowskyDecisionList` picks one form of a word, such as `esta` or `está`, for text with no accents. Train it on correct text: it removes the accents from the clues itself. Each clue is a word or a word pair near the target. The strongest clue in the text decides alone, so `rules_` shows the reason for each answer. Give `target` for the word to decide. A text that holds it more than one time needs the pair `(text, k)`. Set `window` to 3 or 4 for a choice that depends on grammar, and to 20 or more for a choice that depends on the topic.
+
+```python
+from nupyml.text import YarowskyDecisionList
+
+texts = ["en esta casa", "en esta calle", "él está aquí", "ella está aquí"]
+forms = ["esta", "esta", "está", "está"]
+model = YarowskyDecisionList(target="esta").fit(texts, forms)
+print(*model.predict(["esta casa", "nadie esta aqui"]))
+print(model.rules_[0][:3])
+# esta está
+# ('-1', ('en',), 'esta')
 ```
 
 `beam_search` returns the most probable sequence that it finds, which favours short output. `length_penalty` sets the `alpha` of the length normalisation of Wu et al. (2016). They use 0.2 in their experiments.
