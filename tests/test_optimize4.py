@@ -149,6 +149,19 @@ def test_slsqp_passes_a_point_where_one_gradient_almost_vanishes():
         assert np.allclose(x, [root, *circle], atol=1e-5)
 
 
+@pytest.mark.parametrize("row, value", [
+    ([1, 2, -8], 5.4e9), ([-5, 8, 4], 2.7e9), ([1, 4, 9], 5.82e9),
+])
+def test_slsqp_takes_a_gain_that_the_merit_value_cannot_show(row, value):
+    """``f`` is near 1e17 or more, so its rounding error hides the last steps. The optimum
+    is the point of the plane nearest to ``goal``. No product here uses BLAS."""
+    a, goal = np.array(row, float), np.array([1.0, 2.0, -0.5])
+    x = slsqp(lambda x: ((x - goal) ** 2).sum(), lambda x: 2 * (x - goal), np.zeros(3),
+              lambda x: np.array([(a * x).sum() - value]), lambda x: a[None])
+    nearest = goal + a * (value - (a * goal).sum()) / (a * a).sum()
+    np.testing.assert_allclose(x, nearest, rtol=1e-11)
+
+
 def _linear_on(con, jac, start, **options):
     """Minimise the sum of ``x`` on the constraint."""
     return slsqp(np.sum, np.ones_like, np.array(start), con, jac, **options)

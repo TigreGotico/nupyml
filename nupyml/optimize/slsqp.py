@@ -102,8 +102,9 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
         penalty = np.maximum(size, (penalty + size) / 2)    # forgets a large early value
         slope = g @ d - penalty @ np.abs(c)
         # A gain below the rounding error of the merit function is not visible in it.
-        noise = np.abs(f(x)) + penalty @ (np.abs(J) @ np.abs(x))
-        start = merit(x, penalty) + 2 * np.finfo(float).eps * noise
+        value = f(x)
+        noise = np.abs(value) + penalty @ (np.abs(J) @ np.abs(x))
+        start = value + penalty @ np.abs(c) + 2 * np.finfo(float).eps * noise
         s, t = d, 1.0
         if merit(x + d, penalty) > start + 1e-4 * slope:
             # A curved constraint can spoil a good step. Go back to the constraint
