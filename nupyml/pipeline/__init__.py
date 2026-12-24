@@ -29,11 +29,20 @@ depends on the classifier that consumes them.
 import numpy as np
 import scipy.sparse as sp
 
-from ..base import BaseEstimator, clone, check_is_fitted
+from ..base import BaseEstimator, _available_if, clone, check_is_fitted
 from ..utils import _hstack
 
 
 SKIPPED = (None, "passthrough")     # a step with one of these values does nothing
+
+
+def _final_has(name):
+    return _available_if(lambda self: self.steps and hasattr(self._final, name))
+
+
+def _can_transform(self):
+    return self.steps and all(est in SKIPPED or hasattr(est, "transform")
+                              for _, est in self.steps)
 
 
 class Pipeline(BaseEstimator):
@@ -49,6 +58,11 @@ class Pipeline(BaseEstimator):
         if not self.steps:
             raise AttributeError("an empty pipeline has no last step")
         return self.steps[-1][1]
+
+    @property
+    def _proba_first(self):
+        """Of the last step, see utils._reads_decision."""
+        return getattr(self._final, "_proba_first", False)
 
     @property
     def _estimator_type(self):
@@ -99,10 +113,12 @@ class Pipeline(BaseEstimator):
         self.fitted_ = True
         return self
 
+    @_final_has("predict")
     def predict(self, X):
         check_is_fitted(self, "fitted_")
         return self._final.predict(self._transform_through(X))
 
+    @_final_has("predict_proba")
     def predict_proba(self, X):
         check_is_fitted(self, "fitted_")
         return self._final.predict_proba(self._transform_through(X))
@@ -119,9 +135,11 @@ class Pipeline(BaseEstimator):
 
     @property
     def transform(self):
-        """Like ``decision_function``: only a last step that transforms has it."""
-        if self._final not in SKIPPED:
-            self._final.transform
+        """Like ``decision_function``: only steps that all transform have it."""
+        self._final     # an empty pipeline raises AttributeError here
+        for _, est in self.steps:
+            if est not in SKIPPED:
+                est.transform
         return self._transform
 
     def _transform(self, X):
@@ -129,10 +147,12 @@ class Pipeline(BaseEstimator):
         X = self._transform_through(X)
         return X if self._final in SKIPPED else self._final.transform(X)
 
+    @_available_if(_can_transform)
     def fit_transform(self, X, y=None):
         self.fit(X, y)
         return self.transform(X)
 
+    @_final_has("score")
     def score(self, X, y):
         check_is_fitted(self, "fitted_")
         return self._final.score(self._transform_through(X), y)

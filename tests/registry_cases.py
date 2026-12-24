@@ -1,5 +1,10 @@
-"""Test data for the registry tests: how to make an instance of each estimator."""
+"""Test data for the registry tests: how to make an instance of each estimator, and the list
+of public classes.
+
+    PYTHONPATH=. python tests/registry_cases.py    # writes registry_names.txt
+"""
 import warnings
+from pathlib import Path
 
 import numpy as np
 
@@ -9,8 +14,21 @@ from nupyml.feature_selection import f_classif
 from nupyml.linear_model import LogisticRegression, Ridge
 from nupyml.nn import Linear, ReLU, Sequential
 from nupyml.preprocessing import MinMaxScaler, StandardScaler
+from nupyml.registry import all_estimators, all_modules, public_classes
 from nupyml.tree import DecisionTreeClassifier, DecisionTreeRegressor
 from nupyml.utils.estimator_checks import _make_data, check_estimator
+
+
+NAMES = Path(__file__).parent / "registry_names.txt"
+
+
+def registry_lines():
+    """``<group> <subpackage>.<Class>`` for each public class, sorted."""
+    estimators = {name for name, _ in all_estimators()}
+    modules = {name for name, _ in all_modules()}
+    group = {(True, False): "estimator", (False, True): "module",
+             (True, True): "estimator,module", (False, False): "other"}
+    return sorted(f"{group[name in estimators, name in modules]} {name}" for name, _ in public_classes())
 
 
 def _classifiers():
@@ -75,6 +93,7 @@ _BOX = {"n_var": 2, "bounds": _BOUNDS}
 
 # Keyword arguments that make a small, fast instance.
 ARGUMENTS = {
+    "signal.SOSFilter": {"sos": np.array([[1.0, 0, 0, 1.0, 0, 0]])},
     "cross_decomposition.CCA": {"n_components": 1},  # its data has one target
     "cross_decomposition.PLSCanonical": {"n_components": 1},  # its data has one target
     "decomposition.LatentDirichletAllocation": {"n_components": 3, "max_iter": 5, "random_state": 0},
@@ -259,3 +278,7 @@ def first_failure(name, cls):
                 line = f"{type(exc).__name__}: {text.splitlines()[0]}"
                 return {"check": check.__name__, "error": line[:160]}
     return None
+
+
+if __name__ == "__main__":
+    NAMES.write_text("".join(line + "\n" for line in registry_lines()), encoding="utf-8")

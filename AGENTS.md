@@ -34,6 +34,15 @@ uv venv && uv pip install --python .venv/bin/python -e ".[test]" --prerelease=al
 Run only the test files that your change touches. The full suite takes 10 to
 15 minutes on CI.
 
+After a change of a public name, a figure source or a timeline entry, and after
+a merge of `dev`, rebuild the generated files. Do not edit them by hand.
+
+```bash
+PYTHONPATH=. python tools/regenerate.py
+```
+
+Do not change the library map or `registry_count.json` in a feature pull request. See "Refresh the aggregates" in `docs/07-contributing.md`.
+
 ## Rules
 
 - Runtime code imports only numpy, scipy and the standard library. scikit-learn

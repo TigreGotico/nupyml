@@ -2,7 +2,7 @@
 <!-- agent-hint
 covers: the bench suite: how tasks and submissions are written, how the harness runs, how the test gate uses it
 source: bench/harness.py, bench/_run_one.py, tests/test_bench.py, bench/results.json
-generated: docs/img/plot_bench_scoreboard.py (figure and task table)
+generated: tools/regenerate.py (figure, alt text and task table)
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
 see: 06-reading-guide.md
 -->
@@ -123,7 +123,7 @@ Best score of each task from the last full run. The `Submissions` column counts 
 | `keypoint_matching` | `accuracy` | higher | `baseline_hog_lbp_rf` | 0.8593 | 2 |
 | `learning_to_rank` | `ndcg@10` | higher | `baseline_pointwise_ridge` | 0.9884 | 3 |
 | `link_prediction` | `roc_auc` | higher | `baseline_logistic` | 0.8576 | 3 |
-| `matrix_completion` | `rmse` | lower | `baseline_matrix_factorization` | 0.8394 | 2 |
+| `matrix_completion` | `rmse` | lower | `baseline_matrix_factorization` | 0.8710 | 2 |
 | `moons_classification` | `accuracy` | higher | `baseline_mlp` | 0.9700 | 4 |
 | `multi_output_regression` | `avg_r2` | higher | `baseline_ridge` | 0.8174 | 3 |
 | `multilabel_emotions` | `macro_f1_multilabel` | higher | `baseline_binary_relevance` | 0.8106 | 3 |
@@ -131,7 +131,7 @@ Best score of each task from the last full run. The `Submissions` column counts 
 | `node_classification` | `accuracy` | higher | `baseline_logistic` | 1.0000 | 3 |
 | `ood_detection` | `roc_auc` | higher | `baseline_pca_recon` | 0.9695 | 3 |
 | `point_cloud_classification` | `accuracy` | higher | `baseline_bag_of_points` | 1.0000 | 2 |
-| `ratings_recommender` | `rmse` | lower | `baseline_matrix_factorization` | 0.5572 | 4 |
+| `ratings_recommender` | `rmse` | lower | `baseline_matrix_factorization` | 0.5774 | 4 |
 | `regime_detection` | `adjusted_rand` | higher | `baseline_kmeans` | 0.7099 | 3 |
 | `semi_supervised` | `accuracy` | higher | `baseline_self_training` | 0.9533 | 3 |
 | `sequence_mining` | `accuracy` | higher | `baseline_bag_of_symbols` | 1.0000 | 2 |

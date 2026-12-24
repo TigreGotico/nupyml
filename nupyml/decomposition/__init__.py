@@ -61,6 +61,7 @@ from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
 from ..utils import check_array, check_random_state
+from ..utils._sparse import canonical_csr, squared_norms, used_columns
 
 
 def _deterministic_signs(components):
@@ -261,39 +262,107 @@ class TruncatedSVD(BaseEstimator, TransformerMixin):
         return np.asarray(X @ self.components_.T)
 
 
+def _nndsvd(X, k, rng):
+    """Non-negative start factors from the SVD (Boutsidis & Gallopoulos 2008).
+
+    A singular vector has both signs. Split each pair (u, v) into its positive
+    part and its negative part, and keep the part with the larger product of
+    norms. The first pair of a non-negative ``X`` has one sign only.
+    """
+    n, d = X.shape
+    if k > min(n, d):
+        raise ValueError(f"init='nndsvd' needs n_components <= "
+                         f"min(n_samples, n_features) = {min(n, d)}, got {k}")
+    if sp.issparse(X) and not X.data.any():     # svds needs a value
+        return np.zeros((n, k)), np.zeros((k, d))
+    if sp.issparse(X) and k < min(n, d):
+        U, S, Vt = sp.linalg.svds(X, k=k, v0=rng.uniform(size=min(n, d)))
+        order = np.argsort(-S)
+        U, S, Vt = U[:, order], S[order], Vt[order]
+    else:       # with k == min(n, d), X is no larger than one of the factors
+        U, S, Vt = np.linalg.svd(X.toarray() if sp.issparse(X) else X,
+                                 full_matrices=False)
+    W, H = np.zeros((n, k)), np.zeros((k, d))
+    for j in range(k):
+        parts = [(np.maximum(sign * U[:, j], 0), np.maximum(sign * Vt[j], 0))
+                 for sign in (1, -1)]
+        sizes = [np.linalg.norm(u) * np.linalg.norm(v) for u, v in parts]
+        best = int(np.argmax(sizes))
+        if sizes[best] == 0:        # X has fewer than j + 1 components
+            continue
+        u, v = parts[best]
+        scale = np.sqrt(S[j] * sizes[best])
+        W[:, j] = scale * u / np.linalg.norm(u)
+        H[j] = scale * v / np.linalg.norm(v)
+    return W, H
+
+
 class NMF(BaseEstimator, TransformerMixin):
-    """Non-negative matrix factorization via multiplicative updates."""
+    """Non-negative matrix factorization via multiplicative updates.
+
+    ``init`` is "random" or "nndsvd". "nndsvd" starts from the SVD of ``X``,
+    so the start does not depend on ``random_state``, and it has exact zeros.
+    An update multiplies, so a zero stays zero: the factors are sparser, and
+    the error can stay above the error of a random start.
+
+    A sparse ``X`` stays sparse. The error is then computed from ``|X|^2`` and
+    products of the factors. Its rounding error is about ``1e-8 |X|`` when the
+    factors reproduce ``X`` almost exactly.
+    """
 
     _estimator_tags = {"requires_positive_X": True}
+    init = "random"         # a saved model can lack it
 
-    def __init__(self, n_components=2, max_iter=500, tol=1e-5, random_state=None):
+    def __init__(self, n_components=2, max_iter=500, tol=1e-5, random_state=None,
+                 init="random"):
         self.n_components = n_components
         self.max_iter = max_iter
         self.tol = tol
         self.random_state = random_state
+        self.init = init
 
     def fit_transform(self, X, y=None):
-        X = check_array(X)
-        if (X < 0).any():
+        X = check_array(X, accept_sparse=True)
+        sparse = sp.issparse(X)
+        if sparse:
+            X = canonical_csr(X)
+        if ((X.data if sparse else X) < 0).any():
             raise ValueError("NMF input must be non-negative")
         rng = check_random_state(self.random_state)
         n, d = X.shape
         k = self.n_components
-        scale = np.sqrt(X.mean() / k)
-        W = np.abs(rng.normal(scale=scale, size=(n, k)))
-        H = np.abs(rng.normal(scale=scale, size=(k, d)))
+        if self.init == "random":
+            scale = np.sqrt(X.mean() / k)
+            W = np.abs(rng.normal(scale=scale, size=(n, k)))
+            H = np.abs(rng.normal(scale=scale, size=(k, d)))
+        elif self.init == "nndsvd":
+            W, H = _nndsvd(X, k, rng)
+        else:
+            raise ValueError(f"init must be 'random' or 'nndsvd', got {self.init!r}")
+        XT = sp.csr_array(X.T) if sparse else None
+        sq_norm = squared_norms(X).sum() if sparse else None
+
+        def error():
+            if not sparse:
+                return np.linalg.norm(X - W @ H)
+            # |X - WH|^2 = |X|^2 - 2 <X H', W> + <W'W, HH'>
+            square = (sq_norm - 2.0 * np.sum((X @ H.T) * W)
+                      + np.sum((W.T @ W) * (H @ H.T)))
+            return np.sqrt(max(square, 0.0))
+
         eps = 1e-12
         prev_err = np.inf
         for it in range(self.max_iter):
-            H *= (W.T @ X) / (W.T @ W @ H + eps)
-            W *= (X @ H.T) / (W @ H @ H.T + eps)
+            H *= ((XT @ W).T if sparse else W.T @ X) / (W.T @ W @ H + eps)
+            # for a sparse X, the small (k, k) product comes first: W @ H is dense
+            W *= (X @ H.T) / ((W @ (H @ H.T) if sparse else W @ H @ H.T) + eps)
             if it % 10 == 0:
-                err = np.linalg.norm(X - W @ H)
+                err = error()
                 if abs(prev_err - err) < self.tol * max(prev_err, 1.0):
                     break
                 prev_err = err
         self.components_ = H
-        self.reconstruction_err_ = float(np.linalg.norm(X - W @ H))
+        self.reconstruction_err_ = float(error())
         self.n_iter_ = it + 1
         self.n_features_in_ = d
         self.n_features_out_ = k
@@ -305,14 +374,23 @@ class NMF(BaseEstimator, TransformerMixin):
 
     def transform(self, X):
         check_is_fitted(self, "components_")
-        X = check_array(X)
+        X = check_array(X, accept_sparse=True)
         H = self.components_
+        if X.shape[0] == 0:
+            return np.zeros((0, len(H)))
+        if sp.issparse(X):
+            X = canonical_csr(X)
         rng = check_random_state(self.random_state)
         W = np.abs(rng.normal(scale=np.sqrt(X.mean() / len(H)),
-                              size=(len(X), len(H))))
+                              size=(X.shape[0], len(H))))
         eps = 1e-12
+        if sp.issparse(X):
+            x, Ht = used_columns(X, H)
+            XHt, HHt = x @ Ht, H @ H.T
+        else:
+            XHt = X @ H.T
         for _ in range(200):
-            W *= (X @ H.T) / (W @ H @ H.T + eps)
+            W *= XHt / ((W @ HHt if sp.issparse(X) else W @ H @ H.T) + eps)
         return W
 
     def inverse_transform(self, W):

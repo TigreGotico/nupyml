@@ -35,6 +35,9 @@ from .resample import (RandomOverSampler, RandomUnderSampler, SMOTE, ADASYN,
                        TomekLinks, NearMiss, BorderlineSMOTE)
 from .ensembles import BalancedRandomForest, RUSBoost, EasyEnsemble
 
+from ._selection import CondensedNearestNeighbour, EditedNearestNeighbours
+
 __all__ = ["RandomOverSampler", "RandomUnderSampler", "SMOTE", "ADASYN",
            "TomekLinks", "NearMiss", "BorderlineSMOTE",
-           "BalancedRandomForest", "RUSBoost", "EasyEnsemble"]
+           "BalancedRandomForest", "RUSBoost", "EasyEnsemble",
+           "CondensedNearestNeighbour", "EditedNearestNeighbours"]
