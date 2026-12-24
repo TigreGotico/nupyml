@@ -38,7 +38,9 @@ from ..utils import check_X_y, check_array
 def _shrunk_covariance(X, shrinkage):
     if shrinkage == "auto":
         scale = X.std(axis=0)
-        scale[np.ptp(X, axis=0) == 0] = 1.0     # the std can be a rounding residue
+        # the std of a constant column can be a rounding residue, and it can
+        # underflow to 0 for a column that is not constant
+        scale[(np.ptp(X, axis=0) == 0) | (scale == 0)] = 1.0
         return LedoitWolf().fit(X / scale).covariance_ * np.outer(scale, scale)
     if isinstance(shrinkage, str) or not 0 <= shrinkage <= 1:
         raise ValueError(f"shrinkage must be None, 'auto' or a number from 0 to "

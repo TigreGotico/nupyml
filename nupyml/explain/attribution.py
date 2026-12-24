@@ -157,9 +157,11 @@ class LIME:
         """
         rng = check_random_state(self.random_state)
         x = np.asarray(x, float).ravel()
-        scale = np.std(X_background, axis=0)
-        # the std of a constant column can be a rounding residue, not 0
-        scale[np.ptp(X_background, axis=0) == 0] = 1.0
+        background = np.asarray(X_background, float)
+        scale = background.std(axis=0)
+        # the std of a constant column can be a rounding residue, not 0, and the
+        # std of a column with values near 1e-200 underflows to 0
+        scale[(np.ptp(background, axis=0) == 0) | (scale == 0)] = 1.0
 
         # sample a cloud around x, using the data's own per-feature spread
         samples = x + rng.normal(0, 1, size=(self.n_samples, len(x))) * scale

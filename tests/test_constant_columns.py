@@ -93,3 +93,30 @@ def test_meta_correlation_leaves_out_a_constant_column(value):
     a, b = np.arange(7.0), np.arange(7.0) ** 2
     features = extract_meta_features(np.column_stack([np.full(7, value), a, b]))
     assert features["mean_abs_correlation"] == pytest.approx(np.corrcoef(a, b)[0, 1])
+
+
+# the variance of these values underflows to 0, but they are not constant
+TINY = 1e-200 * np.arange(7.0)
+
+
+def test_a_column_with_a_variance_that_underflows():
+    table = np.column_stack([TINY, NOISE])
+    coef = LIME(n_samples=200, random_state=0).explain(
+        lambda S: 5 * S[:, 0] + S[:, 1], [0.0, 0.0], table)
+    np.testing.assert_allclose(coef, [5.0, 1.0], rtol=1e-4)
+    model = LinearDiscriminantAnalysis(shrinkage="auto").fit(table, [0, 0, 0, 1, 1, 1, 1])
+    assert np.isfinite(model.predict_proba(table)).all()
+    assert explained_variance_score(TINY, TINY * 1.001) == 1.0
+    with pytest.raises(ValueError, match="constant"):
+        lsuv([Tensor(np.zeros((1, 1)))], lambda X: [X], TINY[:, None], rng=0)
+
+
+def test_lime_accepts_a_boolean_background():
+    background = np.array([[True, False], [False, False], [True, True]])
+    coef = LIME(n_samples=200, random_state=0).explain(
+        lambda S: 5 * S[:, 0] + S[:, 1], [1.0, 0.0], background)
+    np.testing.assert_allclose(coef, [5.0, 1.0], rtol=1e-4)
+
+
+def test_jarque_bera_of_an_empty_sample_is_nan():
+    assert np.isnan(jarque_bera([])).all()

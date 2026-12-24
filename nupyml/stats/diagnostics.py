@@ -112,11 +112,11 @@ def jarque_bera(x):
     small p-value says the data is non-normal -- too skewed, too heavy-tailed, or
     both. Used on regression residuals to check the normality that small-sample
     t- and F-tests assume (large samples lean on the CLT instead, so this matters
-    most when n is small). A constant sample gives (nan, nan).
+    most when n is small). A constant or empty sample gives (nan, nan).
     """
     x = np.asarray(x, float)
     n = len(x)
-    if x.min() == x.max():
+    if n == 0 or x.min() == x.max():
         return float("nan"), float("nan")
     x = x - x.mean()
     s2 = np.mean(x ** 2)
