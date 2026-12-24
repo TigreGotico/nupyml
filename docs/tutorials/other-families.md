@@ -36,7 +36,7 @@ print(x.round(3), round(float(fx), 6))
 | `signal` | `dwt`, `idwt`, `wavelet_denoise`, `stft`, `istft`, `spectrogram`, `mel_spectrogram`, `mfcc`, `emd`, `find_peaks`, `envelope`, `zero_crossing_rate`. Speech: `delta`, `shifted_delta_cepstra`, `cmvn`, `PCEN`, `levinson_durbin`, `lpc`, `lpc_to_cepstrum`, `real_cepstrum`, `lpc_to_lsf`, `lsf_to_lpc`, `preemphasis`, `rasta_filter`, `plp`, `detect_endpoints`, `StatisticalVAD`, `yin`. Filters and rates: `butterworth`, `sos_filter`, `SOSFilter`, `filtfilt_sos`, `kaiser_fir`, `resample_poly`, `Resampler`. Echo and noise: `NLMSEchoCanceller`, `MultidelayEchoCanceller`, `KalmanEchoCanceller`, `UnbiasedMMSENoiseTracker`, `MCRANoiseTracker`, `log_mmse_gain`, `OMLSAEnhancer` |
 | `tensor`, `matrix` | `cp_decomposition`, `tucker_decomposition`, `tensor_train`, `non_negative_cp`, `RobustPCA`, `SoftImpute`, `singular_value_threshold` |
 | `ordinal`, `nonparametric` | `OrdinalLogistic`, `OrdinalRidge`, `GAM`, `LOESS`, `MARS`, `RuleFit`, `KernelRidge`, `NadarayaWatson`, `ConditionalKDE`, `SplineTransformer` |
-| `search`, `streaming`, `patterns` | `LSHForest`, `IVFIndex`, `ProductQuantizer`, `BloomFilter`, `CountMinSketch`, `HyperLogLog`, `TDigest`, `FTRLProximal`, `Hedge`, `HoeffdingTree`, `OnlineCovariance`, `OnlineQuantile`, `apriori`, `fpgrowth`, `eclat`, `prefixspan`, `gsp`, `high_utility_itemsets`, `frequent_subgraphs` |
+| `search`, `streaming`, `patterns` | `LSHForest`, `IVFIndex`, `ProductQuantizer`, `BloomFilter`, `CountMinSketch`, `HyperLogLog`, `TDigest`, `FTRLProximal`, `Hedge`, `HoeffdingTree`, `OnlineCovariance`, `OnlineQuantile`, `apriori`, `fpgrowth`, `eclat`, `prefixspan`, `gsp`, `high_utility_itemsets`, `frequent_subgraphs`, `rulegrowth` |
 
 `ThresholdOptimizer` and `ExponentiatedGradientReduction` are defined for two classes: `fit` raises `ValueError` for more.
 
@@ -118,6 +118,23 @@ for word in "a b a c a b d a".split():
 print(sketch.top(2))
 # [('a', 4), ('b', 2)]
 ```
+
+## Sequential rules
+
+`rulegrowth` finds rules of the form "after A and B comes C" in many ordered logs, for example one log for each day. The order inside each side of a rule is free. All items of the left side come before all items of the right side. `support` is the fraction of the logs where the rule holds. `confidence` is the fraction of the logs with the left side where the rule holds. An element of a log is one event, or a set of events at the same time.
+
+```python
+from nupyml.patterns import rulegrowth
+
+days = [["door", "lights", "radio"], ["lights", "door", "radio"], ["door", "lights"]]
+rules = rulegrowth(days, min_support=0.6, min_confidence=0.6, max_consequent=1)
+for r in rules:
+    if len(r["antecedent"]) == 2:
+        print(sorted(r["antecedent"]), "=>", sorted(r["consequent"]), round(r["confidence"], 2))
+# ['door', 'lights'] => ['radio'] 0.67
+```
+
+The number of rules can grow exponentially when `min_support` is low and the logs are long. Set `max_antecedent` and `max_consequent`, or raise `min_support`.
 
 ## How the solvers and planners end
 
