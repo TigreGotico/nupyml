@@ -21,7 +21,7 @@ print(nupyml.cluster.__doc__.splitlines()[0])
 # Clustering: finding structure without labels.
 ```
 
-![Public classes by library area: Neural networks has the most, and Vision has the fewest. Bars add the public functions of each area.](img/library_map.png)
+![Public classes by library area: Neural networks has the most, and Export has the fewest. Bars add the public functions of each area.](img/library_map.png)
 
 `img/plot_library_map.py` makes this figure from `api/surface.json`.
 

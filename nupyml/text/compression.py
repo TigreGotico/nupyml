@@ -71,7 +71,8 @@ class GzipClassifier(BaseEstimator, ClassifierMixin):
         if len(texts) != len(y):
             raise ValueError(f"X has {len(texts)} texts and y has {len(y)} labels")
         if not 0 < self.n_neighbors <= len(texts):
-            raise ValueError("n_neighbors must be between 1 and the number of texts")
+            raise ValueError(f"n_neighbors must be between 1 and the number of texts, got "
+                             f"n_neighbors = {self.n_neighbors} and {len(texts)} texts")
         self.classes_, self._y = np.unique(y, return_inverse=True)
         self.texts_ = texts
         self.sizes_ = np.array([_size(t) for t in texts])

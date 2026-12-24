@@ -572,6 +572,7 @@
    "MOSSETracker",
    "MeanShiftSegmentation",
    "MotionHistory",
+   "PCANet",
    "SingleGaussianBackground",
    "SortTracker",
    "ViolaJones"
