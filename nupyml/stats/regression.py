@@ -13,6 +13,7 @@ from scipy.special import digamma, xlogy
 
 from ..base import BaseEstimator, RegressorMixin, check_is_fitted
 from ..utils import check_X_y, check_array
+from ._linalg import least_squares
 
 
 def _add_intercept(X):
@@ -32,9 +33,9 @@ def _has_constant(X):
 class _LinearInferenceMixin:
     """Shared reporting once ``coef_``, its covariance, and residuals exist."""
 
-    def _finalize_linear(self, X, y, resid, cov_beta, n_params):
+    def _finalize_linear(self, X, y, resid, cov_beta, rank):
         n = len(y)
-        self.df_resid_ = n - n_params
+        self.df_resid_ = n - rank
         self.bse_ = np.sqrt(np.diag(cov_beta))          # standard errors
         # t-statistic = estimate / its standard error; large |t| => far from zero
         self.tvalues_ = self.params_ / self.bse_
@@ -46,12 +47,13 @@ class _LinearInferenceMixin:
         self.scale_ = ss_res / self.df_resid_ if self.df_resid_ > 0 else np.nan
         # log-likelihood of the Gaussian model, for AIC/BIC
         self.llf_ = -0.5 * n * (np.log(2 * np.pi) + np.log(ss_res / n) + 1)
-        self.aic_ = 2 * n_params - 2 * self.llf_
-        self.bic_ = n_params * np.log(n) - 2 * self.llf_
+        self.aic_ = 2 * rank - 2 * self.llf_
+        self.bic_ = rank * np.log(n) - 2 * self.llf_
 
-    def _set_r_squared(self, ss_res, ss_tot, n, n_params, constant):
+    def _set_r_squared(self, ss_res, ss_tot, Xd, constant):
         """R^2, its adjusted form and the F test of the slopes."""
-        k = n_params - constant
+        n = len(Xd)
+        k = n - self.df_resid_ - constant
         self.rsquared_ = 1 - ss_res / ss_tot if ss_tot > 0 else 0.0
         self.fvalue_ = self.f_pvalue_ = self.rsquared_adj_ = np.nan
         if self.df_resid_ <= 0:
@@ -63,14 +65,39 @@ class _LinearInferenceMixin:
         if k <= 0 or ss_tot <= 0:
             return
         if self.rsquared_ < 1:
-            self.fvalue_ = (self.rsquared_ / k) / \
-                ((1 - self.rsquared_) / self.df_resid_)
+            if self.cov_type == "nonrobust":
+                self.fvalue_ = (self.rsquared_ / k) / \
+                    ((1 - self.rsquared_) / self.df_resid_)
+            else:
+                self.fvalue_, k = self._wald(Xd, constant)
             self.f_pvalue_ = stats.f.sf(self.fvalue_, k, self.df_resid_)
-        elif self.rsquared_ >= 1:
+        else:
             # a perfect fit: the model explains everything, F is infinite and the
             # p-value is zero -- report that rather than dividing by zero
             self.fvalue_ = np.inf
             self.f_pvalue_ = 0.0
+
+    def _wald(self, Xd, constant):
+        """The F test of the slopes with the robust covariance, and its count.
+
+        As ``RegressionResults.fvalue`` of statsmodels: ``b' V^-1 b / q`` for
+        the ``q`` coefficients other than the constant. A constant that is only
+        a sum of columns gives ``nan``, as there.
+        """
+        slopes = np.arange(len(self.params_))
+        if constant:
+            columns = np.flatnonzero((np.ptp(Xd, axis=0) == 0) & (Xd[0] != 0))
+            if len(columns) == 0:
+                return np.nan, np.nan
+            slopes = np.delete(slopes, columns[0])
+        V = self.cov_params_[np.ix_(slopes, slopes)]
+        # to unit variances, so that the units of a column do not set the rank
+        unit = np.sqrt(np.diag(V))
+        unit[unit == 0] = 1.0
+        V = V / np.outer(unit, unit)
+        b = self.params_[slopes] / unit
+        q = np.linalg.matrix_rank(V)
+        return b @ np.linalg.pinv(V) @ b / q, q
 
     def conf_int(self, alpha=0.05):
         """Confidence interval per coefficient.
@@ -146,8 +173,7 @@ class OLS(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
             ss_tot = float(y @ y)
         else:
             ss_tot = float(((y - y.mean()) ** 2).sum()) if np.ptp(y) else 0.0
-        self._set_r_squared(float(self.resid_ @ self.resid_), ss_tot, len(y),
-                            Xd.shape[1], constant)
+        self._set_r_squared(float(self.resid_ @ self.resid_), ss_tot, Xd, constant)
         return self
 
     def _fit_design(self, Xd, y):
@@ -155,25 +181,22 @@ class OLS(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
         if len(y) == 0:
             raise ValueError("X has no rows")
         self.nobs_ = len(y)
-        # solve the normal equations via pinv (stable if X is rank-deficient)
-        XtX_inv = np.linalg.pinv(Xd.T @ Xd)
-        self.params_ = XtX_inv @ Xd.T @ y
+        self.params_, half, rank = least_squares(Xd, y)
         resid = y - Xd @ self.params_
         self.resid_ = resid
-        n_params = Xd.shape[1]
 
         if self.cov_type == "nonrobust":
-            scale = (resid @ resid) / (len(y) - n_params)
-            cov_beta = scale * XtX_inv
+            scale = (resid @ resid) / (len(y) - rank)
+            cov_beta = scale * (half @ half.T)
         else:
-            cov_beta = self._sandwich(Xd, resid, XtX_inv, n_params)
+            cov_beta = self._sandwich(Xd, resid, half)
 
         self.coef_ = self.params_[1:] if self.fit_intercept else self.params_
         self.intercept_ = self.params_[0] if self.fit_intercept else 0.0
         self._Xd = Xd
-        self._finalize_linear(Xd, y, resid, cov_beta, n_params)
+        self._finalize_linear(Xd, y, resid, cov_beta, rank)
 
-    def _sandwich(self, X, resid, XtX_inv, n_params):
+    def _sandwich(self, X, resid, half):
         """The HC "sandwich" covariance ``(X'X)^-1 X' diag(w) X (X'X)^-1``.
 
         The meat ``diag(w)`` weights each observation by its own squared residual
@@ -181,17 +204,17 @@ class OLS(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
         residual widens the SE of the coefficients it influences -- exactly the
         correction homoskedastic SEs miss.
         """
-        n = len(resid)
+        basis = X @ half                        # orthonormal columns
+        n, rank = basis.shape
         r2 = resid ** 2
         if self.cov_type == "HC0":
             w = r2
         elif self.cov_type == "HC1":
-            w = r2 * n / (n - n_params)
+            w = r2 * n / (n - rank)
         else:                                   # HC2 / HC3 use the leverage h_ii
-            h = np.einsum("ij,jk,ik->i", X, XtX_inv, X)
+            h = np.einsum("ij,ij->i", basis, basis)
             w = r2 / (1 - h) if self.cov_type == "HC2" else r2 / (1 - h) ** 2
-        meat = X.T @ (w[:, None] * X)
-        return XtX_inv @ meat @ XtX_inv
+        return half @ ((basis.T * w) @ basis) @ half.T
 
     def predict(self, X):
         check_is_fitted(self, "params_")
@@ -232,8 +255,7 @@ class WLS(OLS):
             ss_tot = float(w @ (y - np.average(y, weights=w)) ** 2)
         else:
             ss_tot = 0.0
-        self._set_r_squared(float(self.resid_ @ self.resid_), ss_tot, len(y),
-                            Xd.shape[1], constant)
+        self._set_r_squared(float(self.resid_ @ self.resid_), ss_tot, Xd, constant)
         return self
 
 
@@ -337,9 +359,8 @@ class GLM(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
             else:
                 w = 1 / (self._variance(mu) * deriv ** 2)
                 z = eta + (y - mu) * deriv
-            WX = Xd * w[:, None]
-            XtWX_inv = np.linalg.pinv(Xd.T @ WX)
-            beta_new = XtWX_inv @ (WX.T @ z)
+            root = np.sqrt(w)
+            beta_new = least_squares(Xd * root[:, None], root * z)[0]
             if self.family == "gamma":
                 # test the full step: a halved one is small far from the optimum
                 converged = (np.max(np.abs(beta_new - beta))
@@ -373,11 +394,12 @@ class GLM(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
         # the coefficient covariance is the final weighted (X'WX)^-1 -- the
         # inverse observed information at the MLE
         w = 1 / (self._variance(mu) * self._deriv(mu) ** 2)
-        cov_beta = np.linalg.pinv(Xd.T @ (Xd * w[:, None]))
+        _, half, rank = least_squares(Xd * np.sqrt(w)[:, None], y)
+        cov_beta = half @ half.T
         if self.family in ("gaussian", "gamma"):     # the dispersion is not 1
             cov_beta *= (np.sum((y - mu) ** 2 / self._variance(mu))
-                         / (len(y) - Xd.shape[1]))
-        self._glm_finalize(y, mu, cov_beta, Xd.shape[1])
+                         / (len(y) - rank))
+        self._glm_finalize(y, mu, cov_beta, rank)
         return self
 
     def _glm_finalize(self, y, mu, cov_beta, n_params):
@@ -518,8 +540,8 @@ class Probit(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
             # gradient and Hessian of the probit log-likelihood
             grad = Xd.T @ (phi * (y - Phi) / (Phi * (1 - Phi)))
             w = phi ** 2 / (Phi * (1 - Phi))
-            H = Xd.T @ (w[:, None] * Xd)
-            step = np.linalg.pinv(H) @ grad
+            half = least_squares(Xd * np.sqrt(w)[:, None], y)[1]
+            step = half @ (half.T @ grad)           # pinv of the Hessian times it
             beta = beta + step
             if np.max(np.abs(step)) < self.tol:
                 break
@@ -531,9 +553,9 @@ class Probit(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
         Phi = np.clip(stats.norm.cdf(eta), 1e-10, 1 - 1e-10)
         phi = stats.norm.pdf(eta)
         w = phi ** 2 / (Phi * (1 - Phi))
-        cov_beta = np.linalg.pinv(Xd.T @ (w[:, None] * Xd))
+        _, half, n_params = least_squares(Xd * np.sqrt(w)[:, None], y)
+        cov_beta = half @ half.T
 
-        n_params = Xd.shape[1]
         self.df_resid_ = len(y) - n_params
         self.bse_ = np.sqrt(np.diag(cov_beta))
         self.tvalues_ = self.params_ / self.bse_
