@@ -155,3 +155,30 @@ def test_cosine_order_of_equal_rows_does_not_depend_on_a_power_of_two(to_input):
     orders = [nb.NearestNeighbors(300, metric="cosine").fit(to_input(grid * factor))
               .kneighbors(to_input(grid[:50] * factor))[1] for factor in (1.0, 2.0 ** 665)]
     np.testing.assert_array_equal(*orders)
+
+
+@pytest.mark.parametrize("to_input", INPUTS)
+def test_a_large_query_does_not_change_the_radius_search_of_the_other_rows(to_input):
+    """Many distances are the radius but for rounding, so another formula shows."""
+    grid = np.array(np.meshgrid(*[np.arange(8)] * 3)).reshape(3, -1).T * 0.1
+    model = nb.NearestNeighbors(radius=0.3).fit(to_input(grid))
+    alone = model.radius_neighbors(to_input(grid[::3]))
+    together = model.radius_neighbors(to_input(np.vstack([grid[::3], np.full((1, 3), 1e200)])))
+    assert [list(i) for i in together] == [list(i) for i in alone] + [[]]
+
+
+@pytest.mark.parametrize("value", [1e200, 1e-200])
+def test_an_extreme_query_keeps_the_sparse_cosine_search_of_the_other_rows(value, monkeypatch):
+    """Equal directions: the choice of the class depends on the rounding of the formula."""
+    grid = np.array(np.meshgrid(*[np.arange(8)] * 3)).reshape(3, -1).T * 0.1
+    model = nb.NearestCentroid(metric="cosine").fit(sp.csr_array(grid), np.arange(512) % 7)
+    alone = model.predict(sp.csr_array(grid[::3]))
+    table = sp.csr_array(np.vstack([grid[::3], [[value, 0.0, 0.0]]]))
+    monkeypatch.setattr(sp.csr_array, "toarray", None)      # no dense copy of the queries
+    np.testing.assert_array_equal(model.predict(table)[:-1], alone)
+
+
+@pytest.mark.parametrize("to_input", INPUTS)
+def test_a_usual_query_finds_the_nearest_of_large_centroids(to_input):
+    model = nb.NearestCentroid().fit(to_input(np.array([[3e200], [1e200]])), [0, 1])
+    assert model.predict(to_input(np.array([[1.0]]))) == [1]

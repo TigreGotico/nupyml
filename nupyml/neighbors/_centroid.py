@@ -47,7 +47,9 @@ class NearestCentroid(BaseEstimator, ClassifierMixin):
 
     ``metric`` is any metric of ``scipy.spatial.distance.cdist``. A sparse ``X``
     works with "euclidean", "cosine" and "cityblock". For the cosine, a row of
-    zeros is at distance 1 from each centroid, and so takes the first class.
+    zeros is at distance 1 from each centroid, and so takes the first class. With a
+    sparse ``X``, two centroids that differ only by values far below the size of the
+    row (1e-200 beside 1) are at the same distance; a dense ``X`` separates them.
 
     Tibshirani et al. (2002).
     """
@@ -126,9 +128,8 @@ class NearestCentroid(BaseEstimator, ClassifierMixin):
         if self.metric == "cosine" and (large or extreme_rows(X).any()
                                         or extreme_rows(centroids).any()):
             X, centroids = safe_rows(X), safe_rows(centroids)
-            X = X.toarray() if sp.issparse(X) else X
         if sp.issparse(X):
-            nearest = self._nearest_sparse(X)
+            nearest = self._nearest_sparse(X, centroids)
             if self.metric == "euclidean":
                 for i in np.flatnonzero(extreme_rows(X) | large):
                     nearest[i] = np.argmin(distances(centroids, X[[i]]))
@@ -143,18 +144,18 @@ class NearestCentroid(BaseEstimator, ClassifierMixin):
             nearest = nearest.ravel()
         return self.classes_[nearest]
 
-    def _nearest_sparse(self, X):
+    def _nearest_sparse(self, X, all_centroids):
         """The nearest centroid, from the stored values of ``X`` only.
 
         A term that is equal for all centroids, such as ``|x|``, drops out.
         """
         sizes = self._sizes
-        if sizes is None:
-            sizes = SPARSE_METRICS[self.metric](self.centroids_)
+        if sizes is None or all_centroids is not self.centroids_:
+            sizes = SPARSE_METRICS[self.metric](all_centroids)
         longest = np.diff(X.indptr).max(initial=0)
         nearest = [np.empty(0, dtype=np.intp)]
         for rows in row_blocks(X.shape[0], longest * len(sizes)):
-            x, centroids = used_columns(X[rows], self.centroids_)
+            x, centroids = used_columns(X[rows], all_centroids)
             if self.metric == "euclidean":      # |x - c|^2 - |x|^2
                 d = sizes - 2.0 * (x @ centroids)
             elif self.metric == "cosine":
@@ -205,8 +206,8 @@ class RadiusNeighborsClassifier(BaseEstimator, ClassifierMixin):
         check_is_fitted(self, "classes_")
         X = check_array(X)
         train = self._X
-        if self.metric == "euclidean" and (not SMALL < self.radius < LARGE
-                                           or largest(X) > LARGE or largest(train) > LARGE):
+        # a square that overflows gives an infinite distance: outside a usual radius
+        if self.metric == "euclidean" and not SMALL < self.radius < LARGE:
             d = np.array([distances(train, X[[i]]) for i in range(len(X))])
         else:
             if self.metric == "cosine":

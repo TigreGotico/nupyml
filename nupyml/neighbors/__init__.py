@@ -47,7 +47,7 @@ from ..preprocessing import LabelEncoder
 from ..utils import check_X_y, check_array
 from ..utils._sparse import row_blocks
 from ._brute import _BruteForce
-from ._extreme import LARGE, SMALL, distances, largest, repair
+from ._extreme import LARGE, SMALL, distances, extreme_rows, largest, repair
 
 
 def _build_index(X, metric):
@@ -66,11 +66,9 @@ def _query_blocks(index, X):
     return [X]
 
 
-def _largest_value(index):
+def _box_size(tree):
     """The largest absolute value of the training data; a KD-tree stores its box."""
-    if isinstance(index, cKDTree):
-        return max(largest(index.mins), largest(index.maxes))
-    return largest(index.X)
+    return max(largest(tree.mins), largest(tree.maxes))
 
 
 def _k_nearest(index, X, k):
@@ -205,12 +203,27 @@ class NearestNeighbors(BaseEstimator):
         check_is_fitted(self, "_tree")
         r = radius or self.radius
         Xq = self._X if X is None else check_array(X, accept_sparse=True)
-        if self.metric == "euclidean" and (not SMALL < r < LARGE or largest(Xq) > LARGE
-                                           or _largest_value(self._tree) > LARGE):
-            return [np.flatnonzero(distances(self._X, Xq[[i]]) <= r)
-                    for i in range(Xq.shape[0])]
-        return [np.asarray(i, dtype=int) for part in _query_blocks(self._tree, Xq)
-                for i in self._tree.query_ball_point(part, r)]
+        if self.metric == "euclidean":
+            # the KD-tree refuses values whose squares overflow; for brute force
+            # they are at an infinite distance, outside a usual radius
+            tree = isinstance(self._tree, cKDTree)
+            if not SMALL < r < LARGE or tree and _box_size(self._tree) > LARGE:
+                return self._within(Xq, r)
+            if tree and largest(Xq) > LARGE:
+                large = extreme_rows(Xq)
+                usual = iter(self._search_radius(Xq[~large], r))
+                return [self._within(Xq[[i]], r)[0] if large[i] else next(usual)
+                        for i in range(len(large))]
+        return self._search_radius(Xq, r)
+
+    def _search_radius(self, Xq, r):
+        with np.errstate(over="ignore", invalid="ignore"):
+            return [np.asarray(i, dtype=int) for part in _query_blocks(self._tree, Xq)
+                    for i in self._tree.query_ball_point(part, r)]
+
+    def _within(self, Xq, r):
+        """The rows within ``r``, for a radius or for values that are out of the usual range."""
+        return [np.flatnonzero(distances(self._X, Xq[[i]]) <= r) for i in range(Xq.shape[0])]
 
 
 class KernelDensity(BaseEstimator, DensityMixin):
