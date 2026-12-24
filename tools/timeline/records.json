@@ -4729,6 +4729,23 @@
    "year": 1989
   }
  ],
+ "bag of tricks for efficient text classification|joulin|2016": [
+  {
+   "arxiv": "1607.01759",
+   "authors": [
+    "Armand Joulin",
+    "Edouard Grave",
+    "Piotr Bojanowski",
+    "Tomas Mikolov"
+   ],
+   "journal_ref": "",
+   "title": "Bag of Tricks for Efficient Text Classification",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2016
+  }
+ ],
  "bagging predictors|breiman|1994": [
   {
    "authors": [

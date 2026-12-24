@@ -109,6 +109,7 @@ OTHER_DATA = {
     "embed.LabelGuidedEmbeddings", "fairness.ExponentiatedGradientReduction",
     "fairness.ThresholdOptimizer", "image.HOGDetector", "image.LBPFaceRecognizer",
     "multiclass.ClassifierChain", "multiclass.MultiOutputClassifier", "text.GzipClassifier",
+    "text.FastTextClassifier",
     "text.YarowskyDecisionList", "tsclass.BOSS", "tsclass.ShapeletTransformClassifier",
 }
 CLASSIFIERS = [
@@ -145,6 +146,7 @@ OTHER_CALLS = {
     "multiclass.ClassifierChain": (X, (), (), 2),
     "multiclass.MultiOutputClassifier": (X, (), (), 2),
     "text.GzipClassifier": (["play a song", "stop"] * 10, (), (), 1),
+    "text.FastTextClassifier": (["play a song", "stop"] * 10, (), (), 1),
     "image.HOGDetector": (IMAGES, (), (), 1),
     "text.YarowskyDecisionList": (["play a song", "stop"] * 10, (), (), 1),
     "tsclass.BOSS": (SERIES, (), (), 1),

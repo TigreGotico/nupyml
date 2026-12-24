@@ -519,6 +519,7 @@ estimator svm.NuSVC
 estimator svm.NuSVR
 estimator svm.SVC
 estimator svm.SVR
+estimator text.FastTextClassifier
 estimator text.GzipClassifier
 estimator text.HeLI
 estimator text.KneserNeyLM
