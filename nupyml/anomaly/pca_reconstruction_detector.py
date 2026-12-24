@@ -13,16 +13,23 @@ class PCAReconstructionDetector(_Detector):
     reconstruction error IS the score. The linear cousin of an autoencoder anomaly
     detector, and a strong baseline when the inliers really do lie near a
     low-dimensional subspace.
+
+    ``random_state`` seeds the randomized solver, which ``PCA`` picks for a large
+    table. With an integer, two fits of the same data give equal bits.
     """
 
-    def __init__(self, n_components=2, contamination=0.1):
+    random_state = None     # a saved model can lack it
+
+    def __init__(self, n_components=2, contamination=0.1, random_state=None):
         self.n_components = n_components
         self.contamination = contamination
+        self.random_state = random_state
 
     def fit(self, X):
         from ..decomposition import PCA
         X = check_array(X)
-        self.pca_ = PCA(n_components=self.n_components).fit(X)
+        self.pca_ = PCA(n_components=self.n_components,
+                        random_state=self.random_state).fit(X)
         self._set_threshold(self.decision_function(X))
         return self
 
