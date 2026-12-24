@@ -90,6 +90,28 @@ def test_partial_fit_goes_on_with_the_tree():
         parts.partial_fit(np.zeros((2, 3)))
 
 
+def test_fit_starts_a_new_tree():
+    X = np.random.default_rng(5).normal(size=(80, 2))
+    model = Birch(threshold=0.3).fit(X).fit(X[:30])
+    assert model.subcluster_counts_.sum() == 30
+
+
+def test_equal_rows_are_one_entry_at_threshold_0():
+    model = Birch(threshold=0, branching_factor=2, n_clusters=None)
+    model.fit([[1.1], [2.2], [1.1], [3.3], [2.2], [1.1]])
+    np.testing.assert_array_equal(np.sort(model.subcluster_counts_), [1, 2, 3])
+
+
+def test_a_very_large_threshold_makes_one_entry():
+    X = np.random.default_rng(6).normal(size=(20, 2))
+    assert len(Birch(threshold=1e200).fit(X).subcluster_centers_) == 1
+
+
+def test_no_rows_is_a_ValueError():
+    with pytest.raises(ValueError, match="no rows"):
+        Birch().fit(np.zeros((0, 2)))
+
+
 def test_a_model_without_its_tree_predicts_and_asks_for_fit():
     X = np.random.default_rng(4).normal(size=(50, 2))
     model = Birch().fit(X)

@@ -68,7 +68,7 @@ def _insert(node, x, threshold):
         # the entry with x added to it
         ss = node["ss"][i] + n / (n + 1) * distance[i]
         if node["child"] is None:
-            fits = ss <= threshold ** 2 * (n + 1)       # the radius is sqrt(ss / n)
+            fits = ss <= threshold * threshold * (n + 1)    # the radius is sqrt(ss / n)
             halves = None
         else:
             halves = _insert(node["child"][i], x, threshold)
@@ -112,7 +112,11 @@ class Birch(BaseEstimator, ClusterMixin, TransformerMixin):
     precision for rows far from 0.
 
     The tree depends on the order of the rows. The rebuild with a larger threshold,
-    the outlier step and the refinement passes of the paper are not here.
+    the outlier step and the refinement passes of the paper are not here. Where the
+    distances of a row to two entries are equal, as in integer data, scikit-learn can
+    take the other entry. A small ``branching_factor`` can give a tree of hundreds of
+    levels; Python can then reach its recursion limit in ``fit``, in a copy or in
+    ``nupyml.save``.
 
     Parameters
     ----------
@@ -143,7 +147,11 @@ class Birch(BaseEstimator, ClusterMixin, TransformerMixin):
         return self._grow(check_array(X), None)
 
     def partial_fit(self, X, y=None):
-        """Add the rows of ``X`` to the tree, then group the sub-clusters again."""
+        """Add the rows of ``X`` to the tree, then group the sub-clusters again.
+
+        A tree keeps the ``branching_factor`` that it started with. ``X`` is needed,
+        unlike in scikit-learn.
+        """
         X = check_array(X)
         root = getattr(self, "root_", None)
         if root is None and hasattr(self, "subcluster_centers_"):
@@ -160,6 +168,8 @@ class Birch(BaseEstimator, ClusterMixin, TransformerMixin):
             raise ValueError(f"branching_factor must be at least 2, "
                              f"got {self.branching_factor}")
         if root is None:
+            if len(X) == 0:
+                raise ValueError("X has no rows")
             root = _node(X.shape[1], int(self.branching_factor), leaf=True)
         for x in X:
             halves = _insert(root, x, self.threshold)
