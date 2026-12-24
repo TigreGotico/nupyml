@@ -892,3 +892,5 @@ other search.WeightedReservoirSampler
 other streaming.OnlineCovariance
 other streaming.OnlineQuantile
 other text.AhoCorasick
+other text.LevenshteinAutomaton
+other text.LevenshteinDictionary
