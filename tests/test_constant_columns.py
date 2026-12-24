@@ -202,3 +202,37 @@ def test_wls_f_test_compares_the_fit_with_the_weighted_mean():
     assert model.rsquared_ == pytest.approx(1 - full / mean_only)
     ones, ols = WLS().fit(X, y), OLS().fit(X, y)
     assert ones.fvalue_ == pytest.approx(ols.fvalue_)
+
+
+# Without a constant in the model, R^2 compares with 0 and not with the mean
+# (statsmodels, RegressionResults.rsquared and rsquared_adj)
+@pytest.mark.parametrize("weights", [np.ones(7), np.arange(1.0, 8.0)],
+                         ids=["equal", "unequal"])
+def test_without_an_intercept_r2_compares_with_0(weights):
+    X = np.column_stack([NOISE, NOISE ** 2])
+    y = np.array([11.0, 13.0, 12.0, 15.0, 14.0, 17.0, 15.0])
+    model = WLS(fit_intercept=False).fit(X, y, sample_weight=weights)
+    A = X * np.sqrt(weights)[:, None]
+    coef = np.linalg.lstsq(A, y * np.sqrt(weights), rcond=None)[0]
+    full = weights @ (y - X @ coef) ** 2
+    zero = weights @ y ** 2
+    assert model.rsquared_ == pytest.approx(1 - full / zero)
+    assert model.rsquared_adj_ == pytest.approx(1 - 7 / 5 * full / zero)
+    assert model.fvalue_ == pytest.approx(((zero - full) / 2) / (full / 5))
+    if (weights == 1).all():
+        ols = OLS(fit_intercept=False).fit(X, y)
+        assert ols.rsquared_ == pytest.approx(1 - full / zero)
+        assert ols.fvalue_ == pytest.approx(model.fvalue_)
+
+
+@pytest.mark.parametrize("columns", [
+    lambda x: [np.ones(7), x],                              # a column of ones
+    lambda x: [x > 0, x <= 0, x],                           # ones as a sum of columns
+], ids=["ones", "dummies"])
+@pytest.mark.parametrize("cls", [OLS, WLS])
+def test_a_constant_among_the_columns_counts_as_an_intercept(cls, columns):
+    X = np.column_stack(columns(NOISE)).astype(float)
+    y = np.array([11.0, 13.0, 12.0, 15.0, 14.0, 17.0, 15.0])
+    model = cls(fit_intercept=False).fit(X, y)
+    full = y - X @ np.linalg.lstsq(X, y, rcond=None)[0]
+    assert model.rsquared_ == pytest.approx(1 - full @ full / ((y - y.mean()) ** 2).sum())
