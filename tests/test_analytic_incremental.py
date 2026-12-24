@@ -104,6 +104,25 @@ def test_text_labels_that_sort_before_and_after():
     np.testing.assert_allclose(model.coef_, [[0, .5, 0], [.5, 0, 0], [0, 0, .5]])
 
 
+@pytest.mark.parametrize("first, later", [(["a", "b"], [b"c"]), (["a", "b"], [b"a"]),
+                                          ([b"a", b"b"], ["c"])])
+def test_byte_labels_and_text_labels_do_not_mix(first, later):
+    X = np.eye(3)
+    model = Head().fit(X[:2], first)
+    coef = model.coef_.copy()
+    with pytest.raises(ValueError, match="mixes"):
+        model.partial_fit(X[2:], later)
+    np.testing.assert_array_equal(model.coef_, coef)
+    assert len(model.classes_) == 2
+
+
+def test_byte_labels():
+    X = np.eye(3)
+    model = Head().fit(X[:2], [b"a", b"b"]).partial_fit(X[2:], [b"c"])
+    assert list(model.predict(X)) == [b"a", b"b", b"c"]
+    np.testing.assert_allclose(model.coef_, np.eye(3) / 2)
+
+
 def test_scores_and_predictions():
     rng = np.random.default_rng(2)
     X, Q = rng.standard_normal((30, 4)), rng.standard_normal((11, 4))

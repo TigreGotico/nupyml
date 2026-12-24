@@ -37,8 +37,10 @@ class AnalyticIncrementalClassifier(BaseEstimator, ClassifierMixin):
     Parameters
     ----------
     alpha : float, default=1.0
-        Ridge penalty, above 0. A very small value loses precision in later
-        updates. ``partial_fit`` reads it on the first call only.
+        Ridge penalty, above 0. A value that is very small against the squares
+        of the entries of ``H`` loses precision in later updates, most when
+        the first call has fewer rows than ``H`` has columns. ``partial_fit``
+        reads it on the first call only.
     n_expanded : int or None, default=None
         Width of a fixed random ReLU layer in front of the head, with standard
         normal weights. ``None`` uses ``X`` as it is. ``partial_fit`` reads it
@@ -93,9 +95,11 @@ class AnalyticIncrementalClassifier(BaseEstimator, ClassifierMixin):
             classes = np.unique(y)
         else:
             self._check_width(X)
-            # numpy would turn the number 1 into the text "1" without a warning
-            if (y.dtype.kind in "USO") != (self.classes_.dtype.kind in "USO"):
-                raise ValueError("y mixes text labels and number labels")
+            # numpy would turn the number 1 into the text "1", and compare
+            # b"a" with "a" as not equal, without a warning
+            kinds = {"U": "text", "O": "text", "S": "bytes"}
+            if kinds.get(y.dtype.kind, "number") != kinds.get(self.classes_.dtype.kind, "number"):
+                raise ValueError("y mixes text, byte or number labels")
             expansion = self.expansion_
             classes = np.union1d(self.classes_, y)
 
