@@ -17,6 +17,8 @@ Read the docstring of each name for its parameters.
 | `KneserNeyLM` | class | `(discount=0.75)` | The n-gram smoothing that counts CONTEXTS, not occurrences (Kneser & Ney). |
 | `LangID` | class | `(max_order=4, n_features=300, max_candidates=15000, alpha=1.0)` | Identify a language from chosen byte n-grams (Lui and Baldwin, 2012). |
 | `LanguageDetector` | class | `(n=3, method='bayes')` | Identify a language from CHARACTER n-grams (Dunning, 1994; Cavnar & Trenkle, 1994). |
+| `LevenshteinAutomaton` | class | `(pattern, max_edits=1)` | Accept every word within ``max_edits`` edits of ``pattern`` (Schulz & Mihov, 2002). |
+| `LevenshteinDictionary` | class | `(words)` | Find each word of a list within ``k`` edits of a query (Schulz & Mihov, 2002). |
 | `LexRank` | class | `(threshold=0.1)` | TextRank with TF-IDF cosine and a threshold graph (Erkan & Radev, 2004). |
 | `PLSA` | class | `(n_topics=10, max_iter=50, tol=0.0001, random_state=None)` | Topics as a PROBABILISTIC factorisation of the term matrix (Hofmann, 1999). |
 | `SpellCorrector` | class | `()` | Fix typos with a noisy-channel edit model (Kernighan, Church & Gale, 1990). |
