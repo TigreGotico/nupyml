@@ -21,8 +21,12 @@ def _add_intercept(X):
 
 def _has_constant(X):
     """Whether a column of ones is a sum of the columns of ``X``."""
-    with_ones = np.column_stack([np.ones(len(X)), X])
-    return np.linalg.matrix_rank(with_ones) == np.linalg.matrix_rank(X)
+    A = np.column_stack([np.ones(len(X)), X])
+    size = np.abs(A).max(axis=0)
+    # one large column would hide the column of ones in the tolerance of the rank
+    R = np.linalg.qr(A / np.where(size > 0, size, 1), mode="r")
+    rtol = max(A.shape) * np.finfo(float).eps
+    return np.linalg.matrix_rank(R, rtol=rtol) == np.linalg.matrix_rank(R[:, 1:], rtol=rtol)
 
 
 class _LinearInferenceMixin:
@@ -38,20 +42,12 @@ class _LinearInferenceMixin:
         self.cov_params_ = cov_beta
 
         ss_res = float(resid @ resid)
-        # A model with a constant compares with the mean of y, a model without
-        # one with 0 (the uncentred R^2, as in statsmodels)
-        constant = self.fit_intercept or _has_constant(X)
-        if not constant:
-            ss_tot = float(y @ y)
-        else:
-            ss_tot = float(((y - y.mean()) ** 2).sum()) if np.ptp(y) else 0.0
         # without a residual degree of freedom the residual variance is not known
         self.scale_ = ss_res / self.df_resid_ if self.df_resid_ > 0 else np.nan
         # log-likelihood of the Gaussian model, for AIC/BIC
         self.llf_ = -0.5 * n * (np.log(2 * np.pi) + np.log(ss_res / n) + 1)
         self.aic_ = 2 * n_params - 2 * self.llf_
         self.bic_ = n_params * np.log(n) - 2 * self.llf_
-        self._set_r_squared(ss_res, ss_tot, n, n_params, constant)
 
     def _set_r_squared(self, ss_res, ss_tot, n, n_params, constant):
         """R^2, its adjusted form and the F test of the slopes."""
@@ -141,10 +137,24 @@ class OLS(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
 
     def fit(self, X, y):
         X, y = check_X_y(X, y, y_numeric=True)
+        Xd = _add_intercept(X) if self.fit_intercept else X
+        self._fit_design(Xd, y)
+        # A model with a constant compares with the mean of y, a model without
+        # one with 0 (the uncentred R^2, as in statsmodels)
+        constant = self.fit_intercept or _has_constant(Xd)
+        if not constant:
+            ss_tot = float(y @ y)
+        else:
+            ss_tot = float(((y - y.mean()) ** 2).sum()) if np.ptp(y) else 0.0
+        self._set_r_squared(float(self.resid_ @ self.resid_), ss_tot, len(y),
+                            Xd.shape[1], constant)
+        return self
+
+    def _fit_design(self, Xd, y):
+        """Fit ``y`` on the columns of ``Xd``, which hold the intercept too."""
         if len(y) == 0:
             raise ValueError("X has no rows")
         self.nobs_ = len(y)
-        Xd = _add_intercept(X) if self.fit_intercept else X
         # solve the normal equations via pinv (stable if X is rank-deficient)
         XtX_inv = np.linalg.pinv(Xd.T @ Xd)
         self.params_ = XtX_inv @ Xd.T @ y
@@ -162,7 +172,6 @@ class OLS(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
         self.intercept_ = self.params_[0] if self.fit_intercept else 0.0
         self._Xd = Xd
         self._finalize_linear(Xd, y, resid, cov_beta, n_params)
-        return self
 
     def _sandwich(self, X, resid, XtX_inv, n_params):
         """The HC "sandwich" covariance ``(X'X)^-1 X' diag(w) X (X'X)^-1``.
@@ -211,24 +220,11 @@ class WLS(OLS):
         sw = np.sqrt(w)
         # whiten EVERYTHING by sqrt(w), the intercept column included -- scaling
         # only the features (and leaving the ones-column unscaled) mis-fits the
-        # intercept and was the bug this guards against. Build the full design
-        # here and fit without a second intercept.
+        # intercept and was the bug this guards against.
         Xd = _add_intercept(X) if self.fit_intercept else X
-        Xw = Xd * sw[:, None]
-        yw = y * sw
-        # temporarily fit the whitened design with no extra intercept column
-        want_intercept = self.fit_intercept
-        self.fit_intercept = False
-        try:
-            super().fit(Xw, yw)
-        finally:
-            self.fit_intercept = want_intercept
-        # params_ are in the whitened basis but correspond 1:1 to the original
-        # design columns; re-expose coef_/intercept_ against the real layout
-        self.coef_ = self.params_[1:] if want_intercept else self.params_
-        self.intercept_ = self.params_[0] if want_intercept else 0.0
+        self._fit_design(*check_X_y(Xd * sw[:, None], y * sw, y_numeric=True))
         # the whitened target of a constant is not constant: use the target itself
-        constant = want_intercept or _has_constant(Xd)
+        constant = self.fit_intercept or _has_constant(Xd)
         used = w > 0
         if not constant:
             ss_tot = float(w @ y ** 2)

@@ -239,6 +239,19 @@ def test_a_constant_among_the_columns_counts_as_an_intercept(cls, columns):
     assert model.rsquared_ == pytest.approx(1 - full @ full / ((y - y.mean()) ** 2).sum())
 
 
+def test_a_large_column_is_not_a_constant():
+    """The rank of a table with values near 1e15 does not see a column of ones."""
+    x = NOISE * 1e17
+    y = np.array([11.0, 13.0, 12.0, 15.0, 14.0, 17.0, 15.0])
+    model = OLS(fit_intercept=False).fit(x[:, None], y)
+    assert model.rsquared_ == pytest.approx((x @ y) ** 2 / (x @ x) / (y @ y))
+
+
+def test_wls_with_an_intercept_does_not_search_for_a_constant(monkeypatch):
+    monkeypatch.setattr("nupyml.stats.regression._has_constant", None)
+    WLS().fit(NOISE[:, None], NOISE ** 2)
+
+
 # the mean of seven times 0.1 is not 0.1, so the computed standard deviation is not 0
 X = np.column_stack([np.full(7, 0.1), np.arange(7.0)])
 NEW = np.array([[1.1, 3.0]])
