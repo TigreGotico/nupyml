@@ -101,6 +101,20 @@ def test_conformal_risk_control_formula():
         nc.conformal_risk_control(losses[:, ::-1], lambdas, 0.5)
 
 
+@pytest.mark.parametrize("lambdas", [
+    [0.1, np.nan, 0.3], [np.nan, 0.2, 0.3], [0.1, 0.2, np.nan],
+    [0.1, np.inf, np.inf]])
+def test_conformal_risk_control_refuses_lambdas_that_do_not_rise(lambdas):
+    losses = np.array([[1, 1, 0], [0, 0, 0]], float)
+    with pytest.raises(ValueError, match="lambdas must rise"):
+        nc.conformal_risk_control(losses, lambdas, 0.5)
+
+
+def test_conformal_risk_control_refuses_a_single_nan_lambda():
+    with pytest.raises(ValueError, match="lambdas must rise"):
+        nc.conformal_risk_control(np.zeros((4, 1)), [np.nan], 0.5)
+
+
 def test_conformal_risk_control_holds_on_new_items():
     rng = np.random.default_rng(0)
     lambdas = np.linspace(0, 1, 201)

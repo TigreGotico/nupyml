@@ -65,6 +65,8 @@ embed.Sent2Vec | Sent2Vec | 2017 | Pagliardini; Gupta; Jaggi | Unsupervised Lear
 embed.SphericalTextEmbedding | Spherical text embedding | 2019 | Meng; Huang; Wang; Zhang; Zhuang; Kaplan; Han | Spherical Text Embedding | Word embedding | arxiv:1911.01196 | Learns word vectors on a sphere, where only the direction counts. |
 embed.StarSpace | StarSpace | 2017 | Wu; Fisch; Chopra; Adams; Bordes; Weston | StarSpace: Embed All The Things! | Word embedding | arxiv:1709.03856 | Places words, texts and labels in one space and compares them. |
 embed.HashEmbedding | Hash embedding | 2017 | Svenstrup; Hansen; Winther | Hash Embeddings for Efficient Word Representations | Word embedding | arxiv:1709.03933 | Shares a small set of vectors between very many words. |
+text.YarowskyDecisionList | Yarowsky decision list | 1994 | Yarowsky | Decision lists for lexical ambiguity resolution | Decision list | acl:P94-1013 | Decides an ambiguous word from the single strongest clue among the words near it. |
++ 1987 | Rivest | Learning Decision Lists | doi:10.1007/BF00058680
 text.translation_edit_rate | Translation edit rate | 2006 | Snover; Dorr; Schwartz; Micciulla; Makhoul | A Study of Translation Edit Rate with Targeted Human Annotation | Evaluation of machine translation |  | Counts the word edits and block moves that fix a translation. |
 text.rslp_stem | RSLP stemmer | 2001 | Orengo; Huyck | A Stemming Algorithm for the Portuguese Language |  | doi:10.1109/SPIRE.2001.989755 | Cuts Portuguese words to a stem in eight steps of suffix rules. |
 text.porter_stem | Porter stemmer | 1980 | Porter | An algorithm for suffix stripping | Stemming | doi:10.1108/eb046814 | Cuts English words to a stem in five steps of suffix rules. |

@@ -77,7 +77,8 @@ A refusal answers one of two questions. Is the prediction likely to be wrong? Is
 | A network that is too sure of all classes alike | `calibration.TemperatureScaling` |
 | Three or more classes that need a correction each | `DirichletCalibration` |
 | Two classes, and the number of bins is unclear | `BBQCalibration` |
-| A bound on the expected loss, not a probability | `conformal_risk_control` |
+| A limit on the expected loss, on average over calibration sets | `conformal_risk_control` |
+| A limit on the expected loss of the threshold that you deploy, with probability `1 - delta` | `rcps_threshold`. `learn_then_test` when the loss does not fall with the parameter |
 
 ## Tables with few samples or with codes
 
