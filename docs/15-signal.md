@@ -84,7 +84,7 @@ A delay is the arrival time at a sensor minus the arrival time at the first sens
 
 The method has no answer for some source positions. With the minimum number of sensors, these positions make a curve in a plane and a surface in space. For the four microphones of the example, they are the two centre lines of the rectangle, `x = 2` and `y = 1.5`. On such a position, exact delays give a `ValueError`. Near it, a small delay error gives a large position error and no exception. With range errors of 1 cm in this room, the error is some metres on a centre line, and still some times the Cramér-Rao bound at 0.25 m from it. Each added sensor makes these positions fewer: a fifth microphone at `(2, 0)` removes both lines. A source at the same distance from all sensors has no answer for any number of sensors.
 
-The method is Y. T. Chan and K. C. Ho, "A simple and efficient estimator for hyperbolic location", IEEE Transactions on Signal Processing 42(8), 1905-1915, 1994, [doi:10.1109/78.301830](https://doi.org/10.1109/78.301830). For small delay errors it is close to the maximum-likelihood position, except near the positions with no answer. Near them, and for large errors, use its result as the start value of `nupyml.optimize.levenberg_marquardt`.
+The method is Y. T. Chan and K. C. Ho, "A simple and efficient estimator for hyperbolic location", IEEE Transactions on Signal Processing 42(8), 1905-1915, 1994, [doi:10.1109/78.301830](https://doi.org/10.1109/78.301830). For small delay errors it is close to the maximum-likelihood position, except near the positions with no answer. Near them, and for large errors, use its result as the start value of `nupyml.optimize.levenberg_marquardt`. The refinement can also stop at a wrong position.
 
 ## DTW on frames
 

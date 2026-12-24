@@ -17,7 +17,8 @@ def hyperbolic_location(sensors, delays, speed=343.0, covariance=None):
     close to the maximum-likelihood position, except near the source positions
     where stage 1 has no answer (see below): there, even a very small delay
     error can give a large position error. Near them, and for large errors,
-    refine the result with ``nupyml.optimize.levenberg_marquardt``.
+    refine the result with ``nupyml.optimize.levenberg_marquardt``. The
+    refinement can also stop at a wrong position.
 
     Stage 1 solves linear equations in the position and in the range to sensor
     0 as if they were not related. Stage 2 applies their relation,
