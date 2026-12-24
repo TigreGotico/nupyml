@@ -69,7 +69,7 @@ Each border is an array of (row, column) pixels in walking order. A parent of -1
 | Keypoints | `sift`, `orb_descriptors`, `match_descriptors`, `blob_detection`, `BagOfVisualWords`, `match_template` |
 | Face recognition | `LBPFaceRecognizer` |
 | Motion | `lucas_kanade`, `horn_schunck` |
-| Tracking | `MOSSETracker` |
+| Tracking | `MOSSETracker`, `SortTracker` |
 | Segmentation | `slic`, `felzenszwalb`, `MeanShiftSegmentation`, `watershed`, `active_contour`, `graph_cut_segmentation` |
 | Pyramids and resizing | `gaussian_pyramid`, `laplacian_pyramid`, `pyramid_reconstruct`, `seam_carving` |
 | Denoising | `bilateral_filter`, `non_local_means`, `total_variation_denoise`, `anisotropic_diffusion` |
@@ -118,6 +118,21 @@ print(tracker.found_)
 ```
 
 The tracker is for one object that moves by a small part of its box between two frames: with the default parameters, about an eighth of the side of a box of 48 pixels or more, and less for a smaller box. The box keeps its size, so a large change of scale or rotation can lose the object. When the peak of the response is weak, `found_` is false, the box stays and the filter does not change. A box of less than about 32 pixels on a side gives a weak peak: set `psr_threshold` lower for it.
+
+## Track many objects
+
+A detector finds boxes in one frame and gives them no identity. `SortTracker` predicts where each box goes, pairs the predictions with the new boxes and gives each object an id. It reads no pixels, so use it after any detector and `non_max_suppression`. Call `update` for each frame, also for a frame with no detection. An object gets its id after `min_hits` more frames with a detection. An object that stays hidden for more than `max_age` frames comes back with a new id.
+
+```python
+from nupyml.image import SortTracker
+
+tracker = SortTracker(min_hits=2)
+for t in range(5):
+    boxes, ids = tracker.update([[10 * t, 0, 10 * t + 20, 40],
+                                 [200 - 10 * t, 80, 220 - 10 * t, 120]])
+print(ids, tracker.n_ids_)
+# [0 1] 2
+```
 
 ## Notes on filters and segmentation
 

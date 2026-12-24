@@ -75,6 +75,7 @@ MODULES = {
     "nn.HighwayNetwork": {"dim": 4},
     "nn.HyperNetwork": {"context_dim": 4, "in_dim": 4, "out_dim": 4, "hidden": 4},
     "nn.KAN": {"in_dim": 4, "out_dim": 4},
+    "nn.LeNet5": {"n_classes": 4},
     "nn.LSTM": {"input_size": 4, "hidden_size": 4},
     "nn.Linear": {"in_features": 4, "out_features": 4},
     "nn.LinearAttention": {"embed_dim": 4},

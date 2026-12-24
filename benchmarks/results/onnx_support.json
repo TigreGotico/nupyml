@@ -358,6 +358,10 @@
    "max_diff_float64": 3.3306690738754696e-16,
    "status": "exported"
   },
+  "LeNet5": {
+   "max_diff_float32": 2.421481288816807e-06,
+   "status": "exported"
+  },
   "LeakyReLU": {
    "max_diff_float32": 5.552381265871986e-08,
    "max_diff_float64": 0.0,
@@ -920,6 +924,10 @@
   "LayerNorm": {
    "max_diff_float32": 1.8339697582803183e-07,
    "max_diff_float64": 3.3306690738754696e-16,
+   "status": "exported"
+  },
+  "LeNet5": {
+   "max_diff_float32": 2.421481288816807e-06,
    "status": "exported"
   },
   "LeakyReLU": {

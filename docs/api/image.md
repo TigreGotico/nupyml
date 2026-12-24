@@ -19,6 +19,7 @@ Read the docstring of each name for its parameters.
 | `MeanShiftSegmentation` | class | `(spatial_radius=2.0, color_radius=0.3, max_iter=20)` | Segment by finding MODES in colour+position space (Comaniciu & Meer, 2002). |
 | `MotionHistory` | class | `(duration=15, threshold=0.1)` | One image that shows where something moved, and how long ago. |
 | `SingleGaussianBackground` | class | `(learning_rate=0.05, threshold=3.0, initial_variance=0.004, min_variance=0.0002)` | One normal distribution for each pixel of the empty scene. |
+| `SortTracker` | class | `(max_age=1, min_hits=3, iou_threshold=0.3)` | Online multi-object tracker SORT (Bewley et al., 2016). |
 | `ViolaJones` | class | `(window=24, n_rounds=30, step=4)` | Detect objects with a boosted cascade of Haar features (Viola & Jones, 2001). |
 | `active_contour` | function | `(image, init_snake, alpha=0.1, beta=0.1, gamma=0.1, w_edge=1.0, balloon=0.0, n_iter=200)` | A contour that RELAXES onto an edge (Kass, Witkin & Terzopoulos, 1988). |
 | `anisotropic_diffusion` | function | `(image, n_iter=20, kappa=0.1, gamma=0.2)` | Diffusion that STOPS at edges (Perona & Malik, 1990). |

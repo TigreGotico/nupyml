@@ -12,6 +12,7 @@ from nupyml.explain.attribution import LIME
 from nupyml.meta import extract_meta_features
 from nupyml.metrics import explained_variance_score, r2_score
 from nupyml.nn.init import lsuv
+from nupyml.preprocessing import PowerTransformer, StandardScaler
 from nupyml.recommend import ItemBasedCF, UserBasedCF
 from nupyml.stats.diagnostics import jarque_bera, white_test
 from nupyml.stats.regression import OLS
@@ -155,3 +156,78 @@ def test_white_test_and_meta_features_of_no_rows():
     assert white_test([], np.empty((0, 1))) == (0.0, 1.0)
     with pytest.warns(RuntimeWarning):
         assert extract_meta_features(np.empty((0, 3)))["mean_abs_correlation"] == 0.0
+
+
+# the mean of seven times 0.1 is not 0.1, so the computed standard deviation is not 0
+X = np.column_stack([np.full(7, 0.1), np.arange(7.0)])
+NEW = np.array([[1.1, 3.0]])
+
+
+def test_standard_scaler_fit():
+    scaler = StandardScaler().fit(X)
+    np.testing.assert_allclose(scaler.scale_, [1.0, 2.0])
+    np.testing.assert_allclose(scaler.transform(NEW), [[1.0, 0.0]], atol=1e-12)
+
+
+@pytest.mark.parametrize("value", [1.1, 123.4, 12345.678])
+@pytest.mark.parametrize("cuts", [[], [1], [3, 5]])
+def test_standard_scaler_partial_fit(value, cuts):
+    data = np.column_stack([np.full(7, value), np.arange(7.0)])
+    scaler = StandardScaler()
+    for chunk in np.split(data, cuts):
+        scaler.partial_fit(chunk)
+    np.testing.assert_allclose(scaler.scale_, [1.0, 2.0])
+    np.testing.assert_allclose(scaler.var_, [0.0, 4.0])
+    np.testing.assert_allclose(scaler.transform([[value + 1, 3.0]]), [[1.0, 0.0]],
+                               atol=1e-6)
+
+
+def test_standard_scaler_partial_fit_sees_a_change_in_a_later_chunk():
+    scaler = StandardScaler().partial_fit([[2.0], [2.0]]).partial_fit([[5.0], [5.0]])
+    np.testing.assert_allclose(scaler.scale_, [1.5])
+
+
+def test_standard_scaler_partial_fit_of_a_model_saved_without_the_record():
+    scaler = StandardScaler().partial_fit([[1.0], [3.0]])
+    del scaler._first, scaler._constant
+    scaler.partial_fit([[5.0], [5.0]])
+    np.testing.assert_allclose(scaler.scale_, [np.std([1.0, 3.0, 5.0, 5.0])])
+
+
+def test_standard_scaler_partial_fit_takes_an_empty_first_chunk():
+    scaler = StandardScaler()
+    with np.errstate(invalid="ignore"):         # no rows, no mean
+        scaler.partial_fit(np.zeros((0, 2)))
+    scaler.partial_fit(X)
+    np.testing.assert_allclose(scaler.scale_, [1.0, 2.0])
+    np.testing.assert_allclose(scaler.transform(NEW), [[1.0, 0.0]], atol=1e-12)
+
+
+@pytest.mark.parametrize("method", ["yeo-johnson", "box-cox"])
+@pytest.mark.parametrize("value", [0.3, 1e6])
+def test_power_transformer(method, value):
+    """A constant column gets lambda 1, so its transform is linear."""
+    data = np.column_stack([np.full(50, value), np.arange(1.0, 51.0)])
+    model = PowerTransformer(method).fit(data)
+    unit = value if method == "box-cox" else 1.0
+    assert model.lambdas_[0] == 1.0
+    np.testing.assert_allclose(model.transform([[value, 1.0], [1.5 * value, 1.0]])[:, 0],
+                               [0.0, 0.5 * value / unit], rtol=1e-9, atol=1e-9)
+
+
+@pytest.mark.parametrize("value", [0.1, 1000000.1])
+@pytest.mark.parametrize("n", [3, 7, 10, 1000])
+def test_standard_scaler_gives_a_constant_column_exactly_0(value, n):
+    data = np.full((n, 1), value)
+    assert (StandardScaler().fit(data).transform(data) == 0).all()
+    scaler = StandardScaler()
+    for chunk in np.array_split(data, 3):
+        scaler.partial_fit(chunk)
+    assert (scaler.transform(data) == 0).all()
+
+
+def test_standard_scaler_does_not_divide_by_0_when_a_variance_underflows():
+    data = TINY[:, None]
+    for scaler in (StandardScaler().fit(data), StandardScaler().partial_fit(data)):
+        assert scaler.scale_ == [1.0]
+        assert np.isfinite(scaler.transform(data)).all()
