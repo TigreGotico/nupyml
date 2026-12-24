@@ -14,7 +14,7 @@ from nupyml.metrics import explained_variance_score, r2_score
 from nupyml.nn.init import lsuv
 from nupyml.recommend import ItemBasedCF, UserBasedCF
 from nupyml.stats.diagnostics import jarque_bera, white_test
-from nupyml.stats.regression import OLS
+from nupyml.stats.regression import OLS, WLS
 from nupyml.tsclass.features import TSFeatureExtractor
 
 VALUES = [0.1, 1e6, 1000000.1, 1e-300]
@@ -172,8 +172,33 @@ def test_ols_f_test_of_a_constant_target_is_nan(value):
     (lambda: LIME().explain(lambda S: S[:, 0], [0.0], np.empty((0, 1))),
      "X_background has no rows"),
     (lambda: OLS().fit(np.empty((0, 1)), np.empty(0)), "X has no rows"),
-    (lambda: TSFeatureExtractor().fit_transform(np.empty((2, 0))), "no rows"),
+    (lambda: TSFeatureExtractor().fit_transform(np.empty((2, 0))), "X has no columns"),
 ], ids=["LIME", "OLS", "series"])
 def test_no_rows_give_an_error_that_says_so(call, text):
     with pytest.raises(ValueError, match=text):
         call()
+
+
+@pytest.mark.parametrize("value", [1.0, 0.1, 1000000.1])
+def test_wls_f_test_of_a_constant_target_is_nan(value):
+    model = WLS().fit(NOISE[:, None], np.full(7, value), sample_weight=np.arange(1.0, 8.0))
+    assert model.rsquared_ == 0.0
+    assert np.isnan(model.fvalue_) and np.isnan(model.f_pvalue_)
+
+
+@pytest.mark.parametrize("rows", [2, 1])
+def test_a_fit_without_residual_degrees_of_freedom_has_no_f_test(rows):
+    model = OLS().fit(np.arange(float(rows))[:, None], np.arange(float(rows)))
+    assert np.isnan([model.fvalue_, model.f_pvalue_, model.rsquared_adj_, model.scale_]).all()
+
+
+def test_wls_f_test_compares_the_fit_with_the_weighted_mean():
+    X = np.column_stack([NOISE, NOISE ** 2])
+    y, w = np.array([1.0, 3.0, 2.0, 5.0, 4.0, 7.0, 5.0]), np.arange(1.0, 8.0)
+    model = WLS().fit(X, y, sample_weight=w)
+    mean_only = w @ (y - (w @ y) / w.sum()) ** 2
+    full = w @ (y - model.predict(X)) ** 2
+    assert model.fvalue_ == pytest.approx(((mean_only - full) / 2) / (full / 4))
+    assert model.rsquared_ == pytest.approx(1 - full / mean_only)
+    ones, ols = WLS().fit(X, y), OLS().fit(X, y)
+    assert ones.fvalue_ == pytest.approx(ols.fvalue_)
