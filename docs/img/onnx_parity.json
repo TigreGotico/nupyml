@@ -1,6 +1,6 @@
 {
  "limit": 0.0001,
- "classes": 182,
+ "classes": 183,
  "exported": [
   {
    "class": "DeepSets",
@@ -266,6 +266,11 @@
    "class": "KAN",
    "float32": 2.665356478581682e-08,
    "float64": 1.3877787807814457e-16
+  },
+  {
+   "class": "LeNet5",
+   "float32": 6.021703126844117e-11,
+   "float64": null
   }
  ],
  "refused": [

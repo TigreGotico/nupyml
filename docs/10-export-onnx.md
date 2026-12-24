@@ -129,9 +129,9 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 
 ## Exported classes
 
-`benchmarks/onnx_support.py` exports one model for each row and compares onnxruntime with nupyml on an input that differs from the example. `nupyml.nn` has 182 public module classes: 53 export, 6 raise an error, and 123 have no row in the script. Of those 123, 71 are losses, which take a target and are not part of a deployed model.
+`benchmarks/onnx_support.py` exports one model for each row and compares onnxruntime with nupyml on an input that differs from the example. `nupyml.nn` has 183 public module classes: 54 export, 6 raise an error, and 123 have no row in the script. Of those 123, 71 are losses, which take a target and are not part of a deployed model.
 
-![Largest float32 difference between onnxruntime and nupyml for the 53 exported classes: the largest is DeepSets at 2.7e-06, and the test limit is 1.0e-04.](img/onnx_parity.png)
+![Largest float32 difference between onnxruntime and nupyml for the 54 exported classes: the largest is DeepSets at 2.7e-06, and the test limit is 1.0e-04.](img/onnx_parity.png)
 
 `img/plot_onnx_parity.py` makes this figure and the two tables from `benchmarks/results/onnx_support.json`.
 
@@ -190,6 +190,7 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 | `SqueezeExcitation` | 4.1e-08 | 1.1e-16 |
 | `Softmax` | 3.3e-08 | 1.1e-16 |
 | `KAN` | 2.7e-08 | 1.4e-16 |
+| `LeNet5` | 6.0e-11 | no float64 kernel |
 
 These classes raise an error:
 
