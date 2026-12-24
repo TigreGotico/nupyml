@@ -293,8 +293,7 @@ class FunctionTransformer(BaseEstimator, TransformerMixin):
         return X if self.func is None else self.func(X)
 
     def inverse_transform(self, X):
-        if not sp.issparse(X):
-            X = np.asarray(X)
+        X = sp.csr_array(X) if sp.issparse(X) else np.asarray(X)
         return X if self.inverse_func is None else self.inverse_func(X)
 
 
