@@ -1,6 +1,6 @@
 {
  "subpackages": 78,
- "classes": 821,
+ "classes": 820,
  "areas": [
   {
    "area": "Neural networks",
@@ -123,7 +123,7 @@
     "signal"
    ],
    "summary": "Forecasting, series classification, sequence taggers, sequence distances and signal transforms",
-   "classes": 46,
+   "classes": 45,
    "functions": 33
   },
   {

@@ -26,10 +26,16 @@ heart.
 from .ann import LSHForest, MinHashLSH, RandomProjectionLSH, IVFIndex, ProductQuantizer
 from .sketch import (BloomFilter, CountMinSketch, HyperLogLog, ReservoirSampler,
                      TDigest, MinHash)
+from .stream_sketches import (MisraGries, SpaceSaving, CountSketch, AMSSketch,
+                              GKQuantiles, KLLSketch, WeightedReservoirSampler,
+                              CuckooFilter, MorrisCounter, FrequentDirections)
 
 __all__ = [
     "LSHForest", "MinHashLSH", "RandomProjectionLSH", "IVFIndex",
     "ProductQuantizer",
     "BloomFilter", "CountMinSketch", "HyperLogLog", "ReservoirSampler",
     "TDigest", "MinHash",
+    "MisraGries", "SpaceSaving", "CountSketch", "AMSSketch", "GKQuantiles",
+    "KLLSketch", "WeightedReservoirSampler", "CuckooFilter", "MorrisCounter",
+    "FrequentDirections",
 ]
