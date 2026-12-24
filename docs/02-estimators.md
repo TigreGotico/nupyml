@@ -211,6 +211,7 @@ The check makes its data from the tag `input` of the class, in `_estimator_tags`
 | `"text"` | list of strings | topic of each document |
 | `"tokens"` | list of word lists | topic of each document |
 | `"fields"` | list of dicts, each one from a field name to a word list | topic of each document |
+| `"pairs"` | list of `(source, target)` pairs of strings | none |
 | `"records"` | list of dicts, each one a feature name to a number or a string | cluster of each dict |
 | `"ids"` | list of int id lists | topic of each list |
 | `"graph"` | square 0/1 adjacency matrix | type of each node, `"a"` or `"b"` |

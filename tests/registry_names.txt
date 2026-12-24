@@ -237,6 +237,7 @@ estimator image.BagOfVisualWords
 estimator image.GaussianMixtureBackground
 estimator image.HOGDetector
 estimator image.LBPFaceRecognizer
+estimator image.MOSSETracker
 estimator image.MeanShiftSegmentation
 estimator image.MotionHistory
 estimator image.SingleGaussianBackground
@@ -482,6 +483,7 @@ estimator sequence.HashedLinearTagger
 estimator sequence.LinearChainCRF
 estimator sequence.MEMM
 estimator sequence.SPRING
+estimator sequence.StochasticEditDistance
 estimator sequence.StructuredPerceptron
 estimator sequence.TriangularChainCRF
 estimator signal.KalmanEchoCanceller

@@ -39,7 +39,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, ClusterMixin, TransformerMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 def _kmeans_plusplus(X, k, rng):
@@ -127,12 +127,17 @@ class KMeans(BaseEstimator, ClusterMixin, TransformerMixin):
 
     def _single_run(self, X, rng, w):
         k = self.n_clusters
-        if self.init == "k-means++":
+        # an array of centres must not be compared with a string
+        init = self.init if isinstance(self.init, str) else None
+        if init == "k-means++":
             centers = _kmeans_plusplus(X, k, rng)
-        elif self.init == "random":
+        elif init == "random":
             centers = X[rng.choice(len(X), size=k, replace=False)]
         else:
-            centers = np.asarray(self.init, dtype=np.float64).copy()
+            centers = check_array(self.init).astype(np.float64)
+            if centers.shape != (k, X.shape[1]):
+                raise ValueError(f"init must hold {k} centres of {X.shape[1]} features, "
+                                 f"got an array of shape {centers.shape}")
         for _ in range(self.max_iter):
             # E-step: assign every point to its closest centre
             dist = cdist(X, centers)
@@ -164,6 +169,8 @@ class KMeans(BaseEstimator, ClusterMixin, TransformerMixin):
         return centers, labels, inertia
 
     def fit(self, X, y=None, sample_weight=None):
+        if isinstance(self.init, str):
+            _check_count(self.n_init, "n_init")
         X = check_array(X, accept_sparse=True)
         if sp.issparse(X):
             # centroids are dense anyway, so densify once rather than in the

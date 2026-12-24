@@ -69,6 +69,7 @@ Each border is an array of (row, column) pixels in walking order. A parent of -1
 | Keypoints | `sift`, `orb_descriptors`, `match_descriptors`, `blob_detection`, `BagOfVisualWords`, `match_template` |
 | Face recognition | `LBPFaceRecognizer` |
 | Motion | `lucas_kanade`, `horn_schunck` |
+| Tracking | `MOSSETracker` |
 | Segmentation | `slic`, `felzenszwalb`, `MeanShiftSegmentation`, `watershed`, `active_contour`, `graph_cut_segmentation` |
 | Pyramids and resizing | `gaussian_pyramid`, `laplacian_pyramid`, `pyramid_reconstruct`, `seam_carving` |
 | Denoising | `bilateral_filter`, `non_local_means`, `total_variation_denoise`, `anisotropic_diffusion` |
@@ -99,6 +100,24 @@ print(boxes[0])
 ```
 
 Give `negative_images`, large pictures without the object, to `fit`. The detector scans them, adds its false detections to the background windows and trains again. All these windows stay in memory, so large pictures at a small `stride` need much memory. The image is not enlarged, so the detector does not find an object smaller than the window. It scores each window from the pixels of that window only, so `decision_function` of a cut-out window gives the score that `detect` uses at full size.
+
+## Track one object
+
+`MOSSETracker` follows the object in a box through the frames of a video. `fit` learns a correlation filter from the first frame. `update` finds the object in the next frame and returns its box as `(x1, y1, x2, y2)`.
+
+```python
+import numpy as np
+from nupyml.image import MOSSETracker
+
+frame = np.random.RandomState(0).uniform(size=(64, 64))
+tracker = MOSSETracker(random_state=0).fit(frame, (16, 16, 48, 48))
+print(tracker.update(np.roll(frame, (3, -2), axis=(0, 1))))
+print(tracker.found_)
+# [14 19 46 51]
+# True
+```
+
+The tracker is for one object that moves by a small part of its box between two frames: with the default parameters, about an eighth of the side of a box of 48 pixels or more, and less for a smaller box. The box keeps its size, so a large change of scale or rotation can lose the object. When the peak of the response is weak, `found_` is false, the box stays and the filter does not change. A box of less than about 32 pixels on a side gives a weak peak: set `psr_threshold` lower for it.
 
 ## Notes on filters and segmentation
 

@@ -7082,6 +7082,24 @@
    "year": 1994
   }
  ],
+ "decoding for channels with insertions deletions and substitutions with applications to spe|bahl|1975": [
+  {
+   "authors": [
+    "L. Bahl",
+    "F. Jelinek"
+   ],
+   "doi": "10.1109/tit.1975.1055419",
+   "issue": "4",
+   "pages": "404-411",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Decoding for channels with insertions, deletions, and substitutions with applications to speech recognition",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Information Theory",
+   "via": "crossref",
+   "volume": "21",
+   "year": 1975
+  }
+ ],
  "decoupled weight decay regularization|loshchilov|2017": [
   {
    "arxiv": "1711.05101",
@@ -14065,6 +14083,37 @@
    "via": "crossref",
    "volume": "323",
    "year": 1986
+  }
+ ],
+ "learning string edit distance|ristad|1998": [
+  {
+   "authors": [
+    "E.S. Ristad",
+    "P.N. Yianilos"
+   ],
+   "doi": "10.1109/34.682181",
+   "issue": "5",
+   "pages": "522-532",
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "title": "Learning string-edit distance",
+   "type": "journal-article",
+   "venue": "IEEE Transactions on Pattern Analysis and Machine Intelligence",
+   "via": "crossref",
+   "volume": "20",
+   "year": 1998
+  },
+  {
+   "arxiv": "cmp-lg/9610005",
+   "authors": [
+    "Eric Sven Ristad",
+    "Peter N. Yianilos"
+   ],
+   "journal_ref": "",
+   "title": "Learning string edit distance",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 1996
   }
  ],
  "learning structural node embeddings via diffusion wavelets|donnat|2017": [
@@ -25463,6 +25512,26 @@
    "via": "crossref",
    "volume": "5",
    "year": 1969
+  }
+ ],
+ "visual object tracking using adaptive correlation filters|bolme|2010": [
+  {
+   "authors": [
+    "Dav Bolme",
+    "J. Ross Beveridge",
+    "Bruce A. Draper",
+    "Yui Man Lui"
+   ],
+   "doi": "10.1109/cvpr.2010.5539960",
+   "issue": "",
+   "pages": "2544-2550",
+   "publisher": "IEEE",
+   "title": "Visual object tracking using adaptive correlation filters",
+   "type": "proceedings-article",
+   "venue": "2010 IEEE Computer Society Conference on Computer Vision and Pattern Recognition",
+   "via": "crossref",
+   "volume": "",
+   "year": 2010
   }
  ],
  "visual pattern recognition by moment invariants|hu|1962": [

@@ -2,7 +2,7 @@
 import numpy as np
 
 from ..base import BaseEstimator
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 def _sbd(a, b):
@@ -34,6 +34,7 @@ class KShape(BaseEstimator):
         self.random_state = random_state
 
     def fit(self, X):
+        _check_count(self.max_iter, "max_iter")
         X = check_array(X)
         rng = check_random_state(self.random_state)
         n = len(X)

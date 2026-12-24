@@ -569,6 +569,7 @@
    "GaussianMixtureBackground",
    "HOGDetector",
    "LBPFaceRecognizer",
+   "MOSSETracker",
    "MeanShiftSegmentation",
    "MotionHistory",
    "SingleGaussianBackground",
@@ -1537,6 +1538,7 @@
    "LinearChainCRF",
    "MEMM",
    "SPRING",
+   "StochasticEditDistance",
    "StructuredPerceptron",
    "TriangularChainCRF"
   ],
