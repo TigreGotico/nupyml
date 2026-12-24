@@ -1,12 +1,19 @@
 # Changelog
 
-## [4.21.0a2](https://github.com/TigreGotico/nupyml/tree/4.21.0a2) (2026-12-24)
+## [4.22.0a1](https://github.com/TigreGotico/nupyml/tree/4.22.0a1) (2026-12-24)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.15.0a1...4.21.0a2)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.16.0a1...4.22.0a1)
 
 **Merged pull requests:**
 
 - fix: read the image from the last two axes in the losses, and refuse inputs that gave a wrong value [\#191](https://github.com/TigreGotico/nupyml/pull/191) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.16.0a1](https://github.com/TigreGotico/nupyml/tree/4.16.0a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.15.0a1...4.16.0a1)
+
+**Merged pull requests:**
+
 - fix: Isomap keeps the edges between equal rows, and label propagation predicts with one neighbour [\#188](https://github.com/TigreGotico/nupyml/pull/188) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - chore: refresh the library map and the class count [\#187](https://github.com/TigreGotico/nupyml/pull/187) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - feat: export recurrent layers and dynamic time axes to ONNX [\#185](https://github.com/TigreGotico/nupyml/pull/185) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
