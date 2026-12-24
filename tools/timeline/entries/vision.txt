@@ -10,6 +10,8 @@ image.fast_corners | FAST corner detector | 2006 | Rosten; Drummond | Machine Le
 image.histogram_of_oriented_gradients | Histogram of oriented gradients | 2005 | Dalal; Triggs | Histograms of Oriented Gradients for Human Detection | Histogram of oriented gradients |  | Describes a shape by the directions of its edges. |
 image.local_binary_pattern | Local binary pattern | 1994 | Ojala; Pietikäinen; Harwood | Performance evaluation of texture measures with classification based on Kullback discrimination of distributions | Local binary patterns | doi:10.1109/ICPR.1994.576366 | Describes a texture by comparing each pixel with its neighbours. |
 + 1996 | Ojala; Pietikäinen; Harwood | A comparative study of texture measures with classification based on featured distributions | 
+image.LBPFaceRecognizer | LBP face recognition | 2004 | Ahonen; Hadid; Pietikäinen | Face Recognition with Local Binary Patterns |  | doi:10.1007/978-3-540-24670-1_36 | Names a face by comparing grids of texture code counts. |
++ 2006 | Ahonen; Hadid; Pietikäinen | Face Description with Local Binary Patterns: Application to Face Recognition | doi:10.1109/TPAMI.2006.244
 image.graycomatrix haralick_features | Co-occurrence texture features | 1973 | Haralick; Shanmugam; Dinstein | Textural Features for Image Classification | Co-occurrence matrix |  | Describes a texture by the pairs of gray levels that lie side by side. |
 image.gabor_kernel gabor_features | Gabor filter | 1985 | Daugman | Uncertainty relation for resolution in space, spatial frequency, and orientation optimized by two-dimensional visual cortical filters | Gabor filter |  | Finds stripes and edges of one size and direction. |
 + 1946 | Gabor | Theory of communication. Part 1: The analysis of information | 

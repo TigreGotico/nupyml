@@ -567,6 +567,7 @@
    "BagOfVisualWords",
    "GaussianMixtureBackground",
    "HOGDetector",
+   "LBPFaceRecognizer",
    "MeanShiftSegmentation",
    "MotionHistory",
    "SingleGaussianBackground",
