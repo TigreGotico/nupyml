@@ -40,6 +40,8 @@ print("DBSCAN", round(adjusted_rand_score(y, DBSCAN(eps=0.2, min_samples=5).fit_
 
 Two or more links of one distance are one split in this library, so the order of the rows does not change the groups. scikit-learn splits them one by one. A point at such a tie can be noise in one library and a member in the other. Data with integer or rounded values has many ties, and there the two libraries can find a different number of clusters.
 
+`OPTICS` orders the points by their reachability, a plot in which a cluster is a valley. `cluster_method="xi"`, the default, takes each valley between a steep fall and a steep rise, so clusters of different density can all appear, and `cluster_hierarchy_` holds the clusters inside other clusters. `cluster_method="dbscan"` cuts the plot at one height, `eps`.
+
 The other axis is whether you must know the number of clusters. `KMeans` needs k. `DBSCAN` and `MeanShift` find it, but they need a scale (`eps`, `bandwidth`). `HDBSCAN` finds it from a smallest cluster size. The question changes form. It does not go away.
 
 ## More clustering classes
