@@ -116,6 +116,24 @@ def test_byte_labels_and_text_labels_do_not_mix(first, later):
     assert len(model.classes_) == 2
 
 
+def _objects(*values):
+    return np.array(values, dtype=object)
+
+
+@pytest.mark.parametrize("first, later", [([b"a", b"b"], _objects(b"c")),
+                                          (_objects(b"a", b"b"), [b"c"])])
+def test_byte_labels_in_an_object_array_are_bytes(first, later):
+    model = Head().fit(np.eye(3)[:2], first).partial_fit(np.eye(3)[2:], later)
+    assert list(model.classes_) == [b"a", b"b", b"c"]
+    np.testing.assert_allclose(model.coef_, np.eye(3) / 2)
+
+
+def test_byte_labels_in_an_object_array_do_not_mix_with_text():
+    model = Head().fit(np.eye(3)[:2], ["a", "b"])
+    with pytest.raises(ValueError, match="mixes"):
+        model.partial_fit(np.eye(3)[2:], _objects(b"a"))
+
+
 def test_byte_labels():
     X = np.eye(3)
     model = Head().fit(X[:2], [b"a", b"b"]).partial_fit(X[2:], [b"c"])
