@@ -445,6 +445,9 @@ class SpectralClustering(BaseEstimator, ClusterMixin):
     The affinity choice matters most. ``nearest_neighbors`` builds a sparse graph
     that follows the data's shape; ``rbf`` connects everything with decaying
     weight, and its ``gamma`` decides what "near" means.
+
+    The solver is dense: the memory grows with ``n_samples ** 2`` and the time with
+    ``n_samples ** 3``. ``random_state`` seeds the k-means step.
     """
 
     def __init__(self, n_clusters=8, affinity="rbf", gamma=1.0, n_neighbors=10,
@@ -475,7 +478,7 @@ class SpectralClustering(BaseEstimator, ClusterMixin):
         # smallest eigenvectors of the normalized laplacian. The matrix is dense, and a
         # dense solver has no random start: equal data gives equal vectors
         k = self.n_clusters
-        _, U = scipy.linalg.eigh(L_sym, subset_by_index=(0, k - 1))
+        _, U = scipy.linalg.eigh(L_sym, subset_by_index=(0, min(k, n) - 1))
         U = U / np.maximum(np.linalg.norm(U, axis=1, keepdims=True), 1e-12)
         km = KMeans(n_clusters=k, random_state=self.random_state).fit(U)
         self.labels_ = km.labels_

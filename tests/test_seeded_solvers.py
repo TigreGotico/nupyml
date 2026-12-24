@@ -91,6 +91,12 @@ def test_spectral_clustering_finds_three_separate_groups_of_a_large_table(seed):
         assert np.array_equal(labels[:, None] == labels, group[:, None] == group)
 
 
+def test_spectral_clustering_takes_fewer_rows_than_clusters():
+    X = 3.0 * np.arange(5)[:, None]
+    labels = SpectralClustering(random_state=0).fit(X).labels_
+    assert len(set(labels.tolist())) == 5
+
+
 def low_rank_table():
     rng = np.random.RandomState(0)
     return rng.normal(size=(600, 2)) @ rng.normal(size=(2, 100)) + rng.normal(size=(600, 100))
