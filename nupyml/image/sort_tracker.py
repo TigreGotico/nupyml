@@ -101,7 +101,7 @@ class SortTracker(BaseEstimator):
     the filter, are those of the authors' code.
     """
 
-    _estimator_tags = {"input": "frames"}
+    _estimator_tags = {"input": "detections"}
 
     def __init__(self, max_age=1, min_hits=3, iou_threshold=0.3):
         self.max_age = max_age

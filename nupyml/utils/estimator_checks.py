@@ -90,7 +90,7 @@ def _images(n_images=20, size=16):
     return X, y
 
 
-def _frames(n_frames=12):
+def _detections(n_frames=12):
     """Detections ``(x1, y1, x2, y2)`` of two boxes that move to the right."""
     size = np.array([0.0, 0.0, 20.0, 40.0])
     return [np.array([[5.0 * t, 0.0, 5.0 * t, 0.0], [3.0 * t, 100.0, 3.0 * t, 100.0]]) + size
@@ -177,8 +177,8 @@ def _make_data(estimator):
         return probabilities, np.array([rng.choice(3, p=p) for p in probabilities])
     if kind == "images":
         return _images()
-    if kind == "frames":
-        return _frames(), None
+    if kind == "detections":
+        return _detections(), None
     raise ValueError(f"unknown input kind {kind!r}")
 
 
