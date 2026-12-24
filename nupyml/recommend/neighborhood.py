@@ -38,6 +38,12 @@ def _cosine_sim(A):
     return An @ An.T
 
 
+def _centre(R, M, means):
+    """Subtract each row's mean from its ratings; a flat row becomes exact zeros."""
+    flat = np.where(M, R, -np.inf).max(axis=1) == np.where(M, R, np.inf).min(axis=1)
+    return (R - means[:, None]) * (M & ~flat[:, None])
+
+
 class UserBasedCF(BaseEstimator):
     """Predict a rating from what SIMILAR USERS thought of the item.
 
@@ -66,8 +72,7 @@ class UserBasedCF(BaseEstimator):
         counts = self.M_.sum(axis=1)
         counts[counts == 0] = 1
         self.user_means_ = (self.R_ * self.M_).sum(axis=1) / counts
-        centred = (self.R_ - self.user_means_[:, None]) * self.M_
-        self.sim_ = _cosine_sim(centred)
+        self.sim_ = _cosine_sim(_centre(self.R_, self.M_, self.user_means_))
         np.fill_diagonal(self.sim_, 0.0)       # a user is not their own neighbour
         return self
 
@@ -115,8 +120,8 @@ class ItemBasedCF(BaseEstimator):
         item_counts = self.M_.sum(axis=0)
         item_counts[item_counts == 0] = 1
         self.item_means_ = (self.R_ * self.M_).sum(axis=0) / item_counts
-        centred = ((self.R_ - self.item_means_[None, :]) * self.M_).T   # items x users
-        self.sim_ = _cosine_sim(centred)
+        # items x users
+        self.sim_ = _cosine_sim(_centre(self.R_.T, self.M_.T, self.item_means_))
         np.fill_diagonal(self.sim_, 0.0)
         return self
 

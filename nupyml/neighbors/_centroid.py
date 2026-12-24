@@ -131,7 +131,10 @@ class NearestCentroid(BaseEstimator, ClassifierMixin):
         if sp.issparse(X):
             nearest = self._nearest_sparse(X, centroids)
             if self.metric == "euclidean":
-                for i in np.flatnonzero(extreme_rows(X) | large):
+                again = extreme_rows(X) | large
+                if extreme_rows(centroids).any():
+                    again |= squared_norms(X) == 0      # a row of zeros has no size either
+                for i in np.flatnonzero(again):
                     nearest[i] = np.argmin(distances(centroids, X[[i]]))
             return self.classes_[nearest]
         d = cdist(X, centroids, metric=self.metric)
