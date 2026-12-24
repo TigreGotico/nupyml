@@ -99,6 +99,9 @@ class _KNeighborsBase(BaseEstimator):
         if self.weights == "uniform":
             return np.ones_like(dist)
         if self.weights == "distance":
+            # 1 / d overflows below 1e-308; only the ratios in a row count
+            tiny = dist.min(axis=1) < 1e-300
+            dist = np.where(tiny[:, None], dist * 2.0 ** 100, dist) if tiny.any() else dist
             with np.errstate(divide="ignore"):
                 w = 1.0 / dist
             # exact matches get all the weight
@@ -201,7 +204,7 @@ class NearestNeighbors(BaseEstimator):
 
     def radius_neighbors(self, X=None, radius=None):
         check_is_fitted(self, "_tree")
-        r = radius or self.radius
+        r = self.radius if radius is None else radius
         Xq = self._X if X is None else check_array(X, accept_sparse=True)
         if self.metric == "euclidean":
             # the KD-tree refuses values whose squares overflow; for brute force

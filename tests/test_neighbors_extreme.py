@@ -4,6 +4,7 @@ A factor that is a power of two changes no digit, so each model on scaled data
 must give what scikit-learn gives on the data before the factor.
 """
 import sys
+import tracemalloc
 
 import numpy as np
 import pytest
@@ -223,3 +224,45 @@ def test_radius_classifier_of_zero_on_small_values():
 def test_radius_search_where_each_query_is_large(to_input):
     model = nb.NearestNeighbors(radius=1.0).fit(to_input(np.array([[0.0], [1.0]])))
     assert [list(i) for i in model.radius_neighbors(to_input(np.array([[1e200]])))] == [[]]
+
+
+def _peak(run):
+    tracemalloc.start()
+    try:
+        run()
+        return tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+
+def test_a_large_sparse_query_does_not_copy_itself_for_each_training_row():
+    model = nb.NearestNeighbors(1).fit(sp.eye_array(20000, 1000, format="csr"))
+    query = sp.csr_array(np.full((1, 1000), 1e200))
+    assert _peak(lambda: model.kneighbors(query)) < 150e6      # one copy for each row: 480 MB
+    assert _peak(lambda: model.radius_neighbors(query, radius=1e160)) < 150e6
+
+
+def test_a_tiny_radius_cuts_the_rows_of_each_query():
+    values = np.arange(6.0)[:, None] * 1e-200
+    found = nb.NearestNeighbors(radius=1e-200).fit(values).radius_neighbors()
+    assert [sorted(i) for i in found] == [[0, 1], [0, 1, 2], [1, 2, 3], [2, 3, 4], [3, 4, 5], [4, 5]]
+
+
+@pytest.mark.parametrize("to_input", INPUTS)
+def test_a_row_of_zeros_finds_the_nearest_of_small_centroids(to_input):
+    model = nb.NearestCentroid().fit(to_input(np.array([[2e-200], [1e-200]])), [0, 1])
+    assert model.predict(to_input(np.array([[0.0]]))) == [1]
+
+
+@pytest.mark.parametrize("factor", [2.0 ** -1023, 2.0 ** -1030, 2.0 ** -1070])
+def test_distance_weights_of_the_smallest_floats(factor):
+    train, query = np.array([[4.0], [-4.0], [8.0]]), [[0.0]]
+    model = nb.KNeighborsClassifier(3, weights="distance").fit(train * factor, [0, 1, 1])
+    np.testing.assert_allclose(model.predict_proba(query), [[0.4, 0.6]])
+
+
+@pytest.mark.parametrize("to_input", INPUTS)
+def test_the_radius_argument_can_be_zero(to_input):
+    model = nb.NearestNeighbors(radius=1.0).fit(to_input(np.array([[0.0], [0.5]])))
+    found = model.radius_neighbors(to_input(np.array([[0.0]])), radius=0.0)
+    assert [list(i) for i in found] == [[0]]

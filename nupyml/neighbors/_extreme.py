@@ -58,10 +58,20 @@ def safe_rows(X):
 def distances(data, q):
     """Euclidean distance of the one-row ``q`` to each row of ``data``."""
     if sp.issparse(data):
-        rows = sp.csr_array(q)[np.zeros(data.shape[0], dtype=int)]
-        difference = sp.csr_array(data - rows)
+        q = sp.csr_array(q)
+        width = q.nnz + np.diff(data.indptr).max()
     else:
-        difference = data - (q.toarray() if sp.issparse(q) else q)
+        q = q.toarray() if sp.issparse(q) else q
+        width = data.shape[1]
+    return np.concatenate([_distances(data[rows], q)
+                           for rows in row_blocks(data.shape[0], width)])
+
+
+def _distances(data, q):
+    if sp.issparse(data):
+        difference = sp.csr_array(data - q[np.zeros(data.shape[0], dtype=int)])
+    else:
+        difference = data - q
     top = _row_largest(difference)
     unit = _unit(np.where(np.isfinite(top), top, 1.0))
     with np.errstate(invalid="ignore", over="ignore"):
@@ -91,14 +101,15 @@ def keep_within(data, Q, found, r):
     if not sum(map(len, found)):
         return found
     row = np.repeat(np.arange(len(found)), [len(f) for f in found])
+    ends = np.cumsum([len(f) for f in found])
     col = np.concatenate(found)
     keep = ~_differ(data, Q, row, col)
     if r > 0:           # a row that differs is never at distance 0
         for i in np.unique(row[~keep]):
-            at = np.flatnonzero(~keep & (row == i))
+            start = ends[i] - len(found[i])
+            at = start + np.flatnonzero(~keep[start:ends[i]])
             keep[at] = distances(data[col[at]], Q[[i]]) <= r
-    ends = np.cumsum([len(f) for f in found])[:-1]
-    return [f[k] for f, k in zip(found, np.split(keep, ends))]
+    return [f[k] for f, k in zip(found, np.split(keep, ends[:-1]))]
 
 
 def repair(data, Q, dist, idx):
