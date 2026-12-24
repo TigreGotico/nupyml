@@ -33,9 +33,10 @@ NO_FIT = {name for name, row in
           if row["check"] == "check_fit_returns_self"}
 # Their rows are series, too short in ``data``: see OTHER_DATA.
 SERIES = {"tsclass.BOSS", "tsclass.ShapeletTransformClassifier"}
+TEXT = {"text.GzipClassifier"}
 CLASSIFIERS = [(name, cls) for name, cls in all_estimators()
                if getattr(cls, "_estimator_type", None) == "classifier"
-               and name not in NO_FIT | SERIES]
+               and name not in NO_FIT | SERIES | TEXT]
 
 
 def make(name, cls):
@@ -151,6 +152,11 @@ def records(k):
     return [{f"f{j}": str(v) for j, v in enumerate(row)} for row in np.round(X / 4)], y
 
 
+def texts(k):
+    rows, y = records(k)
+    return [" ".join(f"{name}={value}" for name, value in row.items()) for row in rows], y
+
+
 SENSITIVE = np.arange(90) % 2
 OTHER_DATA = [  # name, data, arguments of fit and predict, takes three classes
     ("naive_bayes.CategoricalNB", counts, (), (), True),
@@ -158,6 +164,7 @@ OTHER_DATA = [  # name, data, arguments of fit and predict, takes three classes
     ("tsclass.BOSS", lambda k: table(k, 30), (), (), True),
     ("tsclass.ShapeletTransformClassifier", lambda k: table(k, 30), (), (), True),
     ("embed.LabelGuidedEmbeddings", records, (), (), True),
+    ("text.GzipClassifier", texts, (), (), True),
     ("fairness.ExponentiatedGradientReduction", table, (SENSITIVE,), (), False),
     ("fairness.ThresholdOptimizer", table, (SENSITIVE,), (SENSITIVE,), False),
 ]

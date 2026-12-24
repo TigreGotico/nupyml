@@ -32,12 +32,22 @@ print(out.shape, len(list(model.parameters())))
 | Group | Classes |
 | :--- | :--- |
 | Dense and convolution | `Linear`, `Conv2d` (im2col), `MaxPool2d`, `AvgPool2d`, `CausalConv1d`, `Flatten` |
-| Normalisation | `BatchNorm1d`, `BatchNorm2d`, `LayerNorm`, `RMSNorm`, `GroupNorm`, `InstanceNorm` |
-| Activation and gating | `ReLU`, `LeakyReLU`, `GELU`, `SiLU`, `Mish`, `ELU`, `SELU`, `Softplus`, `Tanh`, `Sigmoid`, `Softmax`, `GLU`, `SwiGLU` |
+| Normalisation | `BatchNorm1d`, `BatchNorm2d`, `LayerNorm`, `RMSNorm`, `GroupNorm`, `InstanceNorm`, `ScaleNorm` |
+| Weight normalisation | `WeightNorm`, `SpectralNorm`, which wrap a `Linear` or `Conv2d` layer |
+| Activation and gating | `ReLU`, `LeakyReLU`, `GELU`, `SiLU`, `Mish`, `ELU`, `SELU`, `Softplus`, `Tanh`, `Sigmoid`, `Softmax`, `GLU`, `SwiGLU`, `PReLU`, `Maxout`, `GumbelSoftmax`, `gumbel_softmax`, `FiLM` |
 | Regularisation | `Dropout`, `StochasticDepth` |
 | Sequence | `Embedding`, `RNN`, `GRU`, `LSTM`, `Bidirectional`, `CRF`, `SequenceTagger` |
 | Attention | `MultiHeadAttention`, `TransformerEncoderLayer`, `TransformerDecoderLayer`, `PositionalEncoding`, `RotaryPositionalEmbedding`, `ALiBi`, `LinearAttention`, `RelativePositionAttention` |
-| Containers | `Module`, `Sequential`, `ModuleList` |
+| Containers | `Module`, `Sequential`, `ModuleList`, `ReZero` |
+
+`FiLM` scales and shifts the features of one input by amounts that a second input gives. `gumbel_softmax` draws a category and lets a gradient pass through the draw. `ReZero` adds a layer to its input with a learned factor that starts at 0, so a deep stack starts as the identity.
+
+```python
+block = nn.ReZero(nn.Linear(4, 4, rng=rng))
+x = Tensor(rng.normal(size=(2, 4)))
+print(bool(np.array_equal(block(x).data, x.data)))
+# True
+```
 
 ## Recurrent layers
 

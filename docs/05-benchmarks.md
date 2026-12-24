@@ -2,7 +2,7 @@
 <!-- agent-hint
 covers: the bench suite: how tasks and submissions are written, how the harness runs, how the test gate uses it
 source: bench/harness.py, bench/_run_one.py, tests/test_bench.py, bench/results.json
-generated: docs/img/plot_bench_scoreboard.py (figure and task table)
+generated: tools/regenerate.py (figure, alt text and task table)
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
 see: 06-reading-guide.md
 -->
