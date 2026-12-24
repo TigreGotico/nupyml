@@ -219,7 +219,8 @@
   "class_names": [
    "LinearDiscriminantAnalysis",
    "QuadraticDiscriminantAnalysis",
-   "RegularizedDiscriminantAnalysis"
+   "RegularizedDiscriminantAnalysis",
+   "StreamingLinearDiscriminantAnalysis"
   ],
   "function_names": []
  },
@@ -567,6 +568,8 @@
    "BagOfVisualWords",
    "GaussianMixtureBackground",
    "HOGDetector",
+   "LBPFaceRecognizer",
+   "MOSSETracker",
    "MeanShiftSegmentation",
    "MotionHistory",
    "SingleGaussianBackground",
@@ -998,6 +1001,8 @@
    "ApproxNDCGLoss",
    "ArcFaceLoss",
    "AsymmetricLoss",
+   "AttentionMILClassifier",
+   "AttentionMILPooling",
    "AutoEncoder",
    "AvgPool2d",
    "BCELoss",
@@ -1111,6 +1116,8 @@
    "MaskedAutoEncoder",
    "MaskedLinear",
    "MaskingAugment",
+   "MatryoshkaEncoder",
+   "MatryoshkaLoss",
    "MaxPool2d",
    "Maxout",
    "Mish",
@@ -1533,6 +1540,7 @@
    "LinearChainCRF",
    "MEMM",
    "SPRING",
+   "StochasticEditDistance",
    "StructuredPerceptron",
    "TriangularChainCRF"
   ],
@@ -1601,11 +1609,13 @@
  },
  "stats": {
   "class_names": [
+   "BettingConfidenceSequence",
    "GLM",
    "Logit",
    "OLS",
    "Poisson",
    "Probit",
+   "SPRT",
    "WLS"
   ],
   "function_names": [
@@ -1699,6 +1709,7 @@
  "text": {
   "class_names": [
    "AhoCorasick",
+   "FastTextClassifier",
    "GzipClassifier",
    "HeLI",
    "KneserNeyLM",

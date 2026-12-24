@@ -13,7 +13,7 @@ all updates ``d``, the average over ``n`` steps is ``W - U / n``.
 """
 import numpy as np
 
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 from ._base import ChainTagger, compact_rows
 from . import _chain
 
@@ -36,6 +36,7 @@ class StructuredPerceptron(ChainTagger):
         self.random_state = random_state
 
     def fit(self, X, y, sample_weight=None):
+        _check_count(self.max_iter, "max_iter")
         corpus = self._corpus(X, y, sample_weight, per_sentence=True)
         n_labels = self.n_labels_
         rng = check_random_state(self.random_state)

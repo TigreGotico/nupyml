@@ -3,6 +3,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from ..utils._sparse import canonical_csr, row_blocks, squared_norms
+from ._extreme import safe_rows
 
 
 class _BruteForce:
@@ -35,6 +36,7 @@ class _BruteForce:
             X = canonical_csr(X)
         if self.metric != "cosine":
             return X
+        X = safe_rows(X)
         length = np.sqrt(squared_norms(X))
         length[length == 0] = 1.0
         if not sp.issparse(X):
@@ -56,8 +58,9 @@ class _BruteForce:
                 continue
             size = squared_norms(q)[:, None] + self.sq_norms
             D = size - 2.0 * products
-            # the subtraction leaves only rounding for rows that are almost equal
-            near, x = np.nonzero(D < 1e-3 * size)
+            # the subtraction leaves only rounding for rows that are almost equal,
+            # and nothing when a square overflowed
+            near, x = np.nonzero((D < 1e-3 * size) | ~np.isfinite(size))
             longest = np.diff(q.indptr).max() + np.diff(self.X.indptr).max()
             for part in row_blocks(len(near), longest):
                 difference = q[near[part]] - self.X[x[part]]

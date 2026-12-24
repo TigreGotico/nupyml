@@ -11,7 +11,7 @@ whether you can retrain, touch the data, or only adjust the final decisions.
 import numpy as np
 
 from ..base import BaseEstimator, TransformerMixin, ClassifierMixin, clone, check_is_fitted
-from ..utils import check_array, check_X_y, check_random_state
+from ..utils import _check_count, check_array, check_X_y, check_random_state
 
 
 class Reweighing(BaseEstimator, TransformerMixin):
@@ -191,6 +191,7 @@ class ExponentiatedGradientReduction(BaseEstimator, ClassifierMixin):
         self.random_state = random_state
 
     def fit(self, X, y, sensitive):
+        _check_count(self.n_iter, "n_iter")
         X, y = check_X_y(X, y)
         if (k := len(np.unique(y))) > 2:
             raise ValueError(f"{type(self).__name__} is defined for two classes, got {k}")

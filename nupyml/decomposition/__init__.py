@@ -60,7 +60,7 @@ import scipy.sparse.linalg
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 from ..utils._sparse import canonical_csr, squared_norms, used_columns
 
 
@@ -233,8 +233,21 @@ class PCA(BaseEstimator, TransformerMixin):
 
 
 class TruncatedSVD(BaseEstimator, TransformerMixin):
-    def __init__(self, n_components=2):
+    """The top singular vectors of ``X``, with no centring.
+
+    A sparse ``X`` stays sparse, and ARPACK finds the vectors from a random start
+    vector. ``random_state`` seeds that vector: with an integer, two fits of the
+    same data give equal bits. When a singular value of a sparse ``X`` repeats,
+    ARPACK can restart from a vector that scipy does not let the caller seed, and
+    the basis of that space can differ. A dense ``X`` uses the full SVD, with no
+    random step.
+    """
+
+    random_state = None     # a saved model can lack it
+
+    def __init__(self, n_components=2, random_state=None):
         self.n_components = n_components
+        self.random_state = random_state
 
     def fit(self, X, y=None):
         self.fit_transform(X)
@@ -243,7 +256,9 @@ class TruncatedSVD(BaseEstimator, TransformerMixin):
     def fit_transform(self, X, y=None):
         X = check_array(X, accept_sparse=True)
         if sp.issparse(X):
-            U, S, Vt = sp.linalg.svds(X, k=self.n_components)
+            v0 = check_random_state(self.random_state).uniform(-1, 1, min(X.shape))
+            # rng: without it a new scipy reads the global state and warns
+            U, S, Vt = sp.linalg.svds(sp.csr_array(X), k=self.n_components, v0=v0, rng=0)
             order = np.argsort(-S)
             U, S, Vt = U[:, order], S[order], Vt[order]
         else:
@@ -276,7 +291,8 @@ def _nndsvd(X, k, rng):
     if sp.issparse(X) and not X.data.any():     # svds needs a value
         return np.zeros((n, k)), np.zeros((k, d))
     if sp.issparse(X) and k < min(n, d):
-        U, S, Vt = sp.linalg.svds(X, k=k, v0=rng.uniform(size=min(n, d)))
+        U, S, Vt = sp.linalg.svds(sp.csr_array(X), k=k, v0=rng.uniform(size=min(n, d)),
+                                  rng=0)
         order = np.argsort(-S)
         U, S, Vt = U[:, order], S[order], Vt[order]
     else:       # with k == min(n, d), X is no larger than one of the factors
@@ -322,6 +338,7 @@ class NMF(BaseEstimator, TransformerMixin):
         self.init = init
 
     def fit_transform(self, X, y=None):
+        _check_count(self.max_iter, "max_iter")
         X = check_array(X, accept_sparse=True)
         sparse = sp.issparse(X)
         if sparse:

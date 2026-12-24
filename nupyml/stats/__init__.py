@@ -38,6 +38,8 @@ THE MODULES
   stationarity (ADF, KPSS), autocorrelation (Durbin-Watson, Ljung-Box),
   heteroskedasticity (Breusch-Pagan, White), normality (Jarque-Bera), and
   Granger causality.
+* ``sequential.py`` -- tests and intervals for data that arrives one value at a
+  time: ``SPRT`` and ``BettingConfidenceSequence``.
 
 A WARNING
 ---------
@@ -58,6 +60,7 @@ from .multiple import (bonferroni, holm, hochberg, benjamini_hochberg,
                        benjamini_yekutieli)
 from .comparison import (mcnemar, approximate_randomisation_test,
                          paired_bootstrap_interval, five_by_two_cv, delong_test)
+from .sequential import SPRT, BettingConfidenceSequence
 
 __all__ = [
     "OLS", "WLS", "GLM", "Logit", "Probit", "Poisson", "anova_lm",
@@ -68,4 +71,5 @@ __all__ = [
     "lilliefors", "bonferroni", "holm", "hochberg", "benjamini_hochberg",
     "benjamini_yekutieli", "mcnemar", "approximate_randomisation_test",
     "paired_bootstrap_interval", "five_by_two_cv", "delong_test",
+    "SPRT", "BettingConfidenceSequence",
 ]

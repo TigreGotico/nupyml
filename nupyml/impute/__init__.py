@@ -28,7 +28,7 @@ better, learning the pattern instead of erasing it.
 import numpy as np
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted, clone
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 
 
 def _to_float_with_nan(X, missing_values):
@@ -162,6 +162,7 @@ class IterativeImputer(BaseEstimator, TransformerMixin):
         self.random_state = random_state
 
     def fit_transform(self, X, y=None):
+        _check_count(self.max_iter, "max_iter", minimum=0)
         from ..linear_model import Ridge
         X = _to_float_with_nan(X, self.missing_values)
         mask = np.isnan(X)
@@ -173,6 +174,7 @@ class IterativeImputer(BaseEstimator, TransformerMixin):
         cols = np.where(mask.any(axis=0))[0]
         self.estimators_ = {}
         prev = Xf[mask].copy() if mask.any() else np.array([])
+        it = -1
         for it in range(self.max_iter):
             for j in cols:
                 obs = ~mask[:, j]

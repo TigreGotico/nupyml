@@ -9,6 +9,7 @@ import numpy as np
 
 from ..base import BaseEstimator, check_is_fitted
 from ..utils import check_array
+from ._extreme import repair
 
 
 class KDTree(BaseEstimator):
@@ -54,10 +55,12 @@ class KDTree(BaseEstimator):
         idxs = np.empty((len(X), k), dtype=int)
         for i, q in enumerate(X):
             heap = []                                 # list of (-dist, index), size <= k
-            self._search(self.tree_, q, k, heap)
+            with np.errstate(over="ignore"):    # ``repair`` handles it
+                self._search(self.tree_, q, k, heap)
             heap.sort(key=lambda t: -t[0])
             dists[i] = [np.sqrt(-d) for d, _ in heap]
             idxs[i] = [j for _, j in heap]
+        repair(self.data_, X, dists, idxs)
         return dists, idxs
 
     def _search(self, node, q, k, heap):

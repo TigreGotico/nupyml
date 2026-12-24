@@ -110,7 +110,26 @@ An entry of `objects` is `{"__estimator__": name, "params": {...}, "state": {...
 - An attribute name between double underscores, such as `__class__`, is refused.
 - An array entry is read with `allow_pickle=False`.
 - The `format` must be 1.
-- A file from another `major.minor` version of nupyml loads with a `UserWarning`, because the attributes of an estimator can change between versions. Save the object again with the installed version.
+- The version of the writer and the constructor parameters of each estimator are compared with the installed nupyml, see [Files from another version](#files-from-another-version).
+
+## Files from another version
+
+A file that an older nupyml wrote loads with no warning when it shows no problem. The version number alone is not a problem: most classes do not change between versions. So a library can ship a model file, and its users see no warning after they upgrade nupyml. Such a library needs, as its minimum, the nupyml version that wrote the file.
+
+`load` gives a `UserWarning` in these cases:
+
+| Case | What to do |
+| :--- | :--- |
+| A newer nupyml wrote the file. Prereleases count: `4.9.0a2` is newer than `4.9.0a1`, and `4.9.0` is newer than both | Upgrade nupyml |
+| The version in the file is absent or cannot be read | Make sure that the file is the one that you expect |
+| The file lacks a constructor parameter of the class of an estimator. `get_params` and `clone` of the loaded model then fail | Fit and save the model again |
+| The file has a constructor parameter that the class does not take | Fit and save the model again |
+
+A parameter warning names the class and the parameter. It shows one time for each file, also when the file holds many estimators of the class. A class that gives a default for an older file, as a class attribute with the name of the parameter, gives no warning.
+
+A class that was removed, or that moved to another subpackage, raises `ValueError`.
+
+`load` does not compare the fitted attributes, such as `coef_`, because no class declares the list of them. A change in these attributes can show only when you call the loaded model. It can also change a result with no error. After an upgrade, compare the predictions of a shipped model with known values.
 
 ## Functions that a file can name
 

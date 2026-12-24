@@ -195,7 +195,7 @@ These linear regressors accept `y` of shape `(n_samples, n_targets)`: `LinearReg
 
 A training part of cross-validation can hold one class. `LogisticRegression`, `LogisticRegressionCV`, `RidgeClassifier`, the naive Bayes models and the tree and neighbour classifiers give that class for each row. So does `nupyml.ensemble.ExplainableBoostingClassifier`. `predict_proba` of `LogisticRegression` then has one column, of ones. `neg_log_loss` and `neg_brier_score` give each label that the model did not see a probability of 0. `OneVsRestClassifier` and the multilabel classifiers also give the constant class, and so does `ThresholdOptimizer` when its estimator fits one class. So does `PUClassifier`: without a labelled positive its probabilities are NaN, and with positives only they are 1.
 
-`SGDClassifier`, `Perceptron`, `LinearSVC`, `ExpectationPropagationClassifier`, `OrdinalLogistic` and `nupyml.explain.ExplainableBoostingClassifier` need two classes and raise a `ValueError` in `fit`. A meta-estimator or a cross-validation helper that fits one of them on one class raises this error too.
+`SGDClassifier`, `Perceptron`, `LinearSVC`, `ExpectationPropagationClassifier`, `OrdinalLogistic`, `nupyml.explain.ExplainableBoostingClassifier` and `nupyml.nn.AttentionMILClassifier` need two classes and raise a `ValueError` in `fit`. A meta-estimator or a cross-validation helper that fits one of them on one class raises this error too.
 
 ## Check your own estimator
 
@@ -211,6 +211,7 @@ The check makes its data from the tag `input` of the class, in `_estimator_tags`
 | `"text"` | list of strings | topic of each document |
 | `"tokens"` | list of word lists | topic of each document |
 | `"fields"` | list of dicts, each one from a field name to a word list | topic of each document |
+| `"pairs"` | list of `(source, target)` pairs of strings | none |
 | `"records"` | list of dicts, each one a feature name to a number or a string | cluster of each dict |
 | `"ids"` | list of int id lists | topic of each list |
 | `"graph"` | square 0/1 adjacency matrix | type of each node, `"a"` or `"b"` |
@@ -218,6 +219,7 @@ The check makes its data from the tag `input` of the class, in `_estimator_tags`
 | `"sequence"` | list of int64 `(n_tokens, n_slots)` matrices | list of label arrays |
 | `"frames"` | the sentences of `"sequence"` | list of `(intent, label array)` pairs |
 | `"series"` | 1-D float array | none |
+| `"unit_series"` | 1-D float array with values in [0, 1] | none |
 | `"demand"` | 1-D float array with zeros between the demands | none |
 | `"multiseries"` | `(n_times, n_series)` float array | none |
 | `"panel"` | one series in each row | class of each series |
@@ -225,6 +227,7 @@ The check makes its data from the tag `input` of the class, in `_estimator_tags`
 | `"scores"` | 1-D float array in [0, 1] | labels 0 and 1 |
 | `"probabilities"` | float array of three columns, each row sums to 1 | label of each row, drawn from its probabilities |
 | `"images"` | `(n_images, height, width)` float array | class of each image |
+| `"bags"` | list of `(n_instances, n_features)` float arrays | class of each bag |
 
 `fit` gets `y` by name when it has a parameter `y` after the first. It gets `y` as the second argument when the second parameter has another name and no default. A class with `fit(X, y=None)` gets `y` and can ignore it. For `"series"`, `"multiseries"` and `"demand"` the checks call `forecast(5)` on a class with a `forecast` method. A class of these kinds with no `forecast` method gets `predict(X)`, which must give one row for each value of `X`. For `"sequence"` they join the label arrays of all sentences into one array. For `"frames"` they join the intent and the label array of each sentence into one array.
 

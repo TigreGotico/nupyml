@@ -214,6 +214,7 @@ def get_tags(estimator):
     * ``"tokens"``: a list of documents, each one a list of word strings.
     * ``"fields"``: a list of documents, each one a dict of field name to a
       list of word strings.
+    * ``"pairs"``: a list of ``(source, target)`` pairs of strings.
     * ``"records"``: a list of dicts, each one a feature name to a number or a string.
     * ``"ids"``: a list of baskets or sessions, each one a list of int ids.
     * ``"graph"``: a square 0/1 adjacency matrix, one row for each node.
@@ -223,6 +224,7 @@ def get_tags(estimator):
     * ``"frames"``: the sentences of ``"sequence"``; the target of each one is
       an ``(intent, slot labels)`` pair.
     * ``"series"``: one series, a 1-D float array in time order.
+    * ``"unit_series"``: one series with values in [0, 1].
     * ``"demand"``: one series with zeros between the demands.
     * ``"multiseries"``: several series, a ``(n_times, n_series)`` array.
     * ``"panel"``: one series for each row, a ``(n_series, n_times)`` array.
@@ -230,6 +232,7 @@ def get_tags(estimator):
     * ``"scores"``: a 1-D float array of scores in [0, 1], for labels 0 and 1.
     * ``"probabilities"``: a ``(n_samples, n_classes)`` array with rows that sum to 1.
     * ``"images"``: a stack of grey images, a ``(n_images, height, width)`` array.
+    * ``"bags"``: a list of bags, each one an ``(n_instances, n_features)`` array.
     """
     return {**DEFAULT_TAGS, **getattr(estimator, "_estimator_tags", {})}
 

@@ -130,6 +130,33 @@ print(np.round(mcnemar(y, a, b), 4))
 # [3.     0.0352]
 ```
 
+### Tests and intervals for a stream
+
+A p-value or an interval of a fixed sample size is not valid if you look at the data many times and stop when you like the result. These two classes stay valid. Each takes one value or a 1-D array with `update`, and `fit` is `reset` then `update`.
+
+| Class | Gives |
+| :--- | :--- |
+| `SPRT(alpha, beta)` | Wald's test between two simple hypotheses. It takes log-likelihood ratios and stops with `decision_` 1 or 0 when the running sum reaches a limit |
+| `BettingConfidenceSequence(alpha)` | An interval for the mean of values in [0, 1] that holds at all numbers of observations together with probability `1 - alpha` |
+
+```python
+import numpy as np
+from nupyml.stats import SPRT, BettingConfidenceSequence
+
+rng = np.random.RandomState(0)
+clicks = (rng.rand(500) < 0.7).astype(float)
+
+# H0: the rate is 0.5. H1: the rate is 0.7.
+llr = np.where(clicks == 1, np.log(0.7 / 0.5), np.log(0.3 / 0.5))
+test = SPRT(alpha=0.05, beta=0.05).update(llr)
+print(test.decision_, test.n_)
+
+cs = BettingConfidenceSequence(alpha=0.05).update(clicks)
+print(round(cs.lower_, 3), round(cs.upper_, 3))
+# 1 45
+# 0.644 0.793
+```
+
 ## inference: Bayesian and distribution-free uncertainty
 
 ### Sampling and approximate inference

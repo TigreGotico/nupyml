@@ -54,8 +54,8 @@ import scipy.sparse as sp
 
 from ..base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import (check_X_y, check_array, check_random_state, check_two_classes,
-                     softmax, sigmoid)
+from ..utils import (_check_count, check_X_y, check_array, check_random_state,
+                     check_two_classes, softmax, sigmoid)
 from ._ridge import solve_ridge
 from ._sgd import SGDClassifier, SGDRegressor, one_entry_per_cell
 
@@ -242,6 +242,7 @@ class _CoordinateDescent(BaseEstimator, RegressorMixin):
         self.tol = tol
 
     def fit(self, X, y):
+        _check_count(self.max_iter, "max_iter")
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense",
                          multi_output=True)
         n, d = X.shape
@@ -592,6 +593,7 @@ class Perceptron(BaseEstimator, ClassifierMixin):
         self.n_iter_no_change = n_iter_no_change
 
     def fit(self, X, y):
+        _check_count(self.max_iter, "max_iter")
         X, y = check_X_y(X, y, accept_sparse=True)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_

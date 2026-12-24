@@ -11,6 +11,8 @@ embeddings (see ``embed``):
   sentences: the central sentences are the summary.
 * ``rake_keywords`` -- extract keyphrases with no training, from word co-occurrence
   within phrases.
+* ``FastTextClassifier`` -- label short texts from an average of word and letter
+  vectors.
 """
 from .kneser_ney_lm import KneserNeyLM
 from .modified_kneser_ney_lm import ModifiedKneserNeyLM
@@ -51,6 +53,7 @@ from .heli import HeLI
 from .number_words import number_to_words, words_to_number
 from .compression import GzipClassifier, normalized_compression_distance
 from .levenshtein_automaton import LevenshteinAutomaton, LevenshteinDictionary
+from .fast_text_classifier import FastTextClassifier
 from .decision_list import YarowskyDecisionList
 
 __all__ = ["KneserNeyLM", "ModifiedKneserNeyLM", "TextRank", "LexRank", "rake_keywords",
@@ -70,4 +73,4 @@ __all__ = ["KneserNeyLM", "ModifiedKneserNeyLM", "TextRank", "LexRank", "rake_ke
            "GzipClassifier", "normalized_compression_distance",
            "ipa_segments", "phone_distance", "phonetic_distance", "nearest_names",
            "LevenshteinAutomaton", "LevenshteinDictionary",
-           "YarowskyDecisionList"]
+           "FastTextClassifier", "YarowskyDecisionList"]
