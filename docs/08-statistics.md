@@ -1,7 +1,7 @@
 # Statistics and inference
 <!-- agent-hint
-covers: the stats package (regression with inference, diagnostics, hypothesis tests, p-value adjustment, model comparison) and the inference package (MCMC, variational methods, conformal prediction)
-source: nupyml/stats/, nupyml/inference/
+covers: the stats package (regression with inference, diagnostics, hypothesis tests, p-value adjustment, model comparison) and the inference package (MCMC, variational methods, conformal prediction), and risk control
+source: nupyml/stats/, nupyml/inference/, nupyml/calibration/
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
 see: index.md
@@ -184,6 +184,8 @@ Risk control chooses a threshold so that an error rate stays at or below a limit
 | `learn_then_test` | All the parameters that keep the limit, for a loss in any order |
 | `risk_upper_bound` | An upper bound on the mean of a bounded loss |
 | `risk_p_value` | A p-value for the statement that the risk is above `alpha` |
+
+`conformal_risk_control` gives a weaker guarantee: the expected loss is at most `alpha` on average over the draw of the calibration data. The threshold from one calibration set can have a risk above `alpha`. Use `rcps_threshold` when the threshold that you deploy must keep the limit, with probability `1 - delta`.
 
 A wake word detector shows the use. The loss is 1 when the detector misses a wake word. The parameter is `1 - threshold`, so that a larger value misses less.
 

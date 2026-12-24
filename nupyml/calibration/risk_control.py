@@ -144,6 +144,8 @@ def rcps_threshold(losses, lambdas, alpha, delta=0.1, method="wsr"):
     threshold and the loss "missed". ``lambdas`` rise and each row of ``losses``
     must not rise. The result is the first parameter from which every upper
     bound is below ``alpha``; see :func:`risk_upper_bound` for ``method``.
+    ``conformal_risk_control`` limits the risk only on average over the
+    calibration sets.
 
     The paper assumes that the largest parameter has a risk of 0. It gives no
     rule for a largest parameter whose bound is not below ``alpha``. This
