@@ -47,6 +47,7 @@ from .snowball import snowball_stem
 from .heli import HeLI
 from .number_words import number_to_words, words_to_number
 from .compression import GzipClassifier, normalized_compression_distance
+from .levenshtein_automaton import LevenshteinAutomaton, LevenshteinDictionary
 
 __all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "UnigramTokenizer", "beam_search", "word_movers_distance",
@@ -63,4 +64,5 @@ __all__ = ["KneserNeyLM", "TextRank", "LexRank", "rake_keywords",
            "snowball_stem", "HeLI",
            "number_to_words", "words_to_number",
            "GzipClassifier", "normalized_compression_distance",
-           "ipa_segments", "phone_distance", "phonetic_distance", "nearest_names"]
+           "ipa_segments", "phone_distance", "phonetic_distance", "nearest_names",
+           "LevenshteinAutomaton", "LevenshteinDictionary"]
