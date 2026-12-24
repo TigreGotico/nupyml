@@ -1847,6 +1847,8 @@
   "class_names": [
    "BOSS",
    "KNeighborsTimeSeriesClassifier",
+   "MiniRocket",
+   "MiniRocketClassifier",
    "Rocket",
    "RocketClassifier",
    "ShapeletTransform",
