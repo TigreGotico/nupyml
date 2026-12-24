@@ -224,6 +224,7 @@
    "ADWIN",
    "DDM",
    "EDDM",
+   "FOCuS",
    "KSWIN",
    "PageHinkley"
   ],
@@ -404,6 +405,7 @@
    "h_statistic",
    "ice",
    "integrated_gradients",
+   "knn_shapley",
    "partial_dependence",
    "permutation_importance",
    "surrogate_tree"
@@ -1040,6 +1042,8 @@
    "EnergyBasedModel",
    "EvidentialLoss",
    "ExponentialLR",
+   "FastGRNN",
+   "FastGRNNCell",
    "FiLM",
    "Flatten",
    "FocalLoss",
@@ -1275,6 +1279,7 @@
    "douglas_rachford",
    "fista",
    "frank_wolfe",
+   "greedy_set_cover",
    "interior_point_qp",
    "lasso_fista",
    "lbfgs",
@@ -1326,7 +1331,8 @@
    "frequent_subgraphs",
    "gsp",
    "high_utility_itemsets",
-   "prefixspan"
+   "prefixspan",
+   "rulegrowth"
   ]
  },
  "persistence": {
@@ -1504,7 +1510,12 @@
    "SelfTrainingClassifier",
    "TriTraining"
   ],
-  "function_names": []
+  "function_names": [
+   "confident_joint",
+   "find_label_issues",
+   "label_noise_joint",
+   "label_quality_margin"
+  ]
  },
  "sequence": {
   "class_names": [
@@ -1552,6 +1563,7 @@
    "envelope",
    "filtfilt_sos",
    "find_peaks",
+   "hyperbolic_location",
    "idwt",
    "istft",
    "kaiser_fir",
@@ -1682,7 +1694,10 @@
    "KneserNeyLM",
    "LangID",
    "LanguageDetector",
+   "LevenshteinAutomaton",
+   "LevenshteinDictionary",
    "LexRank",
+   "ModifiedKneserNeyLM",
    "PLSA",
    "SpellCorrector",
    "TextRank",

@@ -10,6 +10,7 @@ import numpy as np
 from ..base import BaseEstimator
 from ..autograd import Tensor
 from .. import nn
+from ._ids import check_ids
 
 
 class GRU4Rec(BaseEstimator):
@@ -27,6 +28,9 @@ class GRU4Rec(BaseEstimator):
 
     ``fit`` takes sessions (lists of item ids); ``recommend`` returns the top-k
     next items for a session prefix.
+
+    An item that is never before another item in a training session has no
+    embedding: in a prefix, the GRU reads a zero vector for it.
     """
 
     _estimator_tags = {"input": "ids"}
@@ -61,6 +65,10 @@ class GRU4Rec(BaseEstimator):
         opt = nn.Adam(self._params(), lr=self.lr)
         loss_fn = nn.CrossEntropyLoss()
         sessions = [list(s) for s in sessions if len(s) >= 2]
+        check_ids(*sessions)
+        # no embedding for an item that is never an input: training never reads it
+        inputs = [i for s in sessions for i in s[:-1]]
+        self.embed_.weight.data[np.setdiff1d(np.arange(self.n_items), inputs)] = 0.0
         for _ in range(self.epochs):
             rng.shuffle(sessions)
             for s in sessions:
@@ -73,10 +81,12 @@ class GRU4Rec(BaseEstimator):
         return self
 
     def recommend(self, session, k=5, exclude_seen=True):
-        logits = self._logits(list(session)).data[-1]  # scores after the last item
+        session = list(session)
+        check_ids(session)
+        logits = self._logits(session).data[-1]  # scores after the last item
         if exclude_seen:
             logits = logits.copy()
-            logits[list(session)] = -np.inf
+            logits[session] = -np.inf
         return np.argsort(logits)[::-1][:k]
 
     def predict_next(self, session):

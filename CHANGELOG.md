@@ -1,5 +1,48 @@
 # Changelog
 
+## [4.10.0a1](https://github.com/TigreGotico/nupyml/tree/4.10.0a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.8.0a1...4.10.0a1)
+
+**Merged pull requests:**
+
+- fix: ids with no data, negative ids and an endless BPR fit in the recommenders [\#163](https://github.com/TigreGotico/nupyml/pull/163) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add ModifiedKneserNeyLM, an n-gram model with three discounts at each order [\#147](https://github.com/TigreGotico/nupyml/pull/147) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: find wrong labels with confident learning [\#141](https://github.com/TigreGotico/nupyml/pull/141) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add the FOCuS online change detector [\#130](https://github.com/TigreGotico/nupyml/pull/130) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: locate a source from time differences of arrival [\#126](https://github.com/TigreGotico/nupyml/pull/126) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: greedy set cover with lazy evaluation [\#122](https://github.com/TigreGotico/nupyml/pull/122) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.8.0a1](https://github.com/TigreGotico/nupyml/tree/4.8.0a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.7.0a2...4.8.0a1)
+
+**Merged pull requests:**
+
+- feat: Levenshtein automaton and fuzzy dictionary search [\#148](https://github.com/TigreGotico/nupyml/pull/148) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add FastGRNN, a one-gate recurrent cell and layer [\#145](https://github.com/TigreGotico/nupyml/pull/145) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: add RuleGrowth sequential rule mining [\#121](https://github.com/TigreGotico/nupyml/pull/121) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.7.0a2](https://github.com/TigreGotico/nupyml/tree/4.7.0a2) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.7.0a1...4.7.0a2)
+
+## [4.7.0a1](https://github.com/TigreGotico/nupyml/tree/4.7.0a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.6.0a6...4.7.0a1)
+
+## [4.6.0a6](https://github.com/TigreGotico/nupyml/tree/4.6.0a6) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.6.0a5...4.6.0a6)
+
+## [4.6.0a5](https://github.com/TigreGotico/nupyml/tree/4.6.0a5) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.6.0a4...4.6.0a5)
+
+## [4.6.0a4](https://github.com/TigreGotico/nupyml/tree/4.6.0a4) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.6.0a3...4.6.0a4)
+
 ## [4.6.0a3](https://github.com/TigreGotico/nupyml/tree/4.6.0a3) (2026-12-24)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.6.0a2...4.6.0a3)
