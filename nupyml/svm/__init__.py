@@ -340,6 +340,8 @@ class SVC(BaseEstimator, ClassifierMixin):
         return _kernel_fn(self.kernel, self._gamma, self.degree, self.coef0)
 
     def fit(self, X, y, sample_weight=None):
+        if not self.C > 0:
+            raise ValueError(f"C must be above 0, got {self.C!r}")
         X, y = check_X_y(X, y)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
@@ -465,6 +467,8 @@ class SVR(BaseEstimator, RegressorMixin):
 
     def fit(self, X, y, sample_weight=None):
         import scipy.optimize
+        if not self.C > 0:
+            raise ValueError(f"C must be above 0, got {self.C!r}")
         X, y = check_X_y(X, y, y_numeric=True)
         n = len(y)
         w = np.ones(n) if sample_weight is None \
@@ -798,6 +802,8 @@ class LinearSVC(BaseEstimator, ClassifierMixin):
         self.loss = loss
 
     def fit(self, X, y):
+        if not self.C > 0:
+            raise ValueError(f"C must be above 0, got {self.C!r}")
         X, y = check_X_y(X, y, accept_sparse=True)
         if self.loss not in ("hinge", "squared_hinge"):
             raise ValueError(f"loss must be 'hinge' or 'squared_hinge', got {self.loss!r}")
@@ -947,6 +953,8 @@ class NuSVR(SVR):
                 "tol"]
 
     def fit(self, X, y):
+        if not self.C > 0:
+            raise ValueError(f"C must be above 0, got {self.C!r}")
         X, y = check_X_y(X, y, y_numeric=True)
         _check_nu(self.nu)
         n = len(y)

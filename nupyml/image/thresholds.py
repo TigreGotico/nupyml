@@ -236,6 +236,8 @@ def niblack_threshold(image, window=15, k=-0.2):
     white) the threshold is the level itself, so ``image > t`` calls the paper
     dark; ``sauvola_threshold`` corrects both.
     """
+    if not np.isfinite(k):
+        raise ValueError(f"k must be a finite number, got {k!r}")
     image = _local(image, window)
     mean, std = _mean_std(image.astype(float), window)
     return mean + k * std
@@ -250,6 +252,10 @@ def sauvola_threshold(image, window=15, k=0.5, r=None):
     deviation: by default half of the type range (128 for 8 bits, 0.5 for
     floats in [0, 1]).
     """
+    if not np.isfinite(k):
+        raise ValueError(f"k must be a finite number, got {k!r}")
+    if r is not None and not r > 0:
+        raise ValueError(f"r must be above 0, got {r!r}")
     image = _local(image, window)
     if r is None:
         full = _full_range(image)
@@ -266,6 +272,8 @@ def wolf_jolion_threshold(image, window=15, k=0.5):
     the largest window deviation and ``M`` the darkest level of the image. Use
     it for text of low contrast, as in video frames.
     """
+    if not np.isfinite(k):
+        raise ValueError(f"k must be a finite number, got {k!r}")
     image = _local(image, window)
     x = image.astype(float)
     mean, std = _mean_std(x, window)

@@ -51,6 +51,8 @@ def pelt(signal, penalty=None):
     cumsq = np.concatenate([[0], np.cumsum(x ** 2)])
     if penalty is None:
         penalty = 2 * np.log(n) * np.var(x)
+    elif np.isnan(penalty):
+        raise ValueError("penalty must be a number, got NaN")
 
     F = np.full(n + 1, np.inf)      # best total cost up to each point
     F[0] = -penalty
@@ -105,6 +107,8 @@ def binary_segmentation(signal, penalty=None, max_cps=None):
     cumsq = np.concatenate([[0], np.cumsum(x ** 2)])
     if penalty is None:
         penalty = 2 * np.log(n) * np.var(x)
+    elif np.isnan(penalty):
+        raise ValueError("penalty must be a number, got NaN")
 
     cps = []
 
@@ -147,6 +151,10 @@ def cusum(signal, threshold=None, drift=0.0):
 
     Returns the detected change-point index, or None if none exceeds the threshold.
     """
+    if threshold is not None and np.isnan(threshold):
+        raise ValueError("threshold must be a number, got NaN")
+    if not np.isfinite(drift):
+        raise ValueError(f"drift must be a finite number, got {drift!r}")
     x = np.asarray(signal, float)
     mean = x.mean()
     S = np.cumsum(x - mean - drift)         # cumulative deviation from the mean
@@ -190,6 +198,13 @@ def bocpd(signal, hazard=1 / 100, mu0=0.0, kappa0=1.0, alpha0=1.0, beta0=1.0,
         raise ValueError(f"hazard must be in [0, 1], got {hazard!r}")
     if prune and not prune < hazard:
         raise ValueError("prune must be below hazard")
+    if not np.isfinite(x).all():
+        raise ValueError("signal holds NaN or infinity")
+    if not np.isfinite(mu0):
+        raise ValueError(f"mu0 must be a finite number, got {mu0!r}")
+    for name, value in (("kappa0", kappa0), ("alpha0", alpha0), ("beta0", beta0)):
+        if not 0 < value < np.inf:
+            raise ValueError(f"{name} must be a finite number above 0, got {value!r}")
     R = np.array([1.0])              # R[i] = P(run length = length[i])
     length = np.array([0])
     run_lengths = np.zeros(n, dtype=int)

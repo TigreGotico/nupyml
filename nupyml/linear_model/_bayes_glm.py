@@ -196,6 +196,8 @@ class _GLM(BaseEstimator, RegressorMixin):
         p = self._power
         if np.isnan(p):
             raise ValueError("power must be a number, got NaN")
+        if not self.alpha >= 0:
+            raise ValueError(f"alpha must be 0 or more, got {self.alpha!r}")
         if not np.isfinite(y).all():
             raise ValueError("y contains NaN or infinity")
         # the Tweedie family's support depends on the power: normal (p=0)

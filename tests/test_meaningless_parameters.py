@@ -1,0 +1,75 @@
+"""A parameter that is NaN, or that has no meaning, is a ``ValueError`` that names it."""
+import numpy as np
+import pytest
+
+from nupyml.changepoint import (bic_speaker_change, binary_segmentation, bocpd, cusum,
+                                pelt)
+from nupyml.image import (gamma_correction, niblack_threshold, sauvola_threshold,
+                          wolf_jolion_threshold)
+from nupyml.linear_model import GammaRegressor, PoissonRegressor, TweedieRegressor
+from nupyml.ranking import trueskill_update
+from nupyml.sequence import SPRING
+from nupyml.signal import yin
+from nupyml.svm import SVC, SVR, LinearSVC, NuSVR
+
+RNG = np.random.RandomState(0)
+IMAGE = RNG.randint(0, 256, (16, 16)).astype(np.uint8)
+SIGNAL = np.r_[RNG.randn(40), RNG.randn(40) + 5]
+FRAMES = RNG.randn(300, 2)
+TONE = np.sin(2 * np.pi * 200 * np.arange(2000) / 16000)
+X = np.abs(RNG.randn(30, 2))
+TARGET = X @ [1.0, 2.0] + 0.1
+LABELS = (TARGET > 1.5).astype(int)
+PLAYER = [(25.0, 8.0)]
+NAN, INF = np.nan, np.inf
+
+# (call with the value, the name that the message holds, the values that are refused)
+CASES = {
+    "gain": (lambda v: gamma_correction(IMAGE, 1.0, v), "gain", [NAN, INF]),
+    "niblack k": (lambda v: niblack_threshold(IMAGE, 5, v), "k must", [NAN, INF]),
+    "sauvola k": (lambda v: sauvola_threshold(IMAGE, 5, v), "k must", [NAN, INF]),
+    "wolf k": (lambda v: wolf_jolion_threshold(IMAGE, 5, v), "k must", [NAN, INF]),
+    "sauvola r": (lambda v: sauvola_threshold(IMAGE, 5, 0.5, v), "r must", [NAN, 0.0, -1.0]),
+    "pelt": (lambda v: pelt(SIGNAL, v), "penalty", [NAN]),
+    "binary": (lambda v: binary_segmentation(SIGNAL, v), "penalty", [NAN]),
+    "cusum threshold": (lambda v: cusum(SIGNAL, v), "threshold", [NAN]),
+    "cusum drift": (lambda v: cusum(SIGNAL, None, v), "drift", [NAN, INF]),
+    "penalty_weight": (lambda v: bic_speaker_change(FRAMES, v), "penalty_weight", [NAN]),
+    "bic reg": (lambda v: bic_speaker_change(FRAMES, reg=v), "reg must", [NAN, INF, -1.0]),
+    "bocpd signal": (lambda v: bocpd(np.r_[SIGNAL, v]), "signal", [NAN, INF]),
+    "mu0": (lambda v: bocpd(SIGNAL, mu0=v), "mu0", [NAN, INF]),
+    "kappa0": (lambda v: bocpd(SIGNAL, kappa0=v), "kappa0", [NAN, INF, 0.0, -1.0]),
+    "alpha0": (lambda v: bocpd(SIGNAL, alpha0=v), "alpha0", [NAN, INF, 0.0, -1.0]),
+    "beta0": (lambda v: bocpd(SIGNAL, beta0=v), "beta0", [NAN, INF, 0.0, -1.0]),
+    "yin": (lambda v: yin(TONE, threshold=v), "threshold", [NAN]),
+    "spring": (lambda v: SPRING(threshold=v).fit(SIGNAL[:5]), "threshold", [NAN]),
+    "beta": (lambda v: trueskill_update(PLAYER, PLAYER, 1, beta=v), "beta", [NAN, INF, -1.0]),
+    "tau": (lambda v: trueskill_update(PLAYER, PLAYER, 1, tau=v), "tau", [NAN, INF, -1.0]),
+    "Poisson alpha": (lambda v: PoissonRegressor(alpha=v).fit(X, TARGET), "alpha", [NAN, -1.0]),
+    "Gamma alpha": (lambda v: GammaRegressor(alpha=v).fit(X, TARGET), "alpha", [NAN, -1.0]),
+    "Tweedie alpha": (lambda v: TweedieRegressor(alpha=v).fit(X, TARGET), "alpha", [NAN, -1.0]),
+    "SVC C": (lambda v: SVC(C=v).fit(X, LABELS), "C must", [NAN, 0.0, -1.0]),
+    "SVR C": (lambda v: SVR(C=v).fit(X, TARGET), "C must", [NAN, 0.0, -1.0]),
+    "LinearSVC C": (lambda v: LinearSVC(C=v).fit(X, LABELS), "C must", [NAN, 0.0, -1.0]),
+    "NuSVR C": (lambda v: NuSVR(C=v).fit(X, TARGET), "C must", [NAN, 0.0, -1.0]),
+}
+
+
+@pytest.mark.parametrize("call, name, value",
+                         [(call, name, value) for call, name, values in CASES.values()
+                          for value in values],
+                         ids=[f"{key}={v}" for key, (_, _, values) in CASES.items()
+                              for v in values])
+def test_a_parameter_with_no_meaning_is_refused(call, name, value):
+    with pytest.raises(ValueError, match=name):
+        call(value)
+
+
+@pytest.mark.parametrize("key, value", [
+    ("sauvola r", INF), ("pelt", INF), ("pelt", -1.0), ("binary", INF),
+    ("cusum threshold", INF), ("cusum drift", -1.0), ("penalty_weight", INF), ("yin", -1.0),
+    ("spring", INF), ("beta", 0.0), ("tau", 0.0), ("Poisson alpha", 0.0),
+    ("Poisson alpha", INF), ("SVC C", INF),
+])
+def test_an_extreme_value_with_a_meaning_is_taken(key, value):
+    CASES[key][0](value)
