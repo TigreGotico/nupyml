@@ -54,8 +54,8 @@ import scipy.sparse as sp
 
 from ..base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import (_check_count, _check_not_nan, _check_penalty, check_X_y, check_array,
-                     check_random_state, check_two_classes, softmax, sigmoid)
+from ..utils import (_check_count, _check_not_nan, _check_penalty, _check_tol, check_X_y,
+                     check_array, check_random_state, check_two_classes, softmax, sigmoid)
 from ._ridge import solve_ridge
 from ._sgd import SGDClassifier, SGDRegressor, one_entry_per_cell
 
@@ -438,6 +438,7 @@ class LogisticRegression(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y, sample_weight=None):
         _check_not_nan(self)
+        _check_tol(self.tol)
         if not 0 <= self.l1_ratio <= 1:
             raise ValueError(f"l1_ratio must be from 0 to 1, got {self.l1_ratio!r}")
         l2 = 1 - self.l1_ratio

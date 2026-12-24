@@ -8,7 +8,7 @@ import scipy.linalg
 
 from ..base import BaseEstimator, RegressorMixin, ClassifierMixin, clone, \
     check_is_fitted
-from ..utils import (_check_count, _check_not_nan, check_X_y, check_array,
+from ..utils import (_check_count, _check_not_nan, _check_tol, check_X_y, check_array,
                      check_random_state)
 
 
@@ -198,6 +198,7 @@ class _GLM(BaseEstimator, RegressorMixin):
 
     def fit(self, X, y, sample_weight=None):
         _check_not_nan(self)
+        _check_tol(self.tol)
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
         p = self._power
         if np.isnan(p):

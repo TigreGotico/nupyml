@@ -57,8 +57,8 @@ class NBSVMClassifier(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y):
         _check_not_nan(self)
-        if not (self.C > 0 and self.alpha > 0 and self.max_iter >= 1):
-            raise ValueError("C and alpha must be above 0 and max_iter at least 1")
+        if not (0 < self.C < np.inf and 0 < self.alpha < np.inf and self.max_iter >= 1):
+            raise ValueError("C and alpha must be finite and above 0, and max_iter at least 1")
         X, y = check_X_y(X, y, accept_sparse=True)
         X = self._features(X)
         le = LabelEncoder().fit(y)

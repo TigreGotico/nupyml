@@ -55,7 +55,7 @@ from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, _available_if, ClassifierMixin, RegressorMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import (_check_count, _hstack, _check_not_nan, check_X_y, check_array,
+from ..utils import (_check_count, _hstack, _check_not_nan, _check_tol, check_X_y, check_array,
                      check_random_state)
 from ..utils._sparse import BLOCK_ENTRIES, squared_norms, used_columns
 
@@ -317,6 +317,8 @@ class SVC(BaseEstimator, ClassifierMixin):
     ``max_iter`` counts SMO pair updates. A fit that stops above ``tol`` warns.
     """
 
+    _tol_floor = False
+
     def __init__(self, C=1.0, kernel="rbf", gamma="scale", degree=3, coef0=0.0,
                  tol=1e-3, probability=False, max_iter=-1,
                  random_state=None):
@@ -342,8 +344,11 @@ class SVC(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y, sample_weight=None):
         _check_not_nan(self)
-        if not self.tol > 0:       # the solver does not stop
-            raise ValueError(f"tol must be above 0, got {self.tol!r}")
+        _check_tol(self.tol)
+        # at 0 only max_iter or the floor of NuSVC ends the solver
+        if self.tol == 0 and not (self._tol_floor or self.max_iter and self.max_iter > 0):
+            raise ValueError("tol must be above 0 when max_iter sets no limit, got "
+                             f"tol={self.tol!r} and max_iter={self.max_iter!r}")
         if not self.C > 0:
             raise ValueError(f"C must be above 0, got {self.C!r}")
         X, y = check_X_y(X, y)
@@ -808,6 +813,7 @@ class LinearSVC(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y):
         _check_not_nan(self)
+        _check_tol(self.tol)
         if not 0 < self.C < np.inf:
             raise ValueError(f"C must be a finite number above 0, got {self.C!r}")
         _check_count(self.max_iter, "max_iter", minimum=0)
@@ -885,6 +891,8 @@ class NuSVC(SVC):
 
     n_iter_ = None          # a saved model can lack it
 
+    _tol_floor = True
+
     def __init__(self, nu=0.5, kernel="rbf", gamma="scale", degree=3,
                  coef0=0.0, tol=1e-3, probability=False, max_iter=1_000_000,
                  random_state=None):
@@ -961,8 +969,10 @@ class NuSVR(SVR):
 
     def fit(self, X, y):
         _check_not_nan(self)
-        if not self.tol > 0:       # the solver does not stop
-            raise ValueError(f"tol must be above 0, got {self.tol!r}")
+        _check_tol(self.tol)
+        if self.tol == 0 and not (self.max_iter and self.max_iter > 0):
+            raise ValueError("tol must be above 0 when max_iter sets no limit, got "
+                             f"tol={self.tol!r} and max_iter={self.max_iter!r}")
         if not 0 < self.C < np.inf:
             raise ValueError(f"C must be a finite number above 0, got {self.C!r}")
         X, y = check_X_y(X, y, y_numeric=True)

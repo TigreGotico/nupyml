@@ -1,5 +1,7 @@
 """A parameter that is NaN, or that has no meaning, is a ``ValueError`` that names it."""
 import inspect
+import warnings
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -9,7 +11,8 @@ from nupyml.changepoint import (bic_speaker_change, binary_segmentation, bocpd, 
 from nupyml.image import (gamma_correction, niblack_threshold, sauvola_threshold,
                           wolf_jolion_threshold)
 from nupyml.linear_model import (ElasticNet, GammaRegressor, HuberRegressor, Lasso, LinearSVR,
-                                 MultiTaskElasticNet, MultiTaskLasso, PoissonRegressor,
+                                 LogisticRegression, MultiTaskElasticNet,
+                                 MultiTaskLasso, NBSVMClassifier, PoissonRegressor,
                                  QuantileRegressor, Ridge, RidgeClassifier, SGDClassifier,
                                  SGDRegressor, TweedieRegressor, WinnowClassifier)
 from nupyml.nonparametric import KernelRidge
@@ -60,6 +63,9 @@ CASES = {
     "SVR C": (lambda v: SVR(C=v).fit(X, TARGET), "C must", [NAN, 0.0, -1.0]),
     "LinearSVC C": (lambda v: LinearSVC(C=v).fit(X, LABELS), "C must", [NAN, INF, 0.0, -1.0]),
     "NuSVR C": (lambda v: NuSVR(C=v).fit(X, TARGET), "C must", [NAN, INF, 0.0, -1.0]),
+    "NBSVM C": (lambda v: NBSVMClassifier(C=v).fit(X, LABELS), "C and alpha must", [INF, 0.0]),
+    "NBSVM alpha": (lambda v: NBSVMClassifier(alpha=v).fit(X, LABELS), "C and alpha must",
+                    [INF, 0.0]),
     "LinearSVR C": (lambda v: LinearSVR(C=v).fit(X, TARGET), "C must", [INF, 0.0, -1.0]),
 }
 
@@ -171,10 +177,25 @@ def test_a_penalty_that_is_negative_or_has_no_limit_is_refused(cls, alpha):
         cls(alpha=alpha).fit(X, _target_of(cls))
 
 
+@pytest.mark.parametrize("cls", [SGDClassifier, SGDRegressor])
+@pytest.mark.parametrize("alpha", [-1.0, INF])
+def test_partial_fit_refuses_the_same_penalty(cls, alpha):
+    model = cls().fit(X, LABELS).set_params(alpha=alpha)
+    with pytest.raises(ValueError, match="alpha must"):
+        model.partial_fit(X, LABELS)
+
+
+@pytest.mark.parametrize("cls", [Lasso, ElasticNet, HuberRegressor])
+def test_a_fraction_is_a_penalty(cls):
+    np.testing.assert_array_equal(cls(alpha=Fraction(1, 8)).fit(X, TARGET).coef_,
+                                  cls(alpha=0.125).fit(X, TARGET).coef_)
+
+
 @pytest.mark.parametrize("model", [
     Ridge(alpha=INF), Lasso(alpha=INF), ElasticNet(alpha=INF), ElasticNet(alpha=INF, l1_ratio=0.0),
     ElasticNet(alpha=INF, l1_ratio=1.0), MultiTaskLasso(alpha=INF),
-    MultiTaskElasticNet(alpha=INF), MultiTaskElasticNet(alpha=INF, l1_ratio=1.0)], ids=repr)
+    MultiTaskElasticNet(alpha=INF), MultiTaskElasticNet(alpha=INF, l1_ratio=0.0),
+    MultiTaskElasticNet(alpha=INF, l1_ratio=1.0)], ids=repr)
 def test_an_infinite_penalty_leaves_the_mean(model):
     target = _target_of(type(model))
     model.fit(X, target)
@@ -194,8 +215,40 @@ def test_winnow_takes_only_a_finite_factor_above_1(alpha):
         WinnowClassifier(alpha=alpha).fit(X, LABELS)
 
 
-@pytest.mark.parametrize("cls", [SVC, NuSVC, NuSVR])
-@pytest.mark.parametrize("tol", [0.0, -1.0])
-def test_a_tolerance_that_the_solver_cannot_reach_is_refused(cls, tol):
+# the classes that gave a constant prediction at an infinite tol
+TOL = [SVC, NuSVR, LinearSVC, LogisticRegression, HuberRegressor, PoissonRegressor,
+       GammaRegressor, TweedieRegressor]
+
+
+@pytest.mark.parametrize("cls", TOL + [NuSVC])
+@pytest.mark.parametrize("tol", [-1.0, INF])
+def test_a_tolerance_that_is_negative_or_infinite_is_refused(cls, tol):
     with pytest.raises(ValueError, match="tol must"):
-        cls(tol=tol).fit(X, LABELS)
+        cls(tol=tol).fit(X, LABELS + 1)
+
+
+@pytest.mark.parametrize("model", [SVC(tol=0.0), NuSVR(tol=0.0, max_iter=-1)], ids=repr)
+def test_a_tolerance_of_0_without_a_limit_of_steps_is_refused(model):
+    with pytest.raises(ValueError, match="tol must.*max_iter="):
+        model.fit(X, LABELS)
+
+
+@pytest.mark.parametrize("cls, args", [(SVC, {"max_iter": 2000}), (NuSVR, {"max_iter": 2000}),
+                                       (NuSVC, {}), (NuSVC, {"max_iter": -1})])
+def test_a_tolerance_of_0_is_taken_where_the_solver_ends(cls, args):
+    model = cls(tol=0.0, **args)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")         # it stops at max_iter, above tol
+        model.fit(X, LABELS)
+    assert np.isfinite(model.predict(X)).all()
+
+
+@pytest.mark.parametrize("cls", [SGDClassifier, SGDRegressor])
+def test_sgd_without_a_penalty_does_not_use_alpha(cls):
+    def fitted(alpha):
+        return cls(penalty=None, learning_rate="constant", alpha=alpha,
+                   random_state=0).fit(X, LABELS).coef_
+
+    np.testing.assert_array_equal(fitted(INF), fitted(0.0))
+    with pytest.raises(ValueError, match="alpha must"):
+        cls(penalty=None, alpha=INF, learning_rate="optimal").fit(X, LABELS)
