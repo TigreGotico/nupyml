@@ -110,6 +110,9 @@ class WARPLoss(Module):
         n, n_labels = scores.shape
         if target.ndim == 1:
             target = np.eye(n_labels, dtype=bool)[target.astype(np.int64)]
+        if target.shape != scores.shape:
+            raise ValueError("the target must be one label per row or a 0/1 matrix like the "
+                             f"scores, got scores {scores.shape} and target {target.shape}")
         harmonic = _harmonic(n_labels)
         rows, positives, negatives, weights = [], [], [], []
         for i, row in enumerate(target.astype(bool)):

@@ -21,6 +21,8 @@ to keep the computation stable. Softmax followed by log will underflow to
 ``nan``. Fusing the two lets the log undo the exp algebraically, so the tiny
 number is never formed.
 """
+import math
+
 import numpy as np
 
 from ..autograd import Tensor, no_grad
@@ -154,11 +156,18 @@ class BCEWithLogitsLoss(Module):
 
 
 
-def _same_shape(pred, target):
-    """Refuse shapes that broadcasting would pair across images."""
-    if pred.shape != target.shape:
-        raise ValueError(f"prediction and target need one shape, got {pred.shape} "
-                         f"and {target.shape}")
+def _check_target(shape, target_shape):
+    """Refuse a target that does not broadcast to the prediction, or makes it larger.
+
+    ``(N, 1)`` against ``(N,)`` would pair each prediction with each target.
+    """
+    try:
+        fits = math.prod(np.broadcast_shapes(shape, target_shape)) == math.prod(shape)
+    except ValueError:
+        fits = False
+    if not fits:
+        raise ValueError(f"the target must have the shape of the prediction or broadcast "
+                         f"to it, got prediction {shape} and target {target_shape}")
 
 
 # ---------------------------------------------------------------------------
@@ -363,6 +372,9 @@ class DiceLoss(Module):
     keeps it differentiable. ``smooth`` avoids 0/0 when both are empty -- and
     also makes an empty prediction on an empty target score perfectly, which is
     the desired behaviour.
+
+    ``target`` has the shape of ``probs`` or broadcasts to it, as one mask for a whole
+    batch does. The sums are over all axes.
     """
 
     def __init__(self, smooth=1.0):
@@ -371,9 +383,10 @@ class DiceLoss(Module):
 
     def forward(self, probs, target):
         t = Tensor._wrap(target, probs.dtype).detach()
-        _same_shape(probs, t)
+        _check_target(probs.shape, t.shape)
         intersection = (probs * t).sum()
-        total = probs.sum() + t.sum()
+        area = (t * np.ones(probs.shape, probs.dtype)).sum()    # a shared mask counts for each image
+        total = probs.sum() + area
         return 1.0 - (intersection * 2.0 + self.smooth) / (total + self.smooth)
 
 
@@ -393,6 +406,9 @@ class TverskyLoss(Module):
 
     Raising ``beta`` punishes misses harder, trading precision for recall -- the
     same decision discussed in ``nupyml.metrics``, made differentiable.
+
+    ``target`` has the shape of ``probs`` or broadcasts to it, as one mask for a whole
+    batch does. The sums are over all axes.
     """
 
     def __init__(self, alpha=0.3, beta=0.7, smooth=1.0):
@@ -403,7 +419,7 @@ class TverskyLoss(Module):
 
     def forward(self, probs, target):
         t = Tensor._wrap(target, probs.dtype).detach()
-        _same_shape(probs, t)
+        _check_target(probs.shape, t.shape)
         tp = (probs * t).sum()
         fp = (probs * (1.0 - t)).sum()
         fn = ((1.0 - probs) * t).sum()
@@ -419,6 +435,9 @@ class IoULoss(Module):
     and punishes disagreement more sharply. It is also usually the metric
     segmentation is REPORTED with, so optimising it directly avoids the mismatch
     of training on one thing and being judged on another.
+
+    ``target`` has the shape of ``probs`` or broadcasts to it, as one mask for a whole
+    batch does. The sums are over all axes.
     """
 
     def __init__(self, smooth=1.0):
@@ -427,9 +446,10 @@ class IoULoss(Module):
 
     def forward(self, probs, target):
         t = Tensor._wrap(target, probs.dtype).detach()
-        _same_shape(probs, t)
+        _check_target(probs.shape, t.shape)
         intersection = (probs * t).sum()
-        union = probs.sum() + t.sum() - intersection
+        area = (t * np.ones(probs.shape, probs.dtype)).sum()    # a shared mask counts for each image
+        union = probs.sum() + area - intersection
         return 1.0 - (intersection + self.smooth) / (union + self.smooth)
 
 

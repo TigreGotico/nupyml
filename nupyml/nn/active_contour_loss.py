@@ -1,7 +1,7 @@
 """Active-contour loss: a boundary-aware segmentation loss (length + region)."""
 
 from ..autograd import Tensor
-from .losses import _same_shape
+from .losses import _check_target
 from .module import Module
 
 
@@ -17,9 +17,10 @@ class ActiveContourLoss(Module):
     per-pixel losses neglect. ``weight`` trades length against region. Predictions
     are probability maps in [0, 1]; targets are binary masks.
 
-    Both have one shape ``(..., H, W)``: the last two axes are the image, of at
-    least 2 x 2 pixels, and batch and channel axes come before them. Both terms
-    are sums over all pixels of all images.
+    The prediction has the shape ``(..., H, W)``: the last two axes are the image,
+    of at least 2 x 2 pixels, and batch and channel axes come before them. The
+    target has the same shape or broadcasts to it, as one mask for a whole batch
+    does. Both terms are sums over all pixels of all images.
     """
 
     def __init__(self, weight=1.0, eps=1e-8):
@@ -30,7 +31,7 @@ class ActiveContourLoss(Module):
     def forward(self, pred, target):
         pred = Tensor._wrap(pred)
         t = Tensor._wrap(target, pred.dtype)
-        _same_shape(pred, t)
+        _check_target(pred.shape, t.shape)
         if pred.ndim < 2 or min(pred.shape[-2:]) < 2:
             raise ValueError("the last two axes are the image, of at least 2 x 2 pixels; "
                              f"got shape {pred.shape}")

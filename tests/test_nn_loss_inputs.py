@@ -61,12 +61,62 @@ def test_boundary_loss_measures_the_distance_inside_each_image(lead):
     assert got.item() == pytest.approx(want, rel=1e-9)
 
 
-@pytest.mark.parametrize("loss", [nn.DiceLoss, nn.TverskyLoss, nn.IoULoss, nn.FocalTverskyLoss,
-                                  nn.ActiveContourLoss, nn.BoundaryLoss])
-def test_segmentation_losses_refuse_shapes_that_would_broadcast(loss):
+def _overlap(p, y):
+    """True positives, false positives and false negatives, pixel by pixel."""
+    pairs = list(zip(p.ravel(), y.ravel()))
+    return (sum(v * t for v, t in pairs), sum(v * (1 - t) for v, t in pairs),
+            sum((1 - v) * t for v, t in pairs))
+
+
+def _dice(p, y):
+    tp, fp, fn = _overlap(p, y)
+    return 1 - (2 * tp + 1) / (2 * tp + fp + fn + 1)
+
+
+def _iou(p, y):
+    tp, fp, fn = _overlap(p, y)
+    return 1 - (tp + 1) / (tp + fp + fn + 1)
+
+
+def _tversky(p, y):
+    tp, fp, fn = _overlap(p, y)
+    return 1 - (2 * tp + 1) / (2 * tp + 0.6 * fp + 1.4 * fn + 1)
+
+
+def _focal_tversky(p, y):
+    tp, fp, fn = _overlap(1 / (1 + np.exp(-p)), y)
+    return (1 - (tp + 1e-6) / (tp + 0.3 * fp + 0.7 * fn + 1e-6)) ** 1.33
+
+
+SEGMENTATION = {
+    nn.DiceLoss: _dice, nn.IoULoss: _iou, nn.TverskyLoss: _tversky,
+    nn.FocalTverskyLoss: _focal_tversky,
+    nn.ActiveContourLoss: lambda p, y: sum(_contour(a, b) for a, b in zip(p, y)),
+    nn.BoundaryLoss: lambda p, y: np.mean([a * _signed_distance(b > 0) for a, b in zip(p, y)]),
+}
+
+
+@pytest.mark.parametrize("loss", SEGMENTATION)
+@pytest.mark.parametrize("lead,target", [
+    ((3,), (6, 7)), ((3,), (1, 6, 7)), ((3, 1), (6, 7)), ((3, 1), (3, 1, 6, 7)),
+    ((1,), (6, 7)), ((), (1, 6, 7)), ((), (6, 7))])
+def test_a_segmentation_loss_takes_a_target_that_broadcasts_to_the_prediction(
+        loss, lead, target):
     pred, mask = _data()
-    with pytest.raises(ValueError, match="one shape"):
-        loss()(Tensor(pred[:, None]), mask)
+    images = pred if 3 in lead else pred[:1]
+    masks = mask if 3 in target else np.repeat(mask[:1], len(images), axis=0)
+    given = mask if 3 in target else mask[0]
+    got = loss()(Tensor(images.reshape(*lead, 6, 7)), given.reshape(target))
+    assert got.item() == pytest.approx(SEGMENTATION[loss](images, masks), rel=1e-9)
+
+
+@pytest.mark.parametrize("loss", SEGMENTATION)
+@pytest.mark.parametrize("target", [(3, 6, 7), (2, 1, 6, 7), (7, 6)])
+def test_a_segmentation_loss_refuses_a_target_that_does_not_fit(loss, target):
+    pred = Tensor(_data()[0][:, None])
+    with pytest.raises(ValueError) as error:
+        loss()(pred, np.zeros(target))
+    assert "(3, 1, 6, 7)" in str(error.value) and str(target) in str(error.value)
 
 
 @pytest.mark.parametrize("shape", [(2, 1, 8, 9), (2, 8, 9), (8,)])
@@ -75,10 +125,24 @@ def test_total_variation_denoise_refuses_what_is_not_one_image(shape):
         total_variation_denoise(np.zeros(shape))
 
 
+@pytest.mark.parametrize("channels", [1, 3, 4])
+def test_total_variation_denoise_takes_a_colour_image(channels):
+    image = np.random.default_rng(0).uniform(size=(8, 9, channels))
+    np.testing.assert_array_equal(total_variation_denoise(image),
+                                  total_variation_denoise(image.mean(axis=2)))
+
+
 @pytest.mark.parametrize("margin", [np.nan, np.inf, -np.inf])
 def test_warp_refuses_a_margin_that_is_not_finite(margin):
     with pytest.raises(ValueError, match="margin"):
         nn.WARPLoss(margin=margin)
+
+
+@pytest.mark.parametrize("shape", [(6, 1), (4,), (6, 3)])
+def test_warp_refuses_a_target_that_does_not_fit_the_scores(shape):
+    scores = Tensor(np.random.default_rng(0).normal(size=(6, 4)))
+    with pytest.raises(ValueError, match="one label per row"):
+        nn.WARPLoss(rng=0)(scores, np.ones(shape, int))
 
 
 @pytest.mark.parametrize("ratio", [np.nan, -0.1, 1.5, np.inf])
