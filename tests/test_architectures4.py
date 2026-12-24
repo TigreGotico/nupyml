@@ -10,10 +10,31 @@ learns to output an ordering of its variable-length input.
 import numpy as np
 import pytest
 
+from nupyml import nn
 from nupyml.autograd import Tensor
 from nupyml.autograd import functional as F
 from nupyml.nn import (WaveNet, CapsuleLayer, SpatialTransformer,
                        EchoStateNetwork, PointerNetwork)
+
+
+def test_wavenet_loads_files_with_the_unused_last_layer(tmp_path):
+    new, x = WaveNet(2, 4, 4, n_layers=3, rng=0), np.random.RandomState(0).normal(size=(2, 9, 2))
+    assert len(new.res) == 2
+    old = {**new.state_dict(), "res.2.weight": np.ones((4, 4)), "res.2.bias": np.ones(4)}
+    other = WaveNet(2, 4, 4, n_layers=3, rng=1)
+    np.savez(tmp_path / "old.npz", **old)
+    other.load(tmp_path / "old.npz")
+    np.testing.assert_array_equal(other(x).data, new(x).data)
+    with pytest.raises(KeyError, match="res.3"):               # only this layer is left out
+        other.load_state_dict({**old, "res.3.weight": np.ones((4, 4))})
+    # also inside another model
+    nested = nn.Sequential(WaveNet(2, 4, 4, n_layers=3, rng=1), nn.Tanh())
+    nested.load_state_dict({f"layers.0.{name}": v for name, v in old.items()})
+    np.testing.assert_array_equal(nested(x).data, np.tanh(new(x).data))
+    # a pickle of the older class has the layer as an attribute
+    other.res.append(nn.Linear(4, 4, rng=5))
+    np.testing.assert_array_equal(other(x).data, new(x).data)
+    other.load_state_dict(old)
 
 
 def test_wavenet_is_causal_and_backprops():

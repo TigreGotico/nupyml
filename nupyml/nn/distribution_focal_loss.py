@@ -1,6 +1,7 @@
 """Learn a DISTRIBUTION over box offsets, not a point (Li et al., 2020)."""
 import numpy as np
 from ..autograd import Tensor
+from ..autograd.tensor import _array
 from ..autograd import functional as F
 
 
@@ -16,8 +17,8 @@ def distribution_focal_loss(logits, target, bin_edges):
     target's position between them. ``logits`` is ``(batch, n_bins)``.
     """
     logits = Tensor._wrap(logits)
-    edges = np.asarray(bin_edges, float)
-    target = np.asarray(target, float).ravel()
+    edges = _array(bin_edges)
+    target = _array(target).ravel()
     logp = F.log_softmax(logits, axis=1)
     n = len(target)
     left = np.clip(np.searchsorted(edges, target, "right") - 1, 0, len(edges) - 2)
@@ -26,8 +27,8 @@ def distribution_focal_loss(logits, target, bin_edges):
     wr = 1.0 - wl
     onehot_l = np.zeros((n, logits.shape[1])); onehot_l[np.arange(n), left] = 1
     onehot_r = np.zeros((n, logits.shape[1])); onehot_r[np.arange(n), right] = 1
-    target_dist = Tensor(onehot_l) * Tensor(wl.reshape(-1, 1)) \
-        + Tensor(onehot_r) * Tensor(wr.reshape(-1, 1))
+    target_dist = Tensor(onehot_l * wl.reshape(-1, 1) + onehot_r * wr.reshape(-1, 1),
+                         dtype=target.dtype)
     return -(target_dist * logp).sum(axis=1).mean()
 
 

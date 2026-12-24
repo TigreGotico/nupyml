@@ -60,7 +60,15 @@ print(gradcheck(lambda a: (a @ a.T).sum(), [w]))
 
 ## Dtype
 
-`Tensor` keeps a float32 input as float32. Other inputs become float64. Python scalar operands keep the dtype of the tensor. `Module.astype(dtype)` casts the floating-point parameters and buffers of a module in place and returns the module. It supports float32 and float64. Integer buffers keep their dtype. It does not cast existing gradients; call `zero_grad()` before it after a backward pass.
+`Tensor` keeps a float32 input as float32. Other inputs become float64. `Tensor(values, dtype=np.float32)` sets the dtype. `Module.astype(dtype)` casts the floating-point parameters and buffers of a module in place and returns the module. It supports float32 and float64. Integer buffers keep their dtype. It does not cast existing gradients; call `zero_grad()` before it after a backward pass.
+
+A model with float32 parameters gives float32 outputs and gradients for float32 input. Two dtypes combine as in numpy, with one exception for scalars:
+
+- A number keeps the dtype of the tensor. This includes numpy scalars such as `np.float64(2)` and `np.sqrt(2)`, which numpy itself promotes.
+- An array of booleans keeps the dtype of the tensor.
+- An array of float64 or of integers with a float32 tensor gives float64. So a loss with a float64 target is float64. Cast the target with `y.astype(np.float32)` to stay in float32.
+
+The estimators, such as `MLPClassifier`, compute in float64 for each input.
 
 ```python
 import numpy as np
@@ -80,7 +88,7 @@ print(model(x).dtype)
 
 ## Sequences of different lengths
 
-`RNN`, `GRU`, `LSTM` and `Bidirectional` read a batch `(n_sequences, n_steps, n_features)`. Pad shorter sequences on the right and give `lengths`, the number of real steps of each sequence.
+`RNN`, `GRU`, `LSTM`, `FastGRNN` and `Bidirectional` read a batch `(n_sequences, n_steps, n_features)`. Pad shorter sequences on the right and give `lengths`, the number of real steps of each sequence.
 
 ```python
 rng = np.random.RandomState(0)
@@ -96,12 +104,35 @@ print(np.abs(out.data[1, 2:]).max())
 
 - The outputs at the padded steps are 0, and the padded input values are not read.
 - The final state of a sequence is the state at its last real step.
-- `reverse=True` on `RNN`, `GRU` and `LSTM` reads from the last real step to the first. The outputs keep the order of the input. `Bidirectional` uses it for its second direction.
+- `reverse=True` on `RNN`, `GRU`, `LSTM` and `FastGRNN` reads from the last real step to the first. The outputs keep the order of the input. `Bidirectional` uses it for its second direction.
 - `lengths` must hold integers from 1 to `n_steps`. Other values raise `ValueError`.
 
 One time step of `LSTM` is one node on the tape, with its own backward rule. `benchmarks/lstm_step.py` compares it with the same LSTM made of `Tensor` operations and writes `benchmarks/results/lstm_step.json`.
 
 For a model that labels each token of a sentence, see [The neural tagger](09-sequence-labelling.md#the-neural-tagger).
+
+## A very small recurrent cell
+
+`FastGRNN` is a gated recurrent layer with one gate (Kusupati et al., 2018). The gate and the candidate state read the same two matrices, so the layer has about one third of the parameters of a `GRU` of the same size. Use it when the model must be very small, for example a wake-word detector on a microcontroller. `w_rank` and `u_rank` write a matrix as a product of two thin matrices, which makes the model smaller again. `FastGRNNCell` is one time step, for input that arrives one frame at a time.
+
+```python
+def size(layer):
+    return sum(p.data.size for p in layer.parameters())
+
+
+print(size(nn.GRU(10, 20)), size(nn.FastGRNN(10, 20)), size(nn.FastGRNN(10, 20, w_rank=4, u_rank=4)))
+layer = nn.FastGRNN(3, 4, rng=0)
+frames = np.random.RandomState(0).normal(size=(1, 5, 3))
+whole, final = layer(Tensor(frames))
+state = None
+for t in range(5):
+    state = layer.cell(Tensor(frames[:, t]), state)
+print(np.allclose(state.data, final.data))
+# 1860 642 322
+# True
+```
+
+The layer has no sparse training and no byte quantisation, which the paper also uses to reduce the size.
 
 ## Comparisons and masks
 

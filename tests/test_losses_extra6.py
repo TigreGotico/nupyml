@@ -58,6 +58,20 @@ def test_region_mi_prefers_correlated_prediction():
     assert t.grad is not None
 
 
+def test_region_mutual_information_against_the_formula():
+    p, y = np.array([0.9, 0.7, 0.2, 0.4, 0.6]), np.array([1.0, 1, 0, 0, 1])
+    joint = np.array([[(p * y).mean(), (p * (1 - y)).mean()],
+                      [((1 - p) * y).mean(), ((1 - p) * (1 - y)).mean()]])
+    independent = joint.sum(1, keepdims=True) * joint.sum(0)
+    assert region_mutual_information(p, y).item() == pytest.approx(
+        -(joint * np.log(joint / independent)).sum(), abs=1e-7)
+    # an empty prediction says nothing about the target: the lowest information, so no slope
+    empty = Tensor(np.zeros(5), requires_grad=True)
+    loss = region_mutual_information(empty, y)
+    loss.backward()
+    assert abs(loss.item()) < 1e-7 and np.abs(empty.grad).max() < 1e-7
+
+
 @pytest.mark.parametrize("mode", ["eiou", "siou"])
 def test_box_regression2_rewards_overlap(mode):
     box = np.array([[0., 0, 10, 10]])

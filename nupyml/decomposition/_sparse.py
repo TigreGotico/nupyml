@@ -1,9 +1,11 @@
 """Sparse coding, dictionary learning, and topic modelling."""
 import numpy as np
+import scipy.sparse as sp
 import scipy.special
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
 from ..utils import check_array, check_random_state
+from ..utils._sparse import canonical_csr, row_blocks
 
 
 def _soft_threshold(x, t):
@@ -197,7 +199,13 @@ class MiniBatchNMF(BaseEstimator, TransformerMixin):
 
 
 class LatentDirichletAllocation(BaseEstimator, TransformerMixin):
-    """Variational Bayes LDA (Hoffman et al. 2010), batch updates."""
+    """Variational Bayes LDA (Hoffman et al. 2010), batch updates.
+
+    A sparse ``X`` stays sparse, and many documents are updated at once. A
+    document with no known word gets the prior, so each topic has equal weight.
+    """
+
+    _word_weights = None        # a saved model can lack it
 
     def __init__(self, n_components=10, doc_topic_prior=None,
                  topic_word_prior=None, max_iter=20, mean_change_tol=1e-3,
@@ -218,18 +226,27 @@ class LatentDirichletAllocation(BaseEstimator, TransformerMixin):
         return scipy.special.psi(alpha) - scipy.special.psi(
             alpha.sum(axis=1, keepdims=True))
 
-    def _e_step(self, X, lam):
+    def _e_step(self, X, expElogbeta):
+        """Topic weights of each document, and the word counts of each topic."""
         n, d = X.shape
         k = self.n_components
+        if d != expElogbeta.shape[1]:
+            raise ValueError(f"X has {d} features, but the model was fitted "
+                             f"with {expElogbeta.shape[1]}")
         rng = check_random_state(self.random_state)
-        Elogbeta = self._dirichlet_expectation(lam)
-        expElogbeta = np.exp(Elogbeta)
         gamma = rng.gamma(100.0, 1.0 / 100.0, size=(n, k))
         sstats = np.zeros((k, d))
+        if sp.issparse(X):
+            longest = np.diff(X.indptr).max(initial=0)
+            for rows in row_blocks(n, longest * k):
+                words, counts = self._update_documents(X[rows], expElogbeta, gamma[rows])
+                sstats[:, words] += counts
+            return gamma, sstats * expElogbeta
         for i in range(n):
             counts = X[i]
             ids = np.nonzero(counts)[0]
             if len(ids) == 0:
+                gamma[i] = self.alpha_
                 continue
             cts = counts[ids]
             gammad = gamma[i]
@@ -249,11 +266,43 @@ class LatentDirichletAllocation(BaseEstimator, TransformerMixin):
         sstats *= expElogbeta
         return gamma, sstats
 
+    def _update_documents(self, X, expElogbeta, gamma):
+        """The loop of ``_e_step`` for all rows of a CSR ``X`` together.
+
+        Changes ``gamma`` in place. A document leaves the loop when its own
+        weights stop to change. Returns the words that occur and their counts
+        in each topic.
+        """
+        words, place = np.unique(X.indices, return_inverse=True)
+        beta = expElogbeta.T[words]
+        X = sp.csr_array((X.data, place, X.indptr), shape=(X.shape[0], len(words)))
+        theta = np.exp(self._dirichlet_expectation(gamma))
+
+        def normalised(X, theta, beta_at):
+            """Each count, divided by the probability of its word."""
+            row = np.repeat(np.arange(X.shape[0]), np.diff(X.indptr))
+            phinorm = np.einsum("ij,ij->i", theta[row], beta_at) + 1e-100
+            return sp.csr_array((X.data / phinorm, X.indices, X.indptr), shape=X.shape)
+
+        active, x, beta_at = np.arange(X.shape[0]), X, beta[place]
+        for _ in range(self.max_doc_update_iter):
+            share = normalised(x, theta[active], beta_at) @ beta
+            updated = self.alpha_ + theta[active] * share
+            change = np.mean(np.abs(updated - gamma[active]), axis=1)
+            gamma[active] = updated
+            theta[active] = np.exp(self._dirichlet_expectation(updated))
+            going = change >= self.mean_change_tol
+            if not going.any():
+                break
+            if not going.all():
+                active, x = active[going], x[going]
+                beta_at = beta[x.indices]
+        return words, (normalised(X, theta, beta[place]).T @ theta).T
+
     def fit(self, X, y=None):
         X = check_array(X, accept_sparse=True)
-        import scipy.sparse as sp
         if sp.issparse(X):
-            X = np.asarray(X.todense())
+            X = canonical_csr(X)
         rng = check_random_state(self.random_state)
         n, d = X.shape
         k = self.n_components
@@ -261,19 +310,23 @@ class LatentDirichletAllocation(BaseEstimator, TransformerMixin):
         self.eta_ = self.topic_word_prior or 1.0 / k
         lam = rng.gamma(100.0, 1.0 / 100.0, size=(k, d))
         for it in range(self.max_iter):
-            gamma, sstats = self._e_step(X, lam)
+            expElogbeta = np.exp(self._dirichlet_expectation(lam))
+            gamma, sstats = self._e_step(X, expElogbeta)
             lam = self.eta_ + sstats
         self.components_ = lam
+        self._word_weights = np.exp(self._dirichlet_expectation(lam))
         self.n_iter_ = it + 1
         return self
 
     def transform(self, X):
         check_is_fitted(self, "components_")
         X = check_array(X, accept_sparse=True)
-        import scipy.sparse as sp
         if sp.issparse(X):
-            X = np.asarray(X.todense())
-        gamma, _ = self._e_step(X, self.components_)
+            X = canonical_csr(X)
+        weights = self._word_weights
+        if weights is None:
+            weights = np.exp(self._dirichlet_expectation(self.components_))
+        gamma, _ = self._e_step(X, weights)
         return gamma / gamma.sum(axis=1, keepdims=True)
 
 
