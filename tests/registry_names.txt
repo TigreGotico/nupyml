@@ -634,6 +634,8 @@ module nn.ELU
 module nn.Embedding
 module nn.EnergyBasedModel
 module nn.EvidentialLoss
+module nn.FastGRNN
+module nn.FastGRNNCell
 module nn.FiLM
 module nn.Flatten
 module nn.FocalLoss
@@ -892,3 +894,5 @@ other search.WeightedReservoirSampler
 other streaming.OnlineCovariance
 other streaming.OnlineQuantile
 other text.AhoCorasick
+other text.LevenshteinAutomaton
+other text.LevenshteinDictionary
