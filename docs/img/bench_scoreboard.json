@@ -318,7 +318,7 @@
    "task": "matrix_completion",
    "metric": "rmse",
    "higher_is_better": false,
-   "best": 0.8394,
+   "best": 0.871,
    "submission": "baseline_matrix_factorization",
    "submissions": 2
   },
@@ -382,7 +382,7 @@
    "task": "ratings_recommender",
    "metric": "rmse",
    "higher_is_better": false,
-   "best": 0.5572,
+   "best": 0.5774,
    "submission": "baseline_matrix_factorization",
    "submissions": 4
   },

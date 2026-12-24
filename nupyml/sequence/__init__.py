@@ -31,12 +31,13 @@ from .stochastic_edit import StochasticEditDistance
 from .distance import (dtw_distance, dtw_path, levenshtein, damerau_levenshtein,
                        hamming, jaro, jaro_winkler, longest_common_subsequence,
                        needleman_wunsch)
+from .spring import SPRING
 
 __all__ = [
     "LinearChainCRF", "StructuredPerceptron", "MEMM", "HashedLinearTagger",
     "HMMTagger", "BrillTagger", "default_templates",
     "dtw_distance", "dtw_path", "levenshtein", "damerau_levenshtein",
     "hamming", "jaro", "jaro_winkler", "longest_common_subsequence",
-    "needleman_wunsch",
+    "needleman_wunsch", "SPRING",
     "StochasticEditDistance",
 ]

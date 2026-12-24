@@ -1,7 +1,7 @@
 # Statistics and inference
 <!-- agent-hint
-covers: the stats package (regression with inference, diagnostics) and the inference package (MCMC, variational methods, conformal prediction)
-source: nupyml/stats/regression.py, nupyml/stats/diagnostics.py, nupyml/inference/
+covers: the stats package (regression with inference, diagnostics, hypothesis tests, p-value adjustment, model comparison) and the inference package (MCMC, variational methods, conformal prediction)
+source: nupyml/stats/, nupyml/inference/
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
 see: index.md
@@ -71,6 +71,64 @@ The tests that tell whether the assumptions of a regression hold.
 | `granger_causality` | Whether one series helps to predict another |
 
 The tests compare these functions with closed-form values and with `scipy.stats`, not with statsmodels.
+
+### Which test for which question
+
+Each test returns `(statistic, p_value)`, except where the table says otherwise.
+
+| Question | Test |
+| :--- | :--- |
+| Do paired measurements differ, without a normal assumption? | `wilcoxon(x, y)` |
+| Do two independent groups differ? | `mann_whitney_u(x, y)` |
+| Do several independent groups differ? | `kruskal_wallis(a, b, c)` |
+| Do k models differ over n data sets? | `friedman(table)`, then `nemenyi(table)` for the pairs. `nemenyi` returns the mean ranks and a k x k table of p-values |
+| Do k models differ in right and wrong answers on the same items? | `cochran_q(table)` |
+| Do groups have the same variance? | `levene(a, b)`, with `center="median"` for skewed data. `bartlett(a, b)` for normal data only |
+| Are the rows and columns of a 2x2 table independent? | `fisher_exact(table)` |
+| Is a sample normal? | `anderson_darling(x)` for the tails, `lilliefors(x)` for the Kolmogorov-Smirnov distance |
+| Do two classifiers have the same error rate on one test set? | `mcnemar(y, pred_a, pred_b)` |
+| Do two systems differ on a metric such as F1 or BLEU? | `approximate_randomisation_test(y, pred_a, pred_b, metric)`. `paired_bootstrap_interval` returns the difference and its interval |
+| Do two learning algorithms differ on one data set? | `five_by_two_cv(model_a, model_b, X, y)` |
+| Do two ROC areas on the same items differ? | `delong_test(y, score_a, score_b)` |
+
+Rank tests give tied values the mean of their ranks. The exact p-values count all arrangements of those ranks, so they are exact with ties too. `method="auto"` selects the exact law for small samples. Each docstring states the limit, the tie correction and the continuity correction.
+
+### Many tests at once
+
+Each function takes an array of p-values and returns the adjusted values in the same order.
+
+| Function | Controls |
+| :--- | :--- |
+| `holm` | The chance of one false positive, under any dependence. `bonferroni` does the same with less power |
+| `hochberg` | The same, with more power, for independent or positively dependent tests |
+| `benjamini_hochberg` | The share of false positives among the rejections, for independent or positively dependent tests |
+| `benjamini_yekutieli` | The same share under any dependence |
+
+```python
+from nupyml.stats import friedman, holm, mcnemar, nemenyi, wilcoxon
+
+# accuracy of three models on eight data sets
+scores = np.array([[.81, .79, .70], [.92, .90, .85], [.77, .78, .69], [.88, .84, .80],
+                   [.69, .66, .61], [.95, .93, .94], [.73, .70, .68], [.84, .80, .76]])
+print(np.round(friedman(scores), 4))
+ranks, p = nemenyi(scores)
+print(ranks)
+print(p.round(3))
+pairs = [wilcoxon(scores[:, a], scores[:, b])[1] for a, b in ((0, 1), (0, 2), (1, 2))]
+print(holm(pairs).round(4))
+
+y = np.ones(40, int)
+a, b = y.copy(), y.copy()
+a[:3], b[3:15] = 0, 0
+print(np.round(mcnemar(y, a, b), 4))
+# [1.225e+01 2.200e-03]
+# [2.875 2.    1.125]
+# [[1.    0.187 0.001]
+#  [0.187 1.    0.187]
+#  [0.001 0.187 1.   ]]
+# [0.0312 0.0234 0.0312]
+# [3.     0.0352]
+```
 
 ## inference: Bayesian and distribution-free uncertainty
 
