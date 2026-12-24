@@ -1694,6 +1694,7 @@
    "LevenshteinAutomaton",
    "LevenshteinDictionary",
    "LexRank",
+   "ModifiedKneserNeyLM",
    "PLSA",
    "SpellCorrector",
    "TextRank",
