@@ -5,6 +5,7 @@ from itertools import chain, combinations, permutations
 import numpy as np
 import pytest
 
+from nupyml.patterns._support import min_count
 from nupyml.patterns.frequent_subgraphs import frequent_subgraphs
 from nupyml.patterns.gsp import gsp
 from nupyml.patterns.prefixspan import prefixspan
@@ -150,7 +151,20 @@ def test_rules_from_a_support_of_zero():
     (gsp, [["a", "b"], ["c"]]),
     (prefixspan, [["a", "b"], ["c"]]),
     (frequent_subgraphs, [(["C", "O"], [(0, 1, "-")])]),
+    (rulegrowth, [["a", "b"], ["c"]]),
 ])
-def test_a_min_support_that_is_no_fraction_is_refused(miner, data, value):
+def test_a_min_support_that_is_no_fraction_is_refused(bounded_gsp, miner, data, value):
     with pytest.raises(ValueError, match=r"a fraction of the rows.*count / number_of_rows"):
         miner(data, value)
+
+
+@pytest.mark.parametrize("miner", [apriori, fpgrowth, eclat, gsp, prefixspan, rulegrowth])
+def test_a_rounding_error_beyond_the_range_is_accepted(miner):
+    """A sweep of thresholds can end just above 1, and a difference just below 0."""
+    top = np.arange(0.2, 1.05, 0.1)[-1]
+    assert top > 1
+    rows = [["a", "b"], ["a", "b"], ["a"]]
+    assert miner(rows, top) == miner(rows, 1.0)
+    assert min_count(top, 10 ** 8) == 10 ** 8        # the product is above 10 ** 8 by 1e-8
+    if miner is not rulegrowth:
+        assert miner(rows, 0.3 - 0.1 * 3) == miner(rows, 0)

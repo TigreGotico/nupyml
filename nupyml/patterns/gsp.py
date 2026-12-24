@@ -18,10 +18,10 @@ def gsp(sequences, min_support=0.5, max_length=None):
     be frequent if a subsequence is not), so infrequent candidates are pruned before
     counting. Simpler to reason about than PrefixSpan, at the cost of repeated scans.
     ``sequences`` is a list of item lists; support is the fraction containing the pattern.
-    ``min_support`` is a fraction of the rows: outside [0, 1] it raises
-    ``ValueError``. A ``min_support`` of 0 gives each pattern that occurs.
-    Their number can grow
-    exponentially with the length of a sequence. ``max_length`` limits them.
+    ``min_support`` is a fraction of the sequences: outside [0, 1] it raises
+    ``ValueError``. A ``min_support`` of 0 gives each pattern that occurs. Their number
+    can grow exponentially with the length of a sequence.
+    ``max_length`` limits them.
     """
     n = len(sequences)
     min_rows = min_count(min_support, n)

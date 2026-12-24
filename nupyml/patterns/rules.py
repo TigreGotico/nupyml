@@ -32,10 +32,9 @@ def apriori(transactions, min_support=0.1):
 
     Returns ``{frozenset: support}`` for every frequent itemset.
 
-    ``min_support`` is a fraction of the rows: outside [0, 1] it raises
-    ``ValueError``. A ``min_support`` of 0 gives each itemset that occurs.
-    Their number can grow
-    exponentially with the length of a transaction.
+    ``min_support`` is a fraction of the transactions: outside [0, 1] it raises
+    ``ValueError``. A ``min_support`` of 0 gives each itemset that occurs. Their number
+    can grow exponentially with the length of a transaction.
     """
     tx = _support_counts(transactions)
     n = len(tx)
@@ -106,10 +105,9 @@ def fpgrowth(transactions, min_support=0.1):
 
     Returns ``{frozenset: support}``.
 
-    ``min_support`` is a fraction of the rows: outside [0, 1] it raises
-    ``ValueError``. A ``min_support`` of 0 gives each itemset that occurs.
-    Their number can grow
-    exponentially with the length of a transaction.
+    ``min_support`` is a fraction of the transactions: outside [0, 1] it raises
+    ``ValueError``. A ``min_support`` of 0 gives each itemset that occurs. Their number
+    can grow exponentially with the length of a transaction.
     """
     tx = _support_counts(transactions)
     n = len(tx)
@@ -224,10 +222,9 @@ def eclat(transactions, min_support=0.1):
 
     Zaki (2000). Returns ``{frozenset: support}``.
 
-    ``min_support`` is a fraction of the rows: outside [0, 1] it raises
-    ``ValueError``. A ``min_support`` of 0 gives each itemset that occurs.
-    Their number can grow
-    exponentially with the length of a transaction.
+    ``min_support`` is a fraction of the transactions: outside [0, 1] it raises
+    ``ValueError``. A ``min_support`` of 0 gives each itemset that occurs. Their number
+    can grow exponentially with the length of a transaction.
     """
     tx = _support_counts(transactions)
     n = len(tx)
