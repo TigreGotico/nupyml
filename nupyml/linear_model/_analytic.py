@@ -89,6 +89,12 @@ class AnalyticIncrementalClassifier(BaseEstimator, ClassifierMixin):
         if y.dtype.kind == "f" and not np.isfinite(y).all():
             raise ValueError("y contains NaN or infinity")
 
+        # numpy would turn the number 1 into the text "1", and compare b"a" with
+        # "a" as not equal, without a warning
+        kinds = _label_kinds(y) | (set() if first else _label_kinds(self.classes_))
+        if len(kinds) > 1:
+            raise ValueError("y mixes text, byte or number labels")
+
         if first:
             if not 0 < self.alpha < np.inf:
                 raise ValueError(f"alpha must be above 0 and finite, got {self.alpha!r}")
@@ -101,10 +107,6 @@ class AnalyticIncrementalClassifier(BaseEstimator, ClassifierMixin):
             classes = np.unique(y)
         else:
             self._check_width(X)
-            # numpy would turn the number 1 into the text "1", and compare
-            # b"a" with "a" as not equal, without a warning
-            if len(_label_kinds(y) | _label_kinds(self.classes_)) > 1:
-                raise ValueError("y mixes text, byte or number labels")
             expansion = self.expansion_
             classes = np.union1d(self.classes_, y)
 

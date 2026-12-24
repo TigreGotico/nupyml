@@ -134,6 +134,14 @@ def test_byte_labels_in_an_object_array_do_not_mix_with_text():
         model.partial_fit(np.eye(3)[2:], _objects(b"a"))
 
 
+@pytest.mark.parametrize("labels", [_objects("a", b"b"), _objects("a", 1)])
+def test_mixed_labels_in_the_first_call(labels):
+    model = Head()
+    with pytest.raises(ValueError, match="mixes"):
+        model.fit(np.eye(3)[:2], labels)
+    assert not hasattr(model, "coef_")
+
+
 def test_byte_labels():
     X = np.eye(3)
     model = Head().fit(X[:2], [b"a", b"b"]).partial_fit(X[2:], [b"c"])
