@@ -382,7 +382,8 @@ class SequentialFeatureSelector(_SelectorMixin, BaseEstimator):
 
     def fit(self, X, y):
         from ..model_selection import cross_val_score, _check_cv
-        X, y = check_array(X), check_labels(y)
+        X = check_array(X)
+        y = check_labels(y, unlabeled=-1)      # the estimator can take unlabelled rows
         n_features = X.shape[1]
         is_clf = getattr(self.estimator, "_estimator_type", None) == "classifier"
         cv = _check_cv(self.cv, y, classifier=is_clf)      # a generator is read once

@@ -212,6 +212,7 @@ def check_labels(y, unlabeled=None, array=None):
     The kinds are text, bytes, numbers and dates. Give ``y`` as the caller got it:
     numpy turns a number or a NaN beside text into text. A value equal to
     ``unlabeled`` is not a label, so it can stand beside labels of any kind.
+    In an object array with several columns, each column is a target of its own kind.
     ``array`` is ``np.asarray(y)``, if the caller has it.
     """
     a = np.asarray(y) if array is None else array
@@ -222,6 +223,10 @@ def check_labels(y, unlabeled=None, array=None):
         raise ValueError("y holds a missing value: NaT")
     # an array of text or bytes holds one kind; a list that gave one may not
     if not (kind == "O" or kind in "US" and not isinstance(y, np.ndarray)):
+        return a
+    if kind == "O" and a.ndim == 2 and a.shape[1] > 1:
+        for column in a.T:
+            check_labels(column, unlabeled)
         return a
     if kind in "US" and isinstance(y, (list, tuple)):
         # the common case, without a second array: a list of text or of bytes

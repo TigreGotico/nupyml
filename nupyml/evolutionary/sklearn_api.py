@@ -69,7 +69,7 @@ class GAFeatureSelector(BaseEstimator, TransformerMixin):
 
     def fit(self, X, y):
         X = check_array(X)
-        y = check_labels(y)
+        y = check_labels(y, unlabeled=-1)      # the estimator can take unlabelled rows
         self.n_features_in_ = X.shape[1]
         rng = check_random_state(self.random_state)
         is_clf = getattr(self.estimator, "_estimator_type", None) == "classifier"
@@ -190,7 +190,7 @@ class GASearchCV(_BaseSearchCV):
     def fit(self, X, y):
         from .genetic import GeneticAlgorithm
         X = _as_rows(X)
-        y = check_labels(y)
+        y = check_labels(y, unlabeled=-1)      # the estimator can take unlabelled rows
         rng = check_random_state(self.random_state)
         check_scoring(self.scoring)
         cv = self._cv(y)

@@ -184,6 +184,45 @@ def test_selectors_and_searches_refuse_two_kinds():
             model.fit(X, BAD["number in a list of text"])
 
 
+def _searches(estimator, grid):
+    from nupyml.evolutionary import GAFeatureSelector, GASearchCV
+    from nupyml.feature_selection import SequentialFeatureSelector
+    from nupyml.model_selection import KFold
+
+    folds = KFold(3)
+    return (SequentialFeatureSelector(estimator, n_features_to_select=2, cv=folds),
+            GAFeatureSelector(estimator, cv=folds, population_size=4, n_generations=1,
+                              random_state=0),
+            GASearchCV(estimator, grid, cv=folds, population_size=4, n_generations=1,
+                       random_state=0))
+
+
+@pytest.mark.parametrize("form", [list, objects])
+def test_selectors_and_searches_take_unlabelled_rows_beside_text(form):
+    from nupyml.semi_supervised import SelfTrainingClassifier
+    from nupyml.tree import DecisionTreeClassifier
+
+    X = np.random.RandomState(0).normal(size=(ROWS, 4))
+    y = [-1 if i % 4 == 0 else "ab"[int(row[0] > 0)] for i, row in enumerate(X)]
+    for model in _searches(SelfTrainingClassifier(DecisionTreeClassifier()),
+                           {"max_iter": [1, 3]}):
+        model.fit(X, form(y))
+
+
+def test_selectors_and_searches_take_outputs_of_two_kinds():
+    from nupyml.multiclass import MultiOutputClassifier
+    from nupyml.tree import DecisionTreeClassifier
+
+    X = np.random.RandomState(0).normal(size=(ROWS, 4))
+    y = np.array([["ab"[int(a > 0)], int(b > 0)] for a, b in X[:, :2]], dtype=object)
+    grid = {"estimator": [DecisionTreeClassifier(), DecisionTreeClassifier(max_depth=1)]}
+    for model in _searches(MultiOutputClassifier(DecisionTreeClassifier()), grid):
+        model.fit(X, y)
+    y[3, 1] = "a"
+    with pytest.raises(ValueError, match="^y mixes number and text values"):
+        check_labels(y)
+
+
 def test_a_regressor_refuses_a_nan_target():
     from nupyml.ensemble import QuantileForest
     with pytest.raises(ValueError, match="y holds a missing value: NaN"):
