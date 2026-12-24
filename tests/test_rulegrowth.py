@@ -149,6 +149,8 @@ def test_most_confident_first_and_same_result_each_time():
     ([["a"]], {"min_confidence": 1.1}, "min_confidence"),
     ([["a"]], {"max_antecedent": 0}, "max_antecedent"),
     ([["a"]], {"max_consequent": 0}, "max_consequent"),
+    ([["a"]], {"max_antecedent": float("nan")}, "max_antecedent"),
+    ([["a"]], {"max_consequent": float("nan")}, "max_consequent"),
 ])
 def test_bad_input(sequences, kwargs, match):
     with pytest.raises(ValueError, match=match):

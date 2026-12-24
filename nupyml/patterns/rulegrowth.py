@@ -43,7 +43,7 @@ def rulegrowth(sequences, min_support=0.5, min_confidence=0.5,
             f"min_confidence must be in [0, 1], got {min_confidence!r}")
     for name, limit in (("max_antecedent", max_antecedent),
                         ("max_consequent", max_consequent)):
-        if limit is not None and limit < 1:
+        if limit is not None and not limit >= 1:
             raise ValueError(f"{name} must be None or at least 1, got {limit!r}")
     max_antecedent = max_antecedent or math.inf
     max_consequent = max_consequent or math.inf
