@@ -140,6 +140,7 @@ ROWS = [
     Row("VisionTransformer", lambda: nn.VisionTransformer(
         img_size=8, patch_size=2, n_classes=3, embed_dim=8, depth=2, n_heads=2, rng=0),
         floats(8, 8), BATCH),
+    Row("LeNet5", lambda: nn.LeNet5(n_classes=4, rng=0), floats(32, 32), BATCH, float64=False),
     Row("BatchNorm1d", _bn1d, floats(6), BATCH),
     Row("BatchNorm2d", _bn2d, floats(3, 4, 4), BATCH),
     Row("LayerNorm", lambda: nn.Sequential(nn.Linear(8, 8, rng=0), nn.LayerNorm(8)),
