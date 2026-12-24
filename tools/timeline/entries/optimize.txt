@@ -1,6 +1,9 @@
 optimize.conjugate_gradient | Conjugate gradient method | 1952 | Hestenes; Stiefel | Methods of conjugate gradients for solving linear systems | Conjugate gradient method |  | Solves a large system of linear equations with a few well-chosen directions. |
 optimize.nonlinear_conjugate_gradient | Nonlinear conjugate gradient | 1964 | Fletcher, R.; Reeves, C. M. | Function minimization by conjugate gradients | Nonlinear conjugate gradient method |  | Minimizes a smooth function with directions that do not undo each other. |
 optimize.linprog_simplex | Simplex method | 1951 | Dantzig | Maximization of a Linear Function of Variables Subject to Linear Inequalities | Simplex algorithm |  | Solves a linear program by a walk along the corners of the allowed region. |
+optimize.greedy_set_cover | Greedy set cover | 1979 | Chvátal | A greedy heuristic for the set-covering problem | Set cover problem | doi:10.1287/moor.4.3.233 | Takes the set with the lowest cost for each new item until all items are covered. |
++ 1974 | Johnson | Approximation algorithms for combinatorial problems | doi:10.1016/S0022-0000(74)80044-9
++ 1978 | Minoux | Accelerated greedy algorithms for maximizing submodular set functions | doi:10.1007/BFb0006528
 optimize.quadratic_program | Active-set method for quadratic programs | 1983 | Goldfarb; Idnani | A numerically stable dual method for solving strictly convex quadratic programs | Active-set method |  | Minimizes a quadratic function and keeps a list of the limits that are in use. |
 optimize.interior_point_qp | Interior-point method | 1984 | Karmarkar | A new polynomial-time algorithm for linear programming | Interior-point method |  | Goes through the middle of the allowed region to the best point. |
 optimize.lbfgs | L-BFGS | 1980 | Nocedal | Updating quasi-Newton matrices with limited storage | Limited-memory BFGS |  | Takes steps like Newton's method and stores only the last few gradients. |

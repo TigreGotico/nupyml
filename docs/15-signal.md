@@ -1,13 +1,13 @@
 # Signal processing
 <!-- agent-hint
-covers: nupyml.signal borders, windows, the inverse STFT, mel bands, peaks, permutation entropy, and DTW on frames
+covers: nupyml.signal borders, windows, the inverse STFT, mel bands, peaks, source location from delays, permutation entropy, and DTW on frames
 source: nupyml/signal/, nupyml/sequence/distance.py, nupyml/nn/soft_dtw.py
 generated: no
-verify: PYTHONPATH=. python -m pytest tests/test_docs.py tests/test_signal_repairs.py -q
+verify: PYTHONPATH=. python -m pytest tests/test_docs.py tests/test_signal_repairs.py tests/test_hyperbolic_location.py -q
 see: api/signal.md, api/sequence.md
 -->
 
-This page gives the rules of `nupyml.signal` at the ends of a signal, and the input shapes of the DTW functions.
+This page gives the rules of `nupyml.signal` at the ends of a signal, the location of a source from delays, and the input shapes of the DTW functions.
 
 ## Example
 
@@ -62,6 +62,29 @@ A band that is narrower than the bin spacing contains no bin with either rule. T
 ## Peaks
 
 `find_peaks` accepts a flat top: a run of equal samples with a lower neighbour on each side. It gives the middle index, and the lower one of two middle indices. A run at an end of the signal is not a peak. With `distance`, two kept peaks are at least `distance` samples apart, and the result is that of `scipy.signal.find_peaks`.
+
+## Source location from delays
+
+`hyperbolic_location` gives the position of a source from the differences of its arrival times at several sensors, such as the microphones of a room. Use it after a delay estimate for each pair of one reference microphone and another microphone.
+
+```python
+import numpy as np
+from nupyml.signal import hyperbolic_location
+
+microphones = np.array([[0.0, 0.0], [4.0, 0.0], [4.0, 3.0], [0.0, 3.0]])
+voice = np.array([1.0, 2.0])
+distance = np.linalg.norm(microphones - voice, axis=1)
+delays = (distance[1:] - distance[0]) / 343.0   # seconds
+
+print(hyperbolic_location(microphones, delays).round(6))
+# [1. 2.]
+```
+
+A delay is the arrival time at a sensor minus the arrival time at the first sensor. Positions are in metres with the default `speed` of 343 m/s. A plane needs four sensors or more that are not on one line. Space needs five sensors or more that are not in one plane.
+
+The method has no answer for some source positions. With the minimum number of sensors, these positions make a curve in a plane and a surface in space. For the four microphones of the example, they are the two centre lines of the rectangle, `x = 2` and `y = 1.5`. On such a position, exact delays give a `ValueError`. Near it, a small delay error gives a large position error and no exception. With range errors of 1 cm in this room, the error is some metres on a centre line, and still some times the Cramér-Rao bound at 0.25 m from it. Each added sensor makes these positions fewer: a fifth microphone at `(2, 0)` removes both lines. A source at the same distance from all sensors has no answer for any number of sensors.
+
+The method is Y. T. Chan and K. C. Ho, "A simple and efficient estimator for hyperbolic location", IEEE Transactions on Signal Processing 42(8), 1905-1915, 1994, [doi:10.1109/78.301830](https://doi.org/10.1109/78.301830). For small delay errors it is close to the maximum-likelihood position, except near the positions with no answer. Near them, and for large errors, use its result as the start value of `nupyml.optimize.levenberg_marquardt`. The refinement can also stop at a wrong position.
 
 ## Permutation entropy
 
