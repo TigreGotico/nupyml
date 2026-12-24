@@ -9,7 +9,7 @@ from nupyml import datasets, ensemble, evolutionary, explain, feature_selection,
 from nupyml import changepoint, model_selection, nn, optimal_transport, optimize, stats, tensor
 from nupyml import timeseries
 from nupyml.autograd import Tensor, functional
-from nupyml.base import get_tags
+from nupyml.base import BaseEstimator, get_tags
 from nupyml.embed import feature_hashing
 from nupyml.linear_model import LogisticRegression, Ridge
 from nupyml.naive_bayes import GaussianNB
@@ -44,6 +44,7 @@ SEEDED_ARGUMENTS = {
     "evolutionary.GrammaticalEvolution": {
         "grammar": {"<e>": [["x"], ["<e>", "+", "<e>"]]}, "fitness": _length},
     "evolutionary.MOEAD": {"objectives": _two_objectives, "n_var": 2, "bounds": (-1.0, 1.0)},
+    "causal.SyntheticControl": {"max_iter": 5000},    # fit raises until it converges
     "evolutionary.SPEA2": {"objectives": _two_objectives, "n_var": 2, "bounds": (-1.0, 1.0)},
     "graph.DeepWalk": {"n_dim": 8, "walk_length": 10, "n_walks": 2, "n_epochs": 1},
     "graph.Node2Vec": {"n_dim": 8, "walk_length": 10, "n_walks": 2, "n_epochs": 1},
@@ -161,7 +162,129 @@ def _method(name, *args):
     return lambda est: getattr(est, name)(*args)
 
 
+def _check(kind="table", estimator_type=None):
+    """The data that check_estimator gives to an estimator of this input kind."""
+    tags = {"_estimator_tags": {"input": kind}, "_estimator_type": estimator_type}
+    return _make_data(type("Check", (BaseEstimator,), tags)())
+
+
+def _outputs(estimator, X):
+    outputs = {}
+    for method in ("predict", "predict_proba", "decision_function", "transform", "score_samples"):
+        if hasattr(estimator, method):
+            try:
+                outputs[method] = getattr(estimator, method)(X)
+            except Exception as exc:
+                outputs[method] = type(exc).__name__
+    return outputs
+
+
+def _on(data):
+    """Fit on ``data(X, y)`` of the check table; return the outputs for the first argument."""
+    def fit(est):
+        arguments = data(*_check())
+        est.fit(*arguments)
+        return _outputs(est, arguments[0])
+    return fit
+
+
+def _updates(data):
+    return lambda est: [est.update(value) for value in data(*_check())]
+
+
+def _binary(X):
+    return (X > X.mean(axis=0)).astype(int)
+
+
+def _times(X, y):
+    """Durations and events for a survival model."""
+    return np.abs(X[:, 0]) + 0.1, (y > 0).astype(int)
+
+
+def _hedge(est):
+    losses = np.abs(_check()[0][:, :3])
+    est.reset()
+    return [est.update(row) for row in losses]
+
+
+def _copula(est):
+    X, _ = _check()
+    U = (X[:, :2].argsort(axis=0).argsort(axis=0) + 0.5) / len(X)
+    return est.fit(U).sample(5, random_state=0)
+
+
+def _word_vectors(est):
+    documents, _ = _check("tokens")
+    words = sorted({w for d in documents for w in d})
+    vectors = dict(zip(words, _check()[0]))
+    return est.fit(documents, vectors).transform(documents, vectors)
+
+
+def _quadrants(est):
+    X, y = _check()
+    images = [np.kron(row.reshape(2, 2), np.ones((12, 12))) for row in X]
+    return est.fit(images, y % 2)
+
+
 RUN = {
+    "causal.DoublyRobust": _causal,
+    "causal.InversePropensityWeighting": _causal,
+    "causal.PropensityMatching": _causal,
+    "causal.RLearner": _causal,
+    "causal.TLearner": _causal,
+    "causal.XLearner": _causal,
+    "causal.InstrumentalVariables": _on(lambda X, y: (X, X[:, 0] + X[:, 1], X[:, 2])),
+    "causal.RegressionDiscontinuity": _on(lambda X, y: (X[:, 0] - np.median(X[:, 0]), X[:, 1])),
+    "causal.SyntheticControl": _on(lambda X, y: (X[:, 0], X[:, 1:])),
+    "copula.ClaytonCopula": _copula,
+    "copula.FrankCopula": _copula,
+    "copula.GumbelCopula": _copula,
+    "drift.ADWIN": _updates(lambda X, y: X[:, 0]),
+    "drift.DDM": _updates(lambda X, y: y % 2),
+    "drift.EDDM": _updates(lambda X, y: y % 2),
+    "drift.KSWIN": _updates(lambda X, y: X[:, 0]),
+    "drift.PageHinkley": _updates(lambda X, y: X[:, 0]),
+    "embed.CategoricalVectorizer": lambda e: e.fit_transform(_check("records")[0]),
+    "fairness.CorrelationRemover": _on(lambda X, y: (X, None, np.arange(len(X)) % 2)),
+    "fairness.Reweighing": _on(lambda X, y: (X, y % 2, np.arange(len(X)) % 2)),
+    "fairness.ThresholdOptimizer": _on(lambda X, y: (X, y % 2, np.arange(len(X)) % 2)),
+    "image.MeanShiftSegmentation": lambda e: e.fit_predict(_check()[0]),
+    "image.ViolaJones": _quadrants,
+    "imbalance.NearMiss": _resample,
+    "imbalance.TomekLinks": _resample,
+    "isotonic.IsotonicRegression": _on(lambda X, y: (X[:, 0], X[:, 1])),
+    "kernel_approximation.AdditiveChi2Sampler": _on(lambda X, y: (np.abs(X),)),
+    "linear_model.MultiTaskElasticNet": _on(lambda X, y: (X, X[:, :2])),
+    "linear_model.MultiTaskLasso": _on(lambda X, y: (X, X[:, :2])),
+    "manifold.Isomap": lambda e: e.fit_transform(_check(estimator_type="regressor")[0]),
+    "multiclass.MultiOutputClassifier": _on(lambda X, y: (X, _binary(X[:, :2]))),
+    "multiclass.MultiOutputRegressor": _on(lambda X, y: (X, X[:, :2])),
+    "multilabel.BinaryRelevance": _on(lambda X, y: (X, _binary(X[:, :2]))),
+    "multilabel.LabelPowerset": _on(lambda X, y: (X, _binary(X[:, :2]))),
+    "multilabel.MLkNN": _on(lambda X, y: (X, _binary(X[:, :2]))),
+    "naive_bayes.CategoricalNB": _on(lambda X, y: (_binary(X), y)),
+    "nonparametric.GAMClassifier": _on(lambda X, y: (X, y % 2)),
+    "nonparametric.LOESS": _on(lambda X, y: (X[:, :1], X[:, 1])),
+    "pgm.BayesianNetwork": lambda e: e.fit(_binary(_check()[0])),
+    "pgm.GaussianBayesianNetwork": lambda e: e.fit(dict(zip("ab", _check()[0].T))),
+    "preprocessing.LabelBinarizer": lambda e: e.fit_transform(_check()[1]),
+    "preprocessing.LabelEncoder": lambda e: e.fit_transform(_check()[1]),
+    "recommend.ItemBasedCF": lambda e: e.fit(_check("triples")[0]),
+    "recommend.SLIM": lambda e: e.fit(_check("triples")[0]),
+    "recommend.SlopeOne": lambda e: e.fit(_check("triples")[0]),
+    "recommend.UserBasedCF": lambda e: e.fit(_check("triples")[0]),
+    "streaming.Hedge": _hedge,
+    "survival.AFT": _on(lambda X, y: (X, *_times(X, y))),
+    "survival.AalenAdditiveHazards": _on(lambda X, y: (X, *_times(X, y))),
+    "survival.CoxPH": _on(lambda X, y: (X, *_times(X, y))),
+    "survival.WeibullAFT": _on(lambda X, y: (X, *_times(X, y))),
+    "survival.AalenJohansen": _on(_times),
+    "survival.KaplanMeier": _on(_times),
+    "survival.NelsonAalen": _on(_times),
+    "timeseries.ExtendedKalmanFilter": lambda e: e.filter(_check()[0][:, :1]),
+    "timeseries.KalmanFilter": lambda e: e.filter(_check()[0][:, :1]),
+    "timeseries.UnscentedKalmanFilter": lambda e: e.filter(_check()[0][:, :1]),
+    "topic.SIFEmbedding": _word_vectors,
     "causal.CausalForest": _causal,
     "causal.DoubleML": _causal,
     "decomposition.MiniBatchNMF": lambda e: e.fit(np.abs(_table()[0])),
@@ -407,23 +530,19 @@ def cheap(name, cls):
 
 
 def run(name, cls):
-    """Fit one estimator with ``random_state=0``; return its state and its outputs."""
+    """Fit one estimator, with seed 0 if it takes a seed; return its state and its outputs."""
     arguments = cheap(name, cls)
-    estimator = cls(**{**arguments, "random_state": 0})
+    for seed in ("random_state", "rng", "seed"):
+        if seed in inspect.signature(cls).parameters:
+            arguments[seed] = 0
+    estimator = cls(**arguments)
     if name in RUN:
         return snapshot((RUN[name](estimator), estimator))
     X, y = _make_data(estimator)
     if get_tags(estimator)["input"] not in ("graph", "edges"):    # rows of a graph are not samples
         X, y = X[::3], None if y is None else y[::3]
     _fit(estimator, X, y)
-    outputs = {}
-    for method in ("predict", "predict_proba", "decision_function", "transform", "score_samples"):
-        if hasattr(estimator, method):
-            try:
-                outputs[method] = getattr(estimator, method)(X)
-            except Exception as exc:
-                outputs[method] = type(exc).__name__
-    return snapshot((outputs, estimator))
+    return snapshot((_outputs(estimator, X), estimator))
 
 
 def snapshot(value, active=()):
@@ -458,3 +577,20 @@ def snapshot(value, active=()):
                 if n not in ("__weakref__", "_leaf_maps")]  # keys are id(node)
     # an object without attributes has no state
     return snapshot(list(value), active) if hasattr(value, "__iter__") else type(value)
+
+
+def check_arguments(names):
+    """The check data for the parameters of a function; None if it holds no value for one."""
+    kind = "probabilities" if {"proba", "y_proba"} & set(names) else "scores"
+    values, labels = _check(kind)
+    X, y = (values, labels) if kind == "probabilities" else _check()
+    documents = _check("tokens")[0]
+    data = {
+        "X": X, "y": y, "image": (X - X.min()) / np.ptp(X), "x": X[:, 0], "signal": X[:, 0], "binary": _binary(X),
+        "y_true": labels, "y_pred": np.roll(labels, 1), "y_score": values, "y_proba": values,
+        "proba": values, "scores": values, "p_values": values,
+        "labels": y, "labels_true": y, "labels_pred": np.roll(y, 1),
+        "sensitive": np.arange(len(labels)) % 2, "A": _check("graph")[0], "sentences": documents,
+        "text": " ".join(documents[0]), "word": documents[0][0],
+    }
+    return [data[n] for n in names] if set(names) <= set(data) else None

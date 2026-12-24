@@ -13,7 +13,7 @@ from nupyml import nn
 from nupyml.registry import all_estimators, all_modules
 
 from persistence_cases import same
-from seeding_cases import FUNCTIONS, UNLISTED, run, snapshot
+from seeding_cases import FUNCTIONS, UNLISTED, check_arguments, run, snapshot
 
 # Arguments with equal sizes where the class permits it, so equal shapes are frequent.
 _AE = {"n_features": 4, "latent_dim": 4, "hidden": (4, 4)}
@@ -197,27 +197,40 @@ def test_only_the_seed_decides_a_module(name):
     assert same(first, second) and not moved
 
 
-ESTIMATORS = {name: cls for name, cls in all_estimators()
-              if "random_state" in cls._get_param_names()}
+ESTIMATORS = dict(all_estimators())
+
+# Estimators that the check data cannot run.
+NOT_RUN = {
+    "pgm.MarkovRandomField": "has no fit: it is built from factors, not from data",
+}
 
 
 @pytest.mark.filterwarnings("ignore")
-@pytest.mark.parametrize("name", sorted(ESTIMATORS))
+@pytest.mark.parametrize("name", sorted(set(ESTIMATORS) - set(NOT_RUN)))
 def test_only_the_seed_decides_a_fit(name):
     (first, second), moved = under_two_global_seeds(lambda: run(name, ESTIMATORS[name]))
     assert same(first, second) and not moved
 
 
-def seeded_functions():
-    """The public functions of the subpackages that take a seed."""
-    found = set()
+def public_functions():
+    """The public functions of the subpackages, by ``<subpackage>.<name>``."""
+    found = {}
     for info in pkgutil.iter_modules(nupyml.__path__):
         module = importlib.import_module(f"nupyml.{info.name}")
         for attr in module.__dict__.get("__all__", ()):
             value = getattr(module, attr)
-            if inspect.isfunction(value) and {"rng", "random_state", "seed"} & set(
-                    inspect.signature(value).parameters):
-                found.add(f"{info.name}.{attr}")
+            if inspect.isfunction(value) and value not in found.values():
+                found[f"{info.name}.{attr}"] = value
+    return found
+
+
+def takes_a_seed(function):
+    return bool({"rng", "random_state", "seed"} & set(inspect.signature(function).parameters))
+
+
+def seeded_functions():
+    """The public functions of the subpackages that take a seed."""
+    found = {name for name, f in public_functions().items() if takes_a_seed(f)}
     return found - {"utils.check_random_state"}
 
 
@@ -236,3 +249,52 @@ CALLS = {**FUNCTIONS, **UNLISTED}
 def test_only_the_seed_decides_a_call(name, seed):
     (first, second), moved = under_two_global_seeds(lambda: snapshot(CALLS[name](seed)))
     assert same(first, second) and not moved
+
+
+def required(function):
+    return [p.name for p in inspect.signature(function).parameters.values()
+            if p.default is p.empty and p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)]
+
+
+# A function without a seed runs when the check data holds each argument that it needs.
+# The others need something else, such as a model, a callable or a cost matrix.
+UNSEEDED = {name: f for name, f in public_functions().items()
+            if not takes_a_seed(f) and check_arguments(required(f)) is not None}
+
+# The check data has the parameter names of these functions, but not the values.
+_CANNOT = {
+    "negative features": ["feature_selection.chi2"],
+    "one label for each node": ["graph.modularity"],
+    "three colour channels": [f"image.{n}" for n in (
+        "rgb_to_gray", "rgb_to_hsv", "hsv_to_rgb", "rgb_to_ycbcr", "ycbcr_to_rgb",
+        "rgb_to_lab")],
+    "one column of binary probabilities": ["metrics.brier_score_loss",
+                                           "metrics.calibration_curve"],
+    "one column of scores for each class": ["metrics.top_k_accuracy_score"],
+    "label sequences": ["metrics.chunk_f1"],
+    "integer columns": ["pgm.chow_liu", "pgm.hill_climb_structure"],
+    "a signal longer than 90 samples": [f"signal.{n}" for n in (
+        "stft", "spectrogram", "mel_spectrogram", "mfcc", "plp", "detect_endpoints", "yin")],
+    "two or more groups as separate arguments": [
+        "stats.kruskal_wallis", "stats.levene", "stats.bartlett", "utils.unique_labels"],
+    "a long text": ["text.text_tiling"],
+    "sentences as strings": ["text.luhn_scores", "text.luhn_summary"],
+    "two strings": ["text.normalized_compression_distance"],
+}
+NOT_CALLED = {name: reason for reason, names in _CANNOT.items() for name in names}
+
+
+@pytest.mark.filterwarnings("ignore")
+@pytest.mark.parametrize("name", sorted(set(UNSEEDED) - set(NOT_CALLED)))
+def test_two_calls_of_a_function_agree(name):
+    function = UNSEEDED[name]
+    (first, second), moved = under_two_global_seeds(
+        lambda: snapshot(function(*check_arguments(required(function)))))
+    assert same(first, second) and not moved
+
+
+@pytest.mark.filterwarnings("ignore")
+@pytest.mark.parametrize("name", sorted(NOT_CALLED))
+def test_a_function_that_is_not_called_cannot_run(name):
+    with pytest.raises(Exception):
+        UNSEEDED[name](*check_arguments(required(UNSEEDED[name])))
