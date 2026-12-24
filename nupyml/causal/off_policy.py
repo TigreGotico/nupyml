@@ -38,10 +38,12 @@ def self_normalized_ips(rewards, logged_propensity, target_propensity):
         For bad input, and when all weights are zero: the log then says nothing
         about the target policy.
 
-    Hesterberg, T. (1995). Weighted average importance sampling and defensive
-    mixture distributions. Swaminathan, A. and Joachims, T. (2015). The
-    self-normalized estimator for counterfactual learning. Only the estimator
-    of the second work is here, not its learning method (Norm-POEM).
+    Swaminathan, A. and Joachims, T. (2015). The self-normalized estimator for
+    counterfactual learning. Only the estimator of that work is here, not its
+    learning method (Norm-POEM). It names Trotter, H. F. and Tukey, J. W.
+    (1956), Conditional Monte Carlo for normal samples, as the source of the
+    estimator, and Hesterberg, T. (1995), Weighted average importance sampling
+    and defensive mixture distributions, for its accuracy.
     """
     rewards, logged, target = (
         check_array(v, ensure_2d=False)
@@ -97,8 +99,9 @@ def switch_estimator(rewards, actions, logging_policy, target_policy,
         The threshold. None picks the one that minimises the estimated variance
         plus the square of an upper bound on the bias.
     max_reward : float or array of shape (n, n_actions), optional
-        Upper bound of the reward. Needed when ``tau`` is None; the rewards and
-        the predictions must then lie in ``[0, max_reward]``.
+        Upper bound of the reward, for each context and action when it is an
+        array. Needed when ``tau`` is None; each reward and each prediction must
+        then lie between 0 and the bound of its own action.
     doubly_robust : bool
         Use SWITCH-DR.
 
@@ -165,8 +168,8 @@ def switch_estimator(rewards, actions, logging_policy, target_policy,
             raise ValueError("give max_reward so that tau can be selected")
         bound = np.broadcast_to(check_array(max_reward, ensure_2d=False),
                                 target.shape)
-        for values in (rewards[:, None], model):
-            if np.any(values < 0) or np.any(values > bound):
+        for values, limit in ((rewards, bound[rows, actions]), (model, bound)):
+            if np.any(values < 0) or np.any(values > limit):
                 raise ValueError("to select tau, rewards and predictions must "
                                  "lie in [0, max_reward]")
         # what a round gains when one more action goes to the weighted side

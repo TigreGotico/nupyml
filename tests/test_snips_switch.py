@@ -237,6 +237,9 @@ GOOD = dict(rewards=[1.0, 0.0], actions=[0, 1],
     (dict(logging_policy=[[0.0, 1.0], [0.5, 0.5]]), "probability 0"),
     (dict(logging_policy=[[1.0, 0.0], [1.0, 0.0]],
           target_policy=[[1.0, 0.0], [1.0, 0.0]]), "probability 0"),
+    # the logged action has support, another action of the target has none
+    (dict(logging_policy=[[1.0, 0.0], [0.5, 0.5]],
+          target_policy=[[0.5, 0.5], [0.0, 1.0]]), "probability 0"),
     (dict(rewards=[np.nan, 0.0]), "NaN"),
     (dict(reward_predictions=[[0.5, 0.5]]), "reward_predictions"),
     (dict(max_reward=None), "max_reward"),
@@ -283,3 +286,18 @@ def test_switch_takes_the_largest_of_equal_thresholds():
     _, tau = switch_estimator([0.0], [0], [[0.25, 0.75]], [[0.5, 0.5]],
                               max_reward=0.0)
     assert tau == 2.0
+
+
+def test_switch_reward_bound_is_the_bound_of_the_logged_action():
+    """R_max(x, a) of the paper: a reward is checked against its own action."""
+    policy = [[0.5, 0.5], [0.5, 0.5]]
+    bound = np.array([[1.0, 5.0], [1.0, 5.0]])
+    value, tau = switch_estimator([3.0, 0.5], [1, 0], policy, policy,
+                                  max_reward=bound)
+    # all weights are 1, so the only unbiased choice is IPS: (3 + 0.5) / 2
+    assert (value, tau) == (pytest.approx(1.75), 1.0)
+    with pytest.raises(ValueError, match="lie in"):
+        switch_estimator([3.0, 0.5], [0, 0], policy, policy, max_reward=bound)
+    with pytest.raises(ValueError, match="lie in"):
+        switch_estimator([0.5, 0.5], [0, 0], policy, policy,
+                         [[2.0, 0.0], [0.0, 0.0]], max_reward=bound)

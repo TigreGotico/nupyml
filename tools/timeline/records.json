@@ -5053,6 +5053,20 @@
    "year": 1967
   }
  ],
+ "conditional monte carlo for normal samples|trotter|1956": [
+  {
+   "authors": [
+    "H. F. Trotter",
+    "J. W. Tukey"
+   ],
+   "pages": "64-79",
+   "title": "Conditional Monte Carlo for Normal Samples",
+   "type": "book-chapter",
+   "venue": "Symposium on Monte Carlo Methods",
+   "via": "reference",
+   "year": 1956
+  }
+ ],
  "conditional neural processes|garnelo|2018": [
   {
    "arxiv": "1807.01613",
