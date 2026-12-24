@@ -30,3 +30,23 @@ jobs:
       install_extras: 'test'
       test_path: 'tests/test_export_torch.py tests/test_export_torch_absent.py tests/test_export_loom_script.py tests/test_docs.py'
       pr_comment: false
+
+  # The lowest numpy and scipy that pyproject.toml permits, read from that file.
+  lowest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install with the lowest numpy and scipy
+        run: |
+          pip install uv
+          uv pip compile pyproject.toml --system --resolution lowest-direct -o lowest.txt
+          uv pip install --system ".[test]" -r lowest.txt
+          python -c 'import numpy, scipy; print("numpy", numpy.__version__, "scipy", scipy.__version__)'
+      - name: Run Tests
+        run: pytest tests
