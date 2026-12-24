@@ -32,6 +32,10 @@ class CoClusteringCF(BaseEstimator):
     the user's and item's own biases relative to their clusters. Fast, and a
     strong baseline that needs no gradient training. Clusters are found by k-means
     on the users' and items' rating vectors.
+
+    A user or an item with no rating is in a cluster by chance, so the formula is
+    not used. The prediction is the average of the known one, or the global mean
+    when both have no rating.
     """
 
     def __init__(self, n_user_clusters=3, n_item_clusters=3, random_state=None):
@@ -69,6 +73,11 @@ class CoClusteringCF(BaseEstimator):
     def predict(self, user, item):
         if user >= self.R_.shape[0] or item >= self.R_.shape[1]:
             return float(self.global_mean_)
+        # the average of an id with no rating is the global mean
+        if not self.M_[user].any():
+            return float(self.item_avg_[item])
+        if not self.M_[:, item].any():
+            return float(self.user_avg_[user])
         gu, gi = self.ug_[user], self.ig_[item]
         return float(self.cocluster_[(gu, gi)]
                      + (self.user_avg_[user] - self.uc_avg_[gu])

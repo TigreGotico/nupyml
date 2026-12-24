@@ -146,6 +146,8 @@ class ALS(BaseEstimator):
 
     This version handles explicit ratings on a dense-ish matrix for clarity; the
     implicit-feedback weighting is the standard extension.
+
+    A user or an item with no rating has no factors: each prediction with it is 0.
     """
 
     def __init__(self, n_factors=10, reg=0.1, n_iter=20, random_state=None):
@@ -169,6 +171,9 @@ class ALS(BaseEstimator):
 
         self.P_ = rng.normal(0, 0.1, size=(n_users, self.n_factors))
         self.Q_ = rng.normal(0, 0.1, size=(n_items, self.n_factors))
+        # no factor for an id with no rating: the solves below never visit it
+        self.P_[~M.any(axis=1)] = 0.0
+        self.Q_[~M.any(axis=0)] = 0.0
         eye = self.reg * np.eye(self.n_factors)
         self.history_ = []
 
@@ -225,6 +230,11 @@ class BPR(BaseEstimator):
     positive-only problem tractable, and is why BPR scales to huge implicit
     datasets.
 
+    A user with no interaction has no factors: each score is 0, and the order
+    that ``recommend`` gives does not depend on the seed. An item with no
+    interaction has a learned vector, because it is a possible negative for each
+    user.
+
     Rendle et al. (2009).
     """
 
@@ -250,6 +260,9 @@ class BPR(BaseEstimator):
 
         self.P_ = rng.normal(0, 0.1, size=(n_users, self.n_factors))
         self.Q_ = rng.normal(0, 0.1, size=(n_items, self.n_factors))
+        # no factor for a user with no pair. An item with no pair keeps its vector:
+        # the negative samples train it
+        self.P_[np.setdiff1d(np.arange(n_users), list(self.user_items_))] = 0.0
         lr, reg = self.learning_rate, self.reg
 
         for _ in range(self.n_epochs):
@@ -326,6 +339,9 @@ class FactorizationMachine(BaseEstimator):
     numbers from 0 to 1: the probability of class 1. The columns of
     ``predict_proba`` follow ``classes_``.
 
+    A feature that is zero in each training row, such as the one-hot column of an
+    id with no rating, has no factors. It does not change a prediction.
+
     Rendle (2010). Toulis and Airoldi (2017), "Asymptotic and finite-sample
     properties of estimators based on stochastic gradients", Annals of
     Statistics 45(4).
@@ -373,6 +389,8 @@ class FactorizationMachine(BaseEstimator):
         self.w0_ = 0.0
         self.w_ = np.zeros(d)
         self.V_ = rng.normal(0, 0.1, size=(d, self.n_factors))
+        # no factor for a column with no data: no gradient ever reaches it
+        self.V_[~X.any(axis=0)] = 0.0
         lr, reg = self.learning_rate, self.reg
         y = np.asarray(y, float)
         if not np.isfinite(y).all():
@@ -444,6 +462,9 @@ class SVDpp(BaseEstimator):
     the paper. ``J`` is 1 for each bias, ``q[i]`` for ``p[u]``, ``p_eff(u)`` for
     ``q[i]`` and ``|N(u)|^{-1/2} * q[i]`` for each ``y_j``. The same limits and
     errors apply.
+
+    A user or an item with no rating has no factors: the prediction is the global
+    mean plus the bias of the known one.
 
     Koren (2008).
     """

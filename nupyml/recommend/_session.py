@@ -27,6 +27,9 @@ class GRU4Rec(BaseEstimator):
 
     ``fit`` takes sessions (lists of item ids); ``recommend`` returns the top-k
     next items for a session prefix.
+
+    An item that is never before another item in a training session has no
+    embedding: in a prefix, the GRU reads a zero vector for it.
     """
 
     _estimator_tags = {"input": "ids"}
@@ -61,6 +64,9 @@ class GRU4Rec(BaseEstimator):
         opt = nn.Adam(self._params(), lr=self.lr)
         loss_fn = nn.CrossEntropyLoss()
         sessions = [list(s) for s in sessions if len(s) >= 2]
+        # no embedding for an item that is never an input: training never reads it
+        inputs = [i for s in sessions for i in s[:-1]]
+        self.embed_.weight.data[np.setdiff1d(np.arange(self.n_items), inputs)] = 0.0
         for _ in range(self.epochs):
             rng.shuffle(sessions)
             for s in sessions:

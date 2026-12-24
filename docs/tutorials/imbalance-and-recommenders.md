@@ -45,6 +45,20 @@ Balanced ensembles fold the balancing into the model. The majority class is neve
 
 `FactorizationMachine`, `MatrixFactorization` and `SVDpp` raise `ValueError` when a fit ends with parameters that are not finite. `MatrixFactorization` and `SVDpp` use the same kind of step, so ratings from 0 to 1000 need no scaling. With much larger ratings the fit stays finite, but it can be worse than the mean rating: scale them. A rating that is NaN or infinite raises `ValueError`.
 
+An id can be in the range of a fit and have no data. The result for it does not use a random start value:
+
+| Class | Id with no data | Result |
+| :--- | :--- | :--- |
+| `MatrixFactorization`, `SVDpp` | user or item with no rating | the global mean plus the bias of the known one |
+| `ALS` | user or item with no rating | 0 |
+| `BPR` | user with no interaction | the score of each item is 0 |
+| `FactorizationMachine` | column that is zero in each row | the column does not change a prediction |
+| `NeuralCF`, `DeepFM` | user or item with no rating | the global mean |
+| `CoClusteringCF` | user or item with no rating | the average of the known one, or the global mean |
+| `GRU4Rec` | item that is never before another item | the GRU reads a zero vector for it |
+
+In `BPR`, an item with no interaction has a learned vector, because each user can sample it as a negative. A model that an older version saved keeps its old values for these ids until you fit it again. `CoClusteringCF` is different: a saved model uses the rule above without a new fit.
+
 ## Ranking
 
 `LambdaMART` and `RankNet` learn to rank. The functions `ndcg_at_k`, `ndcg_from_scores`, `dcg_at_k`, `average_precision`, `mean_average_precision`, `mean_reciprocal_rank` and `hit_rate_at_k` judge an order.

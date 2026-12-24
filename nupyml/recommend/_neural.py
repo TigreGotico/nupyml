@@ -31,6 +31,9 @@ class NeuralCF(BaseEstimator):
     affinities (a user who likes A and B but not their "average") that a dot
     product cannot represent -- the reason neural CF can beat classic MF given
     enough interaction data.
+
+    A user or an item with no rating has no embedding: the prediction is the
+    global mean.
     """
 
     def __init__(self, n_factors=16, hidden=(32, 16), epochs=30, lr=0.01,
@@ -60,6 +63,9 @@ class NeuralCF(BaseEstimator):
         U = np.array([u for u, _, _ in triples])
         I = np.array([i for _, i, _ in triples])
         R = np.array([r for _, _, r in triples])
+        # a zero row marks an id with no rating; training never reads it
+        self.user_emb_.weight.data[np.setdiff1d(np.arange(nu), U)] = 0.0
+        self.item_emb_.weight.data[np.setdiff1d(np.arange(ni), I)] = 0.0
         self.global_mean_ = float(R.mean())
         n = len(R)
         for _ in range(self.epochs):
@@ -78,7 +84,9 @@ class NeuralCF(BaseEstimator):
         return self.mlp_(e).reshape(-1)
 
     def predict(self, user, item):
-        if user >= self.n_users_ or item >= self.n_items_:
+        if (user >= self.n_users_ or item >= self.n_items_
+                or not self.user_emb_.weight.data[user].any()
+                or not self.item_emb_.weight.data[item].any()):
             return self.global_mean_
         return float(self._forward([user], [item]).data[0]) + self.global_mean_
 
@@ -93,6 +101,9 @@ class DeepFM(BaseEstimator):
     interactions jointly with no manual feature engineering and no separate
     pre-training. Here the "features" are the user and item ids; the FM component
     is the dot product plus biases, the deep component an MLP over the embeddings.
+
+    A user or an item with no rating has no embedding: the prediction is the
+    global mean.
     """
 
     def __init__(self, n_factors=16, hidden=(32,), epochs=30, lr=0.01,
@@ -125,6 +136,9 @@ class DeepFM(BaseEstimator):
         U = np.array([u for u, _, _ in triples])
         I = np.array([i for _, i, _ in triples])
         R = np.array([r for _, _, r in triples])
+        # a zero row marks an id with no rating; training never reads it
+        self.user_emb_.weight.data[np.setdiff1d(np.arange(nu), U)] = 0.0
+        self.item_emb_.weight.data[np.setdiff1d(np.arange(ni), I)] = 0.0
         self.global_mean_ = float(R.mean())
         n = len(R)
         for _ in range(self.epochs):
@@ -145,7 +159,9 @@ class DeepFM(BaseEstimator):
         return fm + deep                              # low-order FM + high-order deep
 
     def predict(self, user, item):
-        if user >= self.n_users_ or item >= self.n_items_:
+        if (user >= self.n_users_ or item >= self.n_items_
+                or not self.user_emb_.weight.data[user].any()
+                or not self.item_emb_.weight.data[item].any()):
             return self.global_mean_
         return float(self._forward([user], [item]).data[0]) + self.global_mean_
 
