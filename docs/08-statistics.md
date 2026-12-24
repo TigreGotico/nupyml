@@ -1,7 +1,7 @@
 # Statistics and inference
 <!-- agent-hint
-covers: the stats package (regression with inference, diagnostics) and the inference package (MCMC, variational methods, conformal prediction)
-source: nupyml/stats/regression.py, nupyml/stats/diagnostics.py, nupyml/inference/
+covers: the stats package (regression with inference, diagnostics, hypothesis tests, p-value adjustment, model comparison) and the inference package (MCMC, variational methods, conformal prediction)
+source: nupyml/stats/, nupyml/inference/
 generated: no
 verify: PYTHONPATH=. python -m pytest tests/test_docs.py -q
 see: index.md
@@ -72,6 +72,64 @@ The tests that tell whether the assumptions of a regression hold.
 
 The tests compare these functions with closed-form values and with `scipy.stats`, not with statsmodels.
 
+### Which test for which question
+
+Each test returns `(statistic, p_value)`, except where the table says otherwise.
+
+| Question | Test |
+| :--- | :--- |
+| Do paired measurements differ, without a normal assumption? | `wilcoxon(x, y)` |
+| Do two independent groups differ? | `mann_whitney_u(x, y)` |
+| Do several independent groups differ? | `kruskal_wallis(a, b, c)` |
+| Do k models differ over n data sets? | `friedman(table)`, then `nemenyi(table)` for the pairs. `nemenyi` returns the mean ranks and a k x k table of p-values |
+| Do k models differ in right and wrong answers on the same items? | `cochran_q(table)` |
+| Do groups have the same variance? | `levene(a, b)`, with `center="median"` for skewed data. `bartlett(a, b)` for normal data only |
+| Are the rows and columns of a 2x2 table independent? | `fisher_exact(table)` |
+| Is a sample normal? | `anderson_darling(x)` for the tails, `lilliefors(x)` for the Kolmogorov-Smirnov distance |
+| Do two classifiers have the same error rate on one test set? | `mcnemar(y, pred_a, pred_b)` |
+| Do two systems differ on a metric such as F1 or BLEU? | `approximate_randomisation_test(y, pred_a, pred_b, metric)`. `paired_bootstrap_interval` returns the difference and its interval |
+| Do two learning algorithms differ on one data set? | `five_by_two_cv(model_a, model_b, X, y)` |
+| Do two ROC areas on the same items differ? | `delong_test(y, score_a, score_b)` |
+
+Rank tests give tied values the mean of their ranks. The exact p-values count all arrangements of those ranks, so they are exact with ties too. `method="auto"` selects the exact law for small samples. Each docstring states the limit, the tie correction and the continuity correction.
+
+### Many tests at once
+
+Each function takes an array of p-values and returns the adjusted values in the same order.
+
+| Function | Controls |
+| :--- | :--- |
+| `holm` | The chance of one false positive, under any dependence. `bonferroni` does the same with less power |
+| `hochberg` | The same, with more power, for independent or positively dependent tests |
+| `benjamini_hochberg` | The share of false positives among the rejections, for independent or positively dependent tests |
+| `benjamini_yekutieli` | The same share under any dependence |
+
+```python
+from nupyml.stats import friedman, holm, mcnemar, nemenyi, wilcoxon
+
+# accuracy of three models on eight data sets
+scores = np.array([[.81, .79, .70], [.92, .90, .85], [.77, .78, .69], [.88, .84, .80],
+                   [.69, .66, .61], [.95, .93, .94], [.73, .70, .68], [.84, .80, .76]])
+print(np.round(friedman(scores), 4))
+ranks, p = nemenyi(scores)
+print(ranks)
+print(p.round(3))
+pairs = [wilcoxon(scores[:, a], scores[:, b])[1] for a, b in ((0, 1), (0, 2), (1, 2))]
+print(holm(pairs).round(4))
+
+y = np.ones(40, int)
+a, b = y.copy(), y.copy()
+a[:3], b[3:15] = 0, 0
+print(np.round(mcnemar(y, a, b), 4))
+# [1.225e+01 2.200e-03]
+# [2.875 2.    1.125]
+# [[1.    0.187 0.001]
+#  [0.187 1.    0.187]
+#  [0.001 0.187 1.   ]]
+# [0.0312 0.0234 0.0312]
+# [3.     0.0352]
+```
+
 ## inference: Bayesian and distribution-free uncertainty
 
 ### Sampling and approximate inference
@@ -95,10 +153,20 @@ Conformal prediction wraps any model and gives prediction intervals or label set
 | `ConformalizedQuantileRegression` | Intervals with adaptive width and exact finite-sample coverage, from a pair of quantile regressors |
 | `VennAbersCalibrator` | Probabilities as an interval `[p0, p1]`. The width signals the certainty of the calibration |
 | `AdaptiveConformalInference` | Online conformal inference that keeps the long-run miss rate on target when the stream drifts |
-| `APS`, `RAPS` | Adaptive prediction sets for classification |
+| `APS`, `RAPS` | Adaptive prediction sets for classification. See the forms below the table |
 | `JackknifePlus` | Jackknife+ and CV+ without a held-out split |
-| `EnbPI` | Intervals for time series |
+| `EnbPI` | Intervals for time series. `update(X, y)` replaces the oldest residuals by those of new rows |
 | `DeepEnsemble` | Epistemic uncertainty from an ensemble |
+
+`APS` and `RAPS` have three forms. Each covers the target or more:
+
+| Parameters | Coverage | Sets |
+| :--- | :--- | :--- |
+| default | A little above the target on easy data, with no upper bound | The most likely label is in each set |
+| `allow_empty=True` | At most `1 / (n + 1)` above the target for `n` calibration rows, when no two scores are equal | The smallest sets. Some are empty |
+| `randomized=False` | Often near 1 | The largest sets, never empty |
+
+The first two forms use random numbers, so a second `predict_set` call can give another set for the same row. A model with the same seed gives the same sequence of sets. When the classifier gives probability 0 to the true label in more than `alpha` of the rows, each `APS` set holds every class. `RAPS` adds these labels by rank, so its sets can be smaller.
 
 `ConformalRegressor(estimator, calibration_fraction=0.3)` holds out part of the data to calibrate. The call `predict_interval(X, coverage=0.9)` returns the lower and upper bounds. The guarantee is on the average over data sets. The coverage of one data set is close to the target but not equal to it.
 

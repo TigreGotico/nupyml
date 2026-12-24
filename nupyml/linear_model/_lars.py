@@ -11,6 +11,7 @@ from ..base import (BaseEstimator, RegressorMixin, ClassifierMixin,
                     check_is_fitted)
 from ..preprocessing import LabelEncoder
 from ..utils import check_X_y, check_array, check_random_state
+from ._ridge import solve_ridge
 
 
 class Lars(BaseEstimator, RegressorMixin):
@@ -284,6 +285,9 @@ class RidgeClassifier(BaseEstimator, ClassifierMixin):
 
     Multiclass is one-vs-all: fit K regressions, one per class against the rest,
     and predict the class whose regressor scores highest.
+
+    A sparse X stays sparse, and the K problems share one system, so this is a
+    fast first model for text with many classes.
     """
 
     def __init__(self, alpha=1.0, fit_intercept=True):
@@ -291,18 +295,18 @@ class RidgeClassifier(BaseEstimator, ClassifierMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y):
-        X, y = check_X_y(X, y, accept_sparse="dense")
+        X, y = check_X_y(X, y, accept_sparse=True)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
         y_idx = self._le.transform(y)
         k = len(self.classes_)
 
-        self._mean = X.mean(axis=0) if self.fit_intercept else np.zeros(X.shape[1])
+        self._mean = np.asarray(X.mean(axis=0)).ravel() if self.fit_intercept \
+            else np.zeros(X.shape[1])
         if k == 1:       # no boundary: a negative score for each row gives the class
             self.coef_ = np.zeros((1, X.shape[1]))
             self.intercept_ = np.array([-1.0])
             return self
-        Xc = X - self._mean
 
         # one-vs-all targets in {-1, +1}; binary needs just one column
         if k == 2:
@@ -311,10 +315,9 @@ class RidgeClassifier(BaseEstimator, ClassifierMixin):
             T = np.full((len(y), k), -1.0)
             T[np.arange(len(y)), y_idx] = 1.0
 
-        # the ridge normal equations, solved once for all K columns at once
-        A = Xc.T @ Xc + self.alpha * np.eye(Xc.shape[1])
-        self.coef_ = np.linalg.solve(A, Xc.T @ T).T
         self.intercept_ = T.mean(axis=0) if self.fit_intercept else np.zeros(T.shape[1])
+        # one system for all K columns at once
+        self.coef_ = solve_ridge(X, T - self.intercept_, self.alpha, self._mean).T
         return self
 
     def decision_function(self, X):
