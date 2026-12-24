@@ -108,7 +108,8 @@ def test_rocket_classifier_gives_the_one_class():
 OTHER_DATA = {
     "embed.LabelGuidedEmbeddings", "fairness.ExponentiatedGradientReduction",
     "fairness.ThresholdOptimizer", "image.HOGDetector", "image.LBPFaceRecognizer",
-    "multiclass.ClassifierChain", "multiclass.MultiOutputClassifier", "text.GzipClassifier",
+    "multiclass.ClassifierChain", "multiclass.MultiOutputClassifier", "nn.AttentionMILClassifier",
+    "text.GzipClassifier",
     "text.FastTextClassifier",
     "text.YarowskyDecisionList", "tsclass.BOSS", "tsclass.ShapeletTransformClassifier",
 }
@@ -137,6 +138,7 @@ SERIES = np.random.default_rng(1).standard_normal((20, 40))
 FACES = np.random.default_rng(2).standard_normal((20, 12, 12))
 IMAGES = np.random.default_rng(1).standard_normal((20, 16, 16))
 RECORDS = [{"a": str(i % 3), "b": str(i % 2)} for i in range(20)]
+BAGS = [row[None] for row in X]
 # name: data, more arguments of fit, more arguments of predict, targets for each row
 OTHER_CALLS = {
     "embed.LabelGuidedEmbeddings": (RECORDS, (), (), 1),
@@ -149,6 +151,7 @@ OTHER_CALLS = {
     "text.FastTextClassifier": (["play a song", "stop"] * 10, (), (), 1),
     "image.HOGDetector": (IMAGES, (), (), 1),
     "text.YarowskyDecisionList": (["play a song", "stop"] * 10, (), (), 1),
+    "nn.AttentionMILClassifier": (BAGS, (), (), 1),
     "tsclass.BOSS": (SERIES, (), (), 1),
     "tsclass.ShapeletTransformClassifier": (SERIES, (), (), 1),
 }

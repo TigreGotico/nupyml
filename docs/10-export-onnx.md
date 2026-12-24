@@ -129,9 +129,9 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 
 ## Exported classes
 
-`benchmarks/onnx_support.py` exports one model for each row and compares onnxruntime with nupyml on an input that differs from the example. `nupyml.nn` has 181 public module classes: 52 export, 6 raise an error, and 123 have no row in the script. Of those 123, 71 are losses, which take a target and are not part of a deployed model.
+`benchmarks/onnx_support.py` exports one model for each row and compares onnxruntime with nupyml on an input that differs from the example. `nupyml.nn` has 182 public module classes: 53 export, 6 raise an error, and 123 have no row in the script. Of those 123, 71 are losses, which take a target and are not part of a deployed model.
 
-![Largest float32 difference between onnxruntime and nupyml for the 52 exported classes: the largest is DeepSets at 2.7e-06, and the test limit is 1.0e-04.](img/onnx_parity.png)
+![Largest float32 difference between onnxruntime and nupyml for the 53 exported classes: the largest is DeepSets at 2.7e-06, and the test limit is 1.0e-04.](img/onnx_parity.png)
 
 `img/plot_onnx_parity.py` makes this figure and the two tables from `benchmarks/results/onnx_support.json`.
 
@@ -171,6 +171,7 @@ print(bool(np.abs(again(x).data - model(x).data).max() < 1e-6))
 | `Embedding` | 9.5e-08 | 0.0e+00 |
 | `BatchNorm1d` | 9.4e-08 | 0.0e+00 |
 | `SELU` | 9.4e-08 | 2.2e-16 |
+| `AttentionMILPooling` | 9.3e-08 | 2.2e-16 |
 | `SiLU` | 9.2e-08 | 1.7e-16 |
 | `Tanh` | 8.9e-08 | 1.1e-16 |
 | `Sequential` | 8.8e-08 | 2.2e-16 |
