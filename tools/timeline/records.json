@@ -8777,6 +8777,22 @@
    "year": 1950
   }
  ],
+ "error tolerant finite state recognition with applications to morphological analysis and sp|oflazer|1996": [
+  {
+   "acl": "J96-1003",
+   "authors": [
+    "Kemal Oflazer"
+   ],
+   "doi": "",
+   "pages": "73-89",
+   "publisher": "MIT Press",
+   "title": "Error-tolerant Finite-state Recognition with Applications to Morphological Analysis and Spelling Correction",
+   "type": "proceedings-article",
+   "venue": "Computational Linguistics",
+   "via": "acl",
+   "year": 1996
+  }
+ ],
  "estimates of the regression coefficient based on kendall s tau|sen|1968": [
   {
    "authors": [
@@ -9653,6 +9669,38 @@
    "year": 1995
   }
  ],
+ "fast string correction with levenshtein automata|schulz|2001": [
+  {
+   "authors": [
+    "Klaus U. Schulz",
+    "Stoyan Mihov"
+   ],
+   "title": "Fast String Correction with Levenshtein-Automata",
+   "type": "report",
+   "url": "https://www.cis.lmu.de/download/cis-berichte/01-127.pdf",
+   "venue": "CIS-Bericht-01-127, University of Munich",
+   "via": "read",
+   "year": 2001
+  }
+ ],
+ "fast string correction with levenshtein automata|schulz|2002": [
+  {
+   "authors": [
+    "Klaus U. Schulz",
+    "Stoyan Mihov"
+   ],
+   "doi": "10.1007/s10032-002-0082-8",
+   "issue": "1",
+   "pages": "67-85",
+   "publisher": "Springer Science and Business Media LLC",
+   "title": "Fast string correction with Levenshtein automata",
+   "type": "journal-article",
+   "venue": "International Journal on Document Analysis and Recognition",
+   "via": "crossref",
+   "volume": "5",
+   "year": 2002
+  }
+ ],
  "fast subtree kernels on graphs|shervashidze|2009": [
   {
    "authors": [
@@ -9685,6 +9733,25 @@
    "venue": "arXiv",
    "via": "arxiv",
    "year": 2008
+  }
+ ],
+ "fastgrnn a fast accurate stable and tiny kilobyte sized gated recurrent neural network|kusupati|2018": [
+  {
+   "arxiv": "1901.02358",
+   "authors": [
+    "Aditya Kusupati",
+    "Manish Singh",
+    "Kush Bhatia",
+    "Ashish Kumar",
+    "Prateek Jain",
+    "Manik Varma"
+   ],
+   "journal_ref": "",
+   "title": "FastGRNN: A Fast, Accurate, Stable and Tiny Kilobyte Sized Gated Recurrent Neural Network",
+   "type": "preprint",
+   "venue": "arXiv",
+   "via": "arxiv",
+   "year": 2019
   }
  ],
  "feature bagging for outlier detection|lazarevic|2005": [
@@ -19760,6 +19827,25 @@
    "venue": "Text Summarization Branches Out",
    "via": "acl",
    "year": 2004
+  }
+ ],
+ "rulegrowth mining sequential rules common to several sequences by pattern growth|fournier viger|2011": [
+  {
+   "authors": [
+    "Philippe Fournier-Viger",
+    "Roger Nkambou",
+    "Vincent Shin-Mu Tseng"
+   ],
+   "doi": "10.1145/1982185.1982394",
+   "issue": "",
+   "pages": "956-961",
+   "publisher": "ACM",
+   "title": "RuleGrowth: mining sequential rules common to several sequences by pattern-growth",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 2011 ACM Symposium on Applied Computing",
+   "via": "crossref",
+   "volume": "",
+   "year": 2011
   }
  ],
  "rusboost improving classification performance when training data is skewed|seiffert|2008": [

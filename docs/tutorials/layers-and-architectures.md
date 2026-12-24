@@ -36,7 +36,7 @@ print(out.shape, len(list(model.parameters())))
 | Weight normalisation | `WeightNorm`, `SpectralNorm`, which wrap a `Linear` or `Conv2d` layer |
 | Activation and gating | `ReLU`, `LeakyReLU`, `GELU`, `SiLU`, `Mish`, `ELU`, `SELU`, `Softplus`, `Tanh`, `Sigmoid`, `Softmax`, `GLU`, `SwiGLU`, `PReLU`, `Maxout`, `GumbelSoftmax`, `gumbel_softmax`, `FiLM` |
 | Regularisation | `Dropout`, `StochasticDepth` |
-| Sequence | `Embedding`, `RNN`, `GRU`, `LSTM`, `Bidirectional`, `CRF`, `SequenceTagger` |
+| Sequence | `Embedding`, `RNN`, `GRU`, `LSTM`, `FastGRNN`, `FastGRNNCell`, `Bidirectional`, `CRF`, `SequenceTagger` |
 | Attention | `MultiHeadAttention`, `TransformerEncoderLayer`, `TransformerDecoderLayer`, `PositionalEncoding`, `RotaryPositionalEmbedding`, `ALiBi`, `LinearAttention`, `RelativePositionAttention` |
 | Containers | `Module`, `Sequential`, `ModuleList`, `ReZero` |
 

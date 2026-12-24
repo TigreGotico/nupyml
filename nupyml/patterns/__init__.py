@@ -41,6 +41,7 @@ from .prefixspan import prefixspan
 from .gsp import gsp
 from .high_utility_itemset import high_utility_itemsets
 from .frequent_subgraphs import frequent_subgraphs
+from .rulegrowth import rulegrowth
 
 __all__ = ["apriori", "fpgrowth", "eclat", "association_rules",
-           "prefixspan", "gsp", "high_utility_itemsets", "frequent_subgraphs"]
+           "prefixspan", "gsp", "high_utility_itemsets", "frequent_subgraphs", "rulegrowth"]
