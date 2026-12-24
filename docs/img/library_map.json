@@ -124,7 +124,7 @@
    ],
    "summary": "Forecasting, series classification, sequence taggers, sequence distances and signal transforms",
    "classes": 45,
-   "functions": 34
+   "functions": 33
   },
   {
    "area": "Text and embeddings",
