@@ -1,8 +1,44 @@
 # Changelog
 
-## [4.22.0a5](https://github.com/TigreGotico/nupyml/tree/4.22.0a5) (2026-12-24)
+## [4.21.0a2](https://github.com/TigreGotico/nupyml/tree/4.21.0a2) (2026-12-24)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.17.0a2...4.22.0a5)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.21.0a1...4.21.0a2)
+
+## [4.21.0a1](https://github.com/TigreGotico/nupyml/tree/4.21.0a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.20.0a1...4.21.0a1)
+
+## [4.20.0a1](https://github.com/TigreGotico/nupyml/tree/4.20.0a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.19.0a2...4.20.0a1)
+
+## [4.19.0a2](https://github.com/TigreGotico/nupyml/tree/4.19.0a2) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.19.0a1...4.19.0a2)
+
+## [4.19.0a1](https://github.com/TigreGotico/nupyml/tree/4.19.0a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.18.2a1...4.19.0a1)
+
+## [4.18.2a1](https://github.com/TigreGotico/nupyml/tree/4.18.2a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.18.1a2...4.18.2a1)
+
+## [4.18.1a2](https://github.com/TigreGotico/nupyml/tree/4.18.1a2) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.18.1a1...4.18.1a2)
+
+## [4.18.1a1](https://github.com/TigreGotico/nupyml/tree/4.18.1a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.18.0a1...4.18.1a1)
+
+## [4.18.0a1](https://github.com/TigreGotico/nupyml/tree/4.18.0a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.17.1a1...4.18.0a1)
+
+## [4.17.1a1](https://github.com/TigreGotico/nupyml/tree/4.17.1a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.17.0a2...4.17.1a1)
 
 **Merged pull requests:**
 
