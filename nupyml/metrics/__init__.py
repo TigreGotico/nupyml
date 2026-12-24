@@ -330,8 +330,9 @@ def r2_score(y_true, y_pred, sample_weight=None):
     ss_res = w @ (y_true - y_pred) ** 2
     ss_tot = w @ (y_true - np.average(y_true, axis=0, weights=w)) ** 2
     scores = np.where(ss_res > 0, 0.0, 1.0)
+    scores[np.isnan(ss_res)] = np.nan
     # the sum of squares of a constant column can be a rounding residue, not 0
-    varies = (np.ptp(y_true[w > 0], axis=0) != 0) & (ss_tot != 0)
+    varies = (np.ptp(y_true[w != 0], axis=0) != 0) & (ss_tot != 0)
     scores[varies] = 1.0 - ss_res[varies] / ss_tot[varies]
     return float(scores.mean())
 

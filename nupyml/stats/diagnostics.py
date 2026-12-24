@@ -98,7 +98,7 @@ def white_test(resid, X):
     fitted = Z @ beta
     ss_tot = np.sum((r2 - r2.mean()) ** 2)
     ss_res = np.sum((r2 - fitted) ** 2)
-    r_squared = 1 - ss_res / ss_tot if np.ptp(r2) and ss_tot > 0 else 0.0
+    r_squared = 1 - ss_res / ss_tot if ss_tot > 0 and np.ptp(r2) else 0.0
     stat = n * r_squared                             # n * R^2 ~ chi2
     df = Z.shape[1] - 1
     return float(stat), float(stats.chi2.sf(stat, df))

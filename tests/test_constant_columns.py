@@ -107,6 +107,7 @@ def test_a_column_with_a_variance_that_underflows():
     model = LinearDiscriminantAnalysis(shrinkage="auto").fit(table, [0, 0, 0, 1, 1, 1, 1])
     assert np.isfinite(model.predict_proba(table)).all()
     assert explained_variance_score(TINY, TINY * 1.001) == 1.0
+    assert r2_score(TINY, TINY * 1.001) == 1.0
     with pytest.raises(ValueError, match="constant"):
         lsuv([Tensor(np.zeros((1, 1)))], lambda X: [X], TINY[:, None], rng=0)
 
@@ -136,3 +137,21 @@ def test_explained_variance_ignores_a_constant_error():
 def test_explained_variance_of_no_rows_is_nan():
     with pytest.warns(RuntimeWarning):
         assert np.isnan(explained_variance_score([], []))
+
+
+@pytest.mark.parametrize("score", [r2_score, explained_variance_score])
+@pytest.mark.parametrize("value", [0.1, 1.0])
+def test_a_nan_prediction_of_a_constant_target_has_no_score(score, value):
+    y = np.full(7, value)
+    assert np.isnan(score(y, np.r_[np.nan, y[1:]]))
+
+
+def test_r2_with_negative_weights_only():
+    # the signs cancel: 1 - 1 / 0.5
+    assert r2_score([1.0, 2.0], [1.0, 3.0], sample_weight=[-1.0, -1.0]) == -1.0
+
+
+def test_white_test_and_meta_features_of_no_rows():
+    assert white_test([], np.empty((0, 1))) == (0.0, 1.0)
+    with pytest.warns(RuntimeWarning):
+        assert extract_meta_features(np.empty((0, 3)))["mean_abs_correlation"] == 0.0

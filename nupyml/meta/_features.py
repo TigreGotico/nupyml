@@ -42,7 +42,7 @@ def extract_meta_features(X, y=None):
 
 
 def _mean_abs_corr(X):
-    X = X[:, np.ptp(X, axis=0) > 0]     # a constant column has no correlation
+    X = X[:, (X != X[:1]).any(axis=0)]     # a constant column has no correlation
     if X.shape[1] < 2:
         return 0.0
     C = np.corrcoef(X, rowvar=False)
