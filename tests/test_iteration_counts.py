@@ -27,7 +27,7 @@ from nupyml.utils.estimator_checks import _fit, _make_data
 from seeding_cases import RUN, cheap
 
 COUNT = re.compile(r"max_iter|n_iter|n_init|n_steps|(n_)?generations|(n_)?epochs|cd_k|"
-                   r"n_rounds|(n_)?iterations|episodes")
+                   r"n_rounds|(n_)?iterations|episodes|n_trials|n_starts")
 
 def _on(data):
     """Fit on ``data(X, y)`` of the table that check_estimator gives a classifier."""

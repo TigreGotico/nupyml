@@ -324,6 +324,7 @@ class EllipticEnvelope(BaseEstimator, OutlierMixin):
         return support, loc, cov, det
 
     def fit(self, X, y=None):
+        _check_count(self.n_trials, "n_trials")
         _check_count(self.max_iter, "max_iter")
         X = check_array(X)
         rng = check_random_state(self.random_state)
