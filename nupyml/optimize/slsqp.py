@@ -2,12 +2,12 @@
 import numpy as np
 
 
-def _independent(J, c, slack):
+def _independent(J, c, x, tol):
     """A matrix ``R`` such that ``R J`` has independent rows and ``R J d = -R c`` has the
     solutions of ``J d = -c``, or None when the rows of ``J`` are independent already.
 
     The rank does not depend on the length of each row. It raises ``RuntimeError`` when
-    the planes ``J d = -c`` are further than ``slack`` from a common point."""
+    no ``d`` brings each plane within ``tol``, plus rounding, of its place."""
     length = np.linalg.norm(J, axis=1)
     length = np.where(length > 0, length, 1)
     unit = J / length[:, None]
@@ -16,7 +16,10 @@ def _independent(J, c, slack):
         return None
     basis = np.linalg.svd(unit)[0][:, :rank]
     gap = c / length
-    if np.linalg.norm(gap - basis @ (basis.T @ gap)) > slack:
+    # The rounding error of c grows with the variables of its row, and that of the
+    # projection with the gap. A large variable of another row gives no slack.
+    slack = max(tol, 1e-13) + 1e-13 * (np.abs(unit) @ np.abs(x) + np.abs(gap).max())
+    if (np.abs(gap - basis @ (basis.T @ gap)) > slack).any():
         raise RuntimeError("the gradients of the constraints are not independent here, and "
                            "no step meets all the constraints; they may contradict each other")
     return basis.T / length
@@ -70,7 +73,7 @@ def slsqp(f, grad, x0, eq_constraint, eq_jac, max_iter=100, tol=1e-8):
         # constraints into independent ones.
         R, A, b = None, J, c
         if len(c) and np.isfinite(J).all() and np.isfinite(c).all():
-            R = _independent(J, c, tol * (1 + np.linalg.norm(x)))
+            R = _independent(J, c, x, tol)
             if R is not None:
                 A, b = R @ J, R @ c
         # KKT system for min 0.5 d'B d + g'd  s.t.  A d = -b

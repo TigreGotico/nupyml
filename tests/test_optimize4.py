@@ -174,6 +174,30 @@ def test_slsqp_allows_a_constraint_that_follows_from_the_others(rows, values):
         assert np.allclose(x, nearest, atol=1e-7)
 
 
+@pytest.mark.parametrize("values, start", [
+    ([0, 5], [1e10, 2.5]),
+    ([1e9, 1e9 + 5], [1e9 + 2.5, 0]),
+], ids=["beside a large variable", "between large values"])
+def test_slsqp_raises_for_a_contradiction_at_a_large_x(values, start):
+    """The start is midway between the two planes, where the combined step is zero."""
+    row = [0.0, 1.0] if values[0] == 0 else [1.0, 0.0]
+    A, b, goal = np.array([row, row]), np.array(values, float), np.array(start, float)
+    with pytest.raises(RuntimeError, match="not independent here, and no step"):
+        slsqp(lambda x: np.sum((x - goal) ** 2), lambda x: 2 * (x - goal), goal,
+              lambda x: A @ x - b, lambda x: A)
+
+
+@pytest.mark.parametrize("tol", [1e-8, 1e-15])
+def test_slsqp_allows_a_redundant_constraint_with_a_large_value(tol):
+    """From 0, the rounding error of the two gaps is far above ``tol``."""
+    A, goal = np.array([[1, 2, 3], [0.1, 0.2, 0.3]]), np.array([1.0, 2.0, -0.5])
+    b = np.array([1e9, 1e8])
+    nearest = goal + np.linalg.pinv(A[:1]) @ (b[:1] - A[:1] @ goal)
+    x = slsqp(lambda x: np.sum((x - goal) ** 2), lambda x: 2 * (x - goal), np.zeros(3),
+              lambda x: A @ x - b, lambda x: A, tol=tol)
+    assert np.allclose(x, nearest, rtol=1e-9)
+
+
 def test_slsqp_allows_a_curved_constraint_twice():
     goal = np.array([1.0, 2.0, -0.5])
     x = slsqp(lambda x: np.sum((x - goal) ** 2), lambda x: 2 * (x - goal),
