@@ -181,6 +181,9 @@ class KNN(_Detector):
     be perfectly normal in a sparse region, yet KNN scores it high. That failure
     is exactly what LOF (in ``outlier``) fixes by comparing each point's density
     to its neighbours' rather than to a global scale.
+
+    ``n_neighbors`` is at most the number of training rows less one: with fewer
+    rows, the training rows and new rows are scored with that smaller number.
     """
 
     def __init__(self, n_neighbors=5, method="largest", contamination=0.1):
@@ -191,6 +194,8 @@ class KNN(_Detector):
     def fit(self, X):
         _check_count(self.n_neighbors, "n_neighbors")
         X = check_array(X)
+        if len(X) < 2:
+            raise ValueError(f"KNN needs at least 2 rows, got {len(X)}")
         self.X_train_ = X
         self._set_threshold(self.decision_function(X, _train=True))
         return self

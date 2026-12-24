@@ -6,8 +6,11 @@ from nupyml.anomaly.detectors import KNN
 from nupyml.anomaly.rejection import DeepKNNRejector
 from nupyml.cluster import SpectralClustering
 from nupyml.imbalance._selection import EditedNearestNeighbours
-from nupyml.manifold import Isomap, LocallyLinearEmbedding
+from nupyml.manifold import (UMAP, Isomap, LocallyLinearEmbedding, SpectralEmbedding,
+                             TSNEBarnesHut)
 from nupyml.neighbors import KNNDensity
+from nupyml.outlier import LocalOutlierFactor
+from nupyml.semi_supervised import LabelPropagation, LabelSpreading
 from nupyml.text.compression import GzipClassifier
 
 def table(n):
@@ -64,3 +67,50 @@ def test_knn_detector_uses_the_other_rows(n):
 def test_message_names_the_number_of_rows(make, message):
     with pytest.raises(ValueError, match=message):
         make()
+
+
+@pytest.mark.parametrize("make", [
+    lambda: KNN().fit(table(1)),
+    lambda: KNN(method="mean").fit(table(1)),
+    lambda: SpectralClustering(n_clusters=1, affinity="nearest_neighbors",
+                               n_neighbors=1).fit(table(1)),
+], ids=["KNN largest", "KNN mean", "SpectralClustering"])
+def test_one_row_has_no_neighbour(make):
+    with pytest.raises(ValueError, match="at least 2 rows, got 1"):
+        make()
+
+
+@pytest.mark.parametrize("n", [2, 4, 5])
+def test_knn_detector_scores_new_rows_with_the_number_of_the_training_rows(n):
+    X, new = np.arange(float(n))[:, None], np.array([[-1.0]])
+    # the distances from -1 are 1, 2, ..., n, and the (n - 1)-th is n - 1
+    np.testing.assert_allclose(KNN().fit(X).decision_function(new), [n - 1])
+
+
+@pytest.mark.parametrize("fit", [
+    lambda X: LocalOutlierFactor().fit(X),
+    lambda X: LocalOutlierFactor(novelty=True).fit(X),
+    lambda X: SpectralEmbedding().fit(X),
+    lambda X: TSNEBarnesHut(max_iter=2).fit(X),
+    lambda X: UMAP(n_epochs=2).fit_transform(X),
+    lambda X: LabelPropagation(kernel="knn").fit(X, [0]),
+    lambda X: LabelSpreading(kernel="knn").fit(X, [0]),
+], ids=["LOF", "LOF novelty", "SpectralEmbedding", "TSNEBarnesHut", "UMAP",
+        "LabelPropagation", "LabelSpreading"])
+def test_a_graph_of_one_row_names_the_rows(fit):
+    with pytest.raises(ValueError, match="at least 2 rows, got 1"):
+        fit(table(1))
+
+
+def test_two_rows_are_a_graph():
+    X, joined = table(2), 1.0 - np.eye(2)
+    # each row is the only neighbour of the other, so the densities are equal
+    np.testing.assert_allclose(LocalOutlierFactor().fit(X).negative_outlier_factor_, [-1, -1])
+    np.testing.assert_array_equal(SpectralEmbedding().fit(X).affinity_matrix_, joined)
+    clusters = SpectralClustering(affinity="nearest_neighbors", n_clusters=2, n_neighbors=1)
+    np.testing.assert_array_equal(clusters.fit(X).affinity_matrix_, joined)
+    for cls in (LabelPropagation, LabelSpreading):
+        np.testing.assert_array_equal(cls(kernel="knn").fit(X, [0, 1]).transduction_, [0, 1])
+    for model in (TSNEBarnesHut(max_iter=2), UMAP(n_epochs=2)):
+        Y = model.fit_transform(X)
+        assert Y.shape == (2, 2) and np.isfinite(Y).all()

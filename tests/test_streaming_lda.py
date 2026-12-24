@@ -26,9 +26,11 @@ def _batch(X, y, reg):
     means = np.array([X[y == c].mean(axis=0) for c in classes])
     R = X - means[np.searchsorted(classes, y)]
     cov = R.T @ R / max(len(X) - len(classes), 1) + reg * np.eye(X.shape[1])
-    coef = np.linalg.solve(cov, means.T).T
     priors = np.array([(y == c).mean() for c in classes])
-    return classes, means, cov, coef, -0.5 * (coef * means).sum(axis=1) + np.log(priors)
+    mean = X.mean(axis=0)
+    coef = np.linalg.solve(cov, (means - mean).T).T
+    intercept = -0.5 * (coef * (means - mean)).sum(axis=1) + np.log(priors) - coef @ mean
+    return classes, means, cov, coef, intercept
 
 
 def test_one_dimension_closed_form():
@@ -38,10 +40,11 @@ def test_one_dimension_closed_form():
         model.partial_fit([[x]], [label])
     np.testing.assert_allclose(model.means_, [[1.0], [12.0]])
     np.testing.assert_allclose(model.covariance_, [[5.0]])
-    np.testing.assert_allclose(model.coef_, [[0.2], [2.4]])
+    # the mean of all samples is 6.5, so the class means are at -5.5 and 5.5
+    np.testing.assert_allclose(model.coef_, [[-1.1], [1.1]])
     np.testing.assert_allclose(model.intercept_,
-                               np.array([-0.1, -14.4]) + np.log(0.5))
-    # the scores meet where 0.2 x - 0.1 = 2.4 x - 14.4, at x = 6.5
+                               np.array([4.125, -10.175]) + np.log(0.5))
+    # the scores meet where -1.1 x + 4.125 = 1.1 x - 10.175, at x = 6.5
     np.testing.assert_array_equal(model.predict([[6.4], [6.6]]), [0, 1])
     p = 1.0 / (1.0 + np.exp(2.4 * 7 - 14.4 - (0.2 * 7 - 0.1)))
     np.testing.assert_allclose(model.predict_proba([[7.0]]), [[p, 1 - p]])

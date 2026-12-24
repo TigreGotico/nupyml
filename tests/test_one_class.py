@@ -111,7 +111,8 @@ OTHER_DATA = {
     "multiclass.ClassifierChain", "multiclass.MultiOutputClassifier", "nn.AttentionMILClassifier",
     "text.GzipClassifier",
     "text.FastTextClassifier",
-    "text.YarowskyDecisionList", "tsclass.BOSS", "tsclass.ShapeletTransformClassifier",
+    "text.YarowskyDecisionList", "tsclass.BOSS", "tsclass.MiniRocketClassifier",
+    "tsclass.ShapeletTransformClassifier",
 }
 CLASSIFIERS = [
     pytest.param(cls, ARGUMENTS.get(name, {}), id=name)
@@ -153,6 +154,7 @@ OTHER_CALLS = {
     "text.YarowskyDecisionList": (["play a song", "stop"] * 10, (), (), 1),
     "nn.AttentionMILClassifier": (BAGS, (), (), 1),
     "tsclass.BOSS": (SERIES, (), (), 1),
+    "tsclass.MiniRocketClassifier": (SERIES, (), (), 1),
     "tsclass.ShapeletTransformClassifier": (SERIES, (), (), 1),
 }
 

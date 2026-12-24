@@ -452,7 +452,8 @@ class SpectralClustering(BaseEstimator, ClusterMixin):
 
     The affinity choice matters most. ``nearest_neighbors`` builds a sparse graph
     that follows the data's shape; ``rbf`` connects everything with decaying
-    weight, and its ``gamma`` decides what "near" means.
+    weight, and its ``gamma`` decides what "near" means. ``n_neighbors`` counts the
+    other rows and cannot be more than the number of rows.
 
     The solver is dense: the memory grows with ``n_samples ** 2`` and the time with
     ``n_samples ** 3``. ``random_state`` seeds the k-means step.
@@ -477,6 +478,8 @@ class SpectralClustering(BaseEstimator, ClusterMixin):
             if self.n_neighbors > n:
                 raise ValueError(f"Expected n_neighbors <= n_samples_fit, but n_neighbors = "
                                  f"{self.n_neighbors}, n_samples_fit = {n}")
+            if n < 2:
+                raise ValueError(f"nearest_neighbors needs at least 2 rows, got {n}")
             # a row has n - 1 others
             k = min(self.n_neighbors, n - 1)
             tree = cKDTree(X)

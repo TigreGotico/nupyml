@@ -153,6 +153,8 @@ class TSNEBarnesHut(BaseEstimator):
         X = check_array(X)
         if self.n_components != 2:
             raise ValueError("the Barnes-Hut approximation is 2-D only")
+        if len(X) < 2:
+            raise ValueError(f"TSNEBarnesHut needs at least 2 rows, got {len(X)}")
         rng = check_random_state(self.random_state)
         n = len(X)
         k = self.n_neighbors or min(n - 1, int(3 * self.perplexity))

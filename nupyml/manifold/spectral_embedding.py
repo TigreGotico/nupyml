@@ -27,6 +27,8 @@ class SpectralEmbedding(BaseEstimator):
             gamma = self.gamma if self.gamma is not None else 1.0 / X.shape[1]
             return np.exp(-gamma * cdist(X, X, "sqeuclidean"))
         if self.affinity == "nearest_neighbors":
+            if n < 2:
+                raise ValueError(f"nearest_neighbors needs at least 2 rows, got {n}")
             tree = cKDTree(X)
             k = min(self.n_neighbors + 1, n)
             _, idx = tree.query(X, k=k)
