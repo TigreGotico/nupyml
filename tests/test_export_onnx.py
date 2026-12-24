@@ -551,12 +551,12 @@ def test_a_fixed_numpy_mask_still_exports():
     np.testing.assert_allclose(load_onnx(proto)(Tensor(x)).data, np.where(fixed, x, -x), atol=1e-6)
 
 
-def test_load_onnx_refuses_a_cast_to_a_float_type():
+def test_load_onnx_refuses_a_cast_to_float16():
     from onnx import helper, TensorProto
 
-    graph = helper.make_graph([helper.make_node("Cast", ["x"], ["y"], to=TensorProto.DOUBLE)], "g",
+    graph = helper.make_graph([helper.make_node("Cast", ["x"], ["y"], to=TensorProto.FLOAT16)], "g",
                               [helper.make_tensor_value_info("x", TensorProto.FLOAT, [1])],
-                              [helper.make_tensor_value_info("y", TensorProto.DOUBLE, [1])])
+                              [helper.make_tensor_value_info("y", TensorProto.FLOAT16, [1])])
     with pytest.raises(NotImplementedError, match="Cast"):
         load_onnx(helper.make_model(graph))(Tensor([1.5]))
 

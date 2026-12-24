@@ -385,6 +385,13 @@ def test_load_onnx_reads_a_recurrent_node_of_another_tool(op):
         load_onnx(proto)(x[:0])
 
 
+@pytest.mark.parametrize("op, name", [("RNN", "layout"), ("LSTM", "input_forget")])
+def test_load_onnx_reads_a_default_that_is_written_out(op, name):
+    proto = recurrent_model(op, **{name: 0})
+    x = np.random.default_rng(2).standard_normal((5, 2, 3)).astype(np.float32)
+    np.testing.assert_allclose(load_onnx(proto)(x).data, M.run(recurrent_model(op), (x,))[0], atol=1e-5)
+
+
 @pytest.mark.parametrize("op, name, value", [
     ("RNN", "clip", 0.5), ("GRU", "layout", 1), ("LSTM", "input_forget", 1),
     ("RNN", "activations", ["Relu"]), ("GRU", "linear_before_reset", 0),

@@ -279,10 +279,23 @@ def _softmax(function):
     return run
 
 
-def _cast(x, to):
-    if to != TO_BOOL:
-        _refuse("Cast", "to a float type")
-    return Tensor.where(x, 1.0, 0.0)
+def _cast(x, to, source=None, saturate=1):
+    """The casts of a float value that keep it; ``source`` is the declared type of ``x``."""
+    from onnx import TensorProto as T
+
+    if to == TO_BOOL:
+        return Tensor.where(x, 1.0, 0.0)
+    # a double to float would need the rounding that nupyml does not do
+    if to != T.DOUBLE and not (to == T.FLOAT and source in (T.FLOAT, T.FLOAT16, T.BFLOAT16,
+                                                             T.BOOL)):
+        _refuse("Cast", "from a float to a type that can round or overflow")
+    if to == T.FLOAT or x.data.dtype == np.float64:
+        return x
+
+    def backward(g):
+        if x.requires_grad:
+            x._accumulate(g)
+    return Tensor._make(x.data.astype(np.float64), (x,), backward, "astype")
 
 
 def _range(start, limit, delta):
@@ -406,7 +419,7 @@ class OnnxModule(Module):
     """
 
     def __init__(self, graph_proto, constants=None, opset=17):
-        from onnx import helper, numpy_helper
+        from onnx import helper, numpy_helper, shape_inference
 
         super().__init__()
         arrays = {i.name: numpy_helper.to_array(i) for i in graph_proto.initializer}
@@ -417,6 +430,13 @@ class OnnxModule(Module):
         self._constants = {n: a for n, a in arrays.items() if n not in self.weights}
         self._inputs = [i.name for i in graph_proto.input]
         self._outputs = [o.name for o in graph_proto.output]
+        # the declared or inferred element type of each value, for Cast
+        inferred = shape_inference.infer_shapes(helper.make_model(
+            graph_proto, opset_imports=[helper.make_opsetid("", opset)])).graph
+        types = {v.name: v.type.tensor_type.elem_type
+                 for v in (*inferred.input, *inferred.value_info)}
+        types.update((i.name, i.data_type) for i in graph_proto.initializer)
+
         def parse(graph):
             nodes = []
             for n in graph.node:
@@ -438,9 +458,11 @@ class OnnxModule(Module):
                 elif _RUN[n.op_type] is not None:
                     known = inspect.signature(_RUN[n.op_type]).parameters.values()
                     if not any(p.kind == p.VAR_KEYWORD for p in known):
-                        unknown = sorted(attrs.keys() - {p.name for p in known} - {"to"})
+                        unknown = sorted(attrs.keys() - {p.name for p in known})
                         if unknown:
                             _refuse(n.op_type, ", ".join(unknown))
+                if n.op_type == "Cast":
+                    attrs["source"] = types.get(n.input[0])
                 if n.op_type in ("Softmax", "LogSoftmax") and opset < 13:
                     attrs = {"axis": attrs.get("axis", 1), "flatten": True}
                 if n.op_type in ("MaxPool", "AveragePool") and len(n.output) > 1:

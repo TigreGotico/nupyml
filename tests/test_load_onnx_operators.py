@@ -23,6 +23,15 @@ from nupyml.export.onnx import _RUN  # noqa: E402
 OPERATORS = sorted({*_RUN, "Scan"})
 # the node tests of GRU all use linear_before_reset=0, which is refused
 ALL_REFUSED = {"GRU"}
+# the node tests of the oldest onnx that nupyml accepts; a new reader needs its count here
+NODE_TESTS = {
+    "Abs": 1, "Add": 3, "AveragePool": 19, "Cast": 43, "Clip": 11, "Concat": 12, "Conv": 6,
+    "Div": 4, "Equal": 4, "Exp": 2, "Expand": 2, "GRU": 4, "Gather": 4, "Greater": 2,
+    "GreaterOrEqual": 2, "Identity": 5, "LSTM": 4, "LeakyRelu": 3, "Less": 2, "LessOrEqual": 2,
+    "Log": 2, "LogSoftmax": 7, "MatMul": 3, "MaxPool": 19, "Mul": 4, "Neg": 2, "Not": 3,
+    "Pad": 6, "Pow": 12, "RNN": 4, "Range": 2, "ReduceMax": 10, "ReduceSum": 12, "Relu": 1,
+    "Reshape": 10, "Scan": 2, "Shape": 10, "Sigmoid": 2, "Slice": 8, "Softmax": 7, "Sqrt": 2,
+    "Squeeze": 2, "Sub": 4, "Tanh": 2, "Transpose": 7, "Unsqueeze": 7, "Where": 2}
 
 
 @pytest.fixture(scope="module")
@@ -66,20 +75,23 @@ def assert_same(got, expected):
 
 @pytest.mark.parametrize("op", OPERATORS)
 def test_the_node_tests_of_onnx(node_cases, op):
-    right, wrong = 0, []
-    for case in node_cases[op]:
+    ran, right, wrong = 0, 0, []
+    for case in node_cases.get(op, []):
         try:
             for inputs, outputs in case.data_sets:
                 if not as_declared(case.model, arrays(inputs)):
                     break
                 assert_same(load_onnx(case.model)(*arrays(inputs)), arrays(outputs))
-            right += 1
+            else:
+                ran, right = ran + 1, right + 1
         except NotImplementedError as error:
+            ran += 1
             if op not in str(error):
                 wrong.append(f"{case.name}: {error}")
         except Exception as error:
             wrong.append(f"{case.name}: {type(error).__name__}: {error}")
     assert not wrong, "\n".join(wrong)
+    assert ran >= NODE_TESTS[op]
     assert right or op in ALL_REFUSED
 
 
@@ -143,6 +155,10 @@ CASES = {
     "int-pow-int": ("Pow", [D, ints(2)], {}),
     "shape-negative-start": ("Shape", [X], dict(start=-2)),
     "cast-to-int64": ("Cast", [X * 3], dict(to=TensorProto.INT64)),
+    "cast-int-to-float": ("Cast", [I], dict(to=TensorProto.FLOAT)),
+    "cast-bool-to-float": ("Cast", [I > 0], dict(to=TensorProto.FLOAT)),
+    "cast-float-to-float": ("Cast", [X], dict(to=TensorProto.FLOAT)),
+    "cast-float-to-double": ("Cast", [X], dict(to=TensorProto.DOUBLE)),
     "max-pool-no-strides": ("MaxPool", [P], dict(kernel_shape=[2, 2])),
 }
 
@@ -174,7 +190,8 @@ def test_range_has_the_elements_of_the_onnx_text(dtype, start, limit, delta, sha
 @pytest.mark.parametrize("op, inputs, options, match", [
     ("Pow", [X, X], {}, "one number"),
     ("Range", [np.float32([0, 1]), np.float32(4), np.float32(1)], {}, "more than one"),
-    ("Cast", [X], dict(to=TensorProto.DOUBLE), "float type"),
+    ("Cast", [X], dict(to=TensorProto.FLOAT16), "round or overflow"),
+    ("Cast", [X.astype(float)], dict(to=TensorProto.FLOAT), "round or overflow"),
     ("MaxPool", [X], dict(kernel_shape=[2]), "batch, channels"),
     ("Conv", [P, P], dict(group=2), "group"),
     ("Pad", [X, ints(0, 1, 0, 0, 1, 0)], dict(mode="edge"), "mode"),
@@ -186,8 +203,9 @@ def test_a_refused_form_names_the_operator(op, inputs, options, match):
 
 @pytest.mark.parametrize("op, inputs, options", [
     ("Gather", [ints(2, 0)], dict(axis=-1)), ("Pad", [ints(0, -1, 1, 0, 0, 1)], {}),
-    ("Softmax", [], dict(opset=11, axis=1)), ("Slice", [ints(2), ints(-4), ints(2), ints(-1)], {})],
-    ids=["gather", "pad", "softmax-11", "slice"])
+    ("Softmax", [], dict(opset=11, axis=1)), ("Slice", [ints(2), ints(-4), ints(2), ints(-1)], {}),
+    ("Cast", [], dict(to=TensorProto.DOUBLE))],
+    ids=["gather", "pad", "softmax-11", "slice", "cast"])
 def test_the_gradient_of_a_reader(op, inputs, options):
     loaded = load_onnx(model(op, [X, *inputs], **options))
     x = Tensor(X.astype(float), requires_grad=True)
