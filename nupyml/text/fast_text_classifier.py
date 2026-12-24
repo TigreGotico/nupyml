@@ -135,14 +135,15 @@ class FastTextClassifier(BaseEstimator, ClassifierMixin):
     def fit(self, X, y):
         self._check_params()
         documents = _split(X)
-        y = np.asarray(y)
+        # numpy would turn a NaN beside text into the label "nan"
+        given, y = y, np.asarray(y)
         if y.ndim != 1:
             raise ValueError(f"y must be 1-D, got shape {y.shape}")
         if len(documents) != len(y):
             raise ValueError(f"X has {len(documents)} documents but y has {len(y)} labels")
         if not documents:
             raise ValueError("fit needs at least one document")
-        if any(label is None or label != label for label in y):   # None or NaN
+        if any(label is None or label != label for label in given):   # None or NaN
             raise ValueError("y holds a missing label")
         self.classes_, target = np.unique(y, return_inverse=True)
 

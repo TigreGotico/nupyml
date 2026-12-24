@@ -236,6 +236,7 @@ def test_no_hashed_rows_without_ngrams():
     (["a"], [[0]], "1-D"),
     (["a", "b"], [0.0, np.nan], "missing label"),
     (["a", "b"], np.array(["x", None], dtype=object), "missing label"),
+    (["a", "b"], ["x", np.nan], "missing label"),
 ])
 def test_bad_data_raises(X, y, message):
     with pytest.raises(ValueError, match=message):
