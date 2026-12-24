@@ -3763,6 +3763,55 @@
    "year": 2018
   }
  ],
+ "an empirical study of smoothing techniques for language modeling|chen|1998": [
+  {
+   "authors": [
+    "Stanley F. Chen",
+    "Joshua Goodman"
+   ],
+   "doi": "10.3115/981863.981904",
+   "pages": "",
+   "title": "An Empirical Study of Smoothing Techniques for Language Modeling",
+   "type": "article",
+   "url": "https://www.semanticscholar.org/paper/d4e8bed3b50a035e1eabad614fe4218a34b3b178",
+   "venue": "Annual Meeting of the Association for Computational Linguistics",
+   "via": "semanticscholar",
+   "volume": "cmp-lg/9606011",
+   "year": 1996
+  },
+  {
+   "authors": [
+    "Stanley F. Chen",
+    "Joshua Goodman"
+   ],
+   "doi": "10.1006/csla.1999.0128",
+   "issue": "4",
+   "pages": "359-393",
+   "publisher": "Elsevier BV",
+   "title": "An empirical study of smoothing techniques for language modeling",
+   "type": "journal-article",
+   "venue": "Computer Speech & Language",
+   "via": "crossref",
+   "volume": "13",
+   "year": 1999
+  },
+  {
+   "authors": [
+    "Stanley F. Chen",
+    "Joshua Goodman"
+   ],
+   "doi": "10.3115/981863.981904",
+   "issue": "",
+   "pages": "310-318",
+   "publisher": "Association for Computational Linguistics",
+   "title": "An empirical study of smoothing techniques for language modeling",
+   "type": "proceedings-article",
+   "venue": "Proceedings of the 34th annual meeting on Association for Computational Linguistics -",
+   "via": "crossref",
+   "volume": "",
+   "year": 1996
+  }
+ ],
  "an empirical study of the efficiency of learning boolean functions using a cartesian genet|miller|1999": [
   {
    "authors": [

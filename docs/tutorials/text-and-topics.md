@@ -156,6 +156,7 @@ print(model.spans("toca the dark side of the moon na sala"))
 | Name | Notes |
 | :--- | :--- |
 | `KneserNeyLM` | Bigram model of plain sentences with the same Kneser-Ney smoothing |
+| `ModifiedKneserNeyLM` | Model of any order with [modified Kneser-Ney smoothing](#modified-kneser-ney-language-model) |
 | `UnigramTokenizer` | A SentencePiece-style subword tokeniser |
 | `TextRank`, `LexRank` | Extractive summarisation. PageRank over a sentence graph |
 | `text_tiling` | Topic segmentation |
@@ -225,6 +226,21 @@ print(places.search("lisbn", max_edits=2))
 ```
 
 An edit is one insertion, deletion or substitution of a character, so two swapped characters are two edits. The search compares characters as they are. Fold the case and normalise Unicode in the entries and in the query when that is necessary. `LevenshteinAutomaton` is the automaton of one query, for a search over your own structure.
+
+## Modified Kneser-Ney language model
+
+`ModifiedKneserNeyLM` gives the probability of a word after the words before it. It has a different discount for a count of 1, of 2 and of 3 or more, at each order. Use it to choose between candidate texts: the text with the higher probability is the more usual one. For letters in place of words, give each word as a list of letters.
+
+```python
+from nupyml.text import ModifiedKneserNeyLM
+
+sentences = ["turn the light on", "turn the radio on", "turn the light off"]
+lm = ModifiedKneserNeyLM(n=3).fit([s.split() for s in sentences])
+heard = ["turn the light on", "turn the night on"]
+print(max(heard, key=lambda s: lm.log_prob(s.split())))  # turn the light on
+```
+
+A small text does not give all the discounts. `fallback_orders_` names the orders that use `fallback_discounts`.
 
 The taggers are in `sequence`. See [Sequence labelling](../09-sequence-labelling.md).
 
