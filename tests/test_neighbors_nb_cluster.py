@@ -252,3 +252,18 @@ def test_kmeans_takes_an_array_of_start_centres():
     theirs = skc.KMeans(n_clusters=3, init=start, n_init=1, tol=0).fit(X)
     np.testing.assert_allclose(ours.cluster_centers_, theirs.cluster_centers_)
     assert np.array_equal(ours.labels_, theirs.labels_)
+
+
+@pytest.mark.parametrize("rows,columns", [(1, 2), (2, 2), (4, 2), (3, 1), (3, 3)])
+def test_kmeans_refuses_start_centres_of_another_shape(rows, columns):
+    X, _ = make_blobs(n_samples=90, n_features=2, centers=3, random_state=0)
+    with pytest.raises(ValueError, match="init must hold 3 centres of 2 features"):
+        KMeans(n_clusters=3, init=np.ones((rows, columns))).fit(X)
+
+
+def test_kmeans_refuses_start_centres_with_nan():
+    X, _ = make_blobs(n_samples=90, n_features=2, centers=3, random_state=0)
+    start = X[:3].copy()
+    start[1, 0] = np.nan
+    with pytest.raises(ValueError, match="NaN"):
+        KMeans(n_clusters=3, init=start).fit(X)

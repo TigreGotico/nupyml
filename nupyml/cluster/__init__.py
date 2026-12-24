@@ -134,7 +134,10 @@ class KMeans(BaseEstimator, ClusterMixin, TransformerMixin):
         elif init == "random":
             centers = X[rng.choice(len(X), size=k, replace=False)]
         else:
-            centers = np.asarray(self.init, dtype=np.float64).copy()
+            centers = check_array(self.init).astype(np.float64)
+            if centers.shape != (k, X.shape[1]):
+                raise ValueError(f"init must hold {k} centres of {X.shape[1]} features, "
+                                 f"got an array of shape {centers.shape}")
         for _ in range(self.max_iter):
             # E-step: assign every point to its closest centre
             dist = cdist(X, centers)

@@ -101,6 +101,9 @@ def test_a_count_of_zero_gives_a_model_or_is_refused_by_name(name, cls, count):
         return
     # a search that ran no step has no best result
     assert not [k for k, v in vars(estimator).items() if k.startswith("best") and v is None]
+    for k, v in vars(estimator).items():
+        if k not in before and isinstance(v, np.ndarray) and v.dtype.kind == "f":
+            assert v.size and not np.isnan(v).any(), k
     for method in USES:
         if not (data and hasattr(estimator, method)):
             continue
