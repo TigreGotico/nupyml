@@ -119,6 +119,7 @@ class RealNVP(Module):
     def __init__(self, dim, n_layers=6, hidden=(64,), rng=None):
         super().__init__()
         rng = check_random_state(rng)
+        self._rng = rng
         self.dim = dim
         # alternate which half is frozen so every coordinate gets transformed
         base = np.arange(dim) % 2
@@ -154,7 +155,8 @@ class RealNVP(Module):
         return -self.log_prob(x).mean()
 
     def sample(self, n, rng=None):
-        rng = check_random_state(rng)
+        """Samples of the flow. ``rng`` None takes the next draws of the generator of the network."""
+        rng = check_random_state(rng if rng is not None else self._rng)
         z = Tensor(rng.normal(size=(n, self.dim)), dtype=self.parameters()[0].dtype)
         return self(z)[0].data
 

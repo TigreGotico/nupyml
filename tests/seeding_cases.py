@@ -540,6 +540,17 @@ def cheap(name, cls):
     return {**arguments, **SEEDED_ARGUMENTS.get(name, {})}
 
 
+def _draws(estimator):
+    """Three samples of a model that draws from itself. A class with no seed gets one here."""
+    if not hasattr(estimator, "sample"):
+        return None
+    first = next(iter(inspect.signature(estimator.sample).parameters), None)
+    if first not in ("n", "n_samples", "length"):      # a sampler of a target takes a start
+        return None
+    seeded = "random_state" in inspect.signature(type(estimator)).parameters
+    return estimator.sample(3) if seeded else estimator.sample(3, random_state=0)
+
+
 def run(name, cls):
     """Fit one estimator, with seed 0 if it takes a seed; return its state and its outputs."""
     arguments = cheap(name, cls)
@@ -548,12 +559,12 @@ def run(name, cls):
             arguments[seed] = 0
     estimator = cls(**arguments)
     if name in RUN:
-        return snapshot((RUN[name](estimator), estimator))
+        return snapshot((RUN[name](estimator), _draws(estimator), estimator))
     X, y = _make_data(estimator)
     if get_tags(estimator)["input"] not in ("graph", "edges"):    # rows of a graph are not samples
         X, y = X[::3], None if y is None else y[::3]
     _fit(estimator, X, y)
-    return snapshot((_outputs(estimator, X), estimator))
+    return snapshot((_outputs(estimator, X), _draws(estimator), estimator))
 
 
 def snapshot(value, active=()):

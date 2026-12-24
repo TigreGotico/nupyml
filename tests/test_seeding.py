@@ -13,6 +13,9 @@ import pytest
 
 import nupyml
 from nupyml import nn
+from nupyml.autograd import Tensor
+from nupyml.hmm import GaussianHMM, HiddenSemiMarkovModel, MultinomialHMM
+from nupyml.mixture import GaussianMixture
 from nupyml.registry import all_estimators, all_modules
 from nupyml.timeseries import DeepAR
 
@@ -197,8 +200,14 @@ def under_two_global_seeds(make):
 
 @pytest.mark.parametrize("name", sorted(MODULES))
 def test_only_the_seed_decides_a_module(name):
-    (first, second), moved = under_two_global_seeds(
-        lambda: snapshot(build(name, 0).state_dict()))
+    def made():
+        model = build(name, 0)
+        sample = getattr(model, "sample", None)
+        # a conditional model samples for given labels, and is not called
+        n_first = sample and next(iter(inspect.signature(sample).parameters)) in ("n", "n_samples")
+        return snapshot((model.state_dict(), sample(3) if n_first else None))
+
+    (first, second), moved = under_two_global_seeds(made)
     assert same(first, second) and not moved
 
 
@@ -368,6 +377,50 @@ def test_the_seed_of_a_forecaster_decides_its_paths():
     assert np.array_equal(model.forecast(3, n_samples=4)[1], paths)
     assert np.array_equal(model.forecast(3, n_samples=4, random_state=0)[1], paths)
     assert not np.array_equal(model.forecast(3, n_samples=4, random_state=1)[1], paths)
+
+
+def _mixture():
+    return GaussianMixture(2, random_state=0).fit(np.random.RandomState(0).normal(size=(40, 2)))
+
+
+def _gaussian_hmm():
+    return GaussianHMM(2, random_state=0).fit(np.random.RandomState(0).normal(size=(40, 2)))
+
+
+def _multinomial_hmm():
+    return MultinomialHMM(2, random_state=0).fit(np.random.RandomState(0).randint(0, 3, 40))
+
+
+def _semi_markov():
+    X = np.random.RandomState(0).normal(size=(40, 2))
+    return HiddenSemiMarkovModel(2, random_state=0).fit(X)
+
+
+@pytest.mark.parametrize("make", [_mixture, _gaussian_hmm, _multinomial_hmm, _semi_markov])
+def test_the_seed_of_a_model_decides_its_samples(make):
+    model = make()
+    drawn = snapshot(model.sample(20))
+    np.random.seed(1)
+    assert same(snapshot(model.sample(20)), drawn)
+    assert same(snapshot(model.sample(20, random_state=0)), drawn)
+    assert not same(snapshot(model.sample(20, random_state=1)), drawn)
+
+
+@pytest.mark.parametrize("cls", [nn.EnergyBasedModel, nn.Glow, nn.RealNVP])
+def test_the_generator_of_a_network_decides_its_samples_and_its_loss(cls):
+    def drawn():
+        model = cls(2, rng=0)
+        outputs = [model.sample(3), model.sample(3)]
+        if cls is nn.EnergyBasedModel:
+            outputs.append(model.loss(np.ones((4, 2))).data)
+        return snapshot([o.data if isinstance(o, Tensor) else o for o in outputs])
+
+    np.random.seed(1)
+    first = drawn()
+    np.random.seed(2)
+    assert same(drawn(), first)
+    # the generator goes on, so a second call gives new draws
+    assert not same(first[0], first[1])
 
 
 def test_the_hash_seed_does_not_order_the_pieces_of_a_tokenizer():

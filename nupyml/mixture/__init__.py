@@ -246,8 +246,10 @@ class GaussianMixture(BaseEstimator, DensityMixin, ClusterMixin):
         return float(self.score_samples(X).mean())
 
     def sample(self, n_samples=1, random_state=None):
+        """Draw rows and their components. ``random_state`` None takes the seed of the model, so with
+        an integer seed two calls give the same draw."""
         check_is_fitted(self, "means_")
-        rng = check_random_state(random_state)
+        rng = check_random_state(self.random_state if random_state is None else random_state)
         counts = rng.multinomial(n_samples, self.weights_)
         d = self.means_.shape[1]
         out = []

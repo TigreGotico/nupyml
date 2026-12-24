@@ -29,6 +29,7 @@ class Glow(Module):
     def __init__(self, dim, n_flows=4, hidden=32, rng=None):
         super().__init__()
         r = check_random_state(rng)
+        self._rng = r
         self.dim = dim
         self.flows = []
         for _ in range(n_flows):
@@ -80,7 +81,8 @@ class Glow(Module):
         return z
 
     def sample(self, n, rng=None):
-        rng = check_random_state(rng)
+        """Samples of the flow. ``rng`` None takes the next draws of the generator of the network."""
+        rng = check_random_state(rng if rng is not None else self._rng)
         return self.inverse(rng.normal(size=(n, self.dim)).astype(self.parameters()[0].dtype))
 
     def log_prob(self, x):

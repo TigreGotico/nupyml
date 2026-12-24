@@ -36,6 +36,7 @@ class EnergyBasedModel(Module):
     def __init__(self, dim, hidden=64, langevin_steps=20, langevin_lr=0.1, rng=None):
         super().__init__()
         r = check_random_state(rng)
+        self._rng = r
         self.net = _mlp([dim, hidden, hidden, 1], r)
         self.dim = dim
         self.langevin_steps = langevin_steps
@@ -45,7 +46,8 @@ class EnergyBasedModel(Module):
         return _run(self.net, Tensor._wrap(x)).reshape(-1)
 
     def sample(self, n, rng=None, init=None):
-        rng = check_random_state(rng)
+        """Langevin samples. ``rng`` None takes the next draws of the generator of the network."""
+        rng = check_random_state(rng if rng is not None else self._rng)
         if init is None:
             init = rng.randn(n, self.dim).astype(self.parameters()[0].dtype)
         x = _array(init)
@@ -60,7 +62,7 @@ class EnergyBasedModel(Module):
 
     def loss(self, x_data, reg=1.0, rng=None):
         x_data = Tensor._wrap(x_data)
-        rng = check_random_state(rng)
+        rng = check_random_state(rng if rng is not None else self._rng)
         # contrastive divergence: start the Langevin chain AT the data (+ noise) --
         # far more stable than sampling from random noise
         init = x_data.data + (0.1 * rng.randn(*x_data.data.shape)).astype(x_data.dtype)
