@@ -1,13 +1,12 @@
 # Changelog
 
-## [4.2.2a2](https://github.com/TigreGotico/nupyml/tree/4.2.2a2) (2026-12-24)
+## [4.2.2a3](https://github.com/TigreGotico/nupyml/tree/4.2.2a3) (2026-12-24)
 
-[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.0a1...4.2.2a2)
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.1a1...4.2.2a3)
 
 **Breaking changes:**
 
 - fix!: coverage of APS, RAPS and EnbPI, and the rounding of a support [\#142](https://github.com/TigreGotico/nupyml/pull/142) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix!: build scipy sparse arrays, not matrices [\#117](https://github.com/TigreGotico/nupyml/pull/117) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 **Merged pull requests:**
 
@@ -18,15 +17,26 @@
 - fix: give a pipeline, a search and an SVC only the attributes that work [\#152](https://github.com/TigreGotico/nupyml/pull/152) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - chore: one command rebuilds the generated files [\#146](https://github.com/TigreGotico/nupyml/pull/146) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: class labels other than 0 and 1, one class in LinearSVC, and weights of 0 [\#143](https://github.com/TigreGotico/nupyml/pull/143) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: wrong results and gradients in nn, a gradient test for every module, and float32 that stays float32 [\#116](https://github.com/TigreGotico/nupyml/pull/116) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: select\_tbats chooses the parts of a TBATS model by AIC [\#113](https://github.com/TigreGotico/nupyml/pull/113) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: sparse text matrices in the neighbour, centroid, SVM, NMF and topic models [\#107](https://github.com/TigreGotico/nupyml/pull/107) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- feat: linear classifiers for wide sparse text [\#105](https://github.com/TigreGotico/nupyml/pull/105) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.2.1a1](https://github.com/TigreGotico/nupyml/tree/4.2.1a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.2.0a1...4.2.1a1)
+
+**Breaking changes:**
+
+- fix!: build scipy sparse arrays, not matrices [\#117](https://github.com/TigreGotico/nupyml/pull/117) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+**Merged pull requests:**
+
 - test: seed the GIN graph test [\#125](https://github.com/TigreGotico/nupyml/pull/125) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: noise scale, batch ends, archive spread and curved constraints in planning code [\#120](https://github.com/TigreGotico/nupyml/pull/120) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: time series, changepoint and kpss\_test defects [\#119](https://github.com/TigreGotico/nupyml/pull/119) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: repair wrong results in survival, causal, inference, GLM and copula estimators [\#118](https://github.com/TigreGotico/nupyml/pull/118) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: wrong results and gradients in nn, a gradient test for every module, and float32 that stays float32 [\#116](https://github.com/TigreGotico/nupyml/pull/116) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: select\_tbats chooses the parts of a TBATS model by AIC [\#113](https://github.com/TigreGotico/nupyml/pull/113) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: sparse text matrices in the neighbour, centroid, SVM, NMF and topic models [\#107](https://github.com/TigreGotico/nupyml/pull/107) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: HDBSCAN stability, stream labels, utility search and conformal ranks [\#106](https://github.com/TigreGotico/nupyml/pull/106) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: linear classifiers for wide sparse text [\#105](https://github.com/TigreGotico/nupyml/pull/105) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: Good-Turing, BLEU smoothing, metaphone, chrF, subword tokenizers and word splitting [\#104](https://github.com/TigreGotico/nupyml/pull/104) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix: YAKE scores, learned spelling errors and rank profiles as in the cited papers [\#101](https://github.com/TigreGotico/nupyml/pull/101) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - feat: text through the meta-estimators, and character n-grams in the vectorizers [\#98](https://github.com/TigreGotico/nupyml/pull/98) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
