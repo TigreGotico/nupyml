@@ -53,6 +53,8 @@ class _LinearInferenceMixin:
             # p-value is zero -- report that rather than dividing by zero
             self.fvalue_ = np.inf
             self.f_pvalue_ = 0.0
+        else:
+            self.fvalue_ = self.f_pvalue_ = np.nan
 
     def conf_int(self, alpha=0.05):
         """Confidence interval per coefficient.
@@ -119,6 +121,8 @@ class OLS(BaseEstimator, RegressorMixin, _LinearInferenceMixin):
 
     def fit(self, X, y):
         X, y = check_X_y(X, y, y_numeric=True)
+        if len(y) == 0:
+            raise ValueError("X has no rows")
         self.nobs_ = len(y)
         Xd = _add_intercept(X) if self.fit_intercept else X
         # solve the normal equations via pinv (stable if X is rank-deficient)

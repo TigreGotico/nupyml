@@ -160,3 +160,20 @@ def test_white_test_and_meta_features_of_no_rows():
 def test_a_wrong_prediction_with_negative_weights_is_not_perfect():
     y = np.full(7, 0.1)
     assert r2_score(y, y + 1 + np.arange(7), sample_weight=-np.ones(7)) == 0.0
+
+
+@pytest.mark.parametrize("value", [1.0, 0.1, 1000000.1])
+def test_ols_f_test_of_a_constant_target_is_nan(value):
+    model = OLS().fit(np.arange(7.0)[:, None], np.full(7, value))
+    assert np.isnan(model.fvalue_) and np.isnan(model.f_pvalue_)
+
+
+@pytest.mark.parametrize("call, text", [
+    (lambda: LIME().explain(lambda S: S[:, 0], [0.0], np.empty((0, 1))),
+     "X_background has no rows"),
+    (lambda: OLS().fit(np.empty((0, 1)), np.empty(0)), "X has no rows"),
+    (lambda: TSFeatureExtractor().fit_transform(np.empty((2, 0))), "no rows"),
+], ids=["LIME", "OLS", "series"])
+def test_no_rows_give_an_error_that_says_so(call, text):
+    with pytest.raises(ValueError, match=text):
+        call()
