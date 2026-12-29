@@ -170,7 +170,6 @@ def test_bbq_bin_numbers_and_edges():
     assert all((np.diff(edges) > 0).all() for edges in model.edges_)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="nupyml#198")
 @pytest.mark.parametrize("n, root, C, low, high", [
     (27, np.nextafter(3, 4), 2, 1, 6), (3375, np.nextafter(15, 14), 5, 3, 75)])
 def test_bbq_bin_range_ignores_the_last_bit_of_the_cube_root(

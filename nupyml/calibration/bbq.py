@@ -43,8 +43,9 @@ class BBQCalibration(BaseEstimator):
         if not np.isin(y, (0, 1)).all():
             raise ValueError("y must be 0 or 1")
         root = np.cbrt(n)
-        low = max(1, int(root / self.C))
-        high = min(n, max(low, math.ceil(self.C * root)))
+        # np.cbrt(27) is 3 or the next float, by processor: 1e-9 absorbs that
+        low = max(1, int(root / self.C + 1e-9))
+        high = min(n, max(low, math.ceil(self.C * root - 1e-9)))
         self.n_bins_, self.edges_, self.bin_probs_, log_score = [], [], [], []
         for bins in range(low, high + 1):
             cuts = np.unique(np.quantile(scores, np.arange(1, bins) / bins))
