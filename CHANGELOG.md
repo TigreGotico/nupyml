@@ -1,5 +1,33 @@
 # Changelog
 
+## [4.22.0a9](https://github.com/TigreGotico/nupyml/tree/4.22.0a9) (2026-12-31)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.22.0a8...4.22.0a9)
+
+**Merged pull requests:**
+
+- ci: give the full test suite 60 minutes and print its slowest tests [\#197](https://github.com/TigreGotico/nupyml/pull/197) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.22.0a8](https://github.com/TigreGotico/nupyml/tree/4.22.0a8) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.22.0a7...4.22.0a8)
+
+## [4.22.0a7](https://github.com/TigreGotico/nupyml/tree/4.22.0a7) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.22.0a6...4.22.0a7)
+
+## [4.22.0a6](https://github.com/TigreGotico/nupyml/tree/4.22.0a6) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.22.0a5...4.22.0a6)
+
+## [4.22.0a5](https://github.com/TigreGotico/nupyml/tree/4.22.0a5) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.22.0a4...4.22.0a5)
+
+## [4.22.0a4](https://github.com/TigreGotico/nupyml/tree/4.22.0a4) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.22.0a3...4.22.0a4)
+
 ## [4.22.0a3](https://github.com/TigreGotico/nupyml/tree/4.22.0a3) (2026-12-24)
 
 [Full Changelog](https://github.com/TigreGotico/nupyml/compare/4.22.0a2...4.22.0a3)
@@ -395,7 +423,6 @@
 **Merged pull requests:**
 
 - ci: cancel the test runs of outdated commits [\#97](https://github.com/TigreGotico/nupyml/pull/97) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: torch twin of nupyml models and loom export of a linear tagger [\#79](https://github.com/TigreGotico/nupyml/pull/79) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [4.0.5a1](https://github.com/TigreGotico/nupyml/tree/4.0.5a1) (2026-12-23)
 
