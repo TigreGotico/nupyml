@@ -20,6 +20,9 @@ jobs:
       python_versions: '["3.11", "3.12", "3.14"]'
       install_extras: 'test'
       test_path: 'tests'
+      # The full suite takes 16 to about 40 minutes, by runner. The default limit is 30.
+      test_timeout_minutes: 60
+      pytest_args: '--durations=40'
 
   # torch is not in the test extra: this job installs the CPU wheel for the tests that need it.
   torch:
@@ -50,4 +53,4 @@ jobs:
           uv pip install --system ".[test]" -r lowest.txt
           python -c 'import numpy, scipy; print("numpy", numpy.__version__, "scipy", scipy.__version__)'
       - name: Run Tests
-        run: pytest tests
+        run: pytest tests --durations=40
