@@ -170,6 +170,17 @@ def test_bbq_bin_numbers_and_edges():
     assert all((np.diff(edges) > 0).all() for edges in model.edges_)
 
 
+@pytest.mark.parametrize("n, root, C, low, high", [
+    (27, np.nextafter(3, 4), 2, 1, 6), (3375, np.nextafter(15, 14), 5, 3, 75)])
+def test_bbq_bin_range_ignores_the_last_bit_of_the_cube_root(
+        monkeypatch, n, root, C, low, high):
+    # the cube roots that glibc gives for 27 and 3375 on a CPU without AVX-512
+    monkeypatch.setattr(np, "cbrt", lambda x: root)
+    scores = np.random.default_rng(0).random(n)
+    bins = nc.BBQCalibration(C=C).fit(scores, scores > 0.5).n_bins_
+    assert (bins[0], bins[-1]) == (low, high)
+
+
 def test_conformal_risk_control_scales_with_max_loss():
     losses = 3 * np.array([[1, 1, 0], [1, 0, 0], [1, 0, 0], [0, 0, 0]], float)
     lambdas = [0.1, 0.2, 0.3]
