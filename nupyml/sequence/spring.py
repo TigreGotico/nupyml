@@ -52,6 +52,8 @@ class SPRING(BaseEstimator):
         """``X`` is the template, ``(n_frames,)`` or ``(n_frames, n_features)``."""
         if self.metric not in ("sqeuclidean", "cityblock"):
             raise ValueError(f"unknown metric {self.metric!r}")
+        if np.isnan(self.threshold):
+            raise ValueError("threshold must be a number, got NaN")
         template = _frames(X)
         if len(template) == 0:
             raise ValueError("the template is empty")

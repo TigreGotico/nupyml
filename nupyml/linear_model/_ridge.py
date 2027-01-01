@@ -49,6 +49,8 @@ def solve_ridge(X, Y, alpha, mean, sample_weight=None):
     the same number of dimensions. ``sample_weight`` multiplies the squared
     error of each row.
     """
+    if np.ndim(alpha) == 0 and alpha == np.inf:
+        return np.zeros((X.shape[1],) + Y.shape[1:])
     if sp.issparse(X) and 3 * X.nnz > X.shape[0] * X.shape[1]:
         X = X.toarray()
     root = np.ones(X.shape[0])

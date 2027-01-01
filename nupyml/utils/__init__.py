@@ -58,6 +58,31 @@ def _check_count(value, name, minimum=1):
         raise ValueError(f"{name} must be a whole number of at least {minimum}, got {value!r}")
 
 
+def _check_not_nan(estimator):
+    """Raise ValueError if a float parameter of ``estimator`` is NaN."""
+    # ``get_params`` reads the signature each time, too slow for ``partial_fit`` on one row
+    for name, value in vars(estimator).items():
+        if name[0] != "_" and name[-1] != "_" and isinstance(value, (float, np.floating)) \
+                and np.isnan(value):
+            raise ValueError(f"{name} must be a number, got NaN")
+
+
+def _check_penalty(alpha, infinite=False):
+    """Raise ValueError unless ``alpha``, the weight of a penalty, is 0 or more and
+    finite. ``infinite`` also takes one infinite ``alpha``, for a model that gives
+    the limit there."""
+    values = np.asarray(alpha, dtype=float)
+    if not ((values >= 0).all() and ((values < np.inf).all() or infinite and values.ndim == 0)):
+        raise ValueError(f"alpha must be a finite number of 0 or more, got {alpha!r}")
+
+
+def _check_tol(tol):
+    """Raise ValueError unless ``tol`` is a finite number of 0 or more. With an
+    infinite one the solver takes its start as the answer, a constant prediction."""
+    if not 0 <= tol < np.inf:
+        raise ValueError(f"tol must be a finite number of 0 or more, got {tol!r}")
+
+
 def check_array(X, dtype=np.float64, accept_sparse=False, ensure_2d=True,
                 allow_nd=False, copy=False, force_all_finite=True):
     """Input validation on an array-like.

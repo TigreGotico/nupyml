@@ -129,6 +129,8 @@ def gamma_correction(image, gamma, gain=1.0):
     """
     if not gamma >= 0:
         raise ValueError(f"gamma must not be negative; got {gamma}")
+    if not np.isfinite(gain).all():       # one value, or one for each channel
+        raise ValueError(f"gain must be a finite number, got {gain!r}")
     image = np.asarray(image)
     _, _, top = _levels(image, None)
     level = np.clip(image / top, 0, 1)       # a negative base would give NaN

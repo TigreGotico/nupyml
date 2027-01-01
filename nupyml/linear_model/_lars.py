@@ -10,7 +10,8 @@ import scipy.sparse as sp
 from ..base import (BaseEstimator, RegressorMixin, ClassifierMixin,
                     check_is_fitted)
 from ..preprocessing import LabelEncoder
-from ..utils import _check_count, check_X_y, check_array, check_random_state
+from ..utils import (_check_count, _check_not_nan, _check_penalty, check_X_y, check_array,
+                     check_random_state)
 from ._ridge import solve_ridge
 
 
@@ -64,6 +65,7 @@ class Lars(BaseEstimator, RegressorMixin):
         self.eps = eps
 
     def fit(self, X, y):
+        _check_not_nan(self)
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse="dense",
                          multi_output=True)
         n, p = X.shape
@@ -232,6 +234,9 @@ class LinearSVR(BaseEstimator, RegressorMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
+        _check_not_nan(self)
+        if not 0 < self.C < np.inf:
+            raise ValueError(f"C must be a finite number above 0, got {self.C!r}")
         _check_count(self.max_iter, "max_iter")
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
         rng = check_random_state(self.random_state)
@@ -296,6 +301,8 @@ class RidgeClassifier(BaseEstimator, ClassifierMixin):
         self.fit_intercept = fit_intercept
 
     def fit(self, X, y):
+        _check_not_nan(self)
+        _check_penalty(self.alpha, infinite=True)
         X, y = check_X_y(X, y, accept_sparse=True)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
@@ -372,6 +379,8 @@ class MultiTaskLasso(BaseEstimator, RegressorMixin):
         self.tol = tol
 
     def fit(self, X, Y):
+        _check_not_nan(self)
+        _check_penalty(self.alpha, infinite=True)
         X = check_array(X, accept_sparse="dense")
         Y = check_array(Y)
         n, p = X.shape
@@ -440,6 +449,8 @@ class MultiTaskElasticNet(BaseEstimator, RegressorMixin):
         self.tol = tol
 
     def fit(self, X, Y):
+        _check_not_nan(self)
+        _check_penalty(self.alpha, infinite=True)
         X = check_array(X, accept_sparse="dense")
         Y = check_array(Y)
         n, p = X.shape
@@ -451,8 +462,9 @@ class MultiTaskElasticNet(BaseEstimator, RegressorMixin):
         W = np.zeros((p, Y.shape[1]))
         col_norm2 = (Xc ** 2).sum(axis=0)
         col_norm2[col_norm2 == 0] = 1.0
-        l1 = self.alpha * self.l1_ratio
-        l2 = self.alpha * (1 - self.l1_ratio)
+        alpha = np.minimum(self.alpha, 1e300)      # inf * 0 would be NaN
+        l1 = alpha * self.l1_ratio
+        l2 = alpha * (1 - self.l1_ratio)
         residual = Yc.copy()
         for _ in range(self.max_iter):
             W_old = W.copy()
