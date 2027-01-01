@@ -1,7 +1,7 @@
 """Three classifiers; two agreeing teach the third (Zhou & Li, 2005)."""
 import numpy as np
 from ..base import BaseEstimator, ClassifierMixin, clone, check_is_fitted
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import check_X_y, check_array, check_labels, check_random_state
 
 
 class TriTraining(BaseEstimator, ClassifierMixin):
@@ -23,7 +23,7 @@ class TriTraining(BaseEstimator, ClassifierMixin):
     def fit(self, X, y):
         from ..linear_model import LogisticRegression
         X = check_array(X)
-        y = np.asarray(y)
+        y = check_labels(y, unlabeled=-1)
         rng = check_random_state(self.random_state)
         base = self.estimator or LogisticRegression(max_iter=300)
         lab = y != -1

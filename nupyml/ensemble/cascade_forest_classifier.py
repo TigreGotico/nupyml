@@ -1,7 +1,7 @@
 """Deep Forest: stack forest LAYERS like a neural net (Zhou & Feng, 2017)."""
 import numpy as np
 from ..base import (BaseEstimator, ClassifierMixin, RegressorMixin, clone)
-from ..utils import check_array, check_random_state
+from ..utils import check_array, check_labels, check_random_state
 
 
 class CascadeForestClassifier(BaseEstimator, ClassifierMixin):
@@ -28,7 +28,7 @@ class CascadeForestClassifier(BaseEstimator, ClassifierMixin):
         from . import RandomForestClassifier, _give_classes
         from ..model_selection import train_test_split
         from ..metrics import accuracy_score
-        X = check_array(X); y = np.asarray(y)
+        X = check_array(X); y = check_labels(y)
         self.classes_ = np.unique(y)
         rng = check_random_state(self.random_state)
         Xtr, Xval, ytr, yval = train_test_split(X, y, test_size=0.3,

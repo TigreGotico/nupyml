@@ -1,7 +1,7 @@
 """A glass-box GA2M: boosted per-feature shape functions (Lou et al., 2013)."""
 import numpy as np
 from ..base import (BaseEstimator, ClassifierMixin, RegressorMixin, clone)
-from ..utils import check_array, check_random_state
+from ..utils import check_array, check_labels, check_random_state
 from ..tree import DecisionTreeRegressor, DecisionTreeClassifier
 
 
@@ -29,7 +29,7 @@ class ExplainableBoostingClassifier(BaseEstimator, ClassifierMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
-        X = check_array(X); y = np.asarray(y)
+        X = check_array(X); y = check_labels(y)
         self.classes_ = np.unique(y)
         yb = np.isin(y, self.classes_[1:2]).astype(float)   # all 0 for one class
         n, d = X.shape

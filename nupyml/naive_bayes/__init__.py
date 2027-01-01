@@ -60,7 +60,7 @@ import scipy.sparse as sp
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import check_X_y, check_array, softmax
+from ..utils import check_X_y, check_array, check_labels, softmax
 
 
 class _BaseNB(BaseEstimator, ClassifierMixin):
@@ -123,6 +123,8 @@ class GaussianNB(_BaseNB):
     def partial_fit(self, X, y, classes=None, sample_weight=None):
         """Incremental fit via per-class running sums."""
         X, y = check_X_y(X, y, accept_sparse="dense")
+        if classes is not None:
+            check_labels(classes)
         w = np.ones(len(X)) if sample_weight is None \
             else np.asarray(sample_weight, dtype=np.float64)
         if not hasattr(self, "_sums"):
@@ -212,6 +214,8 @@ class _DiscreteNB(_BaseNB):
     def partial_fit(self, X, y, classes=None, sample_weight=None):
         X, y = check_X_y(X, y, accept_sparse=True)
         self._check_non_negative(X)
+        if classes is not None:
+            check_labels(classes)
         if not hasattr(self, "_acc_fc"):
             if classes is None:
                 raise ValueError("classes must be passed on the first call")

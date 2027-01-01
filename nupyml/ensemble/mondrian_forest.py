@@ -1,7 +1,7 @@
 """A random forest that grows ONLINE from a Mondrian process (Lakshminarayanan, 2014)."""
 import numpy as np
 from ..base import (BaseEstimator, ClassifierMixin, RegressorMixin, clone)
-from ..utils import check_array, check_random_state
+from ..utils import check_array, check_labels, check_random_state
 
 
 class _MondrianTree:
@@ -68,7 +68,7 @@ class MondrianForest(BaseEstimator, ClassifierMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
-        X = check_array(X); y = np.asarray(y)
+        X = check_array(X); y = check_labels(y)
         self.classes_ = np.unique(y)
         self._rng = check_random_state(self.random_state)
         self._X, self._y = X, y
@@ -77,7 +77,9 @@ class MondrianForest(BaseEstimator, ClassifierMixin):
         return self
 
     def partial_fit(self, X, y, classes=None):
-        X = check_array(X); y = np.asarray(y)
+        X = check_array(X); y = check_labels(y)
+        if classes is not None:
+            check_labels(classes)
         if not hasattr(self, "trees_"):
             if classes is not None:
                 self.classes_ = np.asarray(classes)

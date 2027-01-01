@@ -6,6 +6,7 @@ from operator import index
 import numpy as np
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
+from ..utils import check_labels
 from ._words import tokenize
 
 # pairs of neighbours, as offsets from the target word
@@ -147,11 +148,11 @@ class YarowskyDecisionList(ClassifierMixin, BaseEstimator):
         if self.target is not None and len(self._words(self.target)) != 1:
             raise ValueError(f"target must be one word, got {self.target!r}")
         samples = self._samples(X)
-        y = np.asarray(y)
+        y = check_labels(y)
         if y.shape != (len(samples),):
             raise ValueError(f"y must have shape ({len(samples)},), got {y.shape}")
         if y.dtype.kind == "f" and not np.isfinite(y).all():
-            raise ValueError("y holds NaN or infinity")
+            raise ValueError("y holds infinity")
         self.classes_, labels = np.unique(y, return_inverse=True)
         n_classes = len(self.classes_)
 

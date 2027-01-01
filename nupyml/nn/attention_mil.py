@@ -4,7 +4,7 @@ import numpy as np
 from ..autograd import Tensor, functional as F, no_grad
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import check_random_state
+from ..utils import check_labels, check_random_state
 from . import init
 from .layers import Linear, ReLU
 from .losses import BCEWithLogitsLoss
@@ -177,12 +177,12 @@ class AttentionMILClassifier(BaseEstimator, ClassifierMixin):
 
     def fit(self, X, y):
         bags = _check_bags(X)
-        y = np.asarray(y)
+        y = check_labels(y)
         if y.shape != (len(bags),):
             raise ValueError(f"y must hold one label for each of the {len(bags)} bags, "
                              f"not {y.shape}")
         if y.dtype.kind == "f" and not np.isfinite(y).all():
-            raise ValueError("y holds NaN or infinity")
+            raise ValueError("y holds infinity")
         if self.batch_size < 1 or self.max_iter < 1:
             raise ValueError("batch_size and max_iter must be 1 or more")
         encoder = LabelEncoder().fit(y)

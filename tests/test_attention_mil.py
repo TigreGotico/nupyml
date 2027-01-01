@@ -360,7 +360,7 @@ GOOD = [np.zeros((2, 3)), np.ones((1, 3))]
     ([np.ones((1, 3)), np.full((2, 3), np.nan)], [0, 1], "bag 1 holds NaN"),
     (GOOD, [0, 1, 0], "one label for each"),
     (GOOD, [[0], [1]], "one label for each"),
-    (GOOD, [0.0, np.nan], "y holds NaN"),
+    (GOOD, [0.0, np.nan], "missing value: NaN"),
     (GOOD, [1, 1], "2 classes, not 1"),
     (GOOD + GOOD[:1], [0, 1, 2], "2 classes, not 3"),
 ])

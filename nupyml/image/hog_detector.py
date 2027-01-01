@@ -4,7 +4,7 @@ from scipy import ndimage
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
 from ..svm import LinearSVC
-from ..utils import check_two_classes
+from ..utils import check_labels, check_two_classes
 from .features import _hog
 from .vision import non_max_suppression
 
@@ -58,13 +58,11 @@ class HOGDetector(BaseEstimator, ClassifierMixin):
         """Learn from windows ``X``, ``(n, height, width)``, and their labels."""
         self._check_params()
         X = _check_stack(X)
-        y = np.asarray(y)
+        y = check_labels(y)
         if y.shape != (len(X),):
             raise ValueError(f"y must hold one label for each of the {len(X)} "
                              f"images, got shape {y.shape}")
         classes = np.unique(y)
-        if classes.dtype.kind == "f" and np.isnan(classes).any():
-            raise ValueError("y holds NaN")
         check_two_classes(self, classes)
         if len(classes) > 2:
             raise ValueError(f"HOGDetector takes two classes, got {len(classes)}")

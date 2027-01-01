@@ -4,7 +4,7 @@ import numbers
 import numpy as np
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
-from ..utils import check_array, column_or_1d
+from ..utils import check_array, check_labels, column_or_1d
 from .features import local_binary_pattern
 
 
@@ -135,12 +135,10 @@ class LBPFaceRecognizer(ClassifierMixin, BaseEstimator):
     def _gallery(self, images, y):
         images = self._check_images(images)
         self._region_weights()
-        y = column_or_1d(y)
+        y = column_or_1d(check_labels(y))
         if len(y) != len(images):
             raise ValueError("Found input variables with inconsistent numbers of "
                              f"samples: [{len(images)}, {len(y)}]")
-        if (y != y).any():          # NaN, also inside an object array
-            raise ValueError("y holds NaN")
         return images, y
 
     def fit(self, images, y):
@@ -158,9 +156,9 @@ class LBPFaceRecognizer(ClassifierMixin, BaseEstimator):
             return self.fit(images, y)
         images, y = self._gallery(images, y)
         self._check_size(images)
+        # numpy would turn a number into text or bytes beside the other names
+        check_labels([*self.labels_, *y])
         labels = np.concatenate([self.labels_, y])
-        if labels.dtype.kind == "U" and not self.labels_.dtype.kind == y.dtype.kind == "U":
-            raise ValueError("The gallery cannot hold numbers and strings as names")
         self.classes_ = np.unique(labels)
         self.histograms_ = np.concatenate([self.histograms_, self._histograms(images)])
         self.labels_ = labels

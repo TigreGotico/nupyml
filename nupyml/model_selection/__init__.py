@@ -59,7 +59,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from ..base import clone
-from ..utils import _index, check_random_state, column_or_1d, num_samples
+from ..utils import _index, check_labels, check_random_state, column_or_1d, num_samples
 
 
 def train_test_split(*arrays, test_size=0.25, train_size=None, random_state=None,
@@ -189,6 +189,30 @@ def _check_cv(cv, y=None, classifier=False):
     return cv if hasattr(cv, "split") else _Pairs(cv)
 
 
+def _read_labels(y):
+    """A list of labels as one array, so that the folds and a refit get the same labels.
+
+    ``-1`` beside text marks an unlabelled row, and stays a number.
+    """
+    return check_labels(y, unlabeled=-1) if isinstance(y, (list, tuple)) else y
+
+
+def _folds_of_mixed(cv, X, y):
+    """``cv``, or its folds from numbered labels when the labels of ``y`` do not sort.
+
+    Text beside the -1 of an unlabelled row does not sort, and a splitter that
+    stratifies sorts the labels.
+    """
+    if isinstance(y, np.ndarray) and y.ndim == 1 and y.dtype == object:
+        try:
+            np.unique(y)
+        except TypeError:
+            codes = {}
+            numbers = np.array([codes.setdefault(v, len(codes)) for v in y.tolist()])
+            return _Pairs(list(cv.split(X, numbers)))
+    return cv
+
+
 def _partition_folds(cv, X, y):
     """The folds of ``cv``, whose test parts must hold each row exactly once.
 
@@ -206,7 +230,8 @@ def cross_val_score(estimator, X, y=None, cv=None, scoring=None):
     from ._scoring import check_scoring
     scoring = check_scoring(scoring)
     is_clf = getattr(estimator, "_estimator_type", None) == "classifier"
-    cv = _check_cv(cv, y, classifier=is_clf)
+    y = _read_labels(y)
+    cv = _folds_of_mixed(_check_cv(cv, y, classifier=is_clf), X, y)
     scores = []
     for train, test in cv.split(X, y):
         est = clone(estimator)
@@ -221,7 +246,8 @@ def cross_val_score(estimator, X, y=None, cv=None, scoring=None):
 
 def cross_val_predict(estimator, X, y=None, cv=None):
     is_clf = getattr(estimator, "_estimator_type", None) == "classifier"
-    cv = _check_cv(cv, y, classifier=is_clf)
+    y = _read_labels(y)
+    cv = _folds_of_mixed(_check_cv(cv, y, classifier=is_clf), X, y)
     n = num_samples(X)
     preds = None
     for train, test in _partition_folds(cv, X, y):

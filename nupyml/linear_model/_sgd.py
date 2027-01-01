@@ -20,7 +20,7 @@ import scipy.sparse as sp
 
 from ..base import BaseEstimator, ClassifierMixin, RegressorMixin, check_is_fitted
 from ..preprocessing import LabelEncoder
-from ..utils import (_check_count, check_X_y, check_array, check_random_state,
+from ..utils import (_check_count, check_X_y, check_array, check_labels, check_random_state,
                      check_two_classes, sigmoid)
 
 _DIVERGED = ("SGDRegressor diverged: the weights grow without limit. Scale the features or "
@@ -434,6 +434,8 @@ class SGDClassifier(_SGD, ClassifierMixin):
         ``learning_rate`` is a number, the whole chunk is one batch.
         """
         X, y = check_X_y(X, y, accept_sparse=True)
+        if classes is not None:
+            check_labels(classes)
         if not hasattr(self, "coef_"):
             if classes is None:
                 raise ValueError("classes must be passed on the first call")

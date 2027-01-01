@@ -34,7 +34,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 
 from ..base import BaseEstimator, ClassifierMixin, clone, check_is_fitted
-from ..utils import _as_rows, _check_count, check_X_y, check_array
+from ..utils import _as_rows, _check_count, check_X_y, check_array, check_labels
 
 
 class _BaseLabelPropagation(BaseEstimator, ClassifierMixin):
@@ -67,7 +67,7 @@ class _BaseLabelPropagation(BaseEstimator, ClassifierMixin):
     def fit(self, X, y):
         _check_count(self.max_iter, "max_iter")
         X = check_array(X)
-        y = np.asarray(y)
+        y = check_labels(y, unlabeled=-1)
         labeled = y != -1
         self.classes_ = np.unique(y[labeled])
         k = len(self.classes_)
@@ -165,7 +165,7 @@ class SelfTrainingClassifier(BaseEstimator, ClassifierMixin):
     def fit(self, X, y):
         _check_count(self.max_iter, "max_iter", minimum=0)
         X = _as_rows(X)
-        y = np.asarray(y)
+        y = check_labels(y, unlabeled=-1)
         has_label = y != -1
         self.classes_ = np.unique(y[has_label])
         transduction = y.copy()

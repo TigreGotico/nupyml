@@ -1,7 +1,7 @@
 """Decorrelate members by giving each a FEATURE subset (Ho, 1998)."""
 import numpy as np
 from ..base import (BaseEstimator, ClassifierMixin, RegressorMixin, clone)
-from ..utils import check_array, check_random_state
+from ..utils import check_array, check_labels, check_random_state
 from ..tree import DecisionTreeClassifier
 
 
@@ -25,7 +25,7 @@ class RandomSubspaceClassifier(BaseEstimator, ClassifierMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
-        X = check_array(X); y = np.asarray(y)
+        X = check_array(X); y = check_labels(y)
         self.classes_ = np.unique(y)
         rng = check_random_state(self.random_state)
         d = X.shape[1]

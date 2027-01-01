@@ -1,6 +1,8 @@
 """Class labels for learners that see one example at a time."""
 import numpy as np
 
+from ..utils import check_labels
+
 
 def stream_classes(labels, n_classes=None):
     """The sorted classes in ``labels``, or 0 to ``n_classes - 1`` when these hold them.
@@ -9,7 +11,7 @@ def stream_classes(labels, n_classes=None):
     probability or a measurement, not the name of a class.
     """
     default = np.arange(n_classes or 2)
-    found = np.unique(labels)
+    found = np.unique(check_labels(labels))
     if found.dtype.kind == "f" and (found != np.floor(found)).any():
         raise ValueError(f"the labels must be classes, got fractions such as "
                          f"{found[found != np.floor(found)][0]}")

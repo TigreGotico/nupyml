@@ -5,6 +5,7 @@ from collections import Counter
 import numpy as np
 
 from ..base import BaseEstimator, ClassifierMixin, check_is_fitted
+from ..utils import check_labels
 from ._words import LETTERS, normalize
 
 _WORD = re.compile(rf"(?:{LETTERS})+")
@@ -65,7 +66,7 @@ class HeLI(BaseEstimator, ClassifierMixin):
         self.switch_penalty = switch_penalty
 
     def fit(self, X, y):
-        texts, y = list(X), np.asarray(y)
+        texts, y = list(X), check_labels(y)
         if len(texts) != len(y):
             raise ValueError("texts and labels must have the same length")
         if not texts:

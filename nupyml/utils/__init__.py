@@ -30,6 +30,7 @@ sign of its input: ``1/(1+exp(-x))`` overflows for very negative x, while the
 algebraically identical ``exp(x)/(1+exp(x))`` does not -- and vice versa for
 large positive x. Picking the safe form per element is the whole trick.
 """
+import datetime
 import inspect
 import numbers
 
@@ -110,9 +111,11 @@ def check_X_y(X, y, dtype=np.float64, accept_sparse=False, y_numeric=False,
     """
     X = check_array(X, dtype=dtype, accept_sparse=accept_sparse,
                     force_all_finite=force_all_finite)
-    y = np.asarray(y)
+    given, y = y, np.asarray(y)
     if not (multi_output and y.ndim == 2 and y.shape[1] > 1):
         y = column_or_1d(y)
+        if not y_numeric:
+            check_labels(given, array=y)
     n = X.shape[0]
     if y.shape[0] != n:
         raise ValueError(
@@ -126,7 +129,9 @@ def check_X_y(X, y, dtype=np.float64, accept_sparse=False, y_numeric=False,
 
 def _as_rows_y(X, y, y_numeric=False):
     """``_as_rows(X)`` and a 1-D ``y`` with one value for each row."""
-    X, y = _as_rows(X), column_or_1d(y)
+    X, given, y = _as_rows(X), y, column_or_1d(y)
+    if not y_numeric:
+        check_labels(given, array=y)
     if y.shape[0] != X.shape[0]:
         raise ValueError(
             f"Found input variables with inconsistent numbers of samples: "
@@ -186,6 +191,67 @@ def _hstack(blocks):
         blocks = [sp.csr_array(b) if sp.issparse(b) else b for b in blocks]
         return _narrow_indices(sp.hstack(blocks, format="csr"))
     return np.hstack(blocks)
+
+
+def _kind(t):
+    """The kind of a value of type ``t``. Other types share one kind."""
+    if issubclass(t, str):
+        return "text"
+    if issubclass(t, bytes):
+        return "bytes"
+    if issubclass(t, (datetime.date, np.datetime64)):
+        return "date"
+    if issubclass(t, (numbers.Number, np.bool_)):
+        return "number"
+    return "object"
+
+
+def check_labels(y, unlabeled=None, array=None):
+    """``y`` as an array; refuse a missing value and a mix of kinds.
+
+    The kinds are text, bytes, numbers and dates. Give ``y`` as the caller got it:
+    numpy turns a number or a NaN beside text into text. A value equal to
+    ``unlabeled`` is not a label, so it can stand beside labels of any kind.
+    With several columns, each column is a target of its own kind.
+    ``array`` is ``np.asarray(y)``, if the caller has it.
+    """
+    a = np.asarray(y) if array is None else array
+    kind = a.dtype.kind
+    if kind in "fc" and np.isnan(a).any():
+        raise ValueError("y holds a missing value: NaN")
+    if kind in "mM" and np.isnat(a).any():
+        raise ValueError("y holds a missing value: NaT")
+    # an array of text or bytes holds one kind; a list that gave one may not
+    if not (kind == "O" or kind in "US" and not isinstance(y, np.ndarray)):
+        return a
+    if a.ndim == 2 and a.shape[1] > 1:
+        for column in np.asarray(y, dtype=object).T:
+            check_labels(column, unlabeled)
+        return a
+    if kind in "US" and isinstance(y, (list, tuple)):
+        # the common case, without a second array: a list of text or of bytes
+        if {_kind(t) for t in set(map(type, y))} in ({"text"}, {"bytes"}):
+            return a
+    values = np.asarray(y, dtype=object)
+    labels = values.ravel().tolist()
+    if unlabeled is not None:
+        kept = [v for v in labels if _kind(type(v)) != "number" or v != unlabeled]
+        if len(kept) < len(labels):
+            labels, a = kept, values      # keep the mark a number beside text
+    types = set(map(type, labels))
+    kinds = {_kind(t) for t in types if t is not type(None)}
+    missing = "None" if type(None) in types else None
+    # only a number or a date can differ from itself
+    if missing is None and kinds & {"number", "date"}:
+        missing = next(("NaN" if _kind(type(v)) == "number" else "NaT"
+                        for v in labels if v != v), None)
+    if missing is not None:
+        rest = sorted({_kind(type(v)) for v in labels if v is not None and v == v})
+        beside = f" beside {' and '.join(rest)} values" if rest else ""
+        raise ValueError(f"y holds a missing value: {missing}{beside}")
+    if len(kinds) > 1:
+        raise ValueError(f"y mixes {' and '.join(sorted(kinds))} values")
+    return a
 
 
 def column_or_1d(y):
@@ -299,5 +365,5 @@ def sigmoid(x):
 
 __all__ = [
     "check_random_state", "check_array", "check_X_y", "column_or_1d",
-    "check_consistent_length", "num_samples", "unique_labels", "softmax", "sigmoid",
+    "check_labels", "check_consistent_length", "num_samples", "unique_labels", "softmax", "sigmoid",
 ]
