@@ -60,6 +60,8 @@ class LangID(BaseEstimator, ClassifierMixin):
     naive Bayes. The defaults are those of the paper.
     """
 
+    _estimator_tags = {"input": "text"}
+
     def __init__(self, max_order=4, n_features=300, max_candidates=15000, alpha=1.0):
         self.max_order = max_order
         self.n_features = n_features

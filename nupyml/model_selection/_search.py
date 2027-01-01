@@ -3,7 +3,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from ..base import BaseEstimator, _available_if, check_is_fitted, clone
-from ..utils import _check_count, _index, check_random_state, num_samples
+from ..utils import _check_count, _index, _no_matrix, check_random_state, num_samples
 from ._scoring import check_scoring
 
 
@@ -124,7 +124,8 @@ class _BaseSearchCV(BaseEstimator):
         self.best_params_ = best_params
         if self.refit:
             self.best_estimator_ = clone(self.estimator).set_params(**best_params)
-            self.best_estimator_.fit(X, y)
+            # the folds gave the candidates sparse arrays
+            self.best_estimator_.fit(_no_matrix(X), y)
         else:
             self.__dict__.pop("best_estimator_", None)  # of an older fit
         return self
@@ -146,34 +147,34 @@ class _BaseSearchCV(BaseEstimator):
 
     @_estimator_has("predict")
     def predict(self, X):
-        return self._refitted().predict(X)
+        return self._refitted().predict(_no_matrix(X))
 
     @_estimator_has("predict_proba")
     def predict_proba(self, X):
-        return self._refitted().predict_proba(X)
+        return self._refitted().predict_proba(_no_matrix(X))
 
     @_estimator_has("predict_log_proba")
     def predict_log_proba(self, X):
-        return self._refitted().predict_log_proba(X)
+        return self._refitted().predict_log_proba(_no_matrix(X))
 
     @_estimator_has("decision_function")
     def decision_function(self, X):
-        return self._refitted().decision_function(X)
+        return self._refitted().decision_function(_no_matrix(X))
 
     @_estimator_has("score_samples")
     def score_samples(self, X):
-        return self._refitted().score_samples(X)
+        return self._refitted().score_samples(_no_matrix(X))
 
     @_estimator_has("transform")
     def transform(self, X):
-        return self._refitted().transform(X)
+        return self._refitted().transform(_no_matrix(X))
 
     @_estimator_has("inverse_transform")
     def inverse_transform(self, Xt):
-        return self._refitted().inverse_transform(Xt)
+        return self._refitted().inverse_transform(_no_matrix(Xt))
 
     def score(self, X, y):
-        return self._refitted().score(X, y)
+        return self._refitted().score(_no_matrix(X), y)
 
 
 class GridSearchCV(_BaseSearchCV):

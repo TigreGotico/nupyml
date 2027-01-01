@@ -58,6 +58,8 @@ class HeLI(BaseEstimator, ClassifierMixin):
     Ties, and a text with no word, go to the first of ``classes_``.
     """
 
+    _estimator_tags = {"input": "text"}
+
     def __init__(self, n_max=6, cut_off=120000, penalty=6.6, switch_penalty=1.0):
         self.n_max = n_max
         self.cut_off = cut_off

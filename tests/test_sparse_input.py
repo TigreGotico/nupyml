@@ -219,7 +219,7 @@ def traced_peak(work):
 @pytest.mark.parametrize("name", SPARSE_SOLVERS)
 def test_sparse_solvers_never_build_the_dense_matrix(name):
     n, d = 200, 50_000
-    X = sp.random(n, d, density=1e-3, format="csr", random_state=0)
+    X = sp.random(n, d, density=1e-3, format="csr", rng=0)
     y = np.arange(n) % 2 + 1            # positive, for GammaRegressor
     model = estimator_class(name)(**SPARSE_SOLVERS[name])
     peak = traced_peak(lambda: model.fit(X, y).predict(X))
@@ -231,7 +231,7 @@ def test_sparse_solvers_never_build_the_dense_matrix(name):
                          ids=lambda c: c.__name__)
 def test_partial_fit_never_builds_the_dense_matrix(cls):
     n, d = 200, 50_000
-    X = sp.random(n, d, density=1e-3, format="csr", random_state=0)
+    X = sp.random(n, d, density=1e-3, format="csr", rng=0)
     y = np.arange(n) % 2
     kwargs = {} if cls is lm.SGDRegressor else {"classes": [0, 1]}
     peak = traced_peak(lambda: cls().partial_fit(X, y, **kwargs).predict(X))

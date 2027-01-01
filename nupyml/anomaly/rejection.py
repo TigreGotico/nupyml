@@ -16,7 +16,7 @@ from scipy.stats import beta
 
 from ..base import BaseEstimator, check_is_fitted, clone
 from ..linear_model import LogisticRegression
-from ..utils import check_array, check_X_y, check_random_state
+from ..utils import _no_matrix, check_array, check_X_y, check_random_state
 
 
 class _Rejector(BaseEstimator):
@@ -36,7 +36,7 @@ class _QuantileRejector(_Rejector):
 
 def _fit_classifier(estimator, X, y):
     estimator = LogisticRegression() if estimator is None else clone(estimator)
-    return estimator.fit(X, y)
+    return estimator.fit(_no_matrix(X), y)
 
 
 class ChowRejector(_Rejector):
@@ -70,7 +70,7 @@ class ChowRejector(_Rejector):
 
     def score_samples(self, X):
         check_is_fitted(self, "estimator_")
-        return self.estimator_.predict_proba(X).max(axis=1)
+        return self.estimator_.predict_proba(_no_matrix(X)).max(axis=1)
 
 
 class MaxSoftmaxRejector(_QuantileRejector):
@@ -98,7 +98,7 @@ class MaxSoftmaxRejector(_QuantileRejector):
 
     def score_samples(self, X):
         check_is_fitted(self, "estimator_")
-        return self.estimator_.predict_proba(X).max(axis=1)
+        return self.estimator_.predict_proba(_no_matrix(X)).max(axis=1)
 
 
 class MahalanobisRejector(_QuantileRejector):
@@ -372,4 +372,4 @@ class SelectiveRejector(_Rejector):
 
     def score_samples(self, X):
         check_is_fitted(self, "estimator_")
-        return self.estimator_.predict_proba(X).max(axis=1)
+        return self.estimator_.predict_proba(_no_matrix(X)).max(axis=1)

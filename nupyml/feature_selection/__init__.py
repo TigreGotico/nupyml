@@ -37,7 +37,7 @@ import numpy as np
 import scipy.stats
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted, clone
-from ..utils import check_X_y, check_array, column_or_1d
+from ..utils import _no_matrix, check_X_y, check_array, column_or_1d
 
 
 # ---------------------------------------------------------------------------
@@ -285,7 +285,7 @@ class SelectFromModel(_SelectorMixin, BaseEstimator):
 
     def fit(self, X, y=None):
         self.estimator_ = self.estimator if self.prefit \
-            else clone(self.estimator).fit(X, y)
+            else clone(self.estimator).fit(_no_matrix(X), y)
         importances = _importances(self.estimator_)
         thr = self._resolve_threshold(importances)
         support = importances >= thr

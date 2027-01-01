@@ -92,7 +92,7 @@ def train_test_split(*arrays, test_size=0.25, train_size=None, random_state=None
         train_idx = idx[n_test:n_test + n_train]
     out = []
     for a in arrays:
-        a = a.tocsr() if sp.issparse(a) else np.asarray(a)    # CSR can take rows
+        a = sp.csr_array(a) if sp.issparse(a) else np.asarray(a)    # CSR takes rows
         out.append(a[train_idx])
         out.append(a[test_idx])
     return out
