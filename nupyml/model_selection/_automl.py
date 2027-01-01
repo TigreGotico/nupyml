@@ -28,6 +28,20 @@ def _best_full_budget(results, max_r):
     return results["mean_test_score"][best], results["params"][best]
 
 
+def _bracket_count(value, eta):
+    """Floor of log_eta(value), exact when eta is an integer."""
+    value = max(2, int(value))
+    integer_eta = isinstance(eta, (int, float, np.integer, np.floating))
+    if integer_eta and eta > 1 and float(eta).is_integer():
+        base = int(eta)
+        count = 0
+        while value >= base:
+            value //= base
+            count += 1
+        return count
+    return int(np.log(value) / np.log(eta))
+
+
 class HyperbandSearchCV(_BaseSearchCV):
     """Hyperband: hedge across DIFFERENT successive-halving aggressions.
 
@@ -66,7 +80,7 @@ class HyperbandSearchCV(_BaseSearchCV):
         max_r = max(2, min(n, int(self.max_resource * n)))
         # every subsample must be large enough for the CV split to see each class
         floor = min(max_r, self.min_resource)
-        s_max = int(np.log(max(2, max_r // floor)) / np.log(self.eta))
+        s_max = _bracket_count(max_r // floor, self.eta)
         results = {"params": [], "mean_test_score": [], "bracket": [],
                    "n_resources": []}
 
@@ -268,7 +282,7 @@ class BOHBSearchCV(_BaseSearchCV):
         n = num_samples(X)
         max_r = max(2, min(n, int(self.max_resource * n)))
         floor = min(max_r, self.min_resource)
-        s_max = int(np.log(max(2, max_r // floor)) / np.log(self.eta))
+        s_max = _bracket_count(max_r // floor, self.eta)
         history, scores = [], []
         results = {"params": [], "mean_test_score": [], "n_resources": []}
 

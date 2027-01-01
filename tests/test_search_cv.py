@@ -262,7 +262,6 @@ def test_brackets_take_a_small_holdout_for_each_seed(cls):
         assert np.isfinite(model.cv_results_["mean_test_score"]).all()
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="nupyml#200")
 @pytest.mark.parametrize("cls", [ms.HyperbandSearchCV, ms.BOHBSearchCV])
 def test_search_starts_at_the_smallest_resource(cls):
     rng = np.random.default_rng(0)
