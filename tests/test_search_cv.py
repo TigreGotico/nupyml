@@ -262,6 +262,17 @@ def test_brackets_take_a_small_holdout_for_each_seed(cls):
         assert np.isfinite(model.cv_results_["mean_test_score"]).all()
 
 
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="nupyml#200")
+@pytest.mark.parametrize("cls", [ms.HyperbandSearchCV, ms.BOHBSearchCV])
+def test_search_starts_at_the_smallest_resource(cls):
+    rng = np.random.default_rng(0)
+    X_big = rng.normal(size=(2430, 2))
+    # 2430 rows / 10 rows = 3 ** 5: the first bracket starts at 10 rows
+    model = cls(Ridge(), {"alpha": [0.1, 1.0]}, min_resource=10, eta=3,
+                cv=2, random_state=0).fit(X_big, X_big[:, 0])
+    assert min(model.cv_results_["n_resources"]) == 10
+
+
 @pytest.mark.parametrize("cls", [ms.HalvingGridSearchCV, ms.HyperbandSearchCV, ms.BOHBSearchCV])
 def test_a_round_without_a_row_says_so(cls):
     floor = "min_resources" if cls is ms.HalvingGridSearchCV else "min_resource"
