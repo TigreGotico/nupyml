@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.14"
+          python-version: "3.15"
       - run: pip install "numpy>=2.0" "scipy>=1.15"
       - name: Check that each public name has an entry
         run: python tools/timeline/inventory.py
