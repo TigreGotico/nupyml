@@ -67,7 +67,7 @@ def test_optics_finds_clusters():
     centers = np.array([[0.0, 0.0], [20.0, 0.0], [0.0, 20.0]])
     X, y = make_blobs(n_samples=180, centers=centers, cluster_std=0.5,
                       random_state=5)
-    o = OPTICS(min_samples=5, eps=2.0).fit(X)
+    o = OPTICS(min_samples=5, cluster_method="dbscan", eps=2.0).fit(X)
     core = o.labels_ != -1
     assert core.sum() == 180
     assert len(np.unique(o.labels_[core])) == 3
@@ -76,7 +76,7 @@ def test_optics_finds_clusters():
 
 def test_optics_matches_sklearn_dbscan_extraction():
     X, y = make_blobs(n_samples=200, centers=3, cluster_std=0.4, random_state=5)
-    ours = OPTICS(min_samples=5, eps=1.0).fit(X)
+    ours = OPTICS(min_samples=5, cluster_method="dbscan", eps=1.0).fit(X)
     ref = skc.OPTICS(min_samples=5, cluster_method="dbscan", eps=1.0).fit(X)
     assert ari(ours.labels_, ref.labels_) > 0.95
 

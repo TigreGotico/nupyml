@@ -27,7 +27,7 @@ Read the docstring of each name for its parameters.
 | `KModes` | class | `(n_clusters=8, max_iter=100, random_state=None)` | K-means for CATEGORICAL data: modes, not means, and matching, not distance. |
 | `MeanShift` | class | `(bandwidth=None, max_iter=300, tol=0.001)` | Move every point uphill to a mode of the density; modes become clusters. |
 | `MiniBatchKMeans` | class | `(n_clusters=8, batch_size=256, max_iter=100, random_state=None)` | KMeans on random mini-batches: much faster, slightly worse. |
-| `OPTICS` | class | `(min_samples=5, max_eps=inf, xi=0.05, cluster_method='xi', eps=None)` | Ordering points to identify the clustering structure. |
+| `OPTICS` | class | `(min_samples=5, max_eps=inf, xi=0.05, cluster_method='xi', eps=None, min_cluster_size=None, predecessor_correction=True)` | Order the points by reachability, and cut clusters out of that plot. |
 | `PossibilisticCMeans` | class | `(n_clusters=3, m=2.0, max_iter=100, tol=0.0001, random_state=None)` | Memberships that DON'T sum to one, so noise can belong to nothing |
 | `SparseSubspaceClustering` | class | `(n_clusters=2, n_nonzero=5, random_state=None)` | Group points that share a low-dimensional SUBSPACE (Elhamifar & Vidal, 2013). |
 | `SpectralClustering` | class | `(n_clusters=8, affinity='rbf', gamma=1.0, n_neighbors=10, random_state=None)` | Cluster a graph, not a cloud: connectivity instead of compactness. |
