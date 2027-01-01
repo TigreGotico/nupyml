@@ -17,7 +17,7 @@ makes the escape mechanism explicit rather than emergent.
 """
 import numpy as np
 
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 
 
 class SimulatedAnnealing:
@@ -194,6 +194,7 @@ class TabuSearch:
         return tuple(np.round(x / (span * self.step_size)).astype(int))
 
     def run(self):
+        _check_count(self.n_neighbors, "n_neighbors")
         rng = check_random_state(self.random_state)
         x = self.x0.copy()
         f = self.func(x)

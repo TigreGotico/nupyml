@@ -1,5 +1,6 @@
 """Regularized APS -- penalise LARGE sets to keep them small (Angelopoulos, 2021)."""
 import numpy as np
+from ..utils import _check_count
 from .aps import APS
 
 
@@ -25,6 +26,10 @@ class RAPS(APS):
                          allow_empty)
         self.k_reg = k_reg
         self.lam = lam
+
+    def fit(self, X, y):
+        _check_count(self.k_reg, "k_reg", minimum=0)
+        return super().fit(X, y)
 
     def _penalty(self, n_classes):
         return self.lam * np.maximum(0, np.arange(1, n_classes + 1) - self.k_reg)

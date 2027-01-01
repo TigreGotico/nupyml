@@ -3,7 +3,7 @@ import numpy as np
 import scipy.sparse as sp
 from scipy.spatial import cKDTree
 from ..base import BaseEstimator
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class _QuadTree:
@@ -148,6 +148,8 @@ class TSNEBarnesHut(BaseEstimator):
         self.random_state = random_state
 
     def fit_transform(self, X, y=None):
+        if self.n_neighbors is not None:
+            _check_count(self.n_neighbors, "n_neighbors")
         X = check_array(X)
         if self.n_components != 2:
             raise ValueError("the Barnes-Hut approximation is 2-D only")

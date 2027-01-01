@@ -22,6 +22,8 @@ import hashlib
 
 import numpy as np
 
+from ..utils import _check_count
+
 
 class _SortedSet(frozenset):
     """A frozenset whose ``repr`` does not depend on ``PYTHONHASHSEED``."""
@@ -247,6 +249,7 @@ class ReservoirSampler:
     """
 
     def __init__(self, k, random_state=None):
+        _check_count(k, "k")
         self.k = k
         self.reservoir = []
         self.n_seen = 0

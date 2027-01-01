@@ -113,6 +113,8 @@ Filters, resamplers, echo cancellers and noise trackers are in the [audio front 
 
 A sketch reads a stream once and keeps a summary of bounded size. `nupyml.search` has these sketches also.
 
+A query refuses a size of 0 (`k`, `n_probe`) with a `ValueError`. A method that gives a list, such as `BM25.rank` or `recommend`, gives an empty list for 0.
+
 | Question | Sketch |
 | :--- | :--- |
 | Which items are frequent? | `MisraGries`, `SpaceSaving` |

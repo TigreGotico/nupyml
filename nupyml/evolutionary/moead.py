@@ -4,7 +4,7 @@ from math import comb
 
 import numpy as np
 from ..base import BaseEstimator
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 
 
 class MOEAD(BaseEstimator):
@@ -40,6 +40,8 @@ class MOEAD(BaseEstimator):
         self.random_state = random_state
 
     def fit(self):
+        if self.n_neighbors is not None:
+            _check_count(self.n_neighbors, "n_neighbors")
         rng = check_random_state(self.random_state)
         lo, hi = self.bounds
         step = 0.1 * np.broadcast_to(np.subtract(hi, lo), self.n_var)   # mutation

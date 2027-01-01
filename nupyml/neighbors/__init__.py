@@ -44,7 +44,7 @@ from scipy.special import logsumexp
 from ..base import (BaseEstimator, ClassifierMixin, RegressorMixin,
                     DensityMixin, check_is_fitted)
 from ..preprocessing import LabelEncoder
-from ..utils import check_X_y, check_array
+from ..utils import _check_count, check_X_y, check_array
 from ..utils._sparse import row_blocks
 from ._brute import _BruteForce
 from ._extreme import LARGE, SMALL, distances, extreme_rows, keep_within, largest, repair
@@ -72,6 +72,7 @@ def _box_size(tree):
 
 
 def _k_nearest(index, X, k):
+    _check_count(k, "n_neighbors")
     if k > index.n:
         raise ValueError(f"Expected n_neighbors <= n_samples_fit, but "
                          f"n_neighbors = {k}, n_samples_fit = {index.n}")
@@ -114,7 +115,7 @@ class _KNeighborsBase(BaseEstimator):
     def kneighbors(self, X, n_neighbors=None):
         check_is_fitted(self, "_tree")
         X = check_array(X, accept_sparse=True)
-        return _k_nearest(self._tree, X, n_neighbors or self.n_neighbors)
+        return _k_nearest(self._tree, X, self.n_neighbors if n_neighbors is None else n_neighbors)
 
 
 class KNeighborsClassifier(_KNeighborsBase, ClassifierMixin):
@@ -131,6 +132,7 @@ class KNeighborsClassifier(_KNeighborsBase, ClassifierMixin):
     """
 
     def fit(self, X, y):
+        _check_count(self.n_neighbors, "n_neighbors")
         X, y = check_X_y(X, y, accept_sparse=True)
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
@@ -160,6 +162,7 @@ class KNeighborsRegressor(_KNeighborsBase, RegressorMixin):
     """
 
     def fit(self, X, y):
+        _check_count(self.n_neighbors, "n_neighbors")
         X, y = check_X_y(X, y, y_numeric=True, accept_sparse=True)
         self._y = y
         self._tree = _build_index(X, self.metric)
@@ -187,13 +190,16 @@ class NearestNeighbors(BaseEstimator):
         self.metric = metric
 
     def fit(self, X, y=None):
+        if self.n_neighbors is not None:     # the size can come with the query
+            _check_count(self.n_neighbors, "n_neighbors")
         self._X = check_array(X, accept_sparse=True)
         self._tree = _build_index(self._X, self.metric)
         return self
 
     def kneighbors(self, X=None, n_neighbors=None):
         check_is_fitted(self, "_tree")
-        k = n_neighbors or self.n_neighbors
+        k = self.n_neighbors if n_neighbors is None else n_neighbors
+        _check_count(k, "n_neighbors")
         if X is not None:
             return _k_nearest(self._tree, check_array(X, accept_sparse=True), k)
         dist, idx = _k_nearest(self._tree, self._X, k + 1)

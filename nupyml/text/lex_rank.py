@@ -1,6 +1,7 @@
 """TextRank with TF-IDF cosine and a threshold graph (Erkan & Radev, 2004)."""
 import numpy as np
 from ..base import BaseEstimator
+from ..utils import _check_count
 from ..graph import pagerank
 from .text_rank import TextRank
 from ._words import tokenize
@@ -14,6 +15,8 @@ class _GraphSummarizer(BaseEstimator):
         return pagerank(A.T)                        # stationary sentence importance
 
     def summary(self, sentences, k=3):
+        if k is not None:
+            _check_count(k, "k", minimum=0)
         self.fit(sentences)
         order = np.argsort(self.scores_)[::-1][:k]
         return [sentences[i] for i in sorted(order)]

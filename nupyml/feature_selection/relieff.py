@@ -1,6 +1,6 @@
 """ReliefF: score features by how well they separate NEAR MISSES from NEAR HITS."""
 import numpy as np
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import _check_count, check_X_y, check_array, check_random_state
 
 
 def relieff(X, y, n_neighbors=10, random_state=None):
@@ -25,6 +25,7 @@ def relieff(X, y, n_neighbors=10, random_state=None):
 
     Kononenko (1994). Returns a relevance weight per feature.
     """
+    _check_count(n_neighbors, "n_neighbors")
     from scipy.spatial.distance import cdist
     X, y = check_X_y(X, y)
     rng = check_random_state(random_state)

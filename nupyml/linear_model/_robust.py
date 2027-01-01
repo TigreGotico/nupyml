@@ -5,7 +5,7 @@ import numpy as np
 import scipy.optimize
 
 from ..base import BaseEstimator, RegressorMixin, clone, check_is_fitted
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import _check_count, check_X_y, check_array, check_random_state
 
 
 class HuberRegressor(BaseEstimator, RegressorMixin):
@@ -205,9 +205,12 @@ class RANSACRegressor(BaseEstimator, RegressorMixin):
         rng = check_random_state(self.random_state)
         n, d = X.shape
         base = self.estimator if self.estimator is not None else LinearRegression()
-        min_samples = self.min_samples or (d + 1)
-        if isinstance(min_samples, float):
+        min_samples = d + 1 if self.min_samples is None else self.min_samples
+        if isinstance(min_samples, float):      # a fraction of the rows
+            if not min_samples > 0:
+                raise ValueError(f"min_samples must be above 0, got {min_samples!r}")
             min_samples = max(1, int(min_samples * n))
+        _check_count(min_samples, "min_samples")
         # MAD is the standard scale-free default for the inlier threshold
         threshold = self.residual_threshold if self.residual_threshold is not None \
             else np.median(np.abs(y - np.median(y)))

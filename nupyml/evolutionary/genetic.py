@@ -48,7 +48,7 @@ the lesson: the numbers are usually less trustworthy than their order.
 """
 import numpy as np
 
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 
 
 def tournament_selection(fitness, n_select, k=3, rng=None):
@@ -65,6 +65,7 @@ def tournament_selection(fitness, n_select, k=3, rng=None):
     ``(n_select, k)`` index matrix and reduced with a single ``argmin`` along the
     rows, rather than looping. Identical result, one vectorized pass.
     """
+    _check_count(k, "k")
     rng = check_random_state(rng)
     fitness = np.asarray(fitness)
     entrants = rng.randint(0, len(fitness), size=(n_select, k))
@@ -203,6 +204,8 @@ class GeneticAlgorithm:
 
     def run(self):
         """Returns self, with ``best_``, ``best_fitness_`` and ``history_`` set."""
+        if self.selection == "tournament":
+            _check_count(self.tournament_k, "tournament_k")
         rng = check_random_state(self.random_state)
         pop = rng.uniform(self.bounds[:, 0], self.bounds[:, 1],
                           size=(self.population_size, self.dim))
@@ -278,6 +281,8 @@ class BinaryGeneticAlgorithm(GeneticAlgorithm):
         return np.logical_xor(x.astype(bool), flip).astype(np.float64)
 
     def run(self):
+        if self.selection == "tournament":
+            _check_count(self.tournament_k, "tournament_k")
         rng = check_random_state(self.random_state)
         pop = (rng.uniform(size=(self.population_size, self.n_bits)) < 0.5
                ).astype(np.float64)

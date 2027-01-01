@@ -22,7 +22,7 @@ from ..base import BaseEstimator, TransformerMixin, clone, check_is_fitted
 from ..model_selection import cross_val_score, KFold, _check_cv
 from ..model_selection._scoring import check_scoring
 from ..model_selection._search import _BaseSearchCV
-from ..utils import _as_rows, check_array, check_random_state
+from ..utils import _check_count, _as_rows, check_array, check_random_state
 from .genetic import BinaryGeneticAlgorithm
 
 
@@ -68,6 +68,7 @@ class GAFeatureSelector(BaseEstimator, TransformerMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
+        _check_count(self.tournament_k, "tournament_k")
         X = check_array(X)
         y = np.asarray(y)
         self.n_features_in_ = X.shape[1]

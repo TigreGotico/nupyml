@@ -5,7 +5,7 @@ import scipy.sparse.linalg
 from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 from ..base import BaseEstimator
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class SpectralEmbedding(BaseEstimator):
@@ -20,6 +20,8 @@ class SpectralEmbedding(BaseEstimator):
         self.random_state = random_state
 
     def _affinity_matrix(self, X):
+        if self.affinity == "nearest_neighbors":
+            _check_count(self.n_neighbors, "n_neighbors")
         n = len(X)
         if self.affinity == "rbf":
             gamma = self.gamma if self.gamma is not None else 1.0 / X.shape[1]

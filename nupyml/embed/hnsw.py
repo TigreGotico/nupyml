@@ -1,7 +1,7 @@
 """A navigable graph index for fast approximate nearest neighbours"""
 import numpy as np
 from ..base import BaseEstimator
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class HNSW(BaseEstimator):
@@ -23,6 +23,9 @@ class HNSW(BaseEstimator):
         self.random_state = random_state
 
     def fit(self, X):
+        _check_count(self.M, "M", minimum=2)
+        if self.ef is not None:
+            _check_count(self.ef, "ef")
         X = check_array(X)
         self.X_ = X
         rng = check_random_state(self.random_state)
@@ -71,6 +74,10 @@ class HNSW(BaseEstimator):
         return best
 
     def query(self, q, k=5):
+        if self.ef is not None:
+            _check_count(self.ef, "ef")
+        if k is not None:
+            _check_count(k, "k")
         q = np.asarray(q, float).ravel()
         entry = self.entry_
         for layer in range(len(self.graph_) - 1, 0, -1):     # descend express lanes

@@ -1,7 +1,7 @@
 """Coarse partitioning + product quantisation for billion-scale ANN (Jégou, 2011)."""
 import numpy as np
 from ..base import BaseEstimator
-from ..utils import check_array, check_random_state
+from ..utils import _check_count, check_array, check_random_state
 
 
 class IVFPQIndex(BaseEstimator):
@@ -25,6 +25,8 @@ class IVFPQIndex(BaseEstimator):
         self.random_state = random_state
 
     def fit(self, X):
+        if self.n_probe is not None:
+            _check_count(self.n_probe, "n_probe")
         from ..cluster import KMeans
         from ..search import ProductQuantizer
         X = check_array(X)
@@ -42,6 +44,10 @@ class IVFPQIndex(BaseEstimator):
         return self
 
     def query(self, q, k=5):
+        if k is not None:
+            _check_count(k, "k")
+        if self.n_probe is not None:
+            _check_count(self.n_probe, "n_probe")
         q = np.asarray(q, float).ravel()
         cell_d = np.linalg.norm(self.centroids_ - q, axis=1)
         probe = np.argsort(cell_d)[:self.n_probe]         # nearest cells only

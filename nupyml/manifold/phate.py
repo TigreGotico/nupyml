@@ -3,7 +3,7 @@ import numpy as np
 import scipy.linalg
 from scipy.spatial.distance import cdist, squareform
 from ..base import BaseEstimator, TransformerMixin
-from ..utils import check_array
+from ..utils import _check_count, check_array
 
 
 def _diffusion_operator(X, epsilon=None, alpha=1.0, knn_bandwidth=None):
@@ -45,6 +45,8 @@ class PHATE(BaseEstimator, TransformerMixin):
         self.knn = knn
 
     def fit_transform(self, X, y=None):
+        if self.knn is not None:
+            _check_count(self.knn, "knn")
         X = check_array(X)
         P = _diffusion_operator(X, knn_bandwidth=self.knn)
         Pt = np.linalg.matrix_power(P, self.t)        # diffuse t steps

@@ -2,7 +2,7 @@
 import numpy as np
 
 from ..base import BaseEstimator, TransformerMixin, check_is_fitted
-from ..utils import check_X_y, check_array, check_random_state
+from ..utils import _check_count, check_X_y, check_array, check_random_state
 
 
 class NCA(BaseEstimator, TransformerMixin):
@@ -114,6 +114,7 @@ class LMNN(BaseEstimator, TransformerMixin):
         self.random_state = random_state
 
     def fit(self, X, y):
+        _check_count(self.k, "k")
         from scipy.spatial.distance import cdist
         X, y = check_X_y(X, y)
         rng = check_random_state(self.random_state)

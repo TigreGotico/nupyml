@@ -11,7 +11,7 @@ from bisect import bisect_right
 
 import numpy as np
 
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 from .sketch import _hash, _key
 
 
@@ -33,8 +33,7 @@ class MisraGries:
     """
 
     def __init__(self, k=100):
-        if not k >= 2:
-            raise ValueError("k must be at least 2")
+        _check_count(k, "k", minimum=2)
         self.k = k
         self.counters = {}
         self.n_seen = 0
@@ -71,8 +70,7 @@ class SpaceSaving:
     """
 
     def __init__(self, k=100):
-        if k < 1:
-            raise ValueError("k must be at least 1")
+        _check_count(k, "k", minimum=1)
         self.k = k
         self.counters = {}
         self.errors = {}
@@ -250,8 +248,7 @@ class KLLSketch:
     """
 
     def __init__(self, k=200, c=2 / 3, random_state=None):
-        if k < 2:
-            raise ValueError("k must be at least 2")
+        _check_count(k, "k", minimum=2)
         self.k = k
         self.c = c
         self.compactors = [[]]
@@ -329,8 +326,7 @@ class WeightedReservoirSampler:
     """
 
     def __init__(self, k, random_state=None):
-        if k < 1:
-            raise ValueError("k must be at least 1")
+        _check_count(k, "k", minimum=1)
         self.k = k
         self.heap = []      # (key, arrival, item), the smallest key first
         self.n_seen = 0

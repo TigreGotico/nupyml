@@ -19,7 +19,7 @@ Le & Mikolov (2014).
 import numpy as np
 
 from ..base import BaseEstimator
-from ..utils import check_random_state
+from ..utils import _check_count, check_random_state
 
 
 class Doc2Vec(BaseEstimator):
@@ -87,6 +87,8 @@ class Doc2Vec(BaseEstimator):
 
     def most_similar(self, i, topn=5):
         """The documents most similar to document ``i``."""
+        if topn is not None:
+            _check_count(topn, "topn", minimum=0)
         v = self.document_vectors_
         norms = np.linalg.norm(v, axis=1) * np.linalg.norm(v[i]) + 1e-12
         sims = (v @ v[i]) / norms
