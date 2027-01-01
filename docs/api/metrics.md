@@ -24,7 +24,7 @@ Read the docstring of each name for its parameters.
 | `completeness_score` | function | `(labels_true, labels_pred)` |  |
 | `confusion_matrix` | function | `(y_true, y_pred, labels=None, sample_weight=None)` |  |
 | `davies_bouldin_score` | function | `(X, labels)` |  |
-| `dcg_score` | function | `(y_true, y_score, k=None)` |  |
+| `dcg_score` | function | `(y_true, y_score, k=None, ignore_ties=False)` | Discounted cumulative gain: relevance summed down the ranking, less at each rank. |
 | `det_curve` | function | `(y_true, y_score)` | Miss rate against false-alarm rate, at every threshold. |
 | `equal_error_rate` | function | `(y_true, y_score)` | The error rate at which false alarms and misses are equally frequent. |
 | `explained_variance_score` | function | `(y_true, y_pred)` |  |
@@ -45,7 +45,7 @@ Read the docstring of each name for its parameters.
 | `mean_squared_error` | function | `(y_true, y_pred, squared=True, sample_weight=None)` |  |
 | `median_absolute_error` | function | `(y_true, y_pred)` |  |
 | `mutual_info_score` | function | `(labels_true, labels_pred)` |  |
-| `ndcg_score` | function | `(y_true, y_score, k=None)` |  |
+| `ndcg_score` | function | `(y_true, y_score, k=None, ignore_ties=False)` | DCG of each row divided by the DCG of its best order, then the mean of the rows. |
 | `normalized_mutual_info_score` | function | `(labels_true, labels_pred)` | Shared information between two labellings, scaled to [0, 1]. |
 | `pk` | function | `(reference, hypothesis, k=None)` | Beeferman's P_k segmentation error, from 0 (equal) to 1. |
 | `precision_recall_curve` | function | `(y_true, y_score)` |  |
@@ -57,7 +57,7 @@ Read the docstring of each name for its parameters.
 | `root_mean_squared_error` | function | `(y_true, y_pred)` |  |
 | `si_sdr` | function | `(reference, estimate, zero_mean=True)` | Scale-invariant signal-to-distortion ratio in decibels. |
 | `silhouette_score` | function | `(X, labels)` | How well each point sits in its cluster, with no ground truth needed. |
-| `top_k_accuracy_score` | function | `(y_true, y_score, k=2, labels=None)` |  |
+| `top_k_accuracy_score` | function | `(y_true, y_score, k=2, labels=None)` | The share of samples whose class is among the ``k`` classes of highest score. |
 | `v_measure_score` | function | `(labels_true, labels_pred, beta=1.0)` |  |
 | `window_diff` | function | `(reference, hypothesis, k=None)` | WindowDiff segmentation error, from 0 (equal) to 1. |
 

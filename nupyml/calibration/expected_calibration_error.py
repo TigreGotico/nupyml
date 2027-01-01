@@ -10,6 +10,10 @@ def expected_calibration_error(y_true, probs, n_bins=10):
     is the average absolute confidence-minus-accuracy gap, weighted by bin size --
     a single number for "how much should I trust the probabilities". ``probs`` is
     the (n, n_classes) probability matrix (or (n,) for binary positive-class prob).
+
+    Of equal highest probabilities, the class with the lowest column number is the
+    prediction; in the binary form 0.5 predicts class 1. A confidence on the edge
+    between two bins belongs to the lower one.
     """
     probs = np.asarray(probs, float)
     y_true = np.asarray(y_true)

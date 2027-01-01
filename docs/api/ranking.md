@@ -22,7 +22,7 @@ Read the docstring of each name for its parameters.
 | `mean_average_precision` | function | `(list_of_relevances)` | MAP: average precision averaged over queries. |
 | `mean_reciprocal_rank` | function | `(list_of_relevances)` | MRR: average of 1/(rank of the FIRST relevant item) over queries. |
 | `ndcg_at_k` | function | `(relevances, k=None)` | NDCG: DCG divided by the DCG of the IDEAL ordering -> in [0, 1]. |
-| `ndcg_from_scores` | function | `(scores, relevances, k=None)` | Convenience: sort relevances by predicted score, then NDCG@k. |
+| `ndcg_from_scores` | function | `(scores, relevances, k=None)` | NDCG@k of one query from the predicted score and the relevance of each item. |
 | `plackett_luce` | function | `(rankings, n_items=None, max_iter=100, tol=1e-09)` | Strengths of the Plackett-Luce model from rankings. |
 | `rasch` | function | `(responses, max_iter=1000, tol=1e-08)` | Rasch model: the ability of each person and the difficulty of each item. |
 | `trueskill_update` | function | `(team_a, team_b, score_a, beta=4.166666666666667, tau=0.08333333333333333, draw_probability=0.1)` | TrueSkill update for one game between two players or two teams. |
