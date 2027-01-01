@@ -13,7 +13,7 @@ Read the docstring of each name for its parameters.
 | :--- | :--- | :--- | :--- |
 | `AffinityPropagation` | class | `(damping=0.5, max_iter=200, convergence_iter=15, preference=None)` | Message passing between points to pick exemplars. |
 | `AgglomerativeClustering` | class | `(n_clusters=2, linkage='ward')` | Bottom-up hierarchical clustering: start with n clusters, merge to k. |
-| `Birch` | class | `(threshold=0.5, branching_factor=50, n_clusters=3)` | Balanced iterative reducing and clustering using hierarchies. |
+| `Birch` | class | `(threshold=0.5, branching_factor=50, n_clusters=3)` | Cluster the rows through a tree of clustering features, in one pass. |
 | `BisectingKMeans` | class | `(n_clusters=8, random_state=None, n_init=3)` | Build clusters top-down: repeatedly SPLIT the worst cluster in two. |
 | `ConsensusClustering` | class | `(n_clusters=3, base_estimator=None, n_runs=25, sample_fraction=0.8, random_state=None)` | Combine many clusterings into one stable partition (Monti et al., 2003). |
 | `DBSCAN` | class | `(eps=0.5, min_samples=5)` | Density-Based Spatial Clustering of Applications with Noise. |
