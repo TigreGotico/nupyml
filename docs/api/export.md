@@ -14,7 +14,7 @@ Read the docstring of each name for its parameters.
 | `Graph` | class | `(inputs: list, outputs: list, nodes: list = <factory>, initializers: dict = <factory>, constants: list = None) -> None` | The input of an ONNX writer. |
 | `GraphBuilder` | class | `(prefix='')` | Collects nodes and constants of one graph. |
 | `NltkVocabulary` | class | `(words: dict, affixes: dict = None, affix_length: int = -3, min_word_length: int = 5) -> None` | The ids of the strings of a converted NLTK tagger. |
-| `OnnxModule` | class | `(graph_proto, constants=None)` | The graph of an ONNX file, run with ``Tensor`` operations so that it trains. |
+| `OnnxModule` | class | `(graph_proto, constants=None, opset=17)` | The graph of an ONNX file, run with ``Tensor`` operations so that it trains. |
 | `estimator_graph` | function | `(estimator)` | The ``Graph`` of a fitted estimator of one of the classes in this module. |
 | `from_nltk` | function | `(source)` | ``(tagger, vocabulary, labels)`` of an NLTK ``BrillTagger``. |
 | `graph_to_onnx` | function | `(graph, path=None, *, dtype=<class 'numpy.float32'>, opset=17, metadata=None)` | Build a checked ``ModelProto`` from a ``Graph``, and write it when ``path`` is given. |

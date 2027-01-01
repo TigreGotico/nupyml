@@ -201,7 +201,8 @@ def _runner(op):
             ("direction", direction not in (b"forward", b"reverse")),
             ("activations", activations not in (None, _ACTIVATIONS[op])),
             ("linear_before_reset", (op == "GRU") != bool(linear_before_reset))) if bad]
-        refused += sorted(other)
+        # 0 is the default of both; torch writes it out
+        refused += sorted(k for k, v in other.items() if not (k in ("layout", "input_forget") and v == 0))
         if refused:
             raise NotImplementedError(f"this form of the ONNX {op} operator is not supported: "
                                       f"{', '.join(refused)}")
